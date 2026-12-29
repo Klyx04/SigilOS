@@ -19,7 +19,7 @@ import {
     createPostDatePollRecord,
     getPostDatePollManageFlags,
     getPostDatePollSourceState,
-    getPostDatePollViewerEligibility,
+    getPostDatePollViewerEligibilities,
     publishPostDatePollsForSource,
     sourceFilter,
     updatePostDatePoll,
@@ -167,6 +167,48 @@ export async function getPostDatePollsForSource(
             where: { guildId: internalGuildId, ...filter },
             orderBy: [{ dungeonIndex: "asc" }, { createdAt: "asc" }],
             include: {
+                // Source incluse pour calculer l'éligibilité depuis les lignes déjà
+                // chargées (aucun rechargement complet par sondage).
+                guild: { select: { discordGuildId: true } },
+                creator: { select: { userId: true } },
+                event: {
+                    select: {
+                        id: true,
+                        title: true,
+                        type: true,
+                        creatorId: true,
+                        status: true,
+                        startDate: true,
+                        endDate: true,
+                        discordChannelId: true,
+                        discordMessageId: true,
+                        metadata: true,
+                    },
+                },
+                djPost: {
+                    select: {
+                        id: true,
+                        profileId: true,
+                        status: true,
+                        questName: true,
+                        dungeonsJson: true,
+                        discordChannelId: true,
+                        discordMessageId: true,
+                        dungeon: { select: { name: true } },
+                        profile: { select: { userId: true } },
+                    },
+                },
+                dreamRun: {
+                    select: {
+                        id: true,
+                        leaderId: true,
+                        status: true,
+                        difficulty: true,
+                        scheduledAt: true,
+                        discordChannelId: true,
+                        discordMessageId: true,
+                    },
+                },
                 options: {
                     orderBy: { order: "asc" },
                     include: {
@@ -222,9 +264,14 @@ export async function getPostDatePollsForSource(
             (await getPostDatePollManageFlags(rows[0].id, actor));
 
         let sourceOpen = sourceState.sourceOpen;
+        const eligibilityByPollId = await getPostDatePollViewerEligibilities(rows, ctx.profileId);
         const polls = [];
         for (const row of rows) {
-            const eligibility = await getPostDatePollViewerEligibility(row.id, ctx.profileId);
+            const eligibility = eligibilityByPollId.get(row.id) ?? {
+                eligible: false,
+                isCreator: false,
+                sourceOpen: sourceState.sourceOpen,
+            };
             sourceOpen = eligibility.sourceOpen;
             const options = (row.options ?? []).map((option: any) => ({
                 id: option.id,

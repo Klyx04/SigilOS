@@ -99,6 +99,10 @@ interface PollDetailProps {
     currentProfileId?: string;
     hasMicro?: boolean;
     isDiscordConfigured?: boolean;
+    initialPollSettings?: {
+        pollsNotifyChannelId: string | null;
+        pollsPingRoleIds?: string[];
+    } | null;
 }
 
 function formatVoterDate(iso: string) {
@@ -245,7 +249,10 @@ const PollOptionRow = memo(function PollOptionRow({
                             )}>
                                 {Math.round(percent)}%
                             </span>
-                            <span className="text-xs font-bold text-muted-foreground tabular-nums">
+                            <span
+                                aria-live="polite"
+                                className="text-xs font-bold text-muted-foreground tabular-nums"
+                            >
                                 ({option.voteCount} vote{option.voteCount > 1 ? "s" : ""})
                             </span>
                         </div>
@@ -289,10 +296,17 @@ const PollOptionRow = memo(function PollOptionRow({
 
             {/* Barre de progression : scaleX GPU, anneau sur le conteneur */}
             <div className="w-full space-y-1">
-                <div className={cn(
-                    "w-full h-2 rounded-full bg-surface border overflow-hidden",
-                    isWinning ? "border-warning/50" : "border-border/60"
-                )}>
+                <div
+                    role="progressbar"
+                    aria-label={`Résultat pour ${option.label}`}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-valuenow={Math.round(percent)}
+                    className={cn(
+                        "w-full h-2 rounded-full bg-surface border overflow-hidden",
+                        isWinning ? "border-warning/50" : "border-border/60"
+                    )}
+                >
                     <div
                         className={cn("h-full w-full origin-left rounded-full transition-transform duration-500 ease-out", barColor)}
                         style={{ transform: `scaleX(${percent / 100})` }}
@@ -498,7 +512,7 @@ function ClosePollDialog({
     );
 }
 
-export function PollDetail({ poll, guildId, isAdmin, currentProfileId, hasMicro, isDiscordConfigured }: PollDetailProps) {
+export function PollDetail({ poll, guildId, isAdmin, currentProfileId, hasMicro, isDiscordConfigured, initialPollSettings }: PollDetailProps) {
     const [isPending, startTransition] = useTransition();
     const [votedOptionIds, setVotedOptionIds] = useState<string[]>(poll.userVotedOptionIds);
     const [localOptions, setLocalOptions] = useState(poll.options);
@@ -646,12 +660,12 @@ export function PollDetail({ poll, guildId, isAdmin, currentProfileId, hasMicro,
                     setLocalTotalVotes(prev => Math.max(0, prev - 1));
                     setVotedOptionIds(prev => prev.filter(id => id !== optionId));
                 }
-                router.refresh();
+                // Mise à jour optimiste suffisante : pas de refresh complet de la route après vote.
             } else {
                 toast.error(res.error || "Erreur lors du vote");
             }
         });
-    }, [guildId, isActive, poll.allowMultipleVotes, router]);
+    }, [guildId, isActive, poll.allowMultipleVotes]);
 
     const handleClose = useCallback((outcome: string | undefined, notifyDiscord: boolean) => {
         startTransition(async () => {
@@ -696,6 +710,7 @@ export function PollDetail({ poll, guildId, isAdmin, currentProfileId, hasMicro,
                             guildId={guildId}
                             editPoll={poll}
                             initialMicroStatus={null}
+                            initialPollSettings={initialPollSettings}
                             trigger={
                                 <Button
                                     variant="ghost"
@@ -708,7 +723,7 @@ export function PollDetail({ poll, guildId, isAdmin, currentProfileId, hasMicro,
                             }
                         />
                     )}
-                    {canManage && (
+                    {isAdmin && (
                         <Button
                             variant="ghost"
                             size="sm"
@@ -822,9 +837,11 @@ export function PollDetail({ poll, guildId, isAdmin, currentProfileId, hasMicro,
                                 <p className="text-[11px] text-muted-foreground uppercase tracking-wide">Participation</p>
                                 <p className="text-sm text-foreground font-medium flex items-center gap-2">
                                     <BarChart3 className="w-3.5 h-3.5 text-muted-foreground" />
-                                    {hasParticipationTab
-                                        ? `${poll.voterCount ?? 0} / ${poll.memberCount ?? 0} membres`
-                                        : `${localTotalVotes} vote${localTotalVotes !== 1 ? "s" : ""}`}
+                                    <span aria-live="polite">
+                                        {hasParticipationTab
+                                            ? `${poll.voterCount ?? 0} / ${poll.memberCount ?? 0} membres`
+                                            : `${localTotalVotes} vote${localTotalVotes !== 1 ? "s" : ""}`}
+                                    </span>
                                 </p>
                             </div>
                             {/* Fin de vote : TOUJOURS affichée (date + heure), y compris clôturée —
@@ -985,35 +1002,37 @@ export function PollDetail({ poll, guildId, isAdmin, currentProfileId, hasMicro,
                 </div>
             )}
 
-            {/* Delete Confirmation */}
-            <Dialog open={showDeleteConfirm} onOpenChange={setShowDeleteConfirm}>
-                <DialogContent className="max-w-md">
-                    <DialogHeader>
-                        <DialogTitle className="flex items-center gap-3 text-danger text-base font-semibold">
-                            <AlertTriangle className="w-4 h-4" />
-                            Suppression définitive
-                        </DialogTitle>
-                    </DialogHeader>
-                    <div className="space-y-4 pt-2">
-                        <p className="text-muted-foreground text-sm leading-relaxed">
-                            Vous êtes sur le point de supprimer <span className="text-foreground font-bold">&quot;{poll.title}&quot;</span>.
-                            Cette action effacera également les votes et l&apos;embed Discord associé.
-                        </p>
-                        <div className="grid grid-cols-2 gap-3">
-                            <Button variant="ghost" onClick={() => setShowDeleteConfirm(false)} className="h-9 rounded-md text-xs font-medium text-muted-foreground hover:text-foreground">
-                                Annuler
-                            </Button>
-                            <Button
-                                onClick={handleDelete}
-                                disabled={isPending}
-                                className="h-9 rounded-md border border-danger/20 bg-danger/10 text-xs font-medium text-danger hover:bg-danger/20"
-                            >
-                                {isPending ? "..." : "Confirmer"}
-                            </Button>
+            {/* Delete Confirmation (admin uniquement, comme `deletePoll`) */}
+            {isAdmin && (
+                <Dialog open={showDeleteConfirm} onOpenChange={setShowDeleteConfirm}>
+                    <DialogContent className="max-w-md">
+                        <DialogHeader>
+                            <DialogTitle className="flex items-center gap-3 text-danger text-base font-semibold">
+                                <AlertTriangle className="w-4 h-4" />
+                                Suppression définitive
+                            </DialogTitle>
+                        </DialogHeader>
+                        <div className="space-y-4 pt-2">
+                            <p className="text-muted-foreground text-sm leading-relaxed">
+                                Vous êtes sur le point de supprimer <span className="text-foreground font-bold">&quot;{poll.title}&quot;</span>.
+                                Cette action effacera également les votes et l&apos;embed Discord associé.
+                            </p>
+                            <div className="grid grid-cols-2 gap-3">
+                                <Button variant="ghost" onClick={() => setShowDeleteConfirm(false)} className="h-9 rounded-md text-xs font-medium text-muted-foreground hover:text-foreground">
+                                    Annuler
+                                </Button>
+                                <Button
+                                    onClick={handleDelete}
+                                    disabled={isPending}
+                                    className="h-9 rounded-md border border-danger/20 bg-danger/10 text-xs font-medium text-danger hover:bg-danger/20"
+                                >
+                                    {isPending ? "..." : "Confirmer"}
+                                </Button>
+                            </div>
                         </div>
-                    </div>
-                </DialogContent>
-            </Dialog>
+                    </DialogContent>
+                </Dialog>
+            )}
         </div>
     );
 }

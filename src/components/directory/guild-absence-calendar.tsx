@@ -1,12 +1,11 @@
 "use client";
 
-import { memo, useMemo, useState } from "react";
+import { memo, useMemo, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
-import { DAYS_OF_WEEK, TIME_SLOTS, type DayOfWeek, type TimeSlot } from "@/lib/dofus-assets";
+import { DAYS_OF_WEEK, type DayOfWeek, type TimeSlot } from "@/lib/dofus-assets";
 import { format, addWeeks, startOfWeek, endOfWeek, startOfMonth, differenceInWeeks, addMonths, isSameMonth } from "date-fns";
 import { fr } from "date-fns/locale";
 import {
-    AlertCircle,
     CalendarDays,
     ChevronLeft,
     ChevronRight,
@@ -27,6 +26,7 @@ import { ClassIcon } from "@/components/shared/class-icon";
 import Link from "next/link";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
+    computeBestSlots,
     computeMemberWeekState,
     getWeekKey,
     matchesMemberFilter,
@@ -39,12 +39,13 @@ import {
     type MemberWeekState,
     type PlanningMemberLike,
 } from "@/lib/planning-availability";
+import { PLANNING_SLOTS, PLANNING_SLOT_ORDER, type PlanningSlotIconName } from "@/lib/planning-slots";
 
-const SLOT_INFO: Record<TimeSlot, { icon: LucideIcon; label: string; shortLabel: string; hours: string; color: string; bg: string; border: string }> = {
-    matin: { icon: Sunrise, label: "Matin", shortLabel: "Mat.", hours: "06h - 12h", color: "text-warning", bg: "bg-warning/10", border: "border-warning/25" },
-    midi: { icon: Sun, label: "Après-midi", shortLabel: "Aprem", hours: "12h - 18h", color: "text-warning", bg: "bg-warning/5", border: "border-warning/20" },
-    soir: { icon: Sunset, label: "Soirée", shortLabel: "Soir", hours: "18h - 00h", color: "text-info", bg: "bg-info/10", border: "border-info/25" },
-    nuit: { icon: Moon, label: "Nuit", shortLabel: "Nuit", hours: "00h - 06h", color: "text-info", bg: "bg-info/5", border: "border-info/20" },
+const SLOT_ICONS: Record<PlanningSlotIconName, LucideIcon> = {
+    sunrise: Sunrise,
+    sun: Sun,
+    sunset: Sunset,
+    moon: Moon,
 };
 
 const DAY_SHORT: Record<DayOfWeek, string> = {
@@ -100,7 +101,7 @@ const MemberIdentity = memo(function MemberIdentity({
                         {name}
                     </Link>
                     {highlighted && (
-                        <span className="shrink-0 rounded-lg border border-success/30 bg-success/15 px-1.5 py-0.5 text-[10px] font-semibold text-success">
+                        <span className="da-planning-you shrink-0 px-1.5 py-0.5 text-[10px] font-semibold">
                             Vous
                         </span>
                     )}
@@ -123,38 +124,42 @@ const SlotCell = memo(function SlotCell({
     if (vacation) {
         return (
             <div
-                className="flex h-full min-h-[44px] w-full flex-col items-center justify-center gap-0.5 rounded-lg border border-info/20 bg-info/10"
+                className="da-planning-absence flex h-full min-h-[44px] w-full flex-col items-center justify-center gap-0.5 px-1"
                 title={vacationReason ? `En congés : ${vacationReason}` : "En congés"}
             >
-                <Plane className="h-3.5 w-3.5 text-info" aria-hidden="true" />
-                <span className="text-[10px] font-semibold text-info">Absent</span>
+                <Plane className="h-3.5 w-3.5" aria-hidden="true" />
+                <span className="text-[10px] font-semibold">Absent</span>
             </div>
         );
     }
     if (slots.length === 0) {
         return (
             <div
-                className="flex h-full min-h-[44px] w-full items-center justify-center rounded-lg border border-dashed border-border text-muted-foreground"
+                className="da-planning-empty flex h-full min-h-[44px] w-full items-center justify-center"
                 title="Disponibilité non définie"
             >
-                <AlertCircle className="h-3.5 w-3.5 opacity-60" aria-hidden="true" />
+                <span aria-hidden="true" className="text-[11px]">—</span>
+                <span className="sr-only">Disponibilité non définie</span>
             </div>
         );
     }
     return (
         <div className="grid w-full max-w-[148px] grid-cols-2 gap-1">
             {slots.slice(0, 4).map((slot) => {
-                const info = SLOT_INFO[slot as TimeSlot];
+                const info = PLANNING_SLOTS[slot as TimeSlot];
                 if (!info) return null;
-                const Icon = info.icon;
+                const Icon = SLOT_ICONS[info.icon];
                 return (
                     <div
                         key={slot}
                         title={`${info.label} (${info.hours})`}
-                        className={cn("flex items-center justify-center gap-1 rounded-lg border px-1 py-0.5", info.bg, info.border)}
+                        className={cn(
+                            "da-planning-slot da-planning-slot-chip flex items-center justify-center gap-1 px-1 py-0.5",
+                            info.tone,
+                        )}
                     >
-                        <Icon className={cn("h-3 w-3 shrink-0", info.color)} aria-hidden="true" />
-                        <span className={cn("truncate text-[10px] font-semibold", info.color)}>{info.shortLabel}</span>
+                        <Icon className="h-3 w-3 shrink-0" aria-hidden="true" />
+                        <span className="truncate text-[10px] font-semibold">{info.shortLabel}</span>
                     </div>
                 );
             })}
@@ -177,8 +182,8 @@ const DesktopRow = memo(function DesktopRow({
     return (
         <div
             className={cn(
-                "grid grid-cols-[minmax(12rem,15rem)_repeat(7,minmax(0,1fr))] border-b border-border last:border-b-0 [content-visibility:auto] [contain-intrinsic-size:auto_64px]",
-                highlighted ? "bg-success/5" : "hover:bg-elevated/50",
+                "da-planning-row grid grid-cols-[minmax(12rem,15rem)_repeat(7,minmax(0,1fr))] [content-visibility:auto] [contain-intrinsic-size:auto_64px]",
+                highlighted && "da-planning-row--self",
             )}
         >
             <div className="flex min-w-0 items-center px-4 py-2.5">
@@ -190,8 +195,8 @@ const DesktopRow = memo(function DesktopRow({
                     <div
                         key={day}
                         className={cn(
-                            "flex min-w-0 items-center justify-center border-l border-border px-1.5 py-2",
-                            todayDays.has(day) && "bg-info/5",
+                            "da-planning-daycell flex min-w-0 items-center justify-center px-1.5 py-2",
+                            todayDays.has(day) && "da-planning-daycell--today",
                         )}
                     >
                         <SlotCell vacation={dayState.vacation} slots={dayState.slots} vacationReason={vacationReason} />
@@ -208,6 +213,7 @@ export function GuildAbsenceCalendar({ members, guildId, highlightProfileId }: G
     const [memberFilter, setMemberFilter] = useState<MemberFilter>("ALL");
     const [mobileDay, setMobileDay] = useState<DayOfWeek>("lundi");
     const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+    const boardRef = useRef<HTMLDivElement>(null);
 
     // Pré-indexation unique : disponibilités + bornes de congés (jamais par cellule).
     const preparedMembers = useMemo(() => preparePlanningMembers(members), [members]);
@@ -250,7 +256,7 @@ export function GuildAbsenceCalendar({ members, guildId, highlightProfileId }: G
         return today.getDate() === date.getDate() && today.getMonth() === date.getMonth() && today.getFullYear() === date.getFullYear();
     };
 
-    const { rows, total, vacationCount, availableCount, summaries } = useMemo(() => {
+    const { rows, total, vacationCount, availableCount, summaries, bestSlots } = useMemo(() => {
         const term = search.trim().toLowerCase();
         const matched = preparedMembers.filter((entry) => {
             if (!term) return true;
@@ -280,6 +286,7 @@ export function GuildAbsenceCalendar({ members, guildId, highlightProfileId }: G
             vacationCount: enriched.filter((row) => row.week.hasVacation).length,
             availableCount: enriched.filter((row) => row.week.hasSlots).length,
             summaries: daySummaries,
+            bestSlots: computeBestSlots(filtered.map((row) => row.week), 3),
         };
     }, [preparedMembers, search, memberFilter, weekDates, currentWeekKey]);
 
@@ -287,9 +294,14 @@ export function GuildAbsenceCalendar({ members, guildId, highlightProfileId }: G
     const remaining = rows.length - visibleRows.length;
     const mobileSummary: DaySummary = summaries[mobileDay];
 
+    const handleBestSlotClick = (day: DayOfWeek) => {
+        setMobileDay(day);
+        boardRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    };
+
     return (
-        <div className="space-y-4">
-            <div className="da-planning-toolbar flex flex-col gap-3 rounded-lg border border-border bg-surface p-4">
+        <div ref={boardRef} className="space-y-4">
+            <div className="da-planning-toolbar flex flex-col gap-3 p-4">
                 <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
                     <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
                         <div className="relative w-full sm:w-64">
@@ -302,15 +314,15 @@ export function GuildAbsenceCalendar({ members, guildId, highlightProfileId }: G
                                     setSearch(e.target.value);
                                     setVisibleCount(PAGE_SIZE);
                                 }}
-                                className="h-10 border-border bg-background pl-9 text-xs text-foreground"
+                                className="da-planning-search h-10 pl-9 text-xs"
                             />
                         </div>
 
-                        <div className="flex items-center gap-1 rounded-lg border border-border bg-background p-1">
+                        <div className="da-planning-nav flex items-center gap-1 p-1">
                             <button
                                 type="button"
                                 onClick={() => setWeekOffset((prev) => prev - 4)}
-                                className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-elevated hover:text-foreground"
+                                className="da-planning-iconbtn inline-flex h-11 w-11 items-center justify-center transition-colors"
                                 title="Semaine précédente (4)"
                                 aria-label="Reculer d'un mois"
                             >
@@ -319,7 +331,7 @@ export function GuildAbsenceCalendar({ members, guildId, highlightProfileId }: G
                             <button
                                 type="button"
                                 onClick={() => setWeekOffset((prev) => prev - 1)}
-                                className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-elevated hover:text-foreground"
+                                className="da-planning-iconbtn inline-flex h-11 w-11 items-center justify-center transition-colors"
                                 title="Semaine précédente"
                                 aria-label="Semaine précédente"
                             >
@@ -330,10 +342,13 @@ export function GuildAbsenceCalendar({ members, guildId, highlightProfileId }: G
                                 <PopoverTrigger asChild>
                                     <button
                                         type="button"
-                                        className="flex h-11 min-w-0 items-center justify-center gap-2 rounded-lg px-3 text-xs font-semibold text-foreground transition-colors hover:bg-elevated sm:min-w-[190px]"
+                                        className="da-planning-weekbtn flex h-11 min-w-0 items-center justify-center gap-2 px-3 text-xs font-semibold transition-colors sm:min-w-[190px]"
                                         title="Choisir un mois"
                                     >
-                                        <CalendarDays className={cn("h-4 w-4 shrink-0", weekOffset === 0 ? "text-info" : "text-muted-foreground")} aria-hidden="true" />
+                                        <CalendarDays
+                                            className={cn("h-4 w-4 shrink-0", weekOffset === 0 ? "da-planning-current" : "text-muted-foreground")}
+                                            aria-hidden="true"
+                                        />
                                         <span className="truncate">
                                             {weekOffset === 0
                                                 ? "Cette semaine"
@@ -359,10 +374,8 @@ export function GuildAbsenceCalendar({ members, guildId, highlightProfileId }: G
                                                         setWeekOffset(differenceInWeeks(mondayOfTarget, mondayOfNow));
                                                     }}
                                                     className={cn(
-                                                        "flex h-16 flex-col items-center justify-center rounded-lg border px-2 text-center transition-colors",
-                                                        active
-                                                            ? "border-info/40 bg-info/10 text-foreground"
-                                                            : "border-border bg-background text-muted-foreground hover:border-border-strong hover:text-foreground",
+                                                        "da-planning-month flex h-16 flex-col items-center justify-center px-2 text-center transition-colors",
+                                                        active && "da-planning-month--active",
                                                     )}
                                                 >
                                                     <span className="text-[11px] text-muted-foreground">{format(targetMonth, "yyyy")}</span>
@@ -374,7 +387,7 @@ export function GuildAbsenceCalendar({ members, guildId, highlightProfileId }: G
                                     <button
                                         type="button"
                                         onClick={() => setWeekOffset(0)}
-                                        className="mt-3 flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-border bg-background text-xs font-semibold text-muted-foreground transition-colors hover:border-border-strong hover:text-foreground"
+                                        className="da-planning-reset mt-3 flex h-10 w-full items-center justify-center gap-2 text-xs font-semibold transition-colors"
                                     >
                                         <ChevronsLeft className="h-3.5 w-3.5" aria-hidden="true" />
                                         Retour au présent
@@ -385,7 +398,7 @@ export function GuildAbsenceCalendar({ members, guildId, highlightProfileId }: G
                             <button
                                 type="button"
                                 onClick={() => setWeekOffset((prev) => prev + 1)}
-                                className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-elevated hover:text-foreground"
+                                className="da-planning-iconbtn inline-flex h-11 w-11 items-center justify-center transition-colors"
                                 title="Semaine suivante"
                                 aria-label="Semaine suivante"
                             >
@@ -394,7 +407,7 @@ export function GuildAbsenceCalendar({ members, guildId, highlightProfileId }: G
                             <button
                                 type="button"
                                 onClick={() => setWeekOffset((prev) => prev + 4)}
-                                className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-elevated hover:text-foreground"
+                                className="da-planning-iconbtn inline-flex h-11 w-11 items-center justify-center transition-colors"
                                 title="Semaine suivante (4)"
                                 aria-label="Avancer d'un mois"
                             >
@@ -417,12 +430,7 @@ export function GuildAbsenceCalendar({ members, guildId, highlightProfileId }: G
                                     setMemberFilter(item.key);
                                     setVisibleCount(PAGE_SIZE);
                                 }}
-                                className={cn(
-                                    "inline-flex h-10 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-colors",
-                                    memberFilter === item.key
-                                        ? "border-border-strong bg-elevated text-foreground"
-                                        : "border-border bg-surface text-muted-foreground hover:text-foreground",
-                                )}
+                                className="da-planning-filter inline-flex h-10 items-center gap-1.5 px-3 text-xs font-semibold transition-colors"
                             >
                                 {item.label}
                                 <span className="text-[11px] text-muted-foreground">{item.count}</span>
@@ -432,9 +440,40 @@ export function GuildAbsenceCalendar({ members, guildId, highlightProfileId }: G
                 </div>
             </div>
 
+            {/* Bandeau « Meilleurs créneaux » : calculé en useMemo sur les lignes filtrées */}
+            <section className="da-planning-best flex flex-col gap-2 p-4 sm:flex-row sm:items-center sm:justify-between" aria-label="Meilleurs créneaux de la semaine">
+                <div className="min-w-0">
+                    <h2 className="da-planning-best-title text-sm font-bold">Meilleurs créneaux</h2>
+                    <p className="text-[11px] text-muted-foreground">Créneaux où le plus de membres affichés sont disponibles cette semaine.</p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                    {bestSlots.length === 0 ? (
+                        <span className="text-xs text-muted-foreground">Aucune disponibilité renseignée sur les membres affichés.</span>
+                    ) : (
+                        bestSlots.map((item) => {
+                            const meta = PLANNING_SLOTS[item.slot];
+                            return (
+                                <button
+                                    key={`${item.day}-${item.slot}`}
+                                    type="button"
+                                    onClick={() => handleBestSlotClick(item.day)}
+                                    className="da-planning-best-chip inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs transition-colors"
+                                    title={`Voir ${DAY_SHORT[item.day]} — ${meta.label} (${meta.hours})`}
+                                >
+                                    <span className={cn("da-planning-slot da-planning-slot-dot h-2 w-2 shrink-0 rounded-full", meta.tone)} aria-hidden="true" />
+                                    <span className="font-semibold">{DAY_SHORT[item.day]}</span>
+                                    <span className="da-mono text-[11px]">{meta.shortHours}</span>
+                                    <span className="da-planning-best-count text-[11px] font-semibold">{item.count} dispo</span>
+                                </button>
+                            );
+                        })
+                    )}
+                </div>
+            </section>
+
             {/* Vue mobile : un jour à la fois, aucun scroll horizontal */}
             <div className="space-y-3 lg:hidden">
-                <div className="grid grid-cols-7 gap-1 rounded-lg border border-border bg-surface p-1.5" role="group" aria-label="Choisir un jour">
+                <div className="da-planning-daystrip grid grid-cols-7 gap-1 p-1.5" role="group" aria-label="Choisir un jour">
                     {DAYS_OF_WEEK.map((day) => {
                         const date = weekDates[day];
                         const active = mobileDay === day;
@@ -444,12 +483,7 @@ export function GuildAbsenceCalendar({ members, guildId, highlightProfileId }: G
                                 type="button"
                                 aria-pressed={active}
                                 onClick={() => setMobileDay(day)}
-                                className={cn(
-                                    "flex min-h-[52px] flex-col items-center justify-center gap-0.5 rounded-lg border px-1 py-1 text-center transition-colors",
-                                    active
-                                        ? "border-info/40 bg-info/10 text-foreground"
-                                        : "border-transparent text-muted-foreground hover:border-border hover:text-foreground",
-                                )}
+                                className="da-planning-daytab flex min-h-[52px] flex-col items-center justify-center gap-0.5 px-1 py-1 text-center transition-colors"
                             >
                                 <span className="text-[10px] font-semibold">{DAY_SHORT[day]}</span>
                                 <span className={cn("text-sm font-bold", isToday(date) && "text-info")}>{format(date, "d")}</span>
@@ -458,14 +492,16 @@ export function GuildAbsenceCalendar({ members, guildId, highlightProfileId }: G
                     })}
                 </div>
 
-                <div className="flex items-center justify-between gap-2 px-1 text-[11px] text-muted-foreground">
+                <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-[11px] text-muted-foreground">
                     <span className="font-semibold text-foreground">{format(weekDates[mobileDay], "EEEE d MMMM", { locale: fr })}</span>
-                    <span>
-                        {mobileSummary.available} dispo · {mobileSummary.absent} absent
+                    <span className="da-planning-day-summary">
+                        <span className="da-planning-day-summary-available">{mobileSummary.available} dispo</span>
+                        <span aria-hidden="true"> · </span>
+                        <span>{mobileSummary.absent} absent</span>
                     </span>
                 </div>
 
-                <div className="space-y-2">
+                <div className="da-planning-board da-planning-mobile-list">
                     {visibleRows.map((row) => {
                         const member = row.member;
                         const dayState = row.week.days[mobileDay];
@@ -474,14 +510,14 @@ export function GuildAbsenceCalendar({ members, guildId, highlightProfileId }: G
                             <div
                                 key={member.id}
                                 className={cn(
-                                    "flex items-center justify-between gap-3 rounded-lg border border-border bg-surface p-3 [content-visibility:auto] [contain-intrinsic-size:auto_64px]",
-                                    highlighted && "border-success/40 bg-success/5",
+                                    "da-planning-mobile-row flex items-center justify-between gap-3 p-3 [content-visibility:auto] [contain-intrinsic-size:auto_64px]",
+                                    highlighted && "da-planning-mobile-row--self",
                                 )}
                             >
                                 <div className="min-w-0 flex-1">
                                     <MemberIdentity member={member} guildId={guildId} highlighted={highlighted} />
                                 </div>
-                                <div className="w-32 shrink-0">
+                                <div className="w-24 shrink-0 sm:w-32">
                                     <SlotCell
                                         vacation={dayState.vacation}
                                         slots={dayState.slots}
@@ -491,18 +527,18 @@ export function GuildAbsenceCalendar({ members, guildId, highlightProfileId }: G
                             </div>
                         );
                     })}
-                </div>
 
-                {rows.length === 0 && (
-                    <div className="rounded-lg border border-dashed border-border bg-surface p-8 text-center text-xs text-muted-foreground">
-                        Aucun membre trouvé.
-                    </div>
-                )}
+                    {rows.length === 0 && (
+                        <div className="p-8 text-center text-xs text-muted-foreground">
+                            Aucun membre trouvé.
+                        </div>
+                    )}
+                </div>
             </div>
 
             {/* Vue desktop : grille 7 jours dans le flux de la page (aucun scroll imbriqué) */}
-            <div className="hidden rounded-lg border border-border bg-surface lg:block">
-                <div className="sticky top-0 z-10 grid grid-cols-[minmax(12rem,15rem)_repeat(7,minmax(0,1fr))] rounded-t-lg border-b border-border bg-surface">
+            <div className="hidden da-planning-board lg:block">
+                <div className="da-planning-board-head sticky top-0 z-10 grid grid-cols-[minmax(12rem,15rem)_repeat(7,minmax(0,1fr))]">
                     <div className="flex items-center px-4 py-3">
                         <span className="text-[11px] font-semibold text-muted-foreground">Membre</span>
                     </div>
@@ -511,14 +547,16 @@ export function GuildAbsenceCalendar({ members, guildId, highlightProfileId }: G
                         const today = todayDays.has(day);
                         const summary = summaries[day];
                         return (
-                            <div key={day} className={cn("border-l border-border px-2 py-2.5 text-center", today && "bg-info/5")}>
+                            <div key={day} className={cn("da-planning-dayhead px-2 py-2.5 text-center", today && "da-planning-dayhead--today")}>
                                 <div className="flex flex-col items-center gap-0.5">
                                     <span className={cn("text-[10px] font-semibold", today ? "text-info" : "text-muted-foreground")}>
                                         {DAY_SHORT[day]}
                                     </span>
                                     <span className="text-sm font-bold text-foreground">{format(date, "d MMM", { locale: fr })}</span>
-                                    <span className="text-[10px] text-muted-foreground">
-                                        {summary.available} dispo · {summary.absent} absent
+                                    <span className="da-planning-day-summary text-[10px]">
+                                        <span className="da-planning-day-summary-available">{summary.available} dispo</span>
+                                        <span aria-hidden="true"> · </span>
+                                        <span className="text-muted-foreground">{summary.absent} absent</span>
                                     </span>
                                 </div>
                             </div>
@@ -549,21 +587,21 @@ export function GuildAbsenceCalendar({ members, guildId, highlightProfileId }: G
                     <button
                         type="button"
                         onClick={() => setVisibleCount((prev) => prev + PAGE_SIZE)}
-                        className="inline-flex h-10 items-center justify-center rounded-lg border border-border bg-surface px-4 text-xs font-semibold text-muted-foreground transition-colors hover:border-border-strong hover:text-foreground"
+                        className="da-planning-more inline-flex h-10 items-center justify-center px-4 text-xs font-semibold transition-colors"
                     >
                         Afficher {Math.min(remaining, PAGE_SIZE)} membres de plus ({remaining} restants)
                     </button>
                 </div>
             )}
 
-            <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 rounded-lg border border-border bg-surface px-4 py-3 text-xs text-muted-foreground">
-                {TIME_SLOTS.map((slot) => {
-                    const info = SLOT_INFO[slot];
-                    const Icon = info.icon;
+            <div className="da-planning-legend flex flex-wrap items-center justify-center gap-x-4 gap-y-2 px-4 py-3 text-xs text-muted-foreground">
+                {PLANNING_SLOT_ORDER.map((slot) => {
+                    const info = PLANNING_SLOTS[slot];
+                    const Icon = SLOT_ICONS[info.icon];
                     return (
                         <div key={slot} className="flex items-center gap-1.5">
-                            <span className={cn("flex h-5 w-5 items-center justify-center rounded-lg border", info.bg, info.border)}>
-                                <Icon className={cn("h-3 w-3", info.color)} aria-hidden="true" />
+                            <span className={cn("da-planning-slot da-planning-slot-chip flex h-5 w-5 items-center justify-center", info.tone)}>
+                                <Icon className="h-3 w-3" aria-hidden="true" />
                             </span>
                             <span className="font-semibold text-foreground">{info.label}</span>
                             <span className="text-[11px] text-muted-foreground">({info.hours})</span>
@@ -571,12 +609,12 @@ export function GuildAbsenceCalendar({ members, guildId, highlightProfileId }: G
                     );
                 })}
                 <span className="hidden h-4 w-px bg-border sm:block" />
-                <div className="flex items-center gap-1.5 text-info">
+                <div className="da-planning-absence flex items-center gap-1.5 px-1.5 py-0.5">
                     <Plane className="h-3.5 w-3.5" aria-hidden="true" />
                     <span className="font-semibold">Absent (congés)</span>
                 </div>
                 <div className="flex items-center gap-1.5 text-muted-foreground">
-                    <AlertCircle className="h-3.5 w-3.5 opacity-60" aria-hidden="true" />
+                    <span className="da-planning-empty flex h-5 w-5 items-center justify-center text-[11px]" aria-hidden="true">—</span>
                     <span>Non défini</span>
                 </div>
             </div>

@@ -9293,6 +9293,253 @@ html.light [data-da="wakfu"] .da-profil-hero::before {
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--da-acc2) 35%, transparent);
 }
 
+/* 4 teintes de créneaux distinctes (matin / midi / soir / nuit) — valeurs
+   issues de la palette DA existante, jamais une couleur Tailwind de palette. */
+[data-da="wakfu"] {
+  --da-planning-slot-matin: var(--da-amber);
+  --da-planning-slot-midi: var(--da-ok);
+  --da-planning-slot-soir: var(--da-warn);
+  --da-planning-slot-nuit: #79c7d4;
+}
+[data-da="wakfu"][data-theme="light"],
+html.light [data-da="wakfu"] {
+  --da-planning-slot-matin: var(--da-amber-ink);
+  --da-planning-slot-midi: var(--da-ok);
+  --da-planning-slot-soir: var(--da-warn);
+  --da-planning-slot-nuit: #177a8e;
+}
+[data-da="wakfu"] .da-planning-slot { --da-slot-color: var(--da-planning-slot-midi); }
+[data-da="wakfu"] .da-planning-slot--matin { --da-slot-color: var(--da-planning-slot-matin); }
+[data-da="wakfu"] .da-planning-slot--midi { --da-slot-color: var(--da-planning-slot-midi); }
+[data-da="wakfu"] .da-planning-slot--soir { --da-slot-color: var(--da-planning-slot-soir); }
+[data-da="wakfu"] .da-planning-slot--nuit { --da-slot-color: var(--da-planning-slot-nuit); }
+[data-da="wakfu"] .da-planning-slot-chip {
+  border: 1px solid color-mix(in srgb, var(--da-slot-color) 38%, var(--da-line));
+  border-radius: 6px 3px 6px 3px;
+  background: color-mix(in srgb, var(--da-slot-color) 12%, var(--da-card));
+  color: var(--da-slot-color);
+}
+[data-da="wakfu"] .da-planning-slot-dot { background: var(--da-slot-color); }
+[data-da="wakfu"] .da-planning-slot-text { color: var(--da-slot-color); }
+
+/* Planning — socle allégé : une seule boîte par surface, bordures DA discrètes */
+[data-da="wakfu"] .da-planning-you {
+  border: 1px solid color-mix(in srgb, var(--da-ok) 45%, var(--da-line));
+  border-radius: 6px 3px 6px 3px;
+  background: var(--da-ok-soft);
+  color: var(--da-ok);
+}
+[data-da="wakfu"] .da-planning-absence {
+  border: 1px solid color-mix(in srgb, var(--da-acc2) 45%, var(--da-line));
+  border-radius: 6px 3px 6px 3px;
+  background: color-mix(in srgb, var(--da-acc2) 14%, transparent);
+  color: var(--da-acc-ink);
+}
+[data-da="wakfu"] .da-planning-empty {
+  color: var(--da-muted);
+  opacity: .55;
+}
+[data-da="wakfu"] .da-planning-current { color: var(--da-acc-ink); }
+
+[data-da="wakfu"] .da-planning-nav {
+  border: 1px solid color-mix(in srgb, var(--da-line) 75%, transparent);
+  border-radius: 9px 5px 9px 5px;
+  background: var(--da-field);
+}
+[data-da="wakfu"] .da-planning-iconbtn,
+[data-da="wakfu"] .da-planning-weekbtn {
+  border-radius: 6px 3px 6px 3px;
+  color: var(--da-muted);
+}
+[data-da="wakfu"] .da-planning-weekbtn { color: var(--da-ink); }
+[data-da="wakfu"] .da-planning-iconbtn:hover,
+[data-da="wakfu"] .da-planning-weekbtn:hover {
+  background: color-mix(in srgb, var(--da-acc) 10%, transparent);
+  color: var(--da-ink);
+}
+[data-da="wakfu"] .da-planning-month,
+[data-da="wakfu"] .da-planning-reset,
+[data-da="wakfu"] .da-planning-more {
+  border: 1px solid var(--da-line);
+  border-radius: 8px 4px 8px 4px;
+  background: var(--da-field);
+  color: var(--da-muted);
+}
+[data-da="wakfu"] .da-planning-month:hover,
+[data-da="wakfu"] .da-planning-reset:hover,
+[data-da="wakfu"] .da-planning-more:hover {
+  border-color: var(--da-outline);
+  color: var(--da-ink);
+}
+[data-da="wakfu"] .da-planning-month--active {
+  border-color: var(--da-acc2);
+  background: color-mix(in srgb, var(--da-acc2) 16%, var(--da-card));
+  color: var(--da-ink);
+}
+[data-da="wakfu"] .da-planning-filter,
+[data-da="wakfu"] .da-planning-best-chip {
+  border: 1px solid color-mix(in srgb, var(--da-line) 80%, transparent);
+  border-radius: 8px 4px 8px 4px;
+  background: var(--da-field);
+  color: var(--da-muted);
+}
+[data-da="wakfu"] .da-planning-filter:hover,
+[data-da="wakfu"] .da-planning-best-chip:hover {
+  border-color: var(--da-outline);
+  color: var(--da-ink);
+}
+[data-da="wakfu"] .da-planning-filter[aria-pressed="true"] {
+  border-color: var(--da-outline);
+  background: var(--da-card);
+  color: var(--da-ink);
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--da-outline) 35%, transparent);
+}
+[data-da="wakfu"] .da-planning-best {
+  border: 1.5px solid var(--da-line);
+  border-radius: 10px 5px 10px 5px;
+  background: color-mix(in srgb, var(--da-card) 84%, var(--da-tint));
+  color: var(--da-ink);
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--da-outline) 30%, transparent);
+}
+[data-da="wakfu"] .da-planning-best-title {
+  font-family: var(--da-font-title);
+  font-weight: 700;
+  letter-spacing: .02em;
+  text-transform: uppercase;
+  color: var(--da-ink);
+}
+[data-da="wakfu"] .da-planning-best-chip {
+  background: var(--da-card);
+  color: var(--da-ink);
+}
+[data-da="wakfu"] .da-planning-best-count { color: var(--da-acc-ink); }
+
+[data-da="wakfu"] .da-planning-daystrip {
+  border: 1px solid var(--da-line);
+  border-radius: 10px 5px 10px 5px;
+  background: var(--da-field);
+}
+[data-da="wakfu"] .da-planning-daytab {
+  border: 1px solid transparent;
+  border-radius: 7px 4px 7px 4px;
+  color: var(--da-muted);
+}
+[data-da="wakfu"] .da-planning-daytab:hover { color: var(--da-ink); }
+[data-da="wakfu"] .da-planning-daytab[aria-pressed="true"] {
+  border-color: var(--da-outline);
+  background: var(--da-card);
+  color: var(--da-ink);
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--da-outline) 35%, transparent);
+}
+
+[data-da="wakfu"] .da-planning-board {
+  border: 1.5px solid var(--da-line);
+  border-radius: 12px 6px 12px 6px;
+  background: var(--da-card);
+  color: var(--da-ink);
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--da-outline) 38%, transparent);
+}
+[data-da="wakfu"] .da-planning-board-head {
+  border-bottom: 1.5px solid var(--da-line);
+  border-radius: 10px 5px 0 0;
+  background: var(--da-card);
+}
+[data-da="wakfu"] .da-planning-row {
+  border-bottom: 1px solid color-mix(in srgb, var(--da-line) 68%, transparent);
+}
+[data-da="wakfu"] .da-planning-row:last-child { border-bottom: 0; }
+[data-da="wakfu"] .da-planning-row:not(.da-planning-row--self):hover,
+[data-da="wakfu"] .da-planning-mobile-row:not(.da-planning-mobile-row--self):hover {
+  background: color-mix(in srgb, var(--da-card) 78%, var(--da-tint));
+}
+[data-da="wakfu"] .da-planning-row--self,
+[data-da="wakfu"] .da-planning-mobile-row--self {
+  background: color-mix(in srgb, var(--da-ok) 7%, transparent);
+}
+[data-da="wakfu"] .da-planning-mobile-row + .da-planning-mobile-row {
+  border-top: 1px solid color-mix(in srgb, var(--da-line) 68%, transparent);
+}
+[data-da="wakfu"] .da-planning-daycell,
+[data-da="wakfu"] .da-planning-dayhead {
+  border-left: 1px solid color-mix(in srgb, var(--da-line) 62%, transparent);
+}
+[data-da="wakfu"] .da-planning-daycell--today,
+[data-da="wakfu"] .da-planning-dayhead--today {
+  background: color-mix(in srgb, var(--da-acc2) 10%, transparent);
+}
+[data-da="wakfu"] .da-planning-day-summary-available {
+  color: var(--da-ok);
+  font-weight: 700;
+}
+
+[data-da="wakfu"] .da-planning-legend {
+  border: 1.5px solid var(--da-line);
+  border-radius: 10px 5px 10px 5px;
+  background: var(--da-card);
+  color: var(--da-muted);
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--da-outline) 30%, transparent);
+}
+[data-da="wakfu"] .da-planning-legend .da-planning-absence {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+[data-da="wakfu"] .da-planning-edit-btn {
+  border: 1.5px solid var(--da-line);
+  border-radius: 9px 4px 9px 4px;
+  background: var(--da-card);
+  color: var(--da-ink);
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--da-outline) 35%, transparent);
+}
+[data-da="wakfu"] .da-planning-edit-btn:hover {
+  border-color: var(--da-outline);
+  background: color-mix(in srgb, var(--da-card) 82%, var(--da-tint));
+  color: var(--da-ink);
+}
+[data-da="wakfu"] .da-planning-edit-tabs {
+  border: 1.5px solid var(--da-line);
+  border-radius: 9px 5px 9px 5px;
+  background: var(--da-field);
+}
+[data-da="wakfu"] .da-planning-edit-tab {
+  min-height: 44px;
+  border: 1.5px solid transparent;
+  border-radius: 7px 4px 7px 4px;
+  color: var(--da-muted);
+}
+[data-da="wakfu"] .da-planning-edit-tab:hover { color: var(--da-ink); }
+[data-da="wakfu"] .da-planning-edit-tab[aria-selected="true"] {
+  border-color: var(--da-outline);
+  background: var(--da-card);
+  color: var(--da-ink);
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--da-outline) 35%, transparent);
+}
+
+/* Heatmap : une seule bordure par case, la teinte du créneau porte l'état actif */
+[data-da="wakfu"] .da-planning-heat-cell {
+  border-radius: 8px 4px 8px 4px;
+  border-width: 1px;
+  border-style: solid;
+  border-color: transparent;
+}
+[data-da="wakfu"] .da-planning-heat-cell.da-planning-heat-idle {
+  border-color: var(--da-line);
+  background: var(--da-field);
+}
+[data-da="wakfu"] .da-planning-heat-cell.da-planning-heat-idle:hover:not(:disabled) {
+  border-color: var(--da-outline);
+  background: var(--da-card);
+}
+[data-da="wakfu"] .da-planning-heat-cell.da-planning-slot[aria-pressed="true"] {
+  border-color: color-mix(in srgb, var(--da-slot-color) 58%, var(--da-line));
+  background: color-mix(in srgb, var(--da-slot-color) 17%, var(--da-card));
+}
+[data-da="wakfu"] .da-planning-heat-cell.da-planning-heat-vacation {
+  border-color: color-mix(in srgb, var(--da-warn) 38%, var(--da-line));
+  background: color-mix(in srgb, var(--da-warn) 12%, var(--da-card));
+}
+
 
 /* ── Galerie Stuff — passation Gouache (cartes légères, filtres, modale) ── */
 [data-da="wakfu"].da-galerie-page .da-galerie-headbar {

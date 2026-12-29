@@ -14,7 +14,7 @@ import {
 import { DialogTitle } from "@/components/ui/dialog";
 import { getSearchableDocs } from "@/server/actions/doc-actions";
 
-export function DocsSearch() {
+export function DocsSearch({ guildId }: { guildId?: string }) {
     const [open, setOpen] = React.useState(false);
     const router = useRouter();
     const [docs, setDocs] = React.useState<{ title: string; slug: string; category: string; excerpt: string }[]>([]);
@@ -32,9 +32,9 @@ export function DocsSearch() {
 
     React.useEffect(() => {
         if (open && docs.length === 0) {
-            getSearchableDocs().then(setDocs);
+            getSearchableDocs(guildId).then(setDocs);
         }
-    }, [open, docs.length]);
+    }, [open, docs.length, guildId]);
 
     const runCommand = React.useCallback((command: () => void) => {
         setOpen(false);

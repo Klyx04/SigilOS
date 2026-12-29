@@ -1,4 +1,5 @@
 import { getDocBySlug } from "@/server/actions/doc-actions";
+import { resolveDocsGuildId } from "@/server/docs-guild";
 import { notFound } from "next/navigation";
 import { Metadata } from "next";
 import { DocViewer } from "./_components/doc-viewer";
@@ -11,7 +12,8 @@ type Props = {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
     const { slug } = await params;
     const docSlug = slug.join("/");
-    const doc = await getDocBySlug(docSlug);
+    const guildId = await resolveDocsGuildId();
+    const doc = await getDocBySlug(docSlug, guildId);
 
     if (!doc) return { title: "404 - Document non trouvé" };
 
@@ -30,11 +32,12 @@ export default async function DocPage({ params }: Props) {
 
     const { getUserContext } = await import("@/server/actions/user-actions");
     const { getAllDocs, getDocBySlug } = await import("@/server/actions/doc-actions");
+    const guildId = await resolveDocsGuildId();
 
     const [doc, allDocs, ctx] = await Promise.all([
-        getDocBySlug(docSlug),
-        getAllDocs(),
-        getUserContext()
+        getDocBySlug(docSlug, guildId),
+        getAllDocs(guildId),
+        getUserContext(guildId)
     ]);
 
     if (!doc) {

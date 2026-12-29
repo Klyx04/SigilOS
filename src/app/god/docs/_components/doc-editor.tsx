@@ -1,10 +1,8 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
 import { saveDoc, type DocPageData, type CreateDocInput } from "@/server/actions/doc-actions";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
@@ -18,9 +16,10 @@ import {
     SelectTrigger,
     SelectValue,
 } from "@/components/ui/select";
-import { Shield, Globe, Save, X, Eye, Settings2, FileText, HelpCircle, Upload, Users } from "lucide-react";
+import { Shield, Globe, Save, X, Eye, FileText, HelpCircle, Upload, Users, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { docSlugFromTitle } from "@/lib/doc-slug";
+import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
 
 export function DocEditor({ initialData }: { initialData?: DocPageData }) {
     const router = useRouter();
@@ -103,104 +102,107 @@ export function DocEditor({ initialData }: { initialData?: DocPageData }) {
     };
 
     return (
-        <div className="flex-1 flex flex-col h-full overflow-hidden bg-background/20 pt-2">
-            {/* 🚀 TOP ACTION BAR (Fixed) */}
-            <div className="flex items-center justify-between px-6 py-4 border-b border-border bg-surface/40  z-30">
-                <div className="flex items-center gap-4">
-                    <div className="h-10 w-10 rounded-xl bg-accent/20 border border-accent/30 flex items-center justify-center">
-                        <FileText className="w-5 h-5 text-accent" />
+        <div
+            {...DA_DASHBOARD_SCOPE}
+            className="da-portal da-docs-editor flex h-full flex-1 flex-col overflow-hidden bg-background/20 pt-2"
+        >
+            {/* Barre d'action supérieure */}
+            <div className="da-docs-editor-bar z-30 flex flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+                <div className="flex min-w-0 items-center gap-3">
+                    <div className="da-docs-icon-tile da-docs-icon-tile-sm" aria-hidden="true">
+                        <FileText className="h-4 w-4" />
                     </div>
-                    <div>
-                        <h2 className="text-sm font-semibold text-foreground uppercase tracking-wide leading-none mb-1">
+                    <div className="min-w-0">
+                        <h2 className="da-docs-title da-docs-title-sm truncate">
                             {initialData?.id ? "Mise à jour d'Archive" : "Nouvelle Entrée Documentaire"}
                         </h2>
-                        <div className="flex items-center gap-2">
-                            <span className="text-caption font-bold text-muted-foreground uppercase tracking-tighter">Status:</span>
-                            <Badge status={formData.isPublished ? "online" : "draft"} />
+                        <div className="mt-1.5 flex items-center gap-2">
+                            <span className="da-docs-label">Status:</span>
+                            <StatusBadge status={formData.isPublished ? "online" : "draft"} />
                         </div>
                     </div>
                 </div>
 
-                <div className="flex items-center gap-3">
-                    <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => setIsPreviewOpen(!isPreviewOpen)}
-                        className={cn("rounded-xl border border-border", isPreviewOpen ? "bg-accent/10 text-accent" : "text-muted-foreground")}
-                    >
-                        <Eye className="w-4 h-4 mr-2" />
-                        {isPreviewOpen ? "Masquer l'aperçu" : "Afficher l'aperçu"}
-                    </Button>
-                    <div className="w-px h-6 bg-surface/10 mx-2" />
-                    <Button
+                <div className="flex flex-wrap items-center gap-2">
+                    <button
                         type="button"
-                        variant="ghost"
-                        onClick={() => router.back()}
-                        className="rounded-xl text-muted-foreground hover:text-foreground hover:bg-elevated font-bold px-4"
+                        onClick={() => setIsPreviewOpen(!isPreviewOpen)}
+                        className="da-docs-btn"
+                        data-variant={isPreviewOpen ? "main" : undefined}
                     >
-                        <X className="w-4 h-4 mr-2" />
+                        <Eye className="h-4 w-4" aria-hidden="true" />
+                        {isPreviewOpen ? "Masquer l'aperçu" : "Afficher l'aperçu"}
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => router.back()}
+                        className="da-docs-btn"
+                    >
+                        <X className="h-4 w-4" aria-hidden="true" />
                         Annuler
-                    </Button>
-                    <Button
+                    </button>
+                    <button
+                        type="button"
                         onClick={() => handleSubmit()}
                         disabled={loading}
-                        className="rounded-xl bg-accent hover:bg-accent text-accent-foreground font-semibold px-6 shadow-sm shadow-accent/20"
+                        className="da-docs-btn"
+                        data-variant="main"
                     >
                         {loading ? (
-                            <div className="h-4 w-4 border-2 border-border/30 border-t-white rounded-full animate-spin" />
+                            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
                         ) : (
                             <>
-                                <Save className="w-4 h-4 mr-2" />
+                                <Save className="h-4 w-4" aria-hidden="true" />
                                 Publier les Changements
                             </>
                         )}
-                    </Button>
+                    </button>
                 </div>
             </div>
 
-            {/* 🛠️ MAIN EDITOR INTERFACE */}
+            {/* Interface principale d'édition */}
             <div className="flex-1 overflow-hidden">
                 <ResizablePanelGroup orientation="horizontal" className="h-full">
-                    {/* LEFT: FORM & EDITOR */}
-                    <ResizablePanel defaultSize={60} minSize={30} className="flex flex-col bg-background/40">
-                        <div className="flex-1 overflow-y-auto scrollbar-thin scrollbar-thumb-white/10 p-8 space-y-12">
+                    {/* Gauche : formulaire et éditeur */}
+                    <ResizablePanel defaultSize={60} minSize={30} className="flex flex-col">
+                        <div className="flex-1 space-y-8 overflow-y-auto p-4 sm:p-6 lg:p-8 scrollbar-thin">
 
-                            {/* Metadata Grid */}
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 p-6 rounded-xl border border-border bg-elevated/[0.02]">
+                            {/* Métadonnées */}
+                            <div className="da-docs-editor-panel grid grid-cols-1 gap-5 p-4 sm:p-6 md:grid-cols-2">
                                 {/* TITRE */}
-                                <div className="space-y-4 md:col-span-2">
-                                    <Label className="text-caption font-semibold uppercase tracking-[0.2em] text-muted-foreground">Titre de la page</Label>
+                                <div className="space-y-3 md:col-span-2">
+                                    <Label className="da-docs-label">Titre de la page</Label>
                                     <Input
                                         value={formData.title}
                                         onChange={(e) => handleChange("title", e.target.value)}
                                         placeholder="Ex: Quête de l'Ocre"
-                                        className="bg-background/40 border-border h-14 text-lg font-bold focus:border-success/50 transition-all rounded-xl"
+                                        className="da-docs-input h-14 text-base font-bold"
                                     />
                                 </div>
 
                                 {/* SLUG — plus jamais saisi à la main : il se déduit du titre (le serveur
                                     suffixe en cas de doublon de titre). */}
-                                <div className="space-y-4">
-                                    <div className="flex items-center justify-between">
-                                        <Label className="text-caption font-semibold uppercase tracking-[0.2em] text-muted-foreground">Lien d'accès</Label>
-                                        <span className="text-caption text-muted-foreground font-bold uppercase tracking-tighter">Déduit du titre</span>
+                                <div className="space-y-3">
+                                    <div className="flex items-center justify-between gap-2">
+                                        <Label className="da-docs-label">Lien d&apos;accès</Label>
+                                        <span className="da-docs-label">Déduit du titre</span>
                                     </div>
                                     <div className="relative">
-                                        <div className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground text-sm font-bold">/docs/</div>
-                                        <div className="bg-background/40 border border-border h-12 pl-16 pr-4 flex items-center rounded-xl font-mono text-sm text-muted-foreground overflow-hidden">
+                                        <div className="absolute left-3 top-1/2 z-10 -translate-y-1/2 font-mono text-sm text-muted-foreground">/docs/</div>
+                                        <div className="da-docs-input da-docs-slug-field flex h-12 items-center overflow-hidden font-mono text-sm">
                                             <span className="truncate">{formData.slug || docSlugFromTitle(formData.title) || "…"}</span>
                                         </div>
                                     </div>
                                 </div>
 
 
-                                {/* CATEGORY (Classification) */}
-                                <div className="space-y-4">
-                                    <div className="flex items-center justify-between">
-                                        <Label className="text-caption font-semibold uppercase tracking-[0.2em] text-muted-foreground">Catégorie (Classification)</Label>
+                                {/* CATÉGORIE */}
+                                <div className="space-y-3">
+                                    <div className="flex items-center justify-between gap-2">
+                                        <Label className="da-docs-label">Catégorie (Classification)</Label>
                                         <div className="group relative">
-                                            <HelpCircle className="w-3.5 h-3.5 text-muted-foreground cursor-help" />
-                                            <div className="absolute right-0 bottom-full mb-2 w-48 p-2 bg-surface border border-border rounded text-caption text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity z-50 pointer-events-none shadow-sm">
+                                            <HelpCircle className="h-3.5 w-3.5 cursor-help text-muted-foreground" aria-hidden="true" />
+                                            <div className="absolute bottom-full right-0 z-50 mb-2 w-48 rounded-md border border-border bg-surface p-2 text-caption text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 pointer-events-none">
                                                 Ex: <strong>Guides Utilisateurs</strong>, <strong>Administration</strong> ou <strong>Documentation Technique</strong>.
                                             </div>
                                         </div>
@@ -209,36 +211,36 @@ export function DocEditor({ initialData }: { initialData?: DocPageData }) {
                                         value={formData.category}
                                         onChange={(e) => handleChange("category", e.target.value)}
                                         placeholder="Ex: Guides Utilisateurs"
-                                        className="bg-background/40 border-border h-12 font-bold focus:border-success/50 transition-all rounded-xl"
+                                        className="da-docs-input h-12 font-bold"
                                     />
                                 </div>
 
-                                {/* ACCESS LEVEL */}
-                                <div className="space-y-4">
-                                    <Label className="text-caption font-semibold uppercase tracking-[0.2em] text-muted-foreground">Niveau d'Accès</Label>
+                                {/* NIVEAU D'ACCÈS */}
+                                <div className="space-y-3">
+                                    <Label className="da-docs-label">Niveau d&apos;Accès</Label>
                                     <Select
                                         value={formData.accessLevel}
                                         onValueChange={(val: any) => handleChange("accessLevel", val)}
                                     >
-                                        <SelectTrigger className="bg-background/40 border-border h-12 rounded-xl focus:ring-success/20 px-4">
+                                        <SelectTrigger className="da-docs-input h-12">
                                             <SelectValue />
                                         </SelectTrigger>
-                                        <SelectContent className="bg-surface border-border">
-                                            <SelectItem value="MEMBER" className="focus:bg-success/20 py-3">
+                                        <SelectContent {...DA_DASHBOARD_SCOPE} className="da-portal border-border bg-surface">
+                                            <SelectItem value="MEMBER" className="focus:bg-accent/20 py-3">
                                                 <div className="flex items-center gap-2">
-                                                    <Users className="w-4 h-4 text-success" />
+                                                    <Users className="h-4 w-4 text-success" aria-hidden="true" />
                                                     <div className="flex flex-col text-left">
-                                                        <span className="font-bold text-xs uppercase tracking-wide text-foreground">Membres</span>
-                                                        <span className="text-caption text-muted-foreground font-medium">Tout membre connecté d&apos;une guilde</span>
+                                                        <span className="text-xs font-bold uppercase tracking-wide text-foreground">Membres</span>
+                                                        <span className="text-caption font-medium text-muted-foreground">Tout membre connecté d&apos;une guilde</span>
                                                     </div>
                                                 </div>
                                             </SelectItem>
-                                            <SelectItem value="ADMIN" className="focus:bg-warning/20 py-3">
+                                            <SelectItem value="ADMIN" className="focus:bg-accent/20 py-3">
                                                 <div className="flex items-center gap-2">
-                                                    <Shield className="w-4 h-4 text-warning" />
+                                                    <Shield className="h-4 w-4 text-warning" aria-hidden="true" />
                                                     <div className="flex flex-col text-left">
-                                                        <span className="font-bold text-xs uppercase tracking-wide text-foreground">Staff</span>
-                                                        <span className="text-caption text-muted-foreground font-medium">Rôle staff (RBAC) uniquement</span>
+                                                        <span className="text-xs font-bold uppercase tracking-wide text-foreground">Staff</span>
+                                                        <span className="text-caption font-medium text-muted-foreground">Rôle staff (RBAC) uniquement</span>
                                                     </div>
                                                 </div>
                                             </SelectItem>
@@ -248,12 +250,12 @@ export function DocEditor({ initialData }: { initialData?: DocPageData }) {
                                                 fiches qui le portent encore, sinon leur valeur serait blanche ET les
                                                 enregistrer réécrirait la donnée à l'insu de l'auteur. */}
                                             {formData.accessLevel === "PUBLIC" && (
-                                                <SelectItem value="PUBLIC" className="focus:bg-surface/20 py-3">
+                                                <SelectItem value="PUBLIC" className="focus:bg-accent/20 py-3">
                                                     <div className="flex items-center gap-2">
-                                                        <Globe className="w-4 h-4 text-muted-foreground" />
+                                                        <Globe className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
                                                         <div className="flex flex-col text-left">
-                                                            <span className="font-bold text-xs uppercase tracking-wide text-foreground">Membres (ancien « Public »)</span>
-                                                            <span className="text-caption text-muted-foreground font-medium">Hérité — même public que « Membres »</span>
+                                                            <span className="text-xs font-bold uppercase tracking-wide text-foreground">Membres (ancien « Public »)</span>
+                                                            <span className="text-caption font-medium text-muted-foreground">Hérité — même public que « Membres »</span>
                                                         </div>
                                                     </div>
                                                 </SelectItem>
@@ -263,7 +265,7 @@ export function DocEditor({ initialData }: { initialData?: DocPageData }) {
                                     {/* La doc n'est JAMAIS publique au sens « internet » : `/docs` exige une
                                         connexion ET une guilde (garde du layout). Ce réglage ne choisit qu'entre
                                         « membre » et « staff » — cf. tests/unit/doc-acces-membres.test.ts. */}
-                                    <p className="text-caption text-muted-foreground leading-snug">
+                                    <p className="text-caption leading-snug text-muted-foreground">
                                         Aucun visiteur anonyme ne lit la doc : <span className="font-mono">/docs</span> demande une
                                         connexion <em>et</em> une guilde. « Staff » suit le <strong>rôle RBAC</strong> de la guilde
                                         (permission staff), pas une liste tenue ici.
@@ -271,29 +273,31 @@ export function DocEditor({ initialData }: { initialData?: DocPageData }) {
                                 </div>
 
 
-                                {/* PUBLICATION SWITCH — « publiée » (brouillon ⇄ en ligne), jamais
+                                {/* BASCULE DE PUBLICATION — « publiée » (brouillon ⇄ en ligne), jamais
                                     « visibilité publique » : la visibilité, c'est le niveau d'accès
                                     ci-dessus (RBAC), pas cette bascule. */}
-                                <div className="space-y-4 flex flex-col justify-end">
-                                    <div className="bg-background/40 border border-border rounded-xl p-3 flex items-center justify-between h-12">
+                                <div className="flex flex-col justify-end gap-3">
+                                    <div className="da-docs-input flex h-12 items-center justify-between gap-3 p-3">
                                         <div className="flex items-center gap-2">
-                                            <div className={cn("w-1.5 h-1.5 rounded-full ", formData.isPublished ? "bg-success shadow-success/50" : "bg-surface shadow-transparent")} />
-                                            <span className="text-caption font-semibold uppercase tracking-wide text-muted-foreground">Publiée</span>
+                                            <span
+                                                className={cn("h-1.5 w-1.5 rounded-full", formData.isPublished ? "bg-success" : "bg-border")}
+                                                aria-hidden="true"
+                                            />
+                                            <span className="da-docs-label">Publiée</span>
                                         </div>
                                         <button
+                                            type="button"
+                                            role="switch"
+                                            aria-checked={formData.isPublished}
+                                            aria-label="Publier la page"
                                             onClick={() => handleChange("isPublished", !formData.isPublished)}
-                                            className={cn(
-                                                "relative inline-flex h-5 w-9 items-center rounded-full transition-colors focus:outline-none",
-                                                formData.isPublished ? "bg-success" : "bg-elevated"
-                                            )}
+                                            className="da-docs-switch"
+                                            data-on={formData.isPublished ? "true" : "false"}
                                         >
-                                            <span className={cn(
-                                                "inline-block h-3 w-3 transform rounded-full bg-elevated transition-transform",
-                                                formData.isPublished ? "translate-x-5" : "translate-x-1"
-                                            )} />
+                                            <span className="da-docs-switch-knob" />
                                         </button>
                                     </div>
-                                    <p className="text-caption text-muted-foreground leading-snug">
+                                    <p className="text-caption leading-snug text-muted-foreground">
                                         {formData.isPublished
                                             ? "En ligne pour son public — le niveau d'accès (ci-dessus) décide qui la lit."
                                             : "Brouillon : invisible pour tout le monde, même le staff."}
@@ -302,19 +306,19 @@ export function DocEditor({ initialData }: { initialData?: DocPageData }) {
 
                             </div>
 
-                            {/* Content Editor */}
+                            {/* Éditeur de contenu */}
                             <div className="space-y-4">
-                                <div className="flex items-center justify-between border-b border-border pb-2">
-                                    <Label className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Contenu (Rich Text)</Label>
-                                    <div className="flex items-center gap-4">
-                                        <span className="text-caption text-muted-foreground font-mono italic">Markdown supporté</span>
+                                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-2">
+                                    <Label className="da-docs-label">Contenu (Rich Text)</Label>
+                                    <div className="flex flex-wrap items-center gap-4">
+                                        <span className="text-caption font-mono text-muted-foreground">Markdown supporté</span>
                                         <button
                                             type="button"
                                             onClick={() => htmlInputRef.current?.click()}
-                                            className="flex items-center gap-1.5 text-caption font-bold uppercase tracking-wider text-success hover:text-success transition-colors"
+                                            className="da-docs-link inline-flex items-center gap-1.5 text-xs"
                                             title="Importer une page .html déjà mise en forme"
                                         >
-                                            <Upload className="w-3.5 h-3.5" />
+                                            <Upload className="h-3.5 w-3.5" aria-hidden="true" />
                                             Importer un .html
                                         </button>
                                         <input
@@ -336,18 +340,18 @@ export function DocEditor({ initialData }: { initialData?: DocPageData }) {
 
                     {isPreviewOpen && (
                         <>
-                            <ResizableHandle withHandle className="bg-surface/10 w-1.5 hover:bg-success/20 transition-colors" />
-                            {/* RIGHT: PREVIEW */}
-                            <ResizablePanel defaultSize={40} minSize={20} className="hidden lg:flex flex-col bg-surface/20 dark">
-                                <div className="h-full flex flex-col">
-                                    <div className="p-4 border-b border-border bg-elevated/[0.02] flex items-center justify-between">
+                            <ResizableHandle withHandle className="da-docs-resize w-1.5" />
+                            {/* Droite : aperçu */}
+                            <ResizablePanel defaultSize={40} minSize={20} className="hidden flex-col lg:flex">
+                                <div className="flex h-full flex-col">
+                                    <div className="flex items-center justify-between border-b border-border p-4">
                                         <div className="flex items-center gap-2">
-                                            <Eye className="w-3 h-3 text-success" />
-                                            <span className="text-caption font-semibold text-foreground uppercase tracking-[0.2em]">Rendu Temps Réel</span>
+                                            <Eye className="h-3 w-3 text-accent" aria-hidden="true" />
+                                            <span className="da-docs-label">Rendu Temps Réel</span>
                                         </div>
                                     </div>
-                                    <div className="flex-1 overflow-y-auto p-12 scrollbar-thin scrollbar-thumb-white/10">
-                                        <div className="max-w-3xl mx-auto">
+                                    <div className="flex-1 overflow-y-auto p-6 lg:p-10 scrollbar-thin">
+                                        <div className="mx-auto max-w-3xl">
                                             <DocContent content={formData.content} />
                                         </div>
                                     </div>
@@ -363,16 +367,14 @@ export function DocEditor({ initialData }: { initialData?: DocPageData }) {
     );
 }
 
-function Badge({ status }: { status: "online" | "draft" }) {
+function StatusBadge({ status }: { status: "online" | "draft" }) {
     return (
-        <div className={cn(
-            "inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-caption font-semibold uppercase tracking-wider border",
-            status === "online"
-                ? "bg-success/10 text-success border-success/20"
-                : "bg-warning/10 text-warning border-warning/20"
-        )}>
-            <div className={cn("w-1.5 h-1.5 rounded-full", status === "online" ? "bg-success animate-pulse" : "bg-warning")} />
+        <span className="da-docs-badge" data-tone={status === "online" ? "ok" : "warn"}>
+            <span
+                className={cn("h-1.5 w-1.5 rounded-full", status === "online" ? "bg-success" : "bg-warning")}
+                aria-hidden="true"
+            />
             {status === "online" ? "En ligne" : "Brouillon / Scan"}
-        </div>
+        </span>
     );
 }

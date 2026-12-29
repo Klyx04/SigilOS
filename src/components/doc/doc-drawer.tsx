@@ -13,15 +13,12 @@ import {
     Loader2,
     Hash,
     ChevronRight,
-    Bookmark,
     Shield,
     Sparkles,
 } from "lucide-react";
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { cn } from "@/lib/utils";
 import { getDocMeta } from "@/lib/doc-meta";
+import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
 
 interface DocDrawerProps {
     guildId?: string;
@@ -121,88 +118,86 @@ export function DocDrawer({ guildId }: DocDrawerProps) {
                         exit={{ opacity: 0 }}
                         transition={{ duration: 0.2 }}
                         onClick={closeDoc}
-                        className="fixed inset-0 bg-background/60 backdrop-blur-sm z-[90] cursor-pointer"
+                        {...DA_DASHBOARD_SCOPE}
+                        className="da-portal da-docs-drawer-backdrop fixed inset-0 z-[90] cursor-pointer"
                         aria-hidden="true"
                     />
 
                     {/* Sliding Drawer Panel */}
                     <motion.aside
+                        {...DA_DASHBOARD_SCOPE}
                         initial={{ x: "100%", opacity: 0.5 }}
                         animate={{ x: "0%", opacity: 1 }}
                         exit={{ x: "100%", opacity: 0 }}
                         transition={{ type: "spring", damping: 30, stiffness: 300 }}
-                        className="fixed top-0 right-0 h-full w-full sm:w-[540px] lg:w-[600px] xl:w-[680px] bg-surface/95 border-l border-border backdrop-blur-2xl shadow-2xl z-[100] flex flex-col overflow-hidden"
+                        className="da-portal da-grain da-docs-drawer fixed top-0 right-0 h-dvh w-full sm:w-[540px] lg:w-[600px] xl:w-[680px] z-[100] flex flex-col overflow-hidden"
                         role="dialog"
                         aria-modal="true"
                         aria-label="Documentation contextuelle"
                     >
                         {/* Drawer Header */}
-                        <div className="p-4 sm:p-5 border-b border-border/80 bg-surface/40 flex items-center justify-between gap-3 shrink-0">
-                            <div className="flex items-center gap-3 min-w-0">
-                                <div className="w-9 h-9 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center shrink-0 text-primary">
+                        <div className="da-docs-drawer-head flex shrink-0 items-center justify-between gap-3 p-4 sm:p-5">
+                            <div className="flex min-w-0 items-center gap-3">
+                                <div className="da-docs-icon-tile da-docs-icon-tile-sm" aria-hidden="true">
                                     {(() => {
                                         const DocIcon = getDocMeta(currentSlug ?? "").icon;
-                                        return <DocIcon className="w-5 h-5" />;
+                                        return <DocIcon className="h-4 w-4" />;
                                     })()}
                                 </div>
                                 <div className="min-w-0">
-                                    <div className="flex items-center gap-2 flex-wrap">
-                                        <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        <span className="da-docs-kicker">
                                             {doc?.category || "Documentation"}
                                         </span>
                                         {doc?.accessLevel === "ADMIN" && (
-                                            <Badge variant="outline" className="text-[9px] uppercase px-1.5 py-0 border-amber-500/30 text-amber-400 bg-amber-500/10 font-black">
-                                                <Shield className="w-2.5 h-2.5 mr-1" /> Staff
-                                            </Badge>
+                                            <span className="da-docs-badge" data-tone="staff">
+                                                <Shield className="h-2.5 w-2.5" aria-hidden="true" /> Staff
+                                            </span>
                                         )}
                                     </div>
-                                    <h2 className="text-base font-black text-foreground truncate mt-0.5 tracking-tight">
+                                    <h2 className="da-docs-title da-docs-title-sm mt-1 truncate">
                                         {doc?.title || customTitle || "Guide & Documentation"}
                                     </h2>
                                 </div>
                             </div>
 
-                            <div className="flex items-center gap-1.5 shrink-0">
+                            <div className="flex shrink-0 items-center gap-1.5">
                                 {currentSlug && (
-                                    <Link href={`/docs/${currentSlug}`}>
-                                        <Button
-                                            variant="ghost"
-                                            size="icon"
-                                            className="h-8 w-8 text-muted-foreground hover:text-foreground rounded-lg"
-                                            title="Ouvrir la page complète"
-                                        >
-                                            <Maximize2 className="w-4 h-4" />
-                                        </Button>
+                                    <Link
+                                        href={`/docs/${currentSlug}`}
+                                        className="da-docs-iconbtn"
+                                        title="Ouvrir la page complète"
+                                        aria-label="Ouvrir la page complète"
+                                    >
+                                        <Maximize2 className="h-4 w-4" aria-hidden="true" />
                                     </Link>
                                 )}
-                                <Button
-                                    variant="ghost"
-                                    size="icon"
+                                <button
+                                    type="button"
                                     onClick={closeDoc}
-                                    className="h-8 w-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded-lg"
+                                    className="da-docs-iconbtn"
+                                    data-tone="danger"
                                     title="Fermer (Échap)"
+                                    aria-label="Fermer le panneau (Échap)"
                                 >
-                                    <X className="w-4 h-4" />
-                                </Button>
+                                    <X className="h-4 w-4" aria-hidden="true" />
+                                </button>
                             </div>
                         </div>
 
                         {/* Interactive Table of Contents Bar */}
                         {headings.length > 1 && !loading && !error && (
-                            <div className="px-4 py-2 border-b border-border/50 bg-background/50 flex items-center gap-2 overflow-x-auto no-scrollbar shrink-0">
-                                <span className="text-[10px] font-bold text-muted-foreground uppercase shrink-0 flex items-center gap-1 mr-1">
-                                    <Hash className="w-3 h-3 text-primary" /> Sommaire :
+                            <div className="da-docs-drawer-toc no-scrollbar flex shrink-0 items-center gap-2 overflow-x-auto px-4 py-2">
+                                <span className="da-docs-sidebar-title mb-0 flex shrink-0 items-center gap-1">
+                                    <Hash className="h-3 w-3 text-accent" aria-hidden="true" /> Sommaire :
                                 </span>
                                 {headings.map((h) => (
                                     <button
                                         key={h.id}
+                                        type="button"
                                         onClick={() => scrollToHeading(h.id)}
-                                        className={cn(
-                                            "text-xs px-2.5 py-1 rounded-md font-semibold whitespace-nowrap transition-all shrink-0 border",
-                                            activeHeadingId === h.id
-                                                ? "bg-primary/20 border-primary text-primary"
-                                                : "bg-surface border-border/60 text-muted-foreground hover:text-foreground hover:border-border"
-                                        )}
+                                        className="da-docs-chip shrink-0"
+                                        data-active={activeHeadingId === h.id ? "true" : "false"}
                                     >
                                         {h.text}
                                     </button>
@@ -213,21 +208,21 @@ export function DocDrawer({ guildId }: DocDrawerProps) {
                         {/* Content Scrollable Body */}
                         <div
                             ref={scrollContainerRef}
-                            className="flex-1 overflow-y-auto p-5 sm:p-7 space-y-6 custom-scrollbar"
+                            className="flex-1 space-y-6 overflow-y-auto p-5 sm:p-7 custom-scrollbar"
                         >
                             {loading && (
-                                <div className="py-24 flex flex-col items-center justify-center text-center space-y-3">
-                                    <Loader2 className="w-8 h-8 text-primary animate-spin" />
+                                <div className="flex flex-col items-center justify-center gap-3 py-24 text-center">
+                                    <Loader2 className="h-7 w-7 animate-spin text-accent" aria-hidden="true" />
                                     <p className="text-xs font-semibold text-muted-foreground">Chargement du guide contextuel...</p>
                                 </div>
                             )}
 
                             {error && !loading && (
-                                <div className="p-6 rounded-2xl bg-destructive/10 border border-destructive/20 text-center space-y-3 my-8">
+                                <div className="da-docs-panel my-8 space-y-3 p-6 text-center">
                                     <p className="text-sm font-bold text-destructive">{error}</p>
-                                    <Button variant="outline" size="sm" onClick={closeDoc} className="text-xs">
+                                    <button type="button" onClick={closeDoc} className="da-docs-btn">
                                         Fermer le panneau
-                                    </Button>
+                                    </button>
                                 </div>
                             )}
 
@@ -239,41 +234,42 @@ export function DocDrawer({ guildId }: DocDrawerProps) {
                                     <div className="space-y-6">
                                         <DocContent
                                             content={drawerContent}
-                                            className="prose-headings:scroll-mt-6 prose-h2:text-xl prose-h2:font-black prose-h3:text-lg prose-h3:font-bold prose-p:text-sm prose-p:leading-relaxed"
+                                            className="da-docs-drawer-doc"
                                         />
 
                                         {/* Footer Tip & Version Complète CTA */}
-                                        <div className="mt-8 pt-6 border-t border-border/70 flex flex-col gap-3">
+                                        <div className="mt-8 flex flex-col gap-3 border-t border-border/70 pt-6">
                                             {hasExtendedContent && (
-                                                <div className="p-3.5 rounded-xl bg-teal-500/10 border border-teal-500/20 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs">
+                                                <div className="da-docs-drawer-cta flex flex-col items-start justify-between gap-3 p-3.5 text-xs sm:flex-row sm:items-center">
                                                     <div className="flex items-center gap-2.5">
-                                                        <Sparkles className="w-4 h-4 text-teal-400 shrink-0" />
+                                                        <Sparkles className="h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
                                                         <div>
                                                             <div className="font-bold text-foreground">Guide complet & Approfondissements</div>
-                                                            <div className="text-muted-foreground text-[11px]">FAQ, détails avancés, synergies et formules disponibles.</div>
+                                                            <div className="text-[11px] text-muted-foreground">FAQ, détails avancés, synergies et formules disponibles.</div>
                                                         </div>
                                                     </div>
                                                     <Link
                                                         href={`/docs/${doc.slug}`}
-                                                        className="font-bold text-xs text-teal-300 hover:text-white bg-teal-500/20 hover:bg-teal-500/30 border border-teal-500/40 px-3 py-1.5 rounded-lg transition-all flex items-center gap-1 shrink-0"
+                                                        className="da-docs-btn shrink-0"
+                                                        data-variant="main"
                                                     >
                                                         Consulter
-                                                        <ChevronRight className="w-3.5 h-3.5" />
+                                                        <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
                                                     </Link>
                                                 </div>
                                             )}
 
-                                            <div className="flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-muted-foreground pt-1">
+                                            <div className="flex flex-col items-center justify-between gap-3 pt-1 text-xs text-muted-foreground sm:flex-row">
                                                 <div className="flex items-center gap-2">
-                                                    <BookOpen className="w-3.5 h-3.5 text-teal-400" />
+                                                    <BookOpen className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
                                                     <span>Guide certifié SigilOS</span>
                                                 </div>
                                                 <Link
                                                     href={`/docs/${doc.slug}`}
-                                                    className="font-bold text-teal-400 hover:text-teal-300 hover:underline flex items-center gap-1 text-xs"
+                                                    className="da-docs-link inline-flex items-center gap-1 text-xs"
                                                 >
                                                     Ouvrir en plein écran
-                                                    <ExternalLink className="w-3.5 h-3.5 ml-0.5" />
+                                                    <ExternalLink className="ml-0.5 h-3.5 w-3.5" aria-hidden="true" />
                                                 </Link>
                                             </div>
                                         </div>

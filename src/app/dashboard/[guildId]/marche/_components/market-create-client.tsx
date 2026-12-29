@@ -29,6 +29,15 @@ import {
     describeTranscendenceConflicts,
     isWeaponItem,
 } from "@/lib/market/forge-guards";
+import {
+    DRACORUNE_DEFINITIONS,
+    DRACORUNE_RESISTANCE_ELEMENTS,
+    DRACORUNE_TYPES,
+    buildDracoruneFields,
+    dracoruneTargetLabel,
+    isDracoruneType,
+    type DracoruneType,
+} from "@/lib/market/dracorunes";
 import { MARKET_LIMITS } from "@/server/actions/market-constants";
 import {
     createMarketListing,
@@ -52,6 +61,7 @@ import {
     type MarketItemFamily,
 } from "@/lib/market/item-families";
 import { MarketItemCard } from "@/components/market/market-item-card";
+import { MarketItemIcon } from "@/components/market/market-item-icon";
 import { MarketJetEditor } from "./market-jet-editor";
 import { MarketBundleItemsEditor } from "./market-bundle-items-editor";
 import {
@@ -80,7 +90,7 @@ import { Boxes, ChevronLeft, ChevronRight, Check, Hammer, Loader2, Package, Plus
  * Nature de l'annonce (BUG-11) : `EQUIPMENT` (objet du catalogue, éventuellement
  * forgé), `COSMETIC` (apparat / costume : vente brute), `RESOURCE`
  * (Ressources / Autres : lot à quantité libre, aucune modification) et
- * **`BUNDLE`** — 🧺 *lot multiple* (décision user du 14/09/2026) : **2 à 5 objets
+ * **`BUNDLE`** —  *lot multiple* (décision user du 14/09/2026) : **2 à 5 objets
  * différents** vendus ensemble, chacun avec **son propre prix** (option A : un
  * message Discord par objet). Le prix vit donc sur l'objet, jamais sur le lot.
  */
@@ -89,7 +99,7 @@ type ListingKind = "EQUIPMENT" | "COSMETIC" | "RESOURCE" | "BUNDLE";
 /**
  * Nature d'annonce ↔ famille d'objet (résolution **serveur** ensuite).
  *
- * ⚠️ Un lot multiple est **hétérogène** : il n'a pas de famille de catalogue
+ *  Un lot multiple est **hétérogène** : il n'a pas de famille de catalogue
  * (la famille ne sert qu'au sélecteur d'objet, étape 2) — on retient la famille
  * générique « Ressources / Autres » sans que cela ne contraigne les objets du lot.
  */
@@ -116,7 +126,7 @@ export type ComponentDraft = {
     quantity: number;
     unitLabel: string | null;
     /**
-     * 🧺 Lot multiple uniquement — **prix de CET objet** en kamas (`null` pour un
+     *  Lot multiple uniquement — **prix de CET objet** en kamas (`null` pour un
      * lot de ressources classique, où le prix reste global à l'annonce).
      */
     priceKamas?: number | null;
@@ -148,6 +158,9 @@ export type MarketForgeState = {
     elementPotionId: number | null;
     elementPotionTier: number | null;
     huntingWeapon: string;
+    /** Dracorune 3.8 déclarée (une seule par objet ; cible choisie pour Ivoire). */
+    dracoruneType: DracoruneType | null;
+    dracoruneTo: string | null;
 };
 
 /** Forge vide (annonce sans déclaration de forge). */
@@ -158,6 +171,8 @@ export const EMPTY_MARKET_FORGE: MarketForgeState = {
     elementPotionId: null,
     elementPotionTier: null,
     huntingWeapon: "",
+    dracoruneType: null,
+    dracoruneTo: null,
 };
 
 
@@ -193,7 +208,7 @@ interface MarketCreateClientProps {
     /** S7.12 — annonce existante ⇒ mode **édition** (sinon création). */
     initial?: MarketListingEditInitial | null;
     /**
-     * 🎨 Vignettes **réelles** des natures (objets siphonnés du catalogue local,
+     *  Vignettes **réelles** des natures (objets siphonnés du catalogue local,
      * résolues côté serveur) — jamais une illustration inventée.
      */
     natureIcons?: Partial<Record<ListingKind, string[]>>;
@@ -319,7 +334,7 @@ export function MarketCreateClient({ guildId, initial = null, natureIcons }: Mar
             resolveMarketItemPolicy({
                 typeId: item?.typeId ?? null,
                 superTypeId: item?.superTypeId ?? null,
-                // ⚠️ `typeName` / `category` sont les signaux **toujours** présents
+                //  `typeName` / `category` sont les signaux **toujours** présents
                 // dans le référentiel local (cf. item-families.ts) : sans eux, un
                 // objet réel serait classé « Ressources / Autres » par défaut.
                 typeName: item?.typeName ?? null,
@@ -397,6 +412,13 @@ export function MarketCreateClient({ guildId, initial = null, natureIcons }: Mar
         if (forge.huntingWeapon.trim()) {
             lines.push({ label: "Arme de chasse", value: forge.huntingWeapon.trim() });
         }
+        if (forge.dracoruneType && isDracoruneType(forge.dracoruneType)) {
+            const def = DRACORUNE_DEFINITIONS[forge.dracoruneType];
+            lines.push({
+                label: "Dracorune",
+                value: `${def.label} — ${dracoruneTargetLabel(forge.dracoruneType, forge.dracoruneTo)}`,
+            });
+        }
         return lines;
     }, [isTranscended, referential, forge]);
 
@@ -426,6 +448,13 @@ export function MarketCreateClient({ guildId, initial = null, natureIcons }: Mar
             realWeight: item.realWeight ?? null,
             transcended: isTranscended,
             transcendenceLabel: forge.transcendenceLabel,
+            dracoruneType: forge.dracoruneType,
+            dracoruneLabel: forge.dracoruneType
+                ? DRACORUNE_DEFINITIONS[forge.dracoruneType].label
+                : null,
+            dracoruneTo: forge.dracoruneType
+                ? dracoruneTargetLabel(forge.dracoruneType, forge.dracoruneTo)
+                : null,
             strikeElement: forge.strikeElement,
             huntingWeapon: forge.huntingWeapon.trim() || null,
             stats: drafts.map((draft) => ({
@@ -449,7 +478,7 @@ export function MarketCreateClient({ guildId, initial = null, natureIcons }: Mar
 
     /**
      * Correction 13/09 — **jet déclaré** envoyé à l'aperçu Discord : l'embed
-     * publié doit porter les valeurs (« ✦ Exo 1 PM », « 348 Vitalité [301 à 350] »).
+     * publié doit porter les valeurs («  Exo 1 PM », « 348 Vitalité [301 à 350] »).
      */
     const publishStats = useMemo(
         () =>
@@ -486,6 +515,13 @@ export function MarketCreateClient({ guildId, initial = null, natureIcons }: Mar
                 kind === "RESOURCE" && components.length === 1 ? components[0].unitLabel : null,
             transcended: isTranscended,
             transcendenceLabel: forge.transcendenceLabel,
+            dracoruneType: forge.dracoruneType,
+            dracoruneLabel: forge.dracoruneType
+                ? DRACORUNE_DEFINITIONS[forge.dracoruneType].label
+                : null,
+            dracoruneTo: forge.dracoruneType
+                ? dracoruneTargetLabel(forge.dracoruneType, forge.dracoruneTo)
+                : null,
             strikeElement: forge.strikeElement,
             huntingWeapon: forge.huntingWeapon.trim() || null,
             stats: declarableStats.map((stat) => ({
@@ -517,7 +553,7 @@ export function MarketCreateClient({ guildId, initial = null, natureIcons }: Mar
     ]);
 
     /**
-     * 🧺 Lot multiple — **nom pré-rempli** à partir des objets choisis (le vendeur
+     *  Lot multiple — **nom pré-rempli** à partir des objets choisis (le vendeur
      * ajuste s'il veut) : « Lot : Bois de Frêne, Fer, Rune Pa Vi ». On ne le fait
      * qu'une fois le titre vide et à l'étape 3, pour ne jamais écraser une saisie.
      */
@@ -529,7 +565,7 @@ export function MarketCreateClient({ guildId, initial = null, natureIcons }: Mar
     }, [kind, step, title, components]);
 
     /**
-     * 🧺 Lot multiple — objets du lot vus par le moteur pur (`BundleItemInput`) :
+     *  Lot multiple — objets du lot vus par le moteur pur (`BundleItemInput`) :
      * le prix par objet vit dans `components[].priceKamas`.
      */
     const bundleItems: BundleItemInput[] = useMemo(
@@ -683,7 +719,7 @@ export function MarketCreateClient({ guildId, initial = null, natureIcons }: Mar
 
     /**
      * Charge utile **commune** création / mise à jour.
-     * ⚠️ Aucun champ `quality` ni plage native calculée côté client : le serveur
+     *  Aucun champ `quality` ni plage native calculée côté client : le serveur
      * **recalcule** tout (§12.8, D17).
      */
     /**
@@ -702,12 +738,19 @@ export function MarketCreateClient({ guildId, initial = null, natureIcons }: Mar
             elementPotionId: forge.elementPotionId,
             elementPotionTier: forge.elementPotionTier,
             huntingWeapon: forge.huntingWeapon.trim() || null,
+            dracoruneType: forge.dracoruneType,
+            dracoruneTo:
+                forge.dracoruneType === "IVOIRE"
+                    ? forge.dracoruneTo
+                    : forge.dracoruneType
+                      ? dracoruneTargetLabel(forge.dracoruneType)
+                      : null,
         };
     }
 
     function buildPayload(opts?: { title?: string }) {
         const effectiveTitle = (opts?.title ?? title).trim();
-        // 🧺 Lot multiple (décision user du 14/09/2026) — le prix vit sur **chaque
+        //  Lot multiple (décision user du 14/09/2026) — le prix vit sur **chaque
         // objet** : on envoie `items[]` (le serveur revalide 2→5 via
         // `bundleItemsSchema` et **recalcule le total**), et **aucun** prix global.
         if (kind === "BUNDLE") {
@@ -903,7 +946,7 @@ export function MarketCreateClient({ guildId, initial = null, natureIcons }: Mar
                     icons={natureIcons}
                     onPick={(picked) => {
                         setKind(picked);
-                        // 🧺 Lot multiple — on part directement sur **2 objets**
+                        //  Lot multiple — on part directement sur **2 objets**
                         // (le minimum du lot) : plus besoin de cliquer « Ajouter un
                         // objet » pour atteindre la borne basse.
                         if (picked === "BUNDLE") {
@@ -926,7 +969,7 @@ export function MarketCreateClient({ guildId, initial = null, natureIcons }: Mar
                 />
             )}
 
-            {/* 🧺 Lot multiple : **aucun** sélecteur d'objet unique (le lot se compose
+            {/*  Lot multiple : **aucun** sélecteur d'objet unique (le lot se compose
                 de 2 à 5 objets, chacun cherché dans **tout** le catalogue). */}
             {step === 2 && kind !== "RESOURCE" && kind !== "BUNDLE" && (
                 <>
@@ -976,7 +1019,7 @@ export function MarketCreateClient({ guildId, initial = null, natureIcons }: Mar
                                         <CardTitle className="text-base">Déclare ton jet</CardTitle>
                                         <CardDescription>
                                             Les lignes natives sont pré-remplies depuis le catalogue. Ajuste la valeur
-                                            réelle, ajoute un exo, ou clique « ✦ Jet parfait ». Les lignes non
+                                            réelle, ajoute un exo, ou clique «  Jet parfait ». Les lignes non
                                             forgeables de l&apos;objet restent affichées sur la carte ci-dessus.
                                         </CardDescription>
                                     </CardHeader>
@@ -1032,7 +1075,7 @@ export function MarketCreateClient({ guildId, initial = null, natureIcons }: Mar
                 />
             )}
 
-            {/* 🧺 Lot multiple — 2 à 5 objets, **prix par objet** (décision user
+            {/*  Lot multiple — 2 à 5 objets, **prix par objet** (décision user
                 du 14/09/2026). Éditeur partagé : mêmes bornes que le serveur. */}
             {step === 2 && kind === "BUNDLE" && (
                 <MarketBundleItemsEditor
@@ -1151,11 +1194,11 @@ export function MarketCreateClient({ guildId, initial = null, natureIcons }: Mar
                 />
             )}
 
-            {/* 🧺 Lot multiple — **vrai récapitulatif** avant publication : un prix
+            {/*  Lot multiple — **vrai récapitulatif** avant publication : un prix
                 par objet, le total, et ce que les membres verront réellement
                 (option A = un message Discord par objet, donc N messages). */}
             {!isEdit && step === 4 && kind === "BUNDLE" && (
-                <div className="space-y-2 rounded-xl border border-border bg-surface/60 p-4">
+                <div className="space-y-2 rounded-lg border border-border bg-surface/60 p-4">
                     <p className="text-sm font-semibold text-foreground">Récapitulatif du lot</p>
                     <ul className="space-y-1">
                         {bundleItems.map((entry, index) => (
@@ -1180,7 +1223,7 @@ export function MarketCreateClient({ guildId, initial = null, natureIcons }: Mar
                         </span>
                     </div>
                     <p className="text-xs text-muted-foreground">
-                        🧺 {bundleItems.length} objet(s) ⇒{" "}
+                         {bundleItems.length} objet(s) ⇒{" "}
                         <strong>{bundleItems.length} message(s) Discord</strong>, un par objet : chacun
                         peut être réservé et négocié séparément, à son prix.
                     </p>
@@ -1195,7 +1238,7 @@ export function MarketCreateClient({ guildId, initial = null, natureIcons }: Mar
                         couleur et les malus négatifs. */}
                     {declaredCard && (
                         <div className="space-y-2">
-                            <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                            <p className="text-[11px] font-bold text-muted-foreground">
                                 Carte de l&apos;annonce (image jointe par Discord)
                             </p>
                             <MarketItemCard data={declaredCard} />
@@ -1215,6 +1258,15 @@ export function MarketCreateClient({ guildId, initial = null, natureIcons }: Mar
                         acceptsTrade={acceptsTrade}
                         transcended={isTranscended}
                         transcendenceLabel={forge.transcendenceLabel}
+                        dracoruneType={forge.dracoruneType}
+                        dracoruneLabel={
+                            forge.dracoruneType ? DRACORUNE_DEFINITIONS[forge.dracoruneType].label : null
+                        }
+                        dracoruneTo={
+                            forge.dracoruneType
+                                ? dracoruneTargetLabel(forge.dracoruneType, forge.dracoruneTo)
+                                : null
+                        }
                         strikeElement={forge.strikeElement}
                         elementPotionTier={forge.elementPotionTier}
                         huntingWeapon={forge.huntingWeapon.trim() || null}
@@ -1265,7 +1317,7 @@ export function MarketCreateClient({ guildId, initial = null, natureIcons }: Mar
                 publier, avec saut direct sur l'étape fautive. Fini le refus découvert
                 au clic « Publier » avec un message brut. */}
             {!isEdit && (step === 4 || step === 5) && publishBlockersList.length > 0 && (
-                <div className="space-y-2 rounded-xl border border-warning/30 bg-warning/10 p-4">
+                <div className="space-y-2 rounded-lg border border-warning/30 bg-warning/10 p-4">
                     <p className="text-sm font-bold text-warning">
                         Encore {publishBlockersList.length} point(s) à corriger avant de publier :
                     </p>
@@ -1391,7 +1443,7 @@ function StepIndicator({
             ? ["Nature", "Objet / Jet", "Prix"]
             : ["Nature", "Objet / Jet", "Prix", "Publication", "Notification"];
     return (
-        <div className="flex items-center gap-2 text-[11px] uppercase tracking-wider font-black">
+        <div className="flex items-center gap-2 text-[11px] font-bold">
             {labels.map((label, index) => {
                 const value = (index + 1) as 1 | 2 | 3 | 4 | 5;
                 return (
@@ -1420,14 +1472,14 @@ function StepIndicator({
     );
 }
 
-/** Étape 1 — nature de l'annonce (BUG-11 : 3 familles + 🧺 lot multiple). */
+/** Étape 1 — nature de l'annonce (BUG-11 : 3 familles +  lot multiple). */
 function StepNature({
     kind,
     icons,
     onPick,
 }: {
     kind: ListingKind;
-    /** 🎨 Vignettes réelles par nature (objets du catalogue local, résolues serveur). */
+    /**  Vignettes réelles par nature (objets du catalogue local, résolues serveur). */
     icons?: Partial<Record<ListingKind, string[]>>;
     onPick: (kind: ListingKind) => void;
 }) {
@@ -1455,7 +1507,7 @@ function StepNature({
         {
             kind: "COSMETIC",
             Icon: Sparkles,
-            tone: "text-violet-400",
+            tone: "text-info",
             description: "Apparats et costumes : l'apparence se vend brute, aucun jet à déclarer.",
         },
         {
@@ -1484,14 +1536,14 @@ function StepNature({
                         type="button"
                         onClick={() => onPick(optionKind)}
                         className={cn(
-                            "text-left rounded-2xl border p-5 transition-colors",
+                            "text-left rounded-lg border p-5 transition-colors",
                             selected
                                 ? "border-gold/40 bg-gold/5"
                                 : "border-border bg-surface/60 hover:border-border-strong"
                         )}
                     >
                         {icons?.[optionKind]?.length ? (
-                            /* 🎨 Vignette(s) **réelle(s)** : l'objet du catalogue local
+                            /*  Vignette(s) **réelle(s)** : l'objet du catalogue local
                                lui-même. Un lot en montre trois (il est hétérogène). */
                             <span
                                 className={cn(
@@ -1503,7 +1555,7 @@ function StepNature({
                                     <span
                                         key={url}
                                         style={{ zIndex: 10 - position }}
-                                        className="relative h-11 w-11 shrink-0 overflow-hidden rounded-xl border border-border bg-background/70 shadow-sm"
+                                        className="relative h-11 w-11 shrink-0 overflow-hidden rounded-lg border border-border bg-background/70"
                                     >
                                         <Image
                                             src={url}
@@ -1585,6 +1637,7 @@ function StepResources({
     minQuantity: string;
     onMinQuantityChange: (value: string) => void;
 }) {
+    const visibleComponents = components.filter((component) => component.name.trim().length > 0);
     return (
         <Card className="bg-surface/60 border-border">
             <CardHeader>
@@ -1594,53 +1647,79 @@ function StepResources({
                 </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-                <CataloguePicker
-                    family="RESOURCES_OTHER"
-                    placeholder="Ex. Bois de Frêne…"
-                    onSelect={(picked) =>
-                        onAdd({
-                            key: `${picked.ankamaId}-${components.length}-${picked.name}`,
-                            dofusDbItemId: picked.ankamaId,
-                            name: picked.name,
-                            iconUrl: picked.iconUrl,
-                            quantity: 1,
-                            unitLabel: null,
-                        })
-                    }
-                />
+                <div className="space-y-1.5">
+                    <Label className="text-xs text-muted-foreground">Ajouter une ressource</Label>
+                    <CataloguePicker
+                        family="RESOURCES_OTHER"
+                        placeholder="Rechercher une ressource (ex. Bois de Frêne)…"
+                        onSelect={(picked) =>
+                            onAdd({
+                                key: `${picked.ankamaId}-${components.length}-${picked.name}`,
+                                dofusDbItemId: picked.ankamaId,
+                                name: picked.name,
+                                iconUrl: picked.iconUrl,
+                                quantity: 1,
+                                unitLabel: null,
+                            })
+                        }
+                    />
+                </div>
 
-                {components.length > 0 && (
-                    <div className="space-y-2">
-                        {components.map((component, index) => (
-                            <div key={component.key} className="flex items-center gap-3 rounded-xl border border-border bg-background/40 p-3">
-                                <span className="text-sm font-semibold text-foreground truncate flex-1">{component.name}</span>
-                                <Input
-                                    type="number"
-                                    min={1}
-                                    value={component.quantity}
-                                    onChange={(event) => {
-                                        const value = Math.max(1, Number.parseInt(event.target.value || "1", 10) || 1);
-                                        onChangeQuantity(index, value);
-                                    }}
-                                    className="w-28"
-                                />
-                                <Button type="button" variant="ghost" size="icon" onClick={() => onRemove(index)}>
-                                    <X className="w-4 h-4" />
-                                </Button>
-                            </div>
-                        ))}
-                        <div className="space-y-1.5 pt-1">
-                            <Label className="text-xs">Quantité minimale par acheteur (facultatif)</Label>
-                            <Input
-                                placeholder="Ex. 100"
-                                value={minQuantity}
-                                onChange={(event) => onMinQuantityChange(event.target.value)}
-                                inputMode="numeric"
-                                className="max-w-xs"
-                            />
-                        </div>
+                {visibleComponents.length === 0 ? (
+                    <div className="flex items-center gap-3 rounded-lg border border-dashed border-border bg-background/40 px-3 py-4 text-xs text-muted-foreground">
+                        <Package className="h-5 w-5 shrink-0" aria-hidden="true" />
+                        Aucune ressource ajoutée pour le moment. Cherche un objet ci-dessus pour composer le lot.
                     </div>
+                ) : (
+                    <ul className="space-y-2">
+                        {components.map((component, index) => {
+                            if (component.name.trim().length === 0) return null;
+                            return (
+                                <li key={component.key} className="flex items-center gap-2.5 rounded-lg border border-border bg-background/40 p-2.5">
+                                    <MarketItemIcon
+                                        src={component.iconUrl ?? null}
+                                        ankamaId={component.dofusDbItemId ?? null}
+                                        alt={component.name}
+                                        size={36}
+                                        className="h-9 w-9 shrink-0 rounded-md border border-border bg-background/60 p-0.5"
+                                        fallback={<Package className="h-4 w-4 text-muted-foreground" aria-hidden="true" />}
+                                    />
+                                    <span className="min-w-0 flex-1 truncate text-sm font-bold text-foreground">{component.name}</span>
+                                    <Input
+                                        type="number"
+                                        min={1}
+                                        value={component.quantity}
+                                        aria-label={`Quantité de ${component.name}`}
+                                        onChange={(event) => {
+                                            const value = Math.max(1, Number.parseInt(event.target.value || "1", 10) || 1);
+                                            onChangeQuantity(index, value);
+                                        }}
+                                        className="h-9 w-20 shrink-0 bg-background text-center"
+                                    />
+                                    <button
+                                        type="button"
+                                        onClick={() => onRemove(index)}
+                                        aria-label={`Retirer ${component.name}`}
+                                        className="shrink-0 rounded-lg border border-border p-2 text-muted-foreground transition-colors hover:border-danger/40 hover:text-danger"
+                                    >
+                                        <X className="h-3.5 w-3.5" aria-hidden="true" />
+                                    </button>
+                                </li>
+                            );
+                        })}
+                    </ul>
                 )}
+
+                <div className="space-y-1.5 border-t border-border pt-3">
+                    <Label className="text-xs">Quantité minimale par acheteur (facultatif)</Label>
+                    <Input
+                        placeholder="Ex. 100"
+                        value={minQuantity}
+                        onChange={(event) => onMinQuantityChange(event.target.value)}
+                        inputMode="numeric"
+                        className="h-9 max-w-xs bg-background"
+                    />
+                </div>
             </CardContent>
         </Card>
     );
@@ -1648,7 +1727,7 @@ function StepResources({
 
 
 /**
- * 🧺 Étape 3 — **conditions du lot multiple** (décision user 14/09/2026).
+ *  Étape 3 — **conditions du lot multiple** (décision user 14/09/2026).
  *
  * Pourquoi un panneau dédié plutôt que `StepPricing` : un lot **n'a pas de prix
  * global** (le prix vit sur chaque objet, étape 2) ⇒ le champ « Prix en kamas »
@@ -1856,8 +1935,8 @@ function StepPricing(props: {
 /** Aperçu de l'objet sélectionné. */
 function SelectedItem({ item, onClear }: { item: GameItemSearchResult; onClear: () => void }) {
     return (
-        <div className="flex items-center gap-3 rounded-xl border border-border bg-background/40 p-3">
-            <div className="relative h-12 w-12 shrink-0 rounded-xl border border-border bg-background/60 overflow-hidden">
+        <div className="flex items-center gap-3 rounded-lg border border-border bg-background/40 p-3">
+            <div className="relative h-12 w-12 shrink-0 rounded-lg border border-border bg-background/60 overflow-hidden">
                 {item.iconUrl ? (
                     <Image src={item.iconUrl} alt={item.name} fill sizes="48px" className="object-contain p-1" unoptimized />
                 ) : (
@@ -1888,11 +1967,11 @@ function SelectedItem({ item, onClear }: { item: GameItemSearchResult; onClear: 
  *      paliers 50 / 65 / 80 %) ;
  *   3. **Arme de chasse** (ARMES, exception FM du référentiel).
  *
- * 🔌 Data-driven (D41) : les listes viennent de `getSmithmagicReferential`
+ *  Data-driven (D41) : les listes viennent de `getSmithmagicReferential`
  * (table `GameItem`, **aucun nouvel appel réseau**).
- * 🪶 **Fail-soft** : référentiel absent ou `degraded: true` ⇒ le bloc se masque,
+ *  **Fail-soft** : référentiel absent ou `degraded: true` ⇒ le bloc se masque,
  * l'écran de création n'est jamais cassé.
- * 🖼️ Chaque entrée porte son **icône officielle** ; les potions du palier 65 %
+ *  Chaque entrée porte son **icône officielle** ; les potions du palier 65 %
  * (non siphonnées) retombent sur l'icône de l'**élément** — jamais d'image cassée.
  */
 function ForgeBlock({
@@ -1912,7 +1991,7 @@ function ForgeBlock({
     const [palier, setPalier] = useState<SmithmagicPalier>("Ta");
     const [runeQuery, setRuneQuery] = useState("");
 
-    // 🪶 Fail-soft : pas de référentiel (ou référentiel dégradé) ⇒ bloc masqué.
+    //  Fail-soft : pas de référentiel (ou référentiel dégradé) ⇒ bloc masqué.
     if (!referential || referential.degraded) return null;
 
     /** « Transcendé » est **déclaratif** (D40) : la rune ou rien. */
@@ -1989,7 +2068,7 @@ function ForgeBlock({
             <CardContent className="space-y-5">
                 {/* 1 — Rune de Transcendance (typeId 211) */}
                 <div className="space-y-2">
-                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface/40 px-3 py-2">
+                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-surface/40 px-3 py-2">
                         <div className="min-w-0">
                             <Label className="text-xs font-bold">
                                 Objet transcendé (rune de Transcendance)
@@ -2010,10 +2089,10 @@ function ForgeBlock({
                         </label>
                     </div>
                     <div className="flex flex-wrap items-center gap-3">
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                        <span className="text-[10px] font-bold text-muted-foreground">
                             Runes
                         </span>
-                        <span className="flex items-center gap-2 text-[10px] font-bold uppercase text-muted-foreground">
+                        <span className="flex items-center gap-2 text-[10px] font-bold text-muted-foreground">
                             {SMITHMAGIC_PALIERS.map((value) => (
                                 <span key={value} className="tabular-nums">
                                     {value} {referential.runeCounts[value] ?? 0}
@@ -2032,7 +2111,7 @@ function ForgeBlock({
                      * courante, qui peut être remplacée d'un clic.
                      */}
                     {selectedRune && (
-                        <div className="flex items-center gap-3 rounded-xl border border-gold/40 bg-gold/10 px-3 py-2">
+                        <div className="flex items-center gap-3 rounded-lg border border-gold/40 bg-gold/10 px-3 py-2">
                             <ForgeEntryIcon
                                 src={selectedRune.iconUrl}
                                 fallbackAsset={strikeElementAsset("Neutre")}
@@ -2055,7 +2134,7 @@ function ForgeBlock({
                     {isTranscended && (
                         <>
                             <div className="flex flex-wrap items-center gap-2">
-                                <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                                <span className="text-[10px] font-bold text-muted-foreground">
                                     Changer de rune
                                 </span>
                                 {SMITHMAGIC_PALIERS.map((value) => (
@@ -2064,7 +2143,7 @@ function ForgeBlock({
                                         type="button"
                                         onClick={() => setPalier(value)}
                                         className={cn(
-                                            "rounded-xl border px-3 py-1.5 text-xs font-bold transition-colors",
+                                            "rounded-lg border px-3 py-1.5 text-xs font-bold transition-colors",
                                             palier === value
                                                 ? "border-gold/40 bg-gold/10 text-gold"
                                                 : "border-border text-muted-foreground hover:border-border-strong"
@@ -2098,7 +2177,7 @@ function ForgeBlock({
                                                 type="button"
                                                 onClick={() => pickRune(rune)}
                                                 className={cn(
-                                                    "flex w-full items-center gap-3 rounded-xl border px-3 py-2 text-left transition-colors",
+                                                    "flex w-full items-center gap-3 rounded-lg border px-3 py-2 text-left transition-colors",
                                                     isSelected
                                                         ? "border-gold/40 bg-gold/10"
                                                         : "border-border bg-surface/60 hover:border-border-strong"
@@ -2120,7 +2199,7 @@ function ForgeBlock({
                                                 {isSelected && (
                                                     <Check className="h-4 w-4 shrink-0 text-gold" />
                                                 )}
-                                                <span className="shrink-0 text-[10px] font-black uppercase text-muted-foreground">
+                                                <span className="shrink-0 text-[10px] font-bold text-muted-foreground">
                                                     {rune.palier}
                                                 </span>
                                             </button>
@@ -2131,7 +2210,7 @@ function ForgeBlock({
                         </>
                     )}
                     {conflicts.length > 0 && (
-                        <p className="rounded-xl border border-danger/40 bg-danger/10 px-3 py-2 text-[11px] font-semibold text-danger">
+                        <p className="rounded-lg border border-danger/40 bg-danger/10 px-3 py-2 text-[11px] font-semibold text-danger">
                             Objet transcendé : retire d&apos;abord {conflicts.join(", ")} — une rune
                             de Transcendance n&apos;accepte ni over ni exo. Remets ces lignes au jet
                             max (ou supprime-les) dans l&apos;éditeur ci-dessus.
@@ -2154,7 +2233,7 @@ function ForgeBlock({
                                         type="button"
                                         onClick={() => pickElement(null)}
                                         className={cn(
-                                            "rounded-xl border px-3 py-1.5 text-xs font-bold transition-colors",
+                                            "rounded-lg border px-3 py-1.5 text-xs font-bold transition-colors",
                                             forge.strikeElement === null
                                                 ? "border-gold/40 bg-gold/10 text-gold"
                                                 : "border-border text-muted-foreground hover:border-border-strong"
@@ -2168,7 +2247,7 @@ function ForgeBlock({
                                             type="button"
                                             onClick={() => pickElement(element)}
                                             className={cn(
-                                                "flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition-colors",
+                                                "flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-bold transition-colors",
                                                 forge.strikeElement === element
                                                     ? "border-gold/40 bg-gold/10 text-gold"
                                                     : "border-border text-muted-foreground hover:border-border-strong"
@@ -2195,7 +2274,7 @@ function ForgeBlock({
                                                         type="button"
                                                         onClick={() => pickPotion(potion)}
                                                         className={cn(
-                                                            "flex w-full items-center gap-2 rounded-xl border px-3 py-2 text-left transition-colors",
+                                                            "flex w-full items-center gap-2 rounded-lg border px-3 py-2 text-left transition-colors",
                                                             selected
                                                                 ? "border-gold/40 bg-gold/10"
                                                                 : "border-border bg-surface/60 hover:border-border-strong"
@@ -2210,7 +2289,7 @@ function ForgeBlock({
                                                             <span className="block truncate text-xs font-semibold text-foreground">
                                                                 {potion.name}
                                                             </span>
-                                                            <span className="block text-[10px] uppercase text-muted-foreground">
+                                                            <span className="block text-[10px] text-muted-foreground">
                                                                 {potion.tier} % des dégâts
                                                             </span>
                                                         </span>
@@ -2223,7 +2302,7 @@ function ForgeBlock({
                                 {forge.strikeElement && forge.elementPotionTier == null && (
                                     <p className="text-[11px] text-muted-foreground">
                                         Choisis la potion réellement utilisée : son palier fixe les
-                                        dégâts conservés (50 / 65 / 80 %).
+                                        dégâts conservés (10 ou 100 %).
                                     </p>
                                 )}
                             </>
@@ -2247,6 +2326,84 @@ function ForgeBlock({
                             </p>
                         </div>
                     )}
+
+                    {/* 3 — Dracorune 3.8 (une seule par objet, appliquée en dernier) */}
+                    <div className="space-y-2 border-t border-border pt-3" data-tour="marche-dracorune">
+                        <Label className="text-xs">Dracorune 3.8 (une seule par objet, appliquée en dernier)</Label>
+                        <p className="text-[11px] text-muted-foreground">
+                            Compatible exo, over et Transcendance. Un objet draconisé ne se forge plus
+                            ensuite ; les panoplies Volkorne, Boréale et Nocturlabe sont exclues.
+                        </p>
+                        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                            {DRACORUNE_TYPES.map((type) => {
+                                const def = DRACORUNE_DEFINITIONS[type];
+                                const selected = forge.dracoruneType === type;
+                                return (
+                                    <button
+                                        key={type}
+                                        type="button"
+                                        aria-pressed={selected}
+                                        onClick={() =>
+                                            onChange({
+                                                ...forge,
+                                                dracoruneType: selected ? null : type,
+                                                dracoruneTo:
+                                                    selected || type !== "IVOIRE"
+                                                        ? null
+                                                        : forge.dracoruneTo ?? "Feu",
+                                            })
+                                        }
+                                        className={cn(
+                                            "flex items-center gap-2 rounded-lg border px-2.5 py-2 text-left transition-colors",
+                                            selected
+                                                ? "border-gold/50 bg-gold/10"
+                                                : "border-border bg-surface/60 hover:border-border-strong"
+                                        )}
+                                    >
+                                        <Image src={def.iconUrl} alt="" width={28} height={28} className="h-7 w-7 shrink-0 object-contain" />
+                                        <span className="min-w-0">
+                                            <span className="block truncate text-xs font-bold text-foreground">{def.label}</span>
+                                            <span className="block truncate text-[10px] text-muted-foreground">
+                                                {def.family === "ELEMENTAIRE"
+                                                    ? `${def.statLabel} / ${def.damageLabel}`
+                                                    : def.family === "RESISTANCE"
+                                                      ? "Résistances élémentaires"
+                                                      : "Puissance + Dommages (70 %)"}
+                                            </span>
+                                        </span>
+                                    </button>
+                                );
+                            })}
+                        </div>
+                        {forge.dracoruneType === "IVOIRE" && (
+                            <div className="flex flex-wrap items-center gap-2">
+                                <span className="text-[11px] font-semibold text-muted-foreground">Résistance cible :</span>
+                                {DRACORUNE_RESISTANCE_ELEMENTS.map((element) => (
+                                    <button
+                                        key={element}
+                                        type="button"
+                                        onClick={() => onChange({ ...forge, dracoruneTo: element })}
+                                        className={cn(
+                                            "rounded-lg border px-2.5 py-1 text-xs font-bold transition-colors",
+                                            forge.dracoruneTo === element
+                                                ? "border-gold/50 bg-gold/10 text-gold"
+                                                : "border-border text-muted-foreground hover:border-border-strong"
+                                        )}
+                                    >
+                                        {element}
+                                    </button>
+                                ))}
+                            </div>
+                        )}
+                        {forge.dracoruneType && (
+                            <p className="text-[11px] text-muted-foreground">
+                                {DRACORUNE_DEFINITIONS[forge.dracoruneType].description}{" "}
+                                {forge.dracoruneType === "IVOIRE" && forge.dracoruneTo
+                                    ? `Cible : Résistance ${forge.dracoruneTo}.`
+                                    : ""}
+                            </p>
+                        )}
+                    </div>
                 </div>
             </CardContent>
         </Card>
@@ -2292,7 +2449,7 @@ function CataloguePicker({
      * grossière du catalogue, dont l'heuristique classait « Bois » en
      * « equipment » ⇒ recherche vide, constat beta du 13/09).
      *
-     * 🧺 Lot multiple — **facultative** : un lot est hétérogène, chaque objet doit
+     *  Lot multiple — **facultative** : un lot est hétérogène, chaque objet doit
      * pouvoir venir de **n'importe quelle** famille (`undefined` ⇒ aucun filtre
      * côté serveur, cf. `if (filters.family)` dans `item-catalog.ts`).
      */
@@ -2393,7 +2550,7 @@ function CataloguePicker({
             {error && <p className="text-xs text-danger">{error}</p>}
 
             {results.length > 0 && (
-                <div className="max-h-72 overflow-y-auto rounded-xl border border-border divide-y divide-border/60">
+                <div className="max-h-72 overflow-y-auto rounded-lg border border-border divide-y divide-border/60">
                     {results.map((result) => (
                         <button
                             key={result.ankamaId}

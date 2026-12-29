@@ -5,7 +5,7 @@
  * pour les écrans qui n'affichaient le jet qu'en **texte nu** : « Mon espace »,
  * la négociation et la modération.
  *
- * 🔒 Le composant est **purement présentationnel** : aucune règle métier, aucun
+ *  Le composant est **purement présentationnel** : aucune règle métier, aucun
  * appel serveur, aucune action. Les icônes viennent de `StatIcon` (assets
  * **locaux** `/assets/dofus/…`, jamais une URL non whitelistée). Les libellés et
  * le **signe** sont ceux résolus **côté serveur** (`resolveStatLabel`, S8.24) :
@@ -59,7 +59,7 @@ export function MarketStatLines({
 
     return (
         /*
-         * 📐 Mise en page resserrée (constat beta du 13/09 : « trop de vide entre
+         *  Mise en page resserrée (constat beta du 13/09 : « trop de vide entre
          * le nom de l'objet et ses stats ») : le jet passe sur **deux colonnes**
          * dès `sm`, et la valeur/plage restent **collées au libellé** (plus de
          * `flex-1` qui poussait la valeur à l'autre bout de l'écran).
@@ -85,7 +85,7 @@ export function MarketStatLines({
                         {formatRange(stat)}
                     </span>
                     {stat.origin === "EXO" ? (
-                        <span className="shrink-0 text-[10px] font-black uppercase tracking-wider text-info">
+                        <span className="shrink-0 text-[10px] font-bold text-info">
                             Exo
                         </span>
                     ) : null}

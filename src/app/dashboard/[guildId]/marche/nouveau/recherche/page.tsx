@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
 import { getUserContext } from "@/server/actions/user-actions";
 import { isModuleEnabled } from "@/server/actions/module-actions";
 import { getMarketListing } from "@/server/actions/market-actions";
@@ -74,12 +75,14 @@ export default async function MarketWantedCreatePage({
     }
 
     return (
-        <div className="space-y-6 pb-12">
+        <div {...DA_DASHBOARD_SCOPE} className="da-portal space-y-6 pb-12">
             <UnifiedModuleHeader
                 title={id ? "Modifier ma recherche" : "Recherche d'achat"}
                 description="Décris ce que tu veux acheter (objet, budget max, exo / over / forge) : les vendeurs te proposent, tu tranches."
                 icon={Search}
-                iconColor="#3b82f6"
+                sceneSrc="/assets/illustrations/guilde/entete-guilde.webp"
+                className="da-services-header da-marche-header"
+                gouache
                 backHref={`/dashboard/${guildId}/marche`}
                 backLabel="Marché"
             />

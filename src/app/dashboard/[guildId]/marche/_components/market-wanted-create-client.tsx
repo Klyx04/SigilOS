@@ -238,7 +238,7 @@ export function MarketWantedCreateClient({ guildId, initial = null }: MarketWant
     }
 
     const criteriaPreview = criteria.map(
-        (criterion) => `${criterion.exo ? "✦ Exo " : ""}+${criterion.minValue} ${criterion.label} min`
+        (criterion) => `${criterion.exo ? " Exo " : ""}+${criterion.minValue} ${criterion.label} min`
     );
 
     // Strict : le bouton Continuer/Enregistrer est désactivé tant qu'un
@@ -256,7 +256,7 @@ export function MarketWantedCreateClient({ guildId, initial = null }: MarketWant
                         onClick={() => value < step && setStep(value)}
                         disabled={value >= step || isPending}
                         className={cn(
-                            "flex h-8 flex-1 items-center justify-center rounded-lg border text-xs font-black",
+                            "flex h-8 flex-1 items-center justify-center rounded-lg border text-xs font-bold",
                             step >= value ? "border-info/40 bg-info/10 text-info" : "border-border text-muted-foreground"
                         )}
                     >
@@ -276,7 +276,7 @@ export function MarketWantedCreateClient({ guildId, initial = null }: MarketWant
                                 </p>
                             )}
                             {item ? (
-                                <div className="flex items-center gap-3 rounded-xl border border-border bg-background/60 p-3">
+                                <div className="flex items-center gap-3 rounded-lg border border-border bg-background/60 p-3">
                                     <MarketItemIcon
                                         src={item.iconUrl ?? null}
                                         ankamaId={item.ankamaId ?? null}
@@ -307,7 +307,7 @@ export function MarketWantedCreateClient({ guildId, initial = null }: MarketWant
                                     </div>
                                     {itemSearching && <p className="text-[11px] text-muted-foreground">Recherche…</p>}
                                     {itemResults.length > 0 && (
-                                        <ul className="max-h-56 space-y-1 overflow-y-auto rounded-xl border border-border bg-background/60 p-2">
+                                        <ul className="max-h-56 space-y-1 overflow-y-auto rounded-lg border border-border bg-background/60 p-2">
                                             {itemResults.map((result) => (
                                                 <li key={result.ankamaId ?? result.name}>
                                                     <button
@@ -401,7 +401,7 @@ export function MarketWantedCreateClient({ guildId, initial = null }: MarketWant
                             {/* Lot M1 — toujours négociable (serveur : une recherche
                                 non négociable serait un cul-de-sac, aucune
                                 proposition possible). Pas d'interrupteur. */}
-                            <p className="rounded-xl border border-border bg-background/60 px-3 py-2 text-[11px] text-muted-foreground">
+                            <p className="rounded-lg border border-border bg-background/60 px-3 py-2 text-[11px] text-muted-foreground">
                                 Budget négociable par construction : les vendeurs proposent leur prix, tu tranches.
                             </p>
                             <div className="space-y-2">
@@ -417,7 +417,7 @@ export function MarketWantedCreateClient({ guildId, initial = null }: MarketWant
                                             type="button"
                                             onClick={() => setTranscendence(value)}
                                             className={cn(
-                                                "rounded-xl border px-2 py-2 text-[11px] font-bold transition-colors",
+                                                "rounded-lg border px-2 py-2 text-[11px] font-bold transition-colors",
                                                 transcendence === value
                                                     ? "border-info/50 bg-info/10 text-info"
                                                     : "border-border text-muted-foreground hover:text-foreground"

@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
 import { getUserContext } from "@/server/actions/user-actions";
 import { isModuleEnabled } from "@/server/actions/module-actions";
 import { getMyMarketData } from "@/server/actions/market-actions";
@@ -40,12 +41,14 @@ export default async function MarketMySpacePage({ params }: { params: Promise<{ 
         : null;
 
     return (
-        <div className="space-y-6 pb-12">
+        <div {...DA_DASHBOARD_SCOPE} className="da-portal space-y-6 pb-12">
             <UnifiedModuleHeader
                 title="Mon espace"
                 description="Tes annonces en cours et tes archives. Publie, retire, renouvelle ou supprime sans quitter cette page."
                 icon={Boxes}
-                iconColor="#eab308"
+                sceneSrc="/assets/illustrations/guilde/entete-guilde.webp"
+                className="da-services-header da-marche-header"
+                gouache
                 backHref={`/dashboard/${guildId}/marche`}
                 backLabel="Marché"
                 compact

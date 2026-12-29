@@ -102,7 +102,7 @@ describe("buildMarketDiscordPayload", () => {
 
     it("ajoute le badge exo quand des lignes exotiques sont déclarées", () => {
         const payload = buildMarketDiscordPayload({ ...base, exoLabels: ["PA", "PM"] });
-        expect(payload.embedDescription).toContain("★ Exo PA · PM");
+        expect(payload.embedDescription).toContain("Exo PA · PM");
     });
 
     it("tronque la liste du lot à 5 lignes + « + N autres »", () => {
@@ -277,7 +277,7 @@ describe("S8.17 — bloc STATUT de forge dans l'embed", () => {
             transcended: true,
             transcendenceLabel: "Empêche les futures forgemagies",
             strikeElement: "Feu",
-            elementPotionTier: 65,
+            elementPotionTier: 100,
             huntingWeapon: "Arc de Chasse",
             acceptsTrade: true,
         });
@@ -285,7 +285,7 @@ describe("S8.17 — bloc STATUT de forge dans l'embed", () => {
         const description = payload.embedDescription;
         expect(description).toContain("**STATUT**");
         expect(description).toContain("Empêche les futures forgemagies");
-        expect(description).toContain("Élément de frappe : Feu — potion 65 %");
+        expect(description).toContain("Élément de frappe : Feu — potion 100 %");
         expect(description).toContain("Arme de chasse : Arc de Chasse");
         expect(description).toContain("Troc accepté");
         expect(description).not.toContain("Kamas uniquement");
@@ -309,10 +309,12 @@ describe("S8.17 — bloc STATUT de forge dans l'embed", () => {
         expect(buildMarketStatusLines({ acceptsTrade: undefined })).toEqual([]);
     });
 
-    it("borne le palier de potion aux 3 paliers de jeu (50 / 65 / 80 %) : jamais « potion 0 % »", () => {
-        expect(resolvePotionTierLabel(50)).toBe("potion 50 %");
-        expect(resolvePotionTierLabel(65)).toBe("potion 65 %");
-        expect(resolvePotionTierLabel(80)).toBe("potion 80 %");
+    it("borne le palier de potion aux 2 paliers de jeu 3.8 (10 / 100 %) : jamais « potion 0 % »", () => {
+        expect(resolvePotionTierLabel(10)).toBe("potion 10 %");
+        expect(resolvePotionTierLabel(100)).toBe("potion 100 %");
+        expect(resolvePotionTierLabel(50)).toBeNull();
+        expect(resolvePotionTierLabel(65)).toBeNull();
+        expect(resolvePotionTierLabel(80)).toBeNull();
         expect(resolvePotionTierLabel(0)).toBeNull();
         expect(resolvePotionTierLabel(99)).toBeNull();
         expect(resolvePotionTierLabel(null)).toBeNull();
@@ -335,7 +337,7 @@ describe("S8.17 — bloc STATUT de forge dans l'embed", () => {
             offersCount: 3,
             transcended: true,
             strikeElement: "Terre",
-            elementPotionTier: 80,
+            elementPotionTier: 100,
             acceptsTrade: false,
         });
 
@@ -366,7 +368,7 @@ describe("D49 — le réservataire est nommé dans l'embed (décision user du 14
     it("affiche « Réservé par … — jusqu'au … » et garde « Réserver » grisé", () => {
         const payload = buildMarketDiscordPayload(reserved);
 
-        expect(payload.embedDescription).toContain("🔒 **Réservé par Klyx**");
+        expect(payload.embedDescription).toContain("**Réservé par Klyx**");
         // Date **figée en UTC** (BUG-9) : jamais de `toLocale*` (rendu identique
         // serveur / navigateur, et lisible tel quel côté Discord).
         expect(payload.embedDescription).toContain("jusqu'au 15/09/2026 08:30");

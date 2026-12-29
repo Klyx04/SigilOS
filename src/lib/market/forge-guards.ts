@@ -43,12 +43,12 @@ export const MARKET_FORGE_LIMITS = {
     WEAPON_MAX: 80,
 } as const;
 
-/** Palier de potion (50 / 65 / 80 %) — refusé hors des 3 valeurs de jeu. */
+/** Palier de potion (10 / 100 %) — refusé hors des 2 valeurs de jeu (3.8). */
 const potionTierSchema = z
     .number()
     .int()
     .refine((value) => (SMITHMAGIC_POTION_TIERS as readonly number[]).includes(value), {
-        message: "Palier de potion inconnu (50, 65 ou 80).",
+        message: "Palier de potion inconnu (10 ou 100).",
     });
 
 /**
@@ -241,7 +241,7 @@ export function validateForgeDeclaration(input: MarketForgeDeclaration): string 
         input.elementPotionTier != null &&
         !(SMITHMAGIC_POTION_TIERS as readonly number[]).includes(input.elementPotionTier)
     ) {
-        return "Palier de potion inconnu (50, 65 ou 80).";
+        return "Palier de potion inconnu (10 ou 100).";
     }
 
     const potion =
@@ -262,10 +262,10 @@ export function validateForgeDeclaration(input: MarketForgeDeclaration): string 
         return null;
     }
 
-    // Potion **non siphonnée** (palier 65 %) : l'ensemble élément × palier doit
+    // Potion déclarée sans identifiant (côté UI) : l'ensemble élément × palier doit
     // exister au référentiel — jamais de potion inventée.
     if (!element || input.elementPotionTier == null) {
-        return "Une potion de forgemagie demande un élément et un palier (50, 65 ou 80 %).";
+        return "Une potion de forgemagie demande un élément et un palier (10 ou 100 %).";
     }
     if (!findElementPotionByElementTier(element, input.elementPotionTier)) {
         return `Aucune potion de forgemagie ${element} au palier ${input.elementPotionTier} % : vérifie ta déclaration.`;

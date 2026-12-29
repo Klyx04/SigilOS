@@ -22,6 +22,12 @@ import {
 // S8.10/S8.11 — gardes **pures** de forge réelle : les mêmes règles servent
 // l'UI (S8.7/S8.9) et ce serveur, qui reste **seul juge** (D40/D41).
 import { validateForgeDeclaration } from "@/lib/market/forge-guards";
+import {
+    buildDracoruneFields,
+    dracoruneLabel,
+    isDracoruneType,
+    validateDracoruneDeclaration,
+} from "@/lib/market/dracorunes";
 // BUG-11/T10 — familles d'objets : la **famille** est relue au catalogue et
 // décide de la nature d'annonce, de la forge et du jet (règle partagée avec l'UI).
 import {
@@ -1346,6 +1352,32 @@ function toForgeData(data: z.infer<typeof marketListingBaseSchema>) {
 }
 
 /**
+ * Champs Dracorune persistés (4 colonnes nullables). Le libellé et la cible
+ * sont **dérivés côté serveur** (jamais crus du client) ; `from` résume les
+ * lignes réellement converties.
+ */
+function toDracoruneData(
+    data: z.infer<typeof marketListingBaseSchema>,
+    stats: readonly { label: string; actualValue?: number | null }[]
+) {
+    const type = data.dracoruneType ?? null;
+    if (!type || !isDracoruneType(type)) {
+        return { dracoruneType: null, dracoruneLabel: null, dracoruneFrom: null, dracoruneTo: null };
+    }
+    const built = buildDracoruneFields({
+        type,
+        stats,
+        target: type === "IVOIRE" ? data.dracoruneTo ?? null : null,
+    });
+    return {
+        dracoruneType: built.dracoruneType,
+        dracoruneLabel: built.dracoruneLabel,
+        dracoruneFrom: sanitizeMarketText(built.dracoruneFrom) ?? built.dracoruneFrom,
+        dracoruneTo: built.dracoruneTo,
+    };
+}
+
+/**
  * S8.11 — applique les gardes de forge au moment de l'**écriture**.
  *
  * 🛡️ La famille de l'objet est relue au **catalogue** (`GameItem`) : un libellé
@@ -1357,20 +1389,52 @@ async function guardForgeDeclaration(
     data: z.infer<typeof marketListingBaseSchema>,
     stats: readonly { label: string; origin?: string | null; quality?: string | null }[]
 ): Promise<string | null> {
+    const declaresDracorune = Boolean(data.dracoruneType);
     const hasForge =
         data.transcendenceRuneId != null ||
         data.strikeElement != null ||
         data.elementPotionId != null ||
         data.elementPotionTier != null ||
-        Boolean(data.huntingWeapon);
+        Boolean(data.huntingWeapon) ||
+        declaresDracorune;
 
     const item =
         hasForge && data.dofusDbItemId
             ? await db.gameItem.findUnique({
                   where: { ankamaId: data.dofusDbItemId },
-                  select: { typeName: true, superTypeName: true },
+                  select: {
+                      typeName: true,
+                      superTypeName: true,
+                      typeId: true,
+                      superTypeId: true,
+                      category: true,
+                      itemSetName: true,
+                  },
               })
             : null;
+
+    const policy = item
+        ? resolveMarketItemPolicy({
+              typeId: item.typeId,
+              superTypeId: item.superTypeId,
+              typeName: item.typeName,
+              category: item.category,
+          })
+        : null;
+
+    const dracoruneError = validateDracoruneDeclaration({
+        dracoruneType: data.dracoruneType ?? null,
+        dracoruneTo: data.dracoruneTo ?? null,
+        isEquipmentListing: data.type === "EQUIPMENT",
+        forgeAllowed: policy?.forgeAllowed ?? false,
+        itemSetName: item?.itemSetName ?? null,
+        stats: stats.map((stat) => ({
+            label: stat.label,
+            actualValue: (stat as { actualValue?: number | null }).actualValue ?? null,
+            origin: stat.origin ?? "NATIVE",
+        })),
+    });
+    if (dracoruneError) return dracoruneError;
 
     return validateForgeDeclaration({
         itemSuperTypeName: item?.superTypeName ?? null,
@@ -1442,7 +1506,8 @@ async function guardItemFamilyPolicy(
         data.strikeElement != null ||
         data.elementPotionId != null ||
         data.elementPotionTier != null ||
-        Boolean(data.huntingWeapon);
+        Boolean(data.huntingWeapon) ||
+        Boolean(data.dracoruneType);
 
     if (declaresForge && !policy.forgeAllowed) {
         return `« ${item.typeName} » (${label}) ne peut pas être forgemagé : vente brute uniquement.`;
@@ -1663,6 +1728,7 @@ export async function createMarketListing(
                 lastActivityAt: new Date(),
                 // S8.10 — forge réelle déclarée (6 colonnes nullables).
                 ...toForgeData(data),
+                ...toDracoruneData(data, resolvedStats.rows),
                 stats:
                     resolvedStats.rows.length > 0
                         ? { create: resolvedStats.rows }
@@ -1879,6 +1945,7 @@ export async function updateMarketListing(
                     lastActivityAt: new Date(),
                     // S8.10 — forge réelle déclarée (6 colonnes nullables).
                     ...toForgeData(data),
+                    ...toDracoruneData(data, resolvedStats.rows),
                 },
             });
 
@@ -1921,6 +1988,12 @@ export async function updateMarketListing(
                         unitLabel: item.unitLabel ?? null,
                         priceKamas: item.priceKamas,
                         statsHash: resolved.hash,
+                        dracoruneType: item.dracoruneType && isDracoruneType(item.dracoruneType) ? item.dracoruneType : null,
+                        dracoruneLabel: item.dracoruneType && isDracoruneType(item.dracoruneType)
+                            ? dracoruneLabel(item.dracoruneType)
+                            : null,
+                        dracoruneFrom: null,
+                        dracoruneTo: item.dracoruneTo ?? null,
                     };
                     if (kept) {
                         await tx.marketListingComponent.update({ where: { id: kept.id }, data: rowData });

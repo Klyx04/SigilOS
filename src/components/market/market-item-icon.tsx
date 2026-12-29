@@ -4,19 +4,19 @@
  * BUG-1 — **vignette d'objet toujours résolue**, partagée par tous les écrans du
  * Marché (catalogue, table, fiche, « Mon espace », modération, négociation).
  *
- * 🎯 Constat beta : le catalogue affichait des icônes **404** parce que
+ *  Constat beta : le catalogue affichait des icônes **404** parce que
  * `MarketListing.itemIconUrl` pouvait contenir le chemin **statique**
  * `/uploads/assets-dofus/items/32239.webp`, qui n'existe que si le siphon a déjà
  * tourné. Le nom nu (`25757.webp`) était en plus résolu par le navigateur en
  * `/marche/25757.webp`.
  *
- * ✅ Une seule forme d'URL pour tout le module : `normalizeItemIconUrl()` renvoie
+ *  Une seule forme d'URL pour tout le module : `normalizeItemIconUrl()` renvoie
  * le **proxy auto-siphon** (`/api/assets-dofus/items/{ankamaId}`, jamais de 404 :
  * il sert le WebP local, sinon le télécharge, sinon un placeholder). En cas
  * d'échec réseau, on retente **une fois** le proxy depuis l'`ankamaId` — jamais
  * d'image cassée, jamais de boucle.
  *
- * 🔒 Composant **purement présentationnel** : aucune règle métier, aucun appel
+ *  Composant **purement présentationnel** : aucune règle métier, aucun appel
  * serveur, aucune donnée privée. Les identifiants Ankama sont des entiers bornés.
  */
 

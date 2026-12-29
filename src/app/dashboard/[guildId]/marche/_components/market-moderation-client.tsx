@@ -124,12 +124,12 @@ function ReportRow({ guildId, report, isPending, onResolve, onTakeDown, onRestor
     const canRestore = report.listingStatus === "WITHDRAWN";
 
     return (
-        <div className="space-y-3 rounded-xl border border-border bg-surface/60 p-3">
+        <div className="space-y-3 rounded-lg border border-border bg-surface/60 p-3">
             <div className="flex flex-wrap items-center gap-2">
                 <Badge
                     variant="outline"
                     className={cn(
-                        "text-[10px] font-black uppercase tracking-wider",
+                        "text-[10px] font-bold ",
                         MARKET_REPORT_STATUS_CLASSES[report.status]
                     )}
                 >
@@ -144,7 +144,7 @@ function ReportRow({ guildId, report, isPending, onResolve, onTakeDown, onRestor
                 <Badge
                     variant="outline"
                     className={cn(
-                        "text-[10px] font-black uppercase tracking-wider",
+                        "text-[10px] font-bold ",
                         MARKET_STATUS_CLASSES[report.listingStatus as keyof typeof MARKET_STATUS_CLASSES] ?? ""
                     )}
                 >
@@ -184,7 +184,7 @@ function ReportRow({ guildId, report, isPending, onResolve, onTakeDown, onRestor
                         rows={2}
                         maxLength={500}
                         placeholder="Note de résolution (facultatif, mais recommandée)"
-                        className="w-full rounded-xl border border-border bg-background/60 px-3 py-2 text-sm"
+                        className="w-full rounded-lg border border-border bg-background/60 px-3 py-2 text-sm"
                     />
                     <div className="flex flex-wrap items-center gap-2">
                         <Button
@@ -405,12 +405,12 @@ function WithdrawnRow({ guildId, listing, isPending, onRestore }: WithdrawnRowPr
               }`;
 
     return (
-        <div className="space-y-3 rounded-xl border border-border bg-surface/60 p-3">
+        <div className="space-y-3 rounded-lg border border-border bg-surface/60 p-3">
             <div className="flex flex-wrap items-center gap-2">
                 <Badge
                     variant="outline"
                     className={cn(
-                        "text-[10px] font-black uppercase tracking-wider",
+                        "text-[10px] font-bold ",
                         MARKET_STATUS_CLASSES.WITHDRAWN
                     )}
                 >
@@ -506,7 +506,7 @@ export function MarketModerationClient({ guildId, reports, withdrawn }: MarketMo
     return (
         <div className="space-y-4" data-tour="marche-moderation">
             {/* S5.8 — deux vues : dossiers de signalement et annonces retirées. */}
-            <div className="flex flex-wrap items-center gap-1 rounded-xl border border-border p-1">
+            <div className="flex flex-wrap items-center gap-1 rounded-lg border border-border p-1">
                 <Button
                     size="sm"
                     variant={tab === "REPORTS" ? "secondary" : "ghost"}
@@ -549,7 +549,7 @@ export function MarketModerationClient({ guildId, reports, withdrawn }: MarketMo
                 )
             ) : (
                 <>
-                    <div className="flex flex-wrap items-center gap-1 rounded-xl border border-border p-1">
+                    <div className="flex flex-wrap items-center gap-1 rounded-lg border border-border p-1">
                         {FILTERS.map((entry) => (
                             <Button
                                 key={entry.key}

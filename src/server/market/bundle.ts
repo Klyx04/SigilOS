@@ -22,6 +22,7 @@ import {
     computeBundleTotal,
 } from "@/lib/market/bundle";
 import { normalizeItemIconUrl } from "@/lib/market/item-image";
+import { buildDracoruneFields } from "@/lib/market/dracorunes";
 import { resolveMarketItemPolicy } from "@/lib/market/item-families";
 import { writeMarketAuditLog } from "@/server/market/audit";
 
@@ -181,6 +182,16 @@ export async function createBundleListingCore(params: {
                 priceKamas: item.priceKamas,
                 status: "AVAILABLE",
                 statsHash: resolvedPerItem[index]?.hash ?? null,
+                dracoruneType: item.dracoruneType ?? null,
+                dracoruneLabel: item.dracoruneType
+                    ? buildDracoruneFields({ type: item.dracoruneType, stats: item.stats ?? [], target: item.dracoruneTo ?? null }).dracoruneLabel
+                    : null,
+                dracoruneFrom: item.dracoruneType
+                    ? buildDracoruneFields({ type: item.dracoruneType, stats: item.stats ?? [], target: item.dracoruneTo ?? null }).dracoruneFrom
+                    : null,
+                dracoruneTo: item.dracoruneType
+                    ? buildDracoruneFields({ type: item.dracoruneType, stats: item.stats ?? [], target: item.dracoruneTo ?? null }).dracoruneTo
+                    : null,
             })),
         });
 

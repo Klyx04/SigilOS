@@ -1078,7 +1078,7 @@ export async function shareGalleryItemOnDiscord(
             embedDescription = `Build partagé par **${authorName}**.`;
             embedUrl = build.url;
             const version = build.updatedAt ? new Date(build.updatedAt).getTime() : 0;
-            embedImage = `${appUrl}/api/og/build/${build.id}?v=2${version ? `&t=${version}` : ""}`;
+            embedImage = `${appUrl}/api/og/build/${build.id}?v=3${version ? `&t=${version}` : ""}`;
 
             if (variantView.variantApplied) {
                 const replaced = describeSavedVariants(variantView.variants, build.previewData?.items);

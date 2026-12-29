@@ -9379,11 +9379,15 @@ html.light [data-da="wakfu"] .da-profil-hero::before {
   height: 100%;
   min-width: 0;
   min-height: 0;
-  border: 1px solid var(--da-line);
+  border: 1px solid transparent;
   border-radius: 6px 3px 6px 3px;
-  background: color-mix(in srgb, var(--da-bg) 55%, transparent);
+  background: transparent;
   overflow: hidden;
   padding: 4px;
+}
+[data-da="wakfu"].da-galerie-page .da-galerie-slot-filled {
+  border-color: var(--da-line);
+  background: color-mix(in srgb, var(--da-bg) 55%, transparent);
 }
 [data-da="wakfu"].da-galerie-page .da-galerie-stage {
   grid-column: 2 / 6;
@@ -9393,30 +9397,13 @@ html.light [data-da="wakfu"] .da-profil-hero::before {
   place-items: center;
   min-width: 0;
   min-height: 0;
-  padding: 4px 4px 16px;
+  padding: 2px 4px;
 }
-[data-da="wakfu"].da-galerie-page .da-galerie-stage-head {
+[data-da="wakfu"].da-galerie-page .da-galerie-stage-sprite {
   width: 100%;
   height: 100%;
-  max-height: 190px;
+  max-height: 100%;
   object-fit: contain;
-}
-[data-da="wakfu"].da-galerie-page .da-galerie-stage-emblem {
-  position: absolute;
-  right: 4%;
-  bottom: 18px;
-  width: 26px;
-  height: 26px;
-  object-fit: contain;
-}
-[data-da="wakfu"].da-galerie-page .da-galerie-stage-base {
-  position: absolute;
-  bottom: 4px;
-  width: 62%;
-  height: 14px;
-  border: 1.5px solid var(--da-outline);
-  border-radius: 50%;
-  background: var(--da-card);
 }
 [data-da="wakfu"].da-galerie-page .da-galerie-slot-filled {
   background: var(--da-card);

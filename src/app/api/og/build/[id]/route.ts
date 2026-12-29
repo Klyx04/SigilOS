@@ -170,10 +170,20 @@ export async function GET(
         // 2. Composite operations
         const compositeOperations: OverlayOptions[] = [];
 
-        // Tête de classe au centre (au-dessus du socle) + emblème
+        // Sprite de classe **entier** (idle) au centre, sinon repli tête/emblème.
         if (classArt) {
+            const spriteFile = path.join(process.cwd(), "public", "assets", "dofus", "classes", "renders", `${classArt.cls.id}-static.webp`);
             const headFile = path.join(process.cwd(), "public", classArt.headPath.replace(/^\//, ""));
-            if (fs.existsSync(headFile)) {
+            if (fs.existsSync(spriteFile)) {
+                try {
+                    const spriteBuffer = await sharp(spriteFile)
+                        .resize(260, 280, { fit: "contain", background: { r: 0, g: 0, b: 0, alpha: 0 } })
+                        .toBuffer();
+                    compositeOperations.push({ input: spriteBuffer, top: 138, left: 470 });
+                } catch {
+                    // Ignore sprite error
+                }
+            } else if (fs.existsSync(headFile)) {
                 try {
                     const headBuffer = await sharp(headFile)
                         .resize(240, 240, { fit: "contain", background: { r: 0, g: 0, b: 0, alpha: 0 } })
@@ -272,18 +282,14 @@ export async function GET(
                 </g>
             ` : ""}
 
-            <!-- Socle central -->
-            <ellipse cx="600" cy="408" rx="172" ry="26" fill="#0c1b17" stroke="#3f6a5c" stroke-width="3" />
-            <ellipse cx="600" cy="402" rx="132" ry="16" fill="#17332c" stroke="#2f5046" stroke-width="2" />
-
-            <!-- Slots vides -->
+            <!-- Slots : uniquement les emplacements équipés (aucun cadre vide) -->
             ${slotKeys.map((slot) => {
                 const c = SLOT_COORDINATES[slot];
                 const hasItem = Boolean(slot === "fa" ? (items["fa"] || items["mo"]) : items[slot]);
+                if (!hasItem) return "";
                 return `
                     <g filter="url(#slotShadow)">
                         <rect x="${c.x}" y="${c.y}" width="${SLOT_SIZE}" height="${SLOT_SIZE}" rx="14" fill="#12241f" stroke="#2f5046" stroke-width="2" />
-                        ${hasItem ? "" : `<rect x="${c.x + 8}" y="${c.y + 8}" width="${SLOT_SIZE - 16}" height="${SLOT_SIZE - 16}" rx="10" fill="#0e1d18" />`}
                     </g>
                 `;
             }).join("")}

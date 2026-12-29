@@ -42,6 +42,7 @@ import { formatPollEnd } from "@/lib/poll-format";
 import { POLL_SLOT_COUNTER } from "@/lib/polls/ui";
 import { PollCategoryTiles } from "../poll-category-tiles";
 import { PollVoteSettings } from "../poll-vote-settings";
+import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
 import { EmojiPicker } from "@/components/editor/emoji-picker";
 import {
     MAX_REPEAT_EVERY,
@@ -217,16 +218,20 @@ export function ScheduledPollForm({
         <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
                 {trigger || (
-                    <Button disabled={slotFull} className="gap-2 h-9 px-3.5 rounded-lg text-xs font-semibold">
+                    <Button disabled={slotFull} className="da-sondages-btn-main gap-2 h-9 px-3.5 rounded-lg text-xs font-semibold">
                         <Plus className="w-3.5 h-3.5" />
                         Nouveau créneau
                     </Button>
                 )}
             </DialogTrigger>
-            <DialogContent className="w-[95vw] max-w-2xl max-h-[90vh] overflow-y-auto premium-scrollbar">
+            <DialogContent
+                {...DA_DASHBOARD_SCOPE}
+                overlayClassName="da-modal-scrim"
+                className="da-modal da-portal w-[95vw] max-w-2xl max-h-[90dvh] overflow-y-auto premium-scrollbar"
+            >
                 <DialogHeader>
-                    <DialogTitle>{isEdit ? "Modifier le créneau" : "Programmer un sondage"}</DialogTitle>
-                    <DialogDescription>
+                    <DialogTitle className="da-modal-title">{isEdit ? "Modifier le créneau" : "Programmer un sondage"}</DialogTitle>
+                    <DialogDescription className="da-modal-sub">
                         À l&apos;échéance, un sondage identique à ceux du module Sondages est publié
                         automatiquement dans le salon choisi (mêmes options, mêmes boutons de vote).
                     </DialogDescription>
@@ -252,6 +257,7 @@ export function ScheduledPollForm({
                             onChange={(e) => setTitle(e.target.value)}
                             maxLength={POLL_TITLE_MAX_LENGTH}
                             placeholder="Ex: Quelle date pour la prochaine sortie de guilde ?"
+                            className="da-sondages-input"
                         />
                     </div>
 
@@ -274,7 +280,7 @@ export function ScheduledPollForm({
                             rows={4}
                             maxLength={POLL_DESCRIPTION_MAX_LENGTH}
                             placeholder="Contexte, enjeux, ce que la guilde doit décider… (retours à la ligne respectés dans l'embed)"
-                            className="w-full rounded-lg bg-surface/60 border border-border px-3 py-2.5 text-sm focus:outline-none focus:border-info/50 resize-none"
+                            className="da-sondages-input w-full rounded-lg bg-surface border border-border px-3 py-2.5 text-sm focus:outline-none resize-none"
                         />
                     </div>
 
@@ -295,7 +301,7 @@ export function ScheduledPollForm({
                             min={bounds.min}
                             max={bounds.max}
                             onChange={(e) => setScheduledAt(e.target.value)}
-                            className="sm:max-w-xs"
+                            className="da-sondages-input sm:max-w-xs"
                         />
                         <p className="text-caption text-muted-foreground">
                             Au moins {MIN_LEAD_MINUTES} minutes dans le futur, {MAX_HORIZON_DAYS} jours au maximum.
@@ -305,14 +311,14 @@ export function ScheduledPollForm({
                     {/* Répétition : « tous les N jours / semaines / mois », fin facultative.
                         Une seule occurrence existe à la fois — la suivante est programmée à la
                         publication, donc le plafond de 3 créneaux reste tenu. */}
-                    <div className="space-y-2 p-3 rounded-lg bg-surface/40 border border-border">
+                    <div className="da-sondages-panel space-y-2 p-3 rounded-lg bg-surface border border-border">
                         <div className="flex flex-wrap items-center gap-2">
                             <span className="text-caption font-semibold text-muted-foreground">Répétition</span>
                             <select
                                 value={repeatUnit}
                                 onChange={(e) => setRepeatUnit(e.target.value as "" | ScheduledRepeatUnit)}
                                 aria-label="Répétition du sondage programmé"
-                                className="h-9 rounded-lg border border-border bg-surface/60 px-2.5 text-xs"
+                                className="da-sondages-input h-9 rounded-lg border border-border bg-surface px-2.5 text-xs"
                             >
                                 <option value="">Aucune (créneau unique)</option>
                                 <option value="DAYS">Tous les… jours</option>
@@ -476,9 +482,9 @@ export function ScheduledPollForm({
                         réactivation.
                     </p>
 
-                    <div className="flex justify-end gap-2 pt-2">
-                        <Button variant="ghost" onClick={() => setOpen(false)}>Annuler</Button>
-                        <Button onClick={handleSubmit} disabled={!canSubmit || isPending || slotFull}>
+                    <div className="flex justify-end gap-2 pt-2 border-t border-border">
+                        <Button variant="ghost" onClick={() => setOpen(false)} className="da-sondages-btn">Annuler</Button>
+                        <Button onClick={handleSubmit} disabled={!canSubmit || isPending || slotFull} className="da-sondages-btn-main">
                             {isPending ? "Enregistrement…" : isEdit ? "Enregistrer" : "Programmer"}
                         </Button>
                     </div>

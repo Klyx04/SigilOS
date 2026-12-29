@@ -7,6 +7,7 @@ import { getToken } from "next-auth/jwt";
 import { GeoguesserManager } from "../games/SigilGuesser/GeoguesserManager";
 import { WorldMapService } from "../games/SigilGuesser/WorldMapService";
 import { BombManager } from "../games/SigilBomb/BombManager";
+import { RecipeManager } from "../games/SigilAtelier/RecipeManager";
 import { rateLimit } from "../../lib/ratelimit";
 import { getRushActiveMembers } from "../actions/rush-actions";
 import { logger as AppLogger } from "../../lib/logger";
@@ -231,6 +232,7 @@ if (WS_AUTH_ENABLED) {
 
 const geoguesserManager = new GeoguesserManager(io);
 const bombManager = new BombManager(io);
+const atelierManager = new RecipeManager(io);
 
 // [New] Broadcast Ocre Trade & DJ Finder Updates from Redis
 subClient.subscribe("ocre:trade:update", "dj:finder:update", (err) => {
@@ -414,6 +416,10 @@ io.on("connection", (socket: Socket) => {
     logger.info(`[WS] Initialisation SigilBomb pour ${socket.id}`);
     bombManager.registerSocket(socket);
 
+    // === L'ATELIER DE KERUBIM ===
+    logger.info(`[WS] Initialisation Atelier de Kerubim pour ${socket.id}`);
+    atelierManager.registerSocket(socket);
+
     // === RUSH SYLVESTRE PRESENCE ===
     socket.on("rush:join", async (data: { guildId: string }) => {
         if (!data.guildId) return;
@@ -564,6 +570,7 @@ io.on("connection", (socket: Socket) => {
         guidePresence.handleDisconnect(socket).catch(() => {});
         geoguesserManager.handleDisconnect(socket, reason);
         bombManager.handleDisconnect(socket);
+        atelierManager.handleDisconnect(socket);
     });
 });
 

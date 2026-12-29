@@ -20,7 +20,7 @@ vi.mock("@/server/discord", () => ({
     sendChannelMessage: vi.fn().mockResolvedValue("message-1"),
 }));
 
-vi.mock("@/server/actions/notification-actions", () => ({
+vi.mock("@/server/notifications/create", () => ({
     createNotification: vi.fn().mockResolvedValue({}),
 }));
 
@@ -33,7 +33,7 @@ vi.mock("@/lib/prisma", () => ({
 
 import { db } from "@/lib/prisma";
 import { sendChannelMessage } from "@/server/discord";
-import { createNotification } from "@/server/actions/notification-actions";
+import { createNotification } from "@/server/notifications/create";
 import {
     MARKET_NOTIFICATION_PREF_COUNT,
     MARKET_NOTIFICATION_PREF_KEYS,

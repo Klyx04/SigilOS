@@ -131,6 +131,12 @@ const UpdateNotificationPrefsSchema = z.object({
         songes: z.boolean().optional(),
         events: z.boolean().optional(),
         ladder: z.boolean().optional(),
+        // Clés exposées par le profil (`user-settings.tsx`) et/ou lues par les annonces
+        // d'activité de guilde (`guild-activity.ts`) — sans elles, Zod les supprimait.
+        objectifs: z.boolean().optional(),
+        paliers: z.boolean().optional(),
+        dofus: z.boolean().optional(),
+        succes: z.boolean().optional(),
         polls: z.boolean().optional(),
         admin_validations: z.boolean().optional(),
         ocre: z.boolean().optional(),

@@ -3,7 +3,7 @@
 import { auth } from "@/auth";
 import { db } from "@/lib/prisma";
 import { getUserContext, type ActionResponse } from "./user-actions";
-import { createNotification } from "./notification-actions";
+import { createNotification } from "@/server/notifications/create";
 import { sanitizeMentions } from "@/server/discord";
 import { patchServiceMessage, postServiceMessage } from "@/server/discord-services";
 import { resolveServiceRequestsChannelId } from "@/lib/service-discord";

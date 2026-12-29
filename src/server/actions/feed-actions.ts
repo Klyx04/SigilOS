@@ -8,9 +8,13 @@ import { FEED_CACHE_PURGE_WHERE, dedupeFeedCacheRows } from "@/lib/feed-cache";
 import { logger } from "@/lib/logger";
 import { revalidatePath } from "next/cache";
 import { redis } from "@/lib/redis";
+import { rateLimit } from "@/lib/ratelimit";
 import { LIVE_SNAPSHOT_KEY, liveAvatarKey, normalizeTwitchLogin } from "@/lib/live-notify";
 
 const CACHE_MINUTES = 15;
+/** Rafraîchissement forcé : 4 fetch externes par clic → plafond resserré. */
+const FORCE_REFRESH_RATE_LIMIT = 5;
+const FORCE_REFRESH_RATE_WINDOW_MS = 10 * 60_000;
 
 // #29 — « non lu » fiable du feed RSS.
 // Les flux utilisent des dates pseudo-chronologiques (Date.now() - idx*60000)
@@ -69,6 +73,19 @@ const YOUTUBE_HANDLES = ["@Huzounet", "@Skyzio", "@Laniyelle", "@BarbeDouce-YT",
 export async function getAggregatedFeed(guildId: string, forceRefresh = false) {
     const ctx = await getUserContext(guildId);
     if (!ctx.isAuthenticated) return { success: false, error: "Unauthorized" };
+    if (!ctx.isMember) return { success: false, error: "Forbidden: Member access required" };
+
+    if (forceRefresh) {
+        const limited = await rateLimit(
+            `feed:force-refresh:${ctx.id ?? "anon"}:${guildId}`,
+            FORCE_REFRESH_RATE_LIMIT,
+            FORCE_REFRESH_RATE_WINDOW_MS
+        );
+        if (!limited.success) {
+            logger.warn("Feed force refresh rate limited", { guildId });
+            return { success: false, error: "Trop de rafraîchissements. Réessaie dans quelques minutes." };
+        }
+    }
 
     try {
         // Find internal guild ID
@@ -186,6 +203,7 @@ export async function getAggregatedFeed(guildId: string, forceRefresh = false) {
 export async function getLiveStreamers(guildId: string) {
     const ctx = await getUserContext(guildId);
     if (!ctx.isAuthenticated) return { success: false, error: "Unauthorized" };
+    if (!ctx.isMember) return { success: false, error: "Forbidden: Member access required" };
 
     try {
         const rawSnapshot = await redis.get(LIVE_SNAPSHOT_KEY).catch(() => null);
@@ -250,6 +268,7 @@ export async function getLiveStreamers(guildId: string) {
 export async function markFeedAsRead(guildId: string) {
     const ctx = await getUserContext(guildId);
     if (!ctx.isAuthenticated) return { success: false, error: "Unauthorized" };
+    if (!ctx.isMember) return { success: false, error: "Forbidden: Member access required" };
 
     try {
         // #29 — marquer les items actuels du feed comme vus (set Redis, TTL 30j).

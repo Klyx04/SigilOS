@@ -6,7 +6,7 @@ import { db } from "@/lib/prisma";
 import { logger } from "@/lib/logger";
 import { getAppBaseUrl } from "@/lib/utils";
 import { deleteChannelMessage, deleteChannel, sendChannelMessage } from "@/server/discord";
-import { createNotification } from "@/server/actions/notification-actions";
+import { createNotification } from "@/server/notifications/create";
 import { abandonDreamRun, deleteDiscordRunEmbed } from "@/server/songes-service";
 import { getMultiDungeons } from "@/lib/dungeon-finder-utils";
 import { isStandByActive } from "@/lib/group-standby";

@@ -123,7 +123,7 @@ export function ScheduledPollBoard({ guildId, board }: ScheduledPollBoardProps) 
                     trigger={
                         <Button
                             disabled={board.slotsLeft <= 0}
-                            className="gap-2 h-9 px-3.5 rounded-lg text-xs font-semibold bg-info hover:bg-info/90 text-info-foreground border border-info"
+                            className="da-sondages-btn-main gap-2 h-9 px-3.5 rounded-lg text-xs font-semibold bg-info hover:bg-info/90 text-info-foreground border border-info"
                         >
                             <CalendarPlus className="w-3.5 h-3.5" />
                             Nouveau créneau
@@ -147,11 +147,11 @@ export function ScheduledPollBoard({ guildId, board }: ScheduledPollBoardProps) 
                         const status = STATUS[slot.status];
                         const busy = isPending && busySlotId === slot.id;
                         return (
-                            <article key={slot.id} className={POLL_SLOT_ROW}>
+                            <article key={slot.id} className={cn(POLL_SLOT_ROW, "da-sondages-panel")}>
                                 <div className="flex flex-wrap items-start justify-between gap-3">
                                     <div className="min-w-0 space-y-1">
                                         <div className="flex flex-wrap items-center gap-2">
-                                            <span className={cn("text-caption font-semibold uppercase tracking-wider", status.tone)}>
+                                            <span className={cn("text-caption font-semibold uppercase tracking-wide", status.tone)}>
                                                 {status.label}
                                             </span>
                                             <span className={POLL_SCHEDULED_TAG}>{SCHEDULED_POLL_TAG}</span>
@@ -231,11 +231,11 @@ export function ScheduledPollBoard({ guildId, board }: ScheduledPollBoardProps) 
                         const status = STATUS[slot.status];
                         const end = formatPollEnd(slot.scheduledAt);
                         return (
-                            <article key={slot.id} className={POLL_SLOT_ROW}>
+                            <article key={slot.id} className={cn(POLL_SLOT_ROW, "da-sondages-panel")}>
                                 <div className="flex flex-wrap items-start justify-between gap-3">
                                     <div className="min-w-0 space-y-1">
                                         <div className="flex flex-wrap items-center gap-2">
-                                            <span className={cn("text-caption font-semibold uppercase tracking-wider", status.tone)}>
+                                            <span className={cn("text-caption font-semibold uppercase tracking-wide", status.tone)}>
                                                 {status.label}
                                             </span>
                                             <span className="text-caption text-muted-foreground">

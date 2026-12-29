@@ -3,21 +3,22 @@
 import { useEffect, useState } from "react";
 
 /**
- * `prefers-reduced-motion: reduce` côté client — une seule règle partagée par
- * les surfaces de jeu (Bomb, HUD Guesser, widget des parties en cours).
- * Le CSS coupe déjà toutes les animations sous `[data-da="wakfu"]` ; le hook
- * sert aux comportements JS (haptique, transitions Framer Motion, spinner).
+ * Respecte `prefers-reduced-motion: reduce`.
+ * Retourne `true` si l'utilisateur demande moins d'animations.
  */
 export function useReducedMotion(): boolean {
     const [reduced, setReduced] = useState(false);
 
     useEffect(() => {
         if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
-        const query = window.matchMedia("(prefers-reduced-motion: reduce)");
-        const update = () => setReduced(query.matches);
+        const media = window.matchMedia("(prefers-reduced-motion: reduce)");
+        const update = () => setReduced(media.matches);
         update();
-        query.addEventListener?.("change", update);
-        return () => query.removeEventListener?.("change", update);
+        if (typeof media.addEventListener === "function") {
+            media.addEventListener("change", update);
+            return () => media.removeEventListener("change", update);
+        }
+        return undefined;
     }, []);
 
     return reduced;

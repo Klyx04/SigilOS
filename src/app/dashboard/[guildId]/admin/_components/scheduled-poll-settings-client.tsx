@@ -28,6 +28,7 @@ import {
     updateScheduledPollSettings,
 } from "@/server/actions/scheduled-poll-actions";
 import { POLL_SLOT_COUNTER } from "@/lib/polls/ui";
+import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
 
 interface ScheduledPollSettingsClientProps {
     guildId: string;
@@ -98,13 +99,16 @@ export function ScheduledPollSettingsClient({ guildId }: ScheduledPollSettingsCl
     };
 
     return (
-        <Card>
-            <UnsavedChangesGuard hasUnsavedChanges={hasUnsavedChanges} />
-            <CardHeader>
-                <CardTitle className="flex items-center gap-2 text-base">
-                    <CalendarClock className="w-4 h-4 text-info" />
-                    Sondages programmés (staff)
-                </CardTitle>
+        <div {...DA_DASHBOARD_SCOPE} className="da-portal da-sondages-settings">
+            <Card className="da-sondages-panel">
+                <UnsavedChangesGuard hasUnsavedChanges={hasUnsavedChanges} />
+                <CardHeader>
+                    <CardTitle className="flex items-center gap-2 text-base">
+                        <span className="da-sondages-icon p-1.5 rounded-lg">
+                            <CalendarClock className="w-4 h-4" />
+                        </span>
+                        Sondages programmés (staff)
+                    </CardTitle>
                 <CardDescription>
                     Publication automatique d&apos;un sondage à une date, une heure et une minute choisies :
                     salon par défaut de l&apos;embed et rôles de ping autorisés.
@@ -140,7 +144,7 @@ export function ScheduledPollSettingsClient({ guildId }: ScheduledPollSettingsCl
                                 onChange={setChannelId}
                                 allowEmptyLabel="Aucun (les créateurs devront choisir un salon)"
                             />
-                            <p className="text-caption text-muted-foreground italic">
+                            <p className="text-caption text-muted-foreground">
                                 Salon utilisé par défaut : un créneau peut toujours en choisir un autre.
                             </p>
                         </div>
@@ -150,7 +154,7 @@ export function ScheduledPollSettingsClient({ guildId }: ScheduledPollSettingsCl
                                 <Users className="w-3.5 h-3.5 text-info" />
                                 Rôles autorisés pour les mentions (whitelist)
                             </Label>
-                            <p className="text-caption text-muted-foreground italic mb-2">
+                            <p className="text-caption text-muted-foreground mb-2">
                                 Seuls ces rôles peuvent être mentionnés à la publication d&apos;un sondage programmé.
                             </p>
                             <PingRolesSelector
@@ -162,7 +166,7 @@ export function ScheduledPollSettingsClient({ guildId }: ScheduledPollSettingsCl
                         </div>
 
                         <div className="pt-4 flex items-center justify-end border-t border-border">
-                            <Button onClick={handleSave} disabled={isPending} className="min-w-[140px]">
+                            <Button onClick={handleSave} disabled={isPending} className="da-sondages-btn-main min-w-[140px]">
                                 {isPending ? (
                                     <Loader2 className="w-4 h-4 animate-spin mr-2" />
                                 ) : (
@@ -170,13 +174,14 @@ export function ScheduledPollSettingsClient({ guildId }: ScheduledPollSettingsCl
                                 )}
                                 Sauvegarder
                                 {hasUnsavedChanges && !isPending && (
-                                    <span className="ml-2 w-2 h-2 rounded-full bg-white animate-pulse" title="Modifications non sauvegardées" />
+                                    <span className="ml-2 w-2 h-2 rounded-full bg-warning" title="Modifications non sauvegardées" />
                                 )}
                             </Button>
                         </div>
                     </>
                 )}
-            </CardContent>
-        </Card>
+                </CardContent>
+            </Card>
+        </div>
     );
 }

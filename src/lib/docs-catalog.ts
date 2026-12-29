@@ -14,7 +14,7 @@ export interface OfficialDoc {
 
 export const OFFICIAL_DOCS: OfficialDoc[] = [
 // =========================================================================
-    // 🌟 PROGRESSION & OBJECTIFS
+    // PROGRESSION & OBJECTIFS
     // =========================================================================
     {
         slug: 'quetes-dofus',
@@ -25,9 +25,7 @@ export const OFFICIAL_DOCS: OfficialDoc[] = [
 <h2>Le Tracker de Quêtes des Dofus de SigilOS</h2>
 <p>L'obtention des Dofus est le cœur de la progression sur Dofus. Le module <strong>Les Quêtes Dofus</strong> permet à chaque membre de suivre sa progression quête par quête, étape par étape, tout en partageant son avancée avec l'ensemble de la guilde pour débloquer les combats de groupe et l'entraide mutuelle.</p>
 
-<figure class="my-6">
-    <figcaption class="text-xs text-muted-foreground mt-2 text-center">Interface interactive : suivi chronologique, prérequis et étapes des Dofus primaires et secondaires.</figcaption>
-</figure>
+
 
 <h2>1. Liste des Dofus Disponibles dans le Tracker</h2>
 <p>SigilOS intègre les parcours complets des Dofus majeurs du jeu :</p>
@@ -126,7 +124,7 @@ export const OFFICIAL_DOCS: OfficialDoc[] = [
 </ul>
 
 <div class="callout callout-tip">
-<strong>💡 Astuce pour les Sorties de Groupe</strong>
+<strong>Astuce pour les Sorties de Groupe</strong>
 Utilisez le module <em>Donjons & Quêtes</em> en parallèle pour créer un appel à l'aide en 1 clic lorsque vous arrivez sur une étape de donjon obligatoire.
 </div>
 
@@ -171,16 +169,16 @@ La structure des succès (nature « Quête » ou « Succès », rattachement à 
 <p>Dès le combat terminé, prenez une capture d'écran de la fenêtre de fin de combat.</p>
 
 <div class="callout callout-info">
-<strong>🧠 Reconnaissance Automatique par IA (OCR)</strong>
+<strong>Reconnaissance Automatique par IA (OCR)</strong>
 Le moteur de SigilOS analyse l'image déposée pour extraire le nom du monstre vaincu, les pseudos de tous les joueurs présents et l'horodatage. Si tout correspond, votre participation est pré-remplie automatiquement !
 </div>
 
 <h3>Checklist de Conformité d'une Capture :</h3>
 <ul>
-    <li>✅ <strong>Fenêtre de fin de combat ouverte :</strong> Le tableau récapitulatif des gains et des participants doit être net.</li>
-    <li>✅ <strong>Pseudos lisibles :</strong> Les noms de vos personnages doivent être visibles sans superposition d'interface.</li>
-    <li>✅ <strong>Nom du Boss identifiable :</strong> L'en-tête du combat doit afficher clairement le boss ciblé.</li>
-    <li>❌ <strong>Pas de screen tronqué ou rogné :</strong> Une capture partielle sera automatiquement mise en attente de vérification manuelle par le staff.</li>
+    <li><strong>Fenêtre de fin de combat ouverte :</strong> Le tableau récapitulatif des gains et des participants doit être net.</li>
+    <li><strong>Pseudos lisibles :</strong> Les noms de vos personnages doivent être visibles sans superposition d'interface.</li>
+    <li><strong>Nom du Boss identifiable :</strong> L'en-tête du combat doit afficher clairement le boss ciblé.</li>
+    <li><strong>Pas de screen tronqué ou rogné :</strong> Une capture partielle sera automatiquement mise en attente de vérification manuelle par le staff.</li>
 </ul>
 
 <h2>3. Attribution des Points & Clôture Hebdomadaire</h2>
@@ -200,9 +198,7 @@ Le moteur de SigilOS analyse l'image déposée pour extraire le nom du monstre v
 <h2>La Quête de l'Éternelle Moisson (Dofus Ocre)</h2>
 <p>La quête de l'Éternelle Moisson nécessite la capture de <strong>286 âmes de monstres</strong>, dont des dizaines de boss de donjons et les redoutables <strong>Archimonstres</strong>. SigilOS intègre une passerelle bidirectionnelle avec <strong>Metamob</strong> pour transformer ce calvaire individuel en une réussite collective de guilde.</p>
 
-<figure class="my-6">
-    <figcaption class="text-xs text-muted-foreground mt-2 text-center">Tableau de matching : détection automatique des échanges optimaux entre membres.</figcaption>
-</figure>
+
 
 <h2>1. Liaison de votre Compte Metamob</h2>
 <ol>
@@ -258,10 +254,10 @@ La revente d'archimonstres capturés en guilde à l'hôtel des ventes est viveme
 
 <h2>1. Les 4 Classements Principaux</h2>
 <ul>
-    <li><strong>🏆 Points de Succès :</strong> Classement des joueurs selon le total de points de succès débloqués en jeu (quêtes, donjons, monstres, exploration).</li>
-    <li><strong>⚡ Niveau & Expérience :</strong> Suivi de la montée en niveau des membres et des personnages secondaires (mules).</li>
-    <li><strong>💎 Points de Contribution SigilOS :</strong> Classement basé sur l'investissement communautaire (aide aux donjons, validation de missions, participation aux events).</li>
-    <li><strong>⚔️ Ladder par Classe :</strong> Découvrez qui est le meilleur Iop, Eniripsa, Elio ou Crâ de la guilde.</li>
+    <li><strong>Points de Succès :</strong> Classement des joueurs selon le total de points de succès débloqués en jeu (quêtes, donjons, monstres, exploration).</li>
+    <li><strong>Niveau & Expérience :</strong> Suivi de la montée en niveau des membres et des personnages secondaires (mules).</li>
+    <li><strong>Points de Contribution SigilOS :</strong> Classement basé sur l'investissement communautaire (aide aux donjons, validation de missions, participation aux events).</li>
+    <li><strong>Ladder par Classe :</strong> Découvrez qui est le meilleur Iop, Eniripsa, Elio ou Crâ de la guilde.</li>
 </ul>
 
 <h2>2. Synchronisation avec Ankama</h2>
@@ -343,6 +339,27 @@ La revente d'archimonstres capturés en guilde à l'hôtel des ventes est viveme
         `
     },
     {
+        slug: 'kamas',
+        title: 'Récap Kamas de Semaine',
+        category: 'Progression & Objectifs',
+        accessLevel: 'MEMBER' as any,
+        content: `
+<h2>Le récapitulatif hebdomadaire des Kamas Violets</h2>
+<p>La page <strong>Récap Kamas Semaine</strong> rassemble, pour la semaine Dofus en cours, les dons de kamas validés des membres et leur éligibilité aux raids officiels.</p>
+
+<h2>1. Kamas Violets et éligibilité</h2>
+<p>Chaque don validé alimente votre solde de <strong>Kamas Violets</strong> (1 Kamas Violet = 1 000 kamas donnés et validés). Un solde suffisant (30 Kamas Violets par défaut, seuil configurable par la guilde) vous rend éligible aux raids officiels. La page affiche votre progression vers ce seuil.</p>
+
+<h2>2. Ce que montre le récapitulatif</h2>
+<ul>
+    <li>Le total de Kamas Violets de la guilde et le nombre de membres éligibles.</li>
+    <li>Le détail par membre : dons validés de la semaine, solde de Kamas Violets et badge d&apos;éligibilité.</li>
+    <li>Pour les officiers : les preuves (captures d&apos;écran) associées aux dons.</li>
+</ul>
+<p>L&apos;accès suit le module Missions et la permission <code>missions:play</code> ; les officiers disposent des permissions de gestion des missions.</p>
+        `
+    },
+    {
         slug: 'songes',
         title: 'Songes Infinis & Partage de Runs',
         category: 'Progression & Objectifs',
@@ -396,9 +413,9 @@ La revente d'archimonstres capturés en guilde à l'hôtel des ventes est viveme
 
 <h3>Les 10 difficultés en détail</h3>
 <ul>
-    <li>🟢 <strong>Rêve I, II, III</strong> — bonus de +50, +75 et +100 %, 2 vagues par salle.</li>
-    <li>🟡 <strong>Paradoxe I, II, III, IV</strong> — bonus de +120 à +190 %, 3 vagues par salle.</li>
-    <li>🔴 <strong>Cauchemar I, II, III</strong> — bonus de +220 à +300 %, 4 vagues par salle.</li>
+    <li><strong>Rêve I, II, III</strong> — bonus de +50, +75 et +100 %, 2 vagues par salle.</li>
+    <li><strong>Paradoxe I, II, III, IV</strong> — bonus de +120 à +190 %, 3 vagues par salle.</li>
+    <li><strong>Cauchemar I, II, III</strong> — bonus de +220 à +300 %, 4 vagues par salle.</li>
 </ul>
 
 <h2>Étape 3 — Recrute ton équipe</h2>
@@ -466,7 +483,7 @@ La revente d'archimonstres capturés en guilde à l'hôtel des ventes est viveme
     },
 
     // =========================================================================
-    // 🛠️ OUTILS & SERVICES
+    // OUTILS & SERVICES
     // =========================================================================
     {
         slug: 'marche',
@@ -633,9 +650,7 @@ C'est la valeur du marché FM. SigilOS ne peut pas lire ton inventaire : il éti
 <h2>Le Système d'Entraide Communautaire (LFG)</h2>
 <p>Besoin de bras pour passer un donjon difficile, débloquer un combat de quête complexe ou valider une quête d'alignement ? Le module <strong>Donjons & Quêtes</strong> remplace les pings anarchiques sur Discord par un babillard d'annonces propre et interactif.</p>
 
-<figure class="my-6">
-    <figcaption class="text-xs text-muted-foreground mt-2 text-center">Module LFG : publication d'annonces d'aide, choix du donjon et inscription en 1 clic.</figcaption>
-</figure>
+
 
 <h2>1. Créer une Demande d'Entraide</h2>
 <ol>
@@ -658,7 +673,7 @@ C'est la valeur du marché FM. SigilOS ne peut pas lire ton inventaire : il éti
 <h2>4. Pseudo, classe et chuchotement</h2>
 <p>Dans une annonce comme dans les rosters (Donjons &amp; Quêtes, Songes Infinis, Calendrier et Raids), chaque joueur inscrit apparaît avec l'<strong>icône de sa classe Dofus</strong> devant son pseudo, et une petite icône de copie juste après. Un clic copie <code>/w Pseudo</code> pour ce joueur uniquement : il ne reste plus qu'à coller la commande dans Discord.</p>
 <div class="callout callout-tip">
-<strong>💡 Astuce clé</strong>
+<strong>Astuce clé</strong>
 La copie est <em>unitaire</em> : plus de bouton qui copiait toute la liste d'un coup (on collait huit lignes dans Discord au lieu d'un seul chuchotement). Si un joueur n'a pas renseigné sa classe dans son profil, seule l'icône manque — le pseudo et la copie restent disponibles.
 </div>
 
@@ -685,9 +700,7 @@ La copie est <em>unitaire</em> : plus de bouton qui copiait toute la liste d'un 
 <h2>La Bibliothèque de Builds de Guilde</h2>
 <p>Partagez vos meilleures panoplies, vos optimisations exotiques et vos équipements spécialisés pour guider les recrues et échanger sur les théories d'optimisation Dofus.</p>
 
-<figure class="my-6">
-    <figcaption class="text-xs text-muted-foreground mt-2 text-center">Fiches de builds : prévisualisation automatique des caractéristiques et orientation de jeu.</figcaption>
-</figure>
+
 
 <h2>1. Publier un Équipement</h2>
 <p>Collez simplement le lien de votre équipement depuis <strong>DofusBook</strong> ou <strong>DofusDB</strong> :</p>
@@ -744,19 +757,23 @@ La copie est <em>unitaire</em> : plus de bouton qui copiait toute la liste d'un 
         category: 'Outils & Services',
         accessLevel: 'MEMBER' as any,
         content: `
-<h2>Organiser les Soirées de Jeu Sans Prise de Tête</h2>
-<p>Le module <strong>Planning & Disponibilités</strong> permet à chaque membre de renseigner ses habitudes de connexion pour que les meneurs et organisateurs sachent quand planifier les sorties de guilde.</p>
+<h2>Le planning de guilde, semaine par semaine</h2>
+<p>Le module <strong>Planning & Disponibilités</strong> montre à chaque membre les créneaux où ses compagnons sont disponibles et leurs absences. Chaque membre renseigne son propre planning avec <em>Éditer mon planning</em> (depuis la page Planning ou son profil) : les informations restent synchronisées avec son profil.</p>
 
-<h2>1. Définir ses Créneaux Habituels</h2>
+<h2>1. Les quatre créneaux d'une journée</h2>
 <ul>
-    <li><strong>Après-midi (14h - 18h) :</strong> Idéal pour les quêtes solo et le farm de ressources.</li>
-    <li><strong>Soirée Prime (20h30 - 23h30) :</strong> Créneau privilégié pour les donjons THL, Raids et Songes.</li>
-    <li><strong>Nocturne (23h30+) :</strong> Pour les couche-tard et sessions farm intensives.</li>
-    <li><strong>Weekend :</strong> Disponibilités prolongées du samedi et dimanche.</li>
+    <li><strong>Matin (06h - 12h)</strong></li>
+    <li><strong>Après-midi (12h - 18h)</strong></li>
+    <li><strong>Soirée (18h - 00h)</strong></li>
+    <li><strong>Nuit (00h - 06h)</strong></li>
 </ul>
+<p>Pour chaque jour de la semaine, cochez les créneaux qui correspondent à vos disponibilités habituelles : c&apos;est votre <strong>semaine type</strong>.</p>
 
-<h2>2. Signalement des Vacances & Absences</h2>
-<p>Vous partez en vacances ou avez des examens ? Renseignez votre date de départ et de retour sur le planning. Cela empêche le système de relance automatique de vous signaler comme inactif pendant votre absence !</p>
+<h2>2. Semaines particulières</h2>
+<p>Naviguez d&apos;une semaine à l&apos;autre (semaine en cours, suivante, précédente) pour ajuster vos disponibilités sur une semaine précise sans modifier votre semaine type. Le planning de guilde affiche la vue effective de chaque membre pour la semaine consultée, avec des filtres (disponibles, en vacances) et une recherche par membre.</p>
+
+<h2>3. Vacances et absences</h2>
+<p>Vous pouvez renseigner une période de vacances (date de début et date de fin) : elle apparaît sur le planning et distingue les membres en absence des membres disponibles.</p>
         `
     },
     {
@@ -765,36 +782,38 @@ La copie est <em>unitaire</em> : plus de bouton qui copiait toute la liste d'un 
         category: 'Outils & Services',
         accessLevel: 'MEMBER' as any,
         content: `
-<h2>L'Atlas Interactif du Monde des Douze</h2>
-<p>Une carte vectorielle fluide en haute définition couvrant l'intégralité des territoires d'Amakna, Frigost, Pandala, Otomaï, Saharach et des Dimensions Divines.</p>
+<h2>La carte interactive de Dofus en HD</h2>
+<p>Le module <strong>Carte du Monde</strong> donne accès au monde des Douze complet, en tuiles HD navigables, avec zoom, déplacement et recherche. L&apos;accueil présente les fonctionnalités et permet d&apos;ouvrir la carte en plein écran ou dans une fenêtre overlay autonome.</p>
 
-<figure class="my-6">
-    <figcaption class="text-xs text-muted-foreground mt-2 text-center">Navigation cartographique : repères de zaaps, bateaux, entrées de donjons et zaapis.</figcaption>
-</figure>
-
-<h2>Fonctionnalités Intégrées :</h2>
+<h2>Ce que la carte localise</h2>
 <ul>
-    <li><strong>Localisation des Zaaps :</strong> Trouvez en un clin d'œil le Zaap le plus proche des coordonnées de votre quête.</li>
-    <li><strong>Entrées de Donjons :</strong> Visualisez l'emplacement exact des donjons avec leur niveau recommandé.</li>
-    <li><strong>Transporteurs & Bateaux :</strong> Repérez les routes maritimes et foreuses pour accéder aux zones isolées.</li>
+    <li><strong>Mondes et zones :</strong> toutes les cartes du jeu, map par map, avec le tracé des sous-zones.</li>
+    <li><strong>Zaaps :</strong> chaque zaap positionné, avec ses destinations.</li>
+    <li><strong>Donjons :</strong> chaque donjon et son boss (Quête Ocre incluse), avec niveau et succès associés.</li>
+    <li><strong>Archimonstres :</strong> leur position exacte, map par map.</li>
+    <li><strong>Ressources :</strong> les spots de récolte par métier.</li>
+    <li><strong>Recherche :</strong> une recherche recentre la carte sur la map visée.</li>
 </ul>
+<p>Un clic sur une zone ou un donjon ouvre sa fiche (donjons, boss, succès, informations de zone). La croix de la carte plein écran ramène à l&apos;accueil.</p>
         `
     },
     {
         slug: 'mini-jeux',
-        title: 'Mini-Jeux & Blindtest Dofus',
+        title: 'Mini-Jeux — Sigil-Guesser & Sigil-Bomb',
         category: 'Outils & Services',
         accessLevel: 'MEMBER' as any,
         content: `
-<h2>L'Espace Détente & Animation de Guilde</h2>
-<p>SigilOS propose une série de mini-jeux multijoueurs intégrés pour animer vos soirées vocales et tester votre culture du Monde des Douze.</p>
+<h2>Deux mini-jeux de guilde</h2>
+<p>Le module <strong>Mini-Jeux</strong> regroupe deux jeux entre membres de la guilde, avec un classement de guilde (Hall of Fame) par jeu. Un jeu peut être mis en maintenance par le staff : il reste alors visible mais indisponible.</p>
 
-<h3>Jeux Disponibles :</h3>
-<ul>
-    <li><strong>🎵 Blindtest Musical :</strong> Écoutez un extrait audio officiel de Dofus et devinez la zone, le donjon ou la musique de boss associée.</li>
-    <li><strong>📜 Quizz Lore & Histoire :</strong> Questions variées sur l'univers d'Ankama, les dieux, les héros et les anecdotes du jeu.</li>
-    <li><strong>🧩 Devinettes d'Objets :</strong> Retrouvez le nom d'un équipement ou d'une ressource à partir de sa description mystérieuse.</li>
-</ul>
+<h2>Sigil-Guesser</h2>
+<p>« Où suis-je ? Le Zaap est cassé ! » Un fragment de la carte du Monde des Douze s&apos;affiche : identifiez la zone ou la map le plus vite possible. Jouez en <strong>solo</strong> ou créez un <strong>salon</strong> pour défier d&apos;autres membres.</p>
+
+<h2>Sigil-Bomb</h2>
+<p>« L&apos;art explosif des Roublards » : trouvez les mots imposés par la Reine avant que sa bombe n&apos;explose. Créez une salle ou rejoignez un salon multijoueur ; une partie peut aussi se jouer en solo avec des bots.</p>
+
+<h2>Classements</h2>
+<p>Chaque jeu dispose de son propre classement de guilde, alimenté par les parties terminées, consultable depuis la page Mini-Jeux.</p>
         `
     },
     {
@@ -841,7 +860,7 @@ La copie est <em>unitaire</em> : plus de bouton qui copiait toute la liste d'un 
     },
 
     // =========================================================================
-    // 👥 COMMUNAUTÉ & GUILDE
+    // COMMUNAUTÉ & GUILDE
     // =========================================================================
     {
         slug: 'introduction',
@@ -852,9 +871,7 @@ La copie est <em>unitaire</em> : plus de bouton qui copiait toute la liste d'un 
 <h2>Premier Pas sur SigilOS</h2>
 <p>SigilOS est le système d'exploitation conçu pour décharger le staff des tâches répétitives et offrir aux membres une interface moderne, vivante et interactive pour piloter leur aventure Dofus.</p>
 
-<figure class="my-6">
-    <figcaption class="text-xs text-muted-foreground mt-2 text-center">Le Cockpit SigilOS : tableau de bord centralisé pour votre guilde Dofus.</figcaption>
-</figure>
+
 
 <h2>1. Connexion & Rapprochement Automatique</h2>
 <p>L'authentification s'effectue directement avec votre compte <strong>Discord</strong> :</p>
@@ -872,9 +889,151 @@ La copie est <em>unitaire</em> : plus de bouton qui copiait toute la liste d'un 
         `
     },
 
+    {
+        slug: 'members',
+        title: 'Annuaire de Guilde',
+        category: 'Communauté & Guilde',
+        accessLevel: 'MEMBER' as any,
+        content: `
+<h2>Retrouver les membres de la guilde</h2>
+<p>L&apos;annuaire rassemble les membres de la guilde dans des cartes synthétiques (classe, niveau, métiers, mules, disponibilités) pour trouver le bon compagnon en un coup d&apos;œil.</p>
+
+<h2>1. Rechercher et filtrer</h2>
+<ul>
+    <li><strong>Recherche :</strong> pseudo, mule, classe ou Discord.</li>
+    <li><strong>Filtres :</strong> classe, métier, artisan, et statuts (en ligne, vacances, staff, essai).</li>
+    <li><strong>Tri :</strong> nom, classe, arrivée récente ou activité récente.</li>
+</ul>
+
+<h2>2. Fiche membre</h2>
+<p>Un clic sur une carte ouvre la fiche du membre : personnages principaux et secondaires, métiers, disponibilités et informations de guilde partagées. L&apos;annuaire demande la permission d&apos;accès à la communauté et le module Annuaire actif.</p>
+        `
+    },
+    {
+        slug: 'calendar',
+        title: 'Calendrier des Sorties',
+        category: 'Communauté & Guilde',
+        accessLevel: 'MEMBER' as any,
+        content: `
+<h2>Le calendrier des événements de guilde</h2>
+<p>Le module <strong>Calendrier</strong> rassemble les sorties et rendez-vous de la guilde : événements, raids officiels et activités planifiées. Les événements sont filtrables par type et affichés dans une vue calendrier.</p>
+
+<h2>1. Consulter et s&apos;inscrire</h2>
+<ul>
+    <li>Ouvrez un événement pour voir son horaire, sa description, les inscriptions et la composition par classe.</li>
+    <li>Inscrivez-vous avec votre personnage principal ou une mule ; vous pouvez corriger votre classe ou vous désinscrire.</li>
+    <li>Les raids officiels affichent l&apos;éligibilité liée aux Kamas Violets ; un officier de raid peut les clôturer et récompenser les participants.</li>
+</ul>
+
+<h2>2. Créer et gérer</h2>
+<p>La création et la modification demandent la permission de gestion du calendrier ; les raids officiels sont réservés aux officiers de raid. Les rappels partent dans le salon Discord configuré par la guilde.</p>
+        `
+    },
+    {
+        slug: 'sondages',
+        title: 'Sondages Communautaires',
+        category: 'Communauté & Guilde',
+        accessLevel: 'MEMBER' as any,
+        content: `
+<h2>Les sondages communautaires</h2>
+<p>Le module <strong>Sondages</strong> permet à la guilde de voter sur ses décisions : les sondages actifs sont listés sur la page Sondages, les votes clos dans les Archives.</p>
+
+<h2>1. Voter et consulter les archives</h2>
+<ul>
+    <li>Ouvrez un sondage actif pour voir ses options, voter et suivre le nombre de votes.</li>
+    <li>Les filtres et le tri (plus récents, plus votés, plus actifs) facilitent la lecture.</li>
+    <li>Les sondages clos restent consultables dans <em>Archives des sondages</em>.</li>
+</ul>
+
+<h2>2. Créer un sondage</h2>
+<p>La création se fait depuis la page Sondages lorsque vous détenez le micro de créateur (un seul créateur à la fois, pour une durée d&apos;une heure). Chaque catégorie de sondage applique un délai de 7 jours entre deux publications. Un sondage publié est visible de toute la guilde et peut être envoyé sur Discord.</p>
+<p>Des <strong>sondages programmés</strong> (envoi automatique à une date et une heure précises) existent côté staff avec la permission <code>staff:scheduled_polls</code>.</p>
+        `
+    },
+    {
+        slug: 'signalements',
+        title: 'Tracker des signalements',
+        category: 'Communauté & Guilde',
+        accessLevel: 'MEMBER' as any,
+        content: `
+<h2>Suivre les signalements et leur résolution</h2>
+<p>Le <strong>Tracker des signalements</strong> centralise les bugs et améliorations envoyés depuis les boutons « Signaler » de l&apos;interface. Vous y suivez leur avancement et les réponses de l&apos;équipe.</p>
+
+<ul>
+    <li>Chaque signalement porte une référence <code>SIG-…</code> permettant de le retrouver directement.</li>
+    <li>Filtres par statut (à faire, à investiguer, en cours, résolu, ignoré), recherche et pagination.</li>
+    <li>Le détail affiche le statut, la description et les réponses de l&apos;équipe.</li>
+    <li>Le pseudo d&apos;un membre n&apos;est visible que dans sa propre guilde.</li>
+</ul>
+        `
+    },
+
     // =========================================================================
-    // 👑 PANNEAU D'ADMINISTRATION (14 GUIDES STAFF & LEADERS)
+    // PANNEAU D'ADMINISTRATION (14 GUIDES STAFF & LEADERS)
     // =========================================================================
+    {
+        slug: 'commandes-discord',
+        title: 'Commandes Slash Discord',
+        category: 'Administration & Staff',
+        accessLevel: 'ADMIN' as any,
+        content: `
+<h2>Configurer les commandes Slash Discord</h2>
+<p>La page <strong>Commandes Slash Discord</strong> (Administration) permet de choisir quels rôles Discord et quels salons peuvent exécuter chaque commande du bot. Le guide visuel des commandes destiné aux membres reste accessible depuis le bouton <em>Guide Visuel Membres</em>.</p>
+
+<h2>1. Ce que la matrice contrôle</h2>
+<ul>
+    <li>Chaque commande déployée sur le serveur apparaît dans la matrice ; une commande non déployée n&apos;est pas proposée.</li>
+    <li>Activez ou désactivez une commande, puis choisissez les rôles autorisés et les salons autorisés.</li>
+    <li>Les commandes réservées au staff ne figurent jamais dans le guide des membres.</li>
+</ul>
+
+<h2>2. Accès</h2>
+<p>La page est réservée aux administrateurs et aux membres du staff disposant d&apos;une permission de gestion active (RBAC, paramètres, tickets, membres ou missions).</p>
+        `
+    },
+    {
+        slug: 'admin-pilotage',
+        title: 'Pilotage de la Guilde',
+        category: 'Administration & Staff',
+        accessLevel: 'ADMIN' as any,
+        content: `
+<h2>Le pilotage de la guilde</h2>
+<p>La page <strong>Pilotage</strong> est la console réservée aux administrateurs Discord natifs du serveur. Elle regroupe l&apos;état du déploiement, l&apos;activation des modules, la matrice des accès, la configuration des commandes et le diagnostic Discord.</p>
+
+<h2>Les onglets</h2>
+<ul>
+    <li><strong>État &amp; Gouvernance :</strong> vérifications de base (bot présent, serveur de jeu configuré, rôle d&apos;accès mappé).</li>
+    <li><strong>Modules :</strong> activation des modules de la guilde.</li>
+    <li><strong>Accès &amp; Rôles :</strong> matrice RBAC (rôles Discord et exceptions individuelles).</li>
+    <li><strong>Commandes :</strong> permissions des commandes Slash Discord.</li>
+    <li><strong>Diagnostic Discord :</strong> état des liaisons et des salons.</li>
+    <li><strong>Zone sensible :</strong> réservée au propriétaire du serveur Discord (actions engageant le serveur).</li>
+</ul>
+        `
+    },
+    {
+        slug: 'admin-sondages-programmes',
+        title: 'Sondages programmés (staff)',
+        category: 'Administration & Staff',
+        accessLevel: 'ADMIN' as any,
+        content: `
+<h2>Programmer un sondage</h2>
+<p>Le module <strong>Sondages programmés</strong> permet au staff de préparer un sondage à une date et une heure précises : il part automatiquement dans le salon configuré, avec les mêmes options et la même fiche que les sondages classiques.</p>
+
+<h2>1. Accès</h2>
+<p>L&apos;écran se trouve dans le Centre de contrôle (<em>Administration → Sondages programmés</em>) et demande la permission <code>staff:scheduled_polls</code> ainsi que le module actif.</p>
+
+<h2>2. Créer et gérer un créneau</h2>
+<ul>
+    <li>Choisissez la date, l&apos;heure et la minute d&apos;envoi, le sondage et ses options.</li>
+    <li>Le tableau des créneaux indique les places et l&apos;état de chaque envoi programmé.</li>
+    <li>Un créneau peut être annulé avant son départ.</li>
+</ul>
+
+<h2>3. Réglages de guilde</h2>
+<p>Le salon d&apos;envoi, les rôles de ping autorisés et la durée de vote par défaut se règlent dans <em>Paramètres → Sondages</em> (pas de double réglage sur cet écran).</p>
+        `
+    },
     {
         slug: 'admin-getting-started',
         title: 'Guide de Démarrage & Onboarding Guilde',
@@ -884,9 +1043,7 @@ La copie est <em>unitaire</em> : plus de bouton qui copiait toute la liste d'un 
 <h2>Initialisation & Déploiement d'une Nouvelle Guilde</h2>
 <p>Ce guide vous accompagne pas à pas pour déployer SigilOS sur votre serveur Discord communautaire en moins de 10 minutes.</p>
 
-<figure class="my-6">
-    <figcaption class="text-xs text-muted-foreground mt-2 text-center">Centre d'administration : configuration globale des modules et liaisons Discord.</figcaption>
-</figure>
+
 
 <h2>Les 5 Étapes de Mise en Service :</h2>
 <ol>
@@ -907,9 +1064,7 @@ La copie est <em>unitaire</em> : plus de bouton qui copiait toute la liste d'un 
 <h2>Le Centre de Contrôle Technique</h2>
 <p>Ce panneau régit toutes les intégrations tierces, les canaux de communication et les paramètres de sécurité de votre guilde.</p>
 
-<figure class="my-6">
-    <figcaption class="text-xs text-muted-foreground mt-2 text-center">Paramètres généraux : salons Discord, webhooks et liaisons Metamob.</figcaption>
-</figure>
+
 
 <h2>1. Salons Discord de Notification</h2>
 <ul>
@@ -953,9 +1108,7 @@ La copie est <em>unitaire</em> : plus de bouton qui copiait toute la liste d'un 
 <h2>Contrôle d'Accès Basé sur les Rôles (RBAC)</h2>
 <p>SigilOS utilise une matrice granulaire de <strong>28 permissions réelles</strong> réparties sur 6 domaines indépendants pour s'adapter à n'importe quelle hiérarchie de guilde.</p>
 
-<figure class="my-6">
-    <figcaption class="text-xs text-muted-foreground mt-2 text-center">Matrice RBAC : attribution des droits par rôle Discord et par membre individuel.</figcaption>
-</figure>
+
 
 <h2>Deux verrous, une seule règle</h2>
 <ul>
@@ -1138,9 +1291,7 @@ Seuls les rôles listés dans « Rôles pinguables » peuvent être mentionnés 
 <h2>Activation Modulaire à la Carte</h2>
 <p>Chaque guilde possède son propre ADN : axée PvM THL, élevage, entraide de quêtes ou Songes. Vous pouvez activer ou désactiver chaque brique fonctionnelle d'un simple interrupteur.</p>
 
-<figure class="my-6">
-    <figcaption class="text-xs text-muted-foreground mt-2 text-center">Panneau d'activation : masquez les modules superflus pour garder une interface épurée.</figcaption>
-</figure>
+
 
 <h2>Modules Configurables :</h2>
 <ul>
@@ -1165,9 +1316,7 @@ Seuls les rôles listés dans « Rôles pinguables » peuvent être mentionnés 
 <h2>Une seule liste, deux onglets</h2>
 <p>La page réunit désormais <strong>tous les humains de votre serveur Discord</strong> — ceux qui ont un profil sur SigilOS <em>comme</em> ceux qui n'en ont pas — dans <strong>une seule liste</strong>, sous deux onglets : <strong>Membres</strong> et <strong>Blacklist</strong>. Un membre n'apparaît plus jamais deux fois.</p>
 
-<figure class="my-6">
-    <figcaption class="text-xs text-muted-foreground mt-2 text-center">Liste unifiée : filtres de statut, inscription au dashboard, rôle Discord, recherche et pagination numérotée.</figcaption>
-</figure>
+
 
 <h2>1. Ce que la liste montre et filtre</h2>
 <ul>
@@ -1189,7 +1338,7 @@ Seuls les rôles listés dans « Rôles pinguables » peuvent être mentionnés 
 
 <h2>3. Suppression définitive d'un profil</h2>
 <p>Une permission dédiée — <strong>« Supprimer un profil de guilde »</strong> — commande l'affichage du bouton de suppression. Elle se règle par rôle Discord dans l'écran RBAC : sans cette permission, le bouton n'apparaît pas et l'action est refusée côté serveur.</p>
-<div class="callout callout-warning"><strong>⚠️ Action irréversible</strong> : la suppression efface définitivement les données SigilOS de la personne <strong>pour cette guilde</strong> (missions, succès, progression, journal) et ne conserve <strong>aucune exclusion</strong>. S'il revient, il repart comme un nouvel arrivant. Un admin de guilde ne touche jamais au compte global ni aux autres guildes ; seul le God peut purger le compte plateforme complet.</div>
+<div class="callout callout-warning"><strong>Action irréversible</strong> : la suppression efface définitivement les données SigilOS de la personne <strong>pour cette guilde</strong> (missions, succès, progression, journal) et ne conserve <strong>aucune exclusion</strong>. S'il revient, il repart comme un nouvel arrivant. Un admin de guilde ne touche jamais au compte global ni aux autres guildes ; seul le God peut purger le compte plateforme complet.</div>
 
 <h2>4. Outils et journal de guilde</h2>
 <ul>
@@ -1198,7 +1347,7 @@ Seuls les rôles listés dans « Rôles pinguables » peuvent être mentionnés 
     <li><strong>Blacklist de Guilde :</strong> conserve les identifiants Discord des personnes exclues pour alerter le staff en cas de tentative de réinscription.</li>
 </ul>
 
-<div class="callout callout-tip"><strong>💡 Depuis Discord</strong> : la commande staff <strong>/valider-recrue</strong> (mention + pseudo Dofus + tag Ankama + recruteur + date d'arrivée) complète directement la ligne d'une recrue, par exemple dans son ticket de candidature. Elle n'apparaît jamais dans le guide des commandes des membres.</div>
+<div class="callout callout-tip"><strong>Depuis Discord</strong> : la commande staff <strong>/valider-recrue</strong> (mention + pseudo Dofus + tag Ankama + recruteur + date d'arrivée) complète directement la ligne d'une recrue, par exemple dans son ticket de candidature. Elle n'apparaît jamais dans le guide des commandes des membres.</div>
         `
     },
     {
@@ -1210,9 +1359,7 @@ Seuls les rôles listés dans « Rôles pinguables » peuvent être mentionnés 
 <h2>Remplacement Intégral des Tableurs Excel</h2>
 <p>Ce module vit désormais dans <strong>Membres &amp; Recrutement</strong>, onglet <strong>Registre</strong> : l'ancienne URL redirige automatiquement vers le registre, qui remplace définitivement les Google Sheets manuels par un flux temps réel connecté au Ladder Ankama et à Discord.</p>
 
-<figure class="my-6">
-    <figcaption class="text-xs text-muted-foreground mt-2 text-center">Cycle de vie des membres : compte à rebours d'essai J-X, jauge de mules et leaderboard des recruteurs.</figcaption>
-</figure>
+
 
 <h2>Les 5 Onglets Opérationnels :</h2>
 <ol>
@@ -1256,9 +1403,7 @@ Seuls les rôles listés dans « Rôles pinguables » peuvent être mentionnés 
 <h2>Centre de Contrôle des Captures d'Écran</h2>
 <p>Lorsqu'un membre réalise une mission, il soumet sa capture d'écran de fin de combat. Le moteur d'analyse extrait les informations pour assister le staff dans sa validation.</p>
 
-<figure class="my-6">
-    <figcaption class="text-xs text-muted-foreground mt-2 text-center">Centre de tri : vérification des données extraites par l'OCR et validation en 1 clic.</figcaption>
-</figure>
+
 
 <h2>1. Processus de Vérification :</h2>
 <ol>
@@ -1270,7 +1415,7 @@ Seuls les rôles listés dans « Rôles pinguables » peuvent être mentionnés 
 
 <h2>2. Critères de Conformité :</h2>
 <table>
-    <thead><tr><th>Critère</th><th>✅ Valide</th><th>❌ Invalide</th></tr></thead>
+    <thead><tr><th>Critère</th><th>Valide</th><th>Invalide</th></tr></thead>
     <tbody>
         <tr><td>Lisibilité</td><td>Image nette, non compressée</td><td>Floue, trop petite ou rognée</td></tr>
         <tr><td>Nom du boss</td><td>Clairement visible dans l'en-tête</td><td>Absent ou coupé</td></tr>
@@ -1309,13 +1454,11 @@ Seuls les rôles listés dans « Rôles pinguables » peuvent être mentionnés 
 <h2>Panneaux Interactifs Discord</h2>
 <p>Permettez à vos membres de s'auto-attribuer les rôles de votre serveur Discord (notifications de sorties, disponibilités, classe jouée, métiers) via des boutons ou des menus déroulants modernes.</p>
 
-<figure class="my-6">
-    <figcaption class="text-xs text-muted-foreground mt-2 text-center">Déploiement de panneaux interactifs : sélecteurs de classes, métiers et notifications de sorties.</figcaption>
-</figure>
+
 
 <h2>1. Types de Panneaux Disponibles :</h2>
 <ul>
-    <li><strong>Boutons Interactifs :</strong> Idéal pour les rôles de notification (ex : <code>🔔 Notif Donjons</code>, <code>💎 Notif Songes</code>).</li>
+    <li><strong>Boutons Interactifs :</strong> Idéal pour les rôles de notification (ex : <code>Notif Donjons</code>, <code>Notif Songes</code>).</li>
     <li><strong>Menu Déroulant (Select Menu) :</strong> Recommandé pour les sélections denses comme les 19 classes Dofus ou les métiers de forgemagie.</li>
     <li><strong>Choix Unique vs Multiple :</strong> Empêche les membres de sélectionner des rôles mutuellement exclusifs si souhaité.</li>
 </ul>
@@ -1354,7 +1497,7 @@ Pour que le bot puisse attribuer un rôle, le rôle du Bot SigilOS dans les para
         </div>
 
         <div style="background-color: #2b2d31; border-left: 4px solid #5865f2; border-radius: 6px; padding: 14px; margin-bottom: 14px;">
-            <div style="font-size: 15px; font-weight: bold; color: #ffffff; margin-bottom: 6px;">📩 Centre de Support & Recrutement</div>
+            <div style="font-size: 15px; font-weight: bold; color: #ffffff; margin-bottom: 6px;">Centre de Support & Recrutement</div>
             <div style="font-size: 13px; color: #dbdee1; line-height: 1.5;">
                 Bienvenue sur le portail de la guilde !<br>
                 Pour ouvrir un dossier privé avec notre équipe, cliquez sur l'un des boutons ci-dessous.<br>
@@ -1368,17 +1511,17 @@ Pour que le bot puisse attribuer un rôle, le rôle du Bot SigilOS dans les para
         <!-- Boutons d'action Discord -->
         <div style="display: flex; flex-wrap: wrap; gap: 8px;">
             <div style="background-color: #248046; color: #ffffff; padding: 7px 14px; border-radius: 6px; font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; cursor: pointer;">
-                🎉 Postuler dans la guilde
+                Postuler dans la guilde
             </div>
             <div style="background-color: #4e5058; color: #ffffff; padding: 7px 14px; border-radius: 6px; font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; cursor: pointer;">
-                🛡️ Contacter les Modérateurs
+                Contacter les Modérateurs
             </div>
             <div style="background-color: #4e5058; color: #ffffff; padding: 7px 14px; border-radius: 6px; font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; cursor: pointer;">
-                ⚖️ Signaler un problème
+                Signaler un problème
             </div>
         </div>
     </div>
-    <figcaption class="text-xs text-muted-foreground mt-2 text-center">Aperçu réaliste d'un panneau d'accueil déployé dans un salon Discord.</figcaption>
+
 </figure>
 
 <h2>1. Boîte de Réception & Suivi en direct</h2>
@@ -1430,17 +1573,17 @@ Pour que le bot puisse attribuer un rôle, le rôle du Bot SigilOS dans les para
                     <span style="background-color: #5865f2; font-size: 9px; font-weight: bold; padding: 1px 4px; border-radius: 4px;">APP</span>
                 </div>
                 <div style="font-size: 13px; color: #dbdee1; line-height: 1.5;">
-                    🎉 Félicitations <span style="background-color: rgba(88, 101, 242, 0.2); color: #c9cdfb; padding: 2px 6px; border-radius: 4px; font-weight: 500;">@CandidatDofus</span> ! Ta candidature sur <strong>Guilde SigilOS</strong> a été validée par <span style="background-color: rgba(88, 101, 242, 0.2); color: #c9cdfb; padding: 2px 6px; border-radius: 4px; font-weight: 500;">un membre du staff</span> !
+                    Félicitations <span style="background-color: rgba(88, 101, 242, 0.2); color: #c9cdfb; padding: 2px 6px; border-radius: 4px; font-weight: 500;">@CandidatDofus</span> ! Ta candidature sur <strong>Guilde SigilOS</strong> a été validée par <span style="background-color: rgba(88, 101, 242, 0.2); color: #c9cdfb; padding: 2px 6px; border-radius: 4px; font-weight: 500;">un membre du staff</span> !
                 </div>
 
                 <div style="margin-top: 8px; background-color: #2b2d31; border-left: 4px solid #22c55e; border-radius: 6px; padding: 10px 12px; font-size: 12px;">
-                    <div style="font-weight: bold; color: #ffffff; margin-bottom: 4px;">✨ Rôles Discord mis à jour :</div>
+                    <div style="font-weight: bold; color: #ffffff; margin-bottom: 4px;">Rôles Discord mis à jour :</div>
                     <div style="color: #dbdee1;">• Ajouté : <span style="color: #22c55e; font-weight: 600;">+ Membre</span><br>• Retiré : <span style="color: #ed4245; font-weight: 600;">- Candidat</span></div>
                 </div>
             </div>
         </div>
     </div>
-    <figcaption class="text-xs text-muted-foreground mt-2 text-center">Exécution en direct d'une commande slash personnalisée avec modification automatique de rôles.</figcaption>
+
 </figure>
 
 <h2>4. Commandes Slash Personnalisées (Exclusives aux Tickets)</h2>
@@ -1477,21 +1620,21 @@ Pour que le bot puisse attribuer un rôle, le rôle du Bot SigilOS dans les para
 <figure class="my-6">
     <div style="background-color: #313338; border: 1px solid #3f4147; border-radius: 12px; padding: 16px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: #ffffff; max-width: 600px; margin: 0 auto;">
         <div style="background-color: #2b2d31; border-left: 4px solid #f59e0b; border-radius: 6px; padding: 12px 14px; margin-bottom: 12px;">
-            <div style="font-size: 14px; font-weight: bold; color: #ffffff; margin-bottom: 4px;">⭐ Votre avis compte pour notre équipe</div>
+            <div style="font-size: 14px; font-weight: bold; color: #ffffff; margin-bottom: 4px;">Votre avis compte pour notre équipe</div>
             <div style="font-size: 12.5px; color: #dbdee1;">
                 Votre ticket <strong>#ticket-0042</strong> a été résolu. Comment évaluez-vous l'accueil et l'efficacité de notre staff ?
             </div>
         </div>
 
         <div style="display: flex; gap: 6px;">
-            <div style="background-color: #4e5058; color: #ffffff; padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer;">⭐ 1</div>
-            <div style="background-color: #4e5058; color: #ffffff; padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer;">⭐ 2</div>
-            <div style="background-color: #4e5058; color: #ffffff; padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer;">⭐ 3</div>
-            <div style="background-color: #4e5058; color: #ffffff; padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer;">⭐ 4</div>
-            <div style="background-color: #f59e0b; color: #ffffff; padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer;">⭐ 5</div>
+            <div style="background-color: #4e5058; color: #ffffff; padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer;">1</div>
+            <div style="background-color: #4e5058; color: #ffffff; padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer;">2</div>
+            <div style="background-color: #4e5058; color: #ffffff; padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer;">3</div>
+            <div style="background-color: #4e5058; color: #ffffff; padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer;">4</div>
+            <div style="background-color: #f59e0b; color: #ffffff; padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer;">5</div>
         </div>
     </div>
-    <figcaption class="text-xs text-muted-foreground mt-2 text-center">Sondage de satisfaction (CSAT) avec verrou de vote unique.</figcaption>
+
 </figure>
 
 <h2>6. Avis & Satisfaction (CSAT)</h2>

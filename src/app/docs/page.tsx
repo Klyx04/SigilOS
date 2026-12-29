@@ -17,7 +17,9 @@ export const metadata: Metadata = {
 
 export default async function DocsHubPage() {
     const { getAllDocs } = await import("@/server/actions/doc-actions");
-    const allDocs = await getAllDocs();
+    const { resolveDocsGuildId } = await import("@/server/docs-guild");
+    const guildId = await resolveDocsGuildId();
+    const allDocs = await getAllDocs(guildId);
 
     // Group docs by category
     const groupedDocs: Record<string, typeof allDocs> = {};

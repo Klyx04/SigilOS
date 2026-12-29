@@ -141,7 +141,7 @@ export default async function DocsLayout({
                                 {/* Search Section */}
                                 <div>
                                     <h4 className="mb-3 text-[11px] font-semibold text-muted-foreground">Navigation</h4>
-                                    <DocsSearch />
+                                    <DocsSearch guildId={guildId} />
                                 </div>
 
                                 {/* Categories Navigation */}

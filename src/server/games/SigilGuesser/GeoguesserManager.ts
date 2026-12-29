@@ -1,22 +1,39 @@
 import { Server, Socket } from "socket.io";
+import { z } from "zod";
 import { redis } from "@/lib/redis";
+import { rateLimit } from "@/lib/ratelimit";
+import { logger } from "@/lib/logger";
 import { GeoguesserRoom } from "./GeoguesserRoom";
 import { WorldMapService } from "./WorldMapService";
 import { GeoguesserGuessSchema } from "../../websocket/schemas";
 import { db } from "@/lib/prisma";
 import { getAppBaseUrl } from "@/lib/utils";
+import { resolveGameIdentity } from "../game-identity";
 
-// Simple random ID generator (or reuse DB ID)
+/** Simple random ID generator (or reuse DB ID) */
 function generateShortId() {
     return "GEO-" + Math.random().toString(36).substring(2, 6).toUpperCase();
 }
+
+const JoinRoomSchema = z.object({
+    roomId: z.string().trim().min(3).max(80).regex(/^[A-Za-z0-9_-]+$/),
+    maxRounds: z.number().int().min(1).max(20).optional(),
+    timePerRound: z.number().int().min(10).max(120).optional(),
+    isSpectator: z.boolean().optional(),
+});
+
+const SettingsSchema = z.object({
+    maxRounds: z.number().int().min(1).max(20).optional(),
+    timePerRound: z.number().int().min(10).max(120).optional(),
+    gameMode: z.enum(["NORMAL", "SPECIAL"]).optional(),
+});
 
 export class GeoguesserManager {
     private rooms = new Map<string, GeoguesserRoom>();
     private syncInterval: NodeJS.Timeout | null = null;
 
-    constructor(private io: Server) { 
-        console.log("[GeoguesserManager] 🚀 Initialisé (V1.2 - SOLO ALLOWED)");
+    constructor(private io: Server) {
+        logger.info("[GeoguesserManager] Initialisé (V1.3 - identité serveur)");
         this.startBlacklistSync();
     }
 
@@ -31,16 +48,17 @@ export class GeoguesserManager {
         socket.on("geoguesser:map:report", (data) => this.reportMap(socket, data));
     }
 
-    private async updateSettings(socket: Socket, data: any) {
+    private async updateSettings(socket: Socket, data: unknown) {
+        const parsed = SettingsSchema.safeParse(data ?? {});
+        if (!parsed.success) return;
         const roomId = await this.getSocketRoom(socket.id);
         if (!roomId) return;
         const room = this.rooms.get(roomId);
         if (!room || !room.isHost(socket.id)) return;
 
-        if (data.maxRounds) room.setMaxRounds(data.maxRounds);
-        if (data.timePerRound) room.setTimePerRound(data.timePerRound);
-        if (data.gameMode) room.setGameMode(data.gameMode);
-        // Difficulty setting removed
+        if (parsed.data.maxRounds !== undefined) room.setMaxRounds(parsed.data.maxRounds);
+        if (parsed.data.timePerRound !== undefined) room.setTimePerRound(parsed.data.timePerRound);
+        if (parsed.data.gameMode !== undefined) room.setGameMode(parsed.data.gameMode);
     }
 
     private async triggerNextRound(socket: Socket) {
@@ -64,67 +82,72 @@ export class GeoguesserManager {
     }
 
     private async handleRoomList(socket: Socket) {
-        const guildId = (socket.handshake.query.guildId as string) || "global";
+        const identity = await resolveGameIdentity(socket, socket.handshake.query.guildId);
+        if (!identity) {
+            socket.emit("geoguesser:error", { message: "Accès refusé : guilde invalide." });
+            return;
+        }
+        socket.emit("geoguesser:room:list", this.publicRoomsForGuild(identity.guildId));
+    }
+
+    private publicRoomsForGuild(guildId: string) {
         const rooms: any[] = [];
         this.rooms.forEach((room, roomId) => {
             if (room.guildId === guildId && !room.isEmpty()) {
                 rooms.push(room.getPublicInfo(roomId));
             }
         });
-        socket.emit("geoguesser:room:list", rooms);
+        return rooms;
     }
 
     private async broadcastRoomList(guildId?: string) {
-        if (!guildId) return;
-        const rooms: any[] = [];
-        this.rooms.forEach((room, roomId) => {
-            if (room.guildId === guildId && !room.isEmpty()) {
-                rooms.push(room.getPublicInfo(roomId));
-            }
-        });
-        this.io.to(`guild:${guildId}`).emit("geoguesser:room:list", rooms);
-
-        // Synchronize with Server Action cache key for unified lobby list
-        if (guildId !== "global") {
-            const cacheKey = `lobby:guild:${guildId}`;
-            await redis.set(cacheKey, JSON.stringify(rooms), "EX", 10);
-        }
+        if (!guildId || guildId === "global") return;
+        this.io.to(`guild:${guildId}`).emit("geoguesser:room:list", this.publicRoomsForGuild(guildId));
     }
 
-    private async joinRoom(socket: Socket, data: any) {
-        const { roomId, pseudo, userId, avatarUrl, maxRounds, timePerRound } = data;
-        const guildId = (socket.handshake.query.guildId as string) || "global";
+    private async joinRoom(socket: Socket, data: unknown) {
+        const parsed = JoinRoomSchema.safeParse(data ?? {});
+        if (!parsed.success) {
+            socket.emit("geoguesser:error", { message: "Demande de salon invalide." });
+            return;
+        }
+        const identity = await resolveGameIdentity(socket, socket.handshake.query.guildId);
+        if (!identity) {
+            socket.emit("geoguesser:error", { message: "Accès refusé : vous n'êtes pas membre de cette guilde." });
+            return;
+        }
+
+        const { roomId, maxRounds, timePerRound, isSpectator } = parsed.data;
+        const guildId = identity.guildId;
 
         let room = this.rooms.get(roomId);
         if (!room) {
             room = new GeoguesserRoom(this.io, {
                 id: roomId,
                 guildId,
-                maxRounds: maxRounds || 5,
-                timePerRound: timePerRound || 30
+                maxRounds: maxRounds ?? 5,
+                timePerRound: timePerRound ?? 30,
             });
             this.rooms.set(roomId, room);
-        } else {
-            // SECURITY: Check guild isolation
-            if (room.guildId !== guildId) {
-                console.warn(`[GeoguesserManager] ❌ Guild mismatch: ${socket.id} tried to join ${roomId}`);
-                socket.emit("geoguesser:error", { message: "Ce salon n'appartient pas à votre guilde." });
-                return;
-            }
+        } else if (room.guildId !== guildId) {
+            logger.warn("[GeoguesserManager] Guilde incompatible sur un salon", { roomId });
+            socket.emit("geoguesser:error", { message: "Ce salon n'appartient pas à votre guilde." });
+            return;
+        }
+
+        const accepted = room.addPlayer(socket, {
+            userName: identity.userName,
+            userId: identity.userId,
+            userAvatar: identity.userAvatar,
+            isSpectator: !!isSpectator,
+        });
+        if (!accepted) {
+            socket.emit("geoguesser:error", { message: "Le salon est complet (8 joueurs max)." });
+            return;
         }
 
         socket.join(roomId);
         await this.setSocketRoom(socket.id, roomId);
-
-        // Geoguesser allows mid-game participation, so we only force spectator if requested
-        const isSpectator = !!data.isSpectator;
-
-        room.addPlayer(socket, { 
-            userName: pseudo, 
-            userId, 
-            userAvatar: avatarUrl,
-            isSpectator 
-        });
         room.handleLateJoin(socket);
 
         socket.emit("geoguesser:room:joined", { roomId });
@@ -150,58 +173,49 @@ export class GeoguesserManager {
         }
     }
 
-    private async startGame(socket: Socket, data: any) {
-        const { targetMapIds } = data;
+    private async startGame(socket: Socket, data: unknown) {
         const roomId = await this.getSocketRoom(socket.id);
-        console.log(`[Geoguesser] 🚀 Tentative de lancement - Room: ${roomId}, Socket: ${socket.id}`);
-
-        if (!roomId) {
-            console.error(`[Geoguesser] ❌ Pas de roomId trouvé en Redis pour le socket ${socket.id}`);
-            return;
-        }
+        if (!roomId) return;
 
         const room = this.rooms.get(roomId);
-        if (!room) {
-            console.error(`[Geoguesser] ❌ Instance de room ${roomId} introuvable en mémoire.`);
+        if (!room) return;
+
+        if (!room.isHost(socket.id)) {
+            logger.warn("[GeoguesserManager] Lancement refusé : non-hôte");
             return;
         }
 
-        if (room.isHost(socket.id)) {
-            const publicInfo = room.getPublicInfo(roomId);
-            const activeCount = room.getPublicInfo(roomId).playerCount;
-            
-            if (activeCount < 1) {
-                console.warn(`[Geoguesser] ⚠️ Lancement refusé : Personne dans la room ${roomId}`);
-                socket.emit("geoguesser:error", { message: "Il faut au moins 1 joueur (hors spectateurs) !" });
-                return;
-            }
-
-            console.log(`[Geoguesser] ✅ Lancement autorisé (Joueurs: ${activeCount})`);
-            if (data.maxRounds) room.setMaxRounds(data.maxRounds);
-            if (data.timePerRound) room.setTimePerRound(data.timePerRound);
-            // Difficulty setting removed
-            room.startGame();
-        } else {
-            console.warn(`[Geoguesser] ⚠️ Le socket ${socket.id} n'est pas l'hôte de la room ${roomId}`);
+        const parsed = SettingsSchema.safeParse(data ?? {});
+        if (parsed.success) {
+            if (parsed.data.maxRounds !== undefined) room.setMaxRounds(parsed.data.maxRounds);
+            if (parsed.data.timePerRound !== undefined) room.setTimePerRound(parsed.data.timePerRound);
+            if (parsed.data.gameMode !== undefined) room.setGameMode(parsed.data.gameMode);
         }
+
+        const activeCount = room.getPublicInfo(roomId).playerCount;
+        if (activeCount < 1) {
+            socket.emit("geoguesser:error", { message: "Il faut au moins 1 joueur (hors spectateurs) !" });
+            return;
+        }
+        room.startGame();
     }
 
-    private async handleGuess(socket: Socket, data: any) {
-        // SECURITY: Validate coordinates
+    private async handleGuess(socket: Socket, data: unknown) {
         const validation = GeoguesserGuessSchema.safeParse(data);
         if (!validation.success) {
-            console.warn(`[GeoguesserManager] ❌ Invalid guess from ${socket.id}`, validation.error.format());
+            logger.warn("[GeoguesserManager] Guess invalide", { socketId: socket.id });
             return;
         }
 
-        const { x, y, score, distance, round, mapId, worldId } = data;
+        const { x, y, worldId, mapId } = validation.data;
         const roomId = await this.getSocketRoom(socket.id);
         if (!roomId) return;
 
         const room = this.rooms.get(roomId);
         if (!room || room.isSpectator(socket.id)) return;
 
-        room.handleGuess(socket, { x, y, score, distance, mapId, worldId } as any);
+        // Le score est recalculé côté serveur : rien du client n'est cru.
+        room.handleGuess(socket, { x, y, worldId, mapId });
     }
 
     public async handleDisconnect(socket: Socket, reason: string) {
@@ -226,46 +240,37 @@ export class GeoguesserManager {
             } else {
                 this.broadcastRoomList(guildId);
             }
-
         } else {
             await this.delSocketRoom(socket.id);
         }
     }
 
-    private async reportMap(socket: Socket, data: any) {
-        let mapId = data?.mapId;
-        
-        // If mapId is missing from data, try to find it from the room state (more secure)
-        if (!mapId) {
-            const roomId = await this.getSocketRoom(socket.id);
-            if (roomId) {
-                const room = this.rooms.get(roomId);
-                if (room) {
-                    mapId = room.getCurrentMapId();
-                }
-            }
-        }
+    private async reportMap(socket: Socket, _data: unknown) {
+        const userId = typeof socket.data?.userId === "string" ? socket.data.userId : null;
+        if (!userId) return;
 
-        if (mapId) mapId = Number(mapId);
-        
-        if (!mapId || isNaN(mapId)) {
-            console.warn(`[GeoguesserManager] 🚩 Report ignored: No valid mapId provided and no active room found for ${socket.id}`);
-            return;
-        }
+        const roomId = await this.getSocketRoom(socket.id);
+        if (!roomId) return;
+        const room = this.rooms.get(roomId);
+        if (!room) return;
+
+        const state = room.getState();
+        if (state !== "IN_PROGRESS" && state !== "RESULT") return;
+
+        // Le mapId vient TOUJOURS de l'état serveur du salon, jamais du client.
+        const mapId = room.getCurrentMapId();
+        if (!mapId || !Number.isSafeInteger(mapId) || mapId <= 0) return;
+
+        const limiter = await rateLimit(`geo:report:${userId}`, 5, 60_000);
+        if (!limiter.success) return;
 
         try {
-            // Upsert the singleton so it exists even if god hasn't visited the dashboard yet
             const config = await db.platformConfig.upsert({
                 where: { id: "singleton" },
                 update: {},
-                create: { id: "singleton" }
+                create: { id: "singleton" },
             });
 
-            // I-04: Atomic append-if-absent at the PostgreSQL level.
-            // UPDATE ... WHERE NOT (mapId = ANY(array)) so that two concurrent
-            // reports of the same map cannot both be recorded (prevents duplicates).
-            // Note: Prisma has no `not` filter on nullable Int[] lists, so a raw
-            // SQL query is the reliable way to achieve this atomically.
             const touched = await db.$queryRaw<{ id: string }[]>`
                 UPDATE "PlatformConfig"
                 SET "geoguesserReportedMaps" = array_append(COALESCE("geoguesserReportedMaps", ARRAY[]::integer[]), ${mapId})
@@ -275,42 +280,40 @@ export class GeoguesserManager {
             `;
 
             if (touched && touched.length > 0) {
-                console.log(`[GeoguesserManager] 🚩 Map ${mapId} reported by ${socket.id}`);
-                
-                // [NEW] NOTIFY GOD DASHBOARD (/god?tab=notifications) — GEOGUESSER_REPORT type
+                logger.info("[GeoguesserManager] Carte signalée", { mapId });
+
                 const { notifyGod } = await import("@/server/god-notifications");
                 await notifyGod({
-                    title: "🚩 Carte signalée (SigilGuesser)",
+                    title: "Carte signalée (SigilGuesser)",
                     message: `Une map a été signalée comme buggée ou mal placée.`,
                     type: "GEOGUESSER_REPORT",
                     success: true,
-                    metadata: { mapId, reportedBy: socket.id },
-                }).catch((e: any) => console.error("[GeoguesserManager] notifyGod failed:", e));
+                    metadata: { mapId, reportedBy: userId },
+                }).catch((e: unknown) => logger.error("[GeoguesserManager] notifyGod échoué", { error: e }));
 
-                // [NEW] DISCORD ADMIN NOTIFICATION
                 if ((config as any).godNotifyChannelId) {
                     const { sendChannelMessage, buildSafeRoleMention } = await import("@/server/discord");
                     const ping = await buildSafeRoleMention((config as any).godNotifyChannelId, (config as any).godNotifyRoleId);
-                    
+
                     const appUrl = getAppBaseUrl();
                     await sendChannelMessage((config as any).godNotifyChannelId, ping, {
-                        embedTitle: "🚩 Signalement Map SigilGuesser",
+                        embedTitle: "Signalement Map SigilGuesser",
                         embedColor: 0xef4444,
                         embedDescription: [
                             `Une map a été signalée comme étant buggée ou mal placée.`,
                             "",
                             `**Map ID :** \`${mapId}\``,
-                            `**Signalé par :** \`${socket.id}\``,
+                            `**Signalé par :** \`${userId}\``,
                             "",
-                            `▸ [Gérer les maps sur Dashboard](${appUrl}/god/mini-games?game=SigilGuesser)`,
+                            `[Gérer les maps sur Dashboard](${appUrl}/god/mini-games?game=SigilGuesser)`,
                         ].join("\n"),
-                        embedFooter: "SigilOS Administration · SigilGuesser",
-                        embedThumbnail: `${appUrl}/assets/screenshots/map-monde.png`
+                        embedFooter: "SigilOS Administration • SigilGuesser",
+                        embedThumbnail: `${appUrl}/assets/screenshots/map-monde.png`,
                     });
                 }
             }
         } catch (e) {
-            console.error(`[GeoguesserManager] ❌ Error reporting map:`, e);
+            logger.error("[GeoguesserManager] Erreur signalement map", { error: e });
         }
     }
 
@@ -319,19 +322,17 @@ export class GeoguesserManager {
             try {
                 const config = await db.platformConfig.findUnique({
                     where: { id: "singleton" },
-                    select: { geoguesserBlacklist: true }
+                    select: { geoguesserBlacklist: true },
                 });
                 if (config) {
                     WorldMapService.getInstance().setBlacklist(config.geoguesserBlacklist);
                 }
             } catch (e) {
-                console.error("[GeoguesserManager] ❌ Blacklist sync failed:", e);
+                logger.error("[GeoguesserManager] Blacklist sync échouée", { error: e });
             }
         };
 
-        // Initial sync
         await sync();
-        // Periodically sync (every 5 mins)
         this.syncInterval = setInterval(sync, 5 * 60 * 1000);
     }
 }

@@ -13,7 +13,7 @@ import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { MemberAvatar } from '@/components/shared/member-avatar';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { WorldData, MapNode, SubArea, Dungeon } from '@/types/worldmap';
-import { submitGeoguesserScore, getGeoguesserLadder } from '@/server/actions/geoguesser-actions';
+import { getGeoguesserLadder } from '@/server/actions/geoguesser-actions';
 import { getBombLadder } from '@/server/actions/bomb-actions';
 import { getBountiesForMap } from '@/server/actions/game-data-actions';
 import { getOcreDungeonMapIds } from '@/server/actions/ocre-map-actions';
@@ -21,11 +21,7 @@ import {
     createGeoguesserSession,
     getActiveGeoguesserSessions,
     joinGeoguesserSession,
-    startGeoguesserSession,
     leaveGeoguesserSession,
-    getSessionStatus,
-    advanceSessionRound,
-    submitSessionGuess
 } from '@/server/actions/geoguesser-multi-actions';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useSession } from 'next-auth/react';
@@ -833,10 +829,6 @@ export default function InteractiveMapV2({
             if (currentSession) {
                 newSocket.emit("geoguesser:room:join", {
                     roomId: currentSession.id,
-                    guildId,
-                    userId: currentUserId,
-                    pseudo: userName || sessionData?.user?.name || "Joueur",
-                    avatarUrl: userAvatar || sessionData?.user?.image,
                     maxRounds: currentSession.maxRounds,
                     timePerRound: currentSession.timePerRound
                 });
@@ -909,6 +901,7 @@ export default function InteractiveMapV2({
                 !stateRef || 
                 state.state !== stateRef.state || 
                 state.currentRound !== stateRef.currentRound || 
+                state.currentMapToken !== stateRef.currentMapToken ||
                 state.hostId !== stateRef.hostId ||
                 JSON.stringify(state.participants?.map((p: any) => ({ userId: p.userId, hasGuessed: p.hasGuessed, score: p.score }))) !== 
                 JSON.stringify(stateRef.participants?.map((p: any) => ({ userId: p.userId, hasGuessed: p.hasGuessed, score: p.score })));
@@ -937,17 +930,10 @@ export default function InteractiveMapV2({
                 if (isNewRound || (prevPhase !== 'playing' && prevPhase !== 'result' && !hasGuessedOnServer)) {
                     setGuessResult(null);
                     setActiveTab('games');
-                    const targetId = state.currentMapId || (state.targetMapIds && state.targetMapIds[state.currentRound - 1]);
-                    if (targetId) {
-                        const tMap = allMapsByIdRef.current.get(targetId);
-                        if (tMap && tMap.worldMap !== selectedWorldId) {
-                            setSelectedWorldId(tMap.worldMap);
-                        }
-                    }
                     setGamePhase('playing');
                 }
             } else if (newState === 'RESULT' && prevPhase !== 'result') {
-                const targetId = state.currentMapId || (state.targetMapIds && state.targetMapIds[state.currentRound - 1]);
+                const targetId = state.currentMapId;
                 if (targetId) {
                     const tMap = allMapsByIdRef.current.get(targetId);
                     if (tMap && tMap.worldMap !== selectedWorldId) {
@@ -976,8 +962,8 @@ export default function InteractiveMapV2({
 
             // 2. Sync results ALWAYS if in RESULT or FINISHED, 
             // OR if we already have a guess synced on server but we are locally in 'playing' (recovery)
-            if ((state.state === 'RESULT' || state.state === 'FINISHED' || (me?.hasGuessed && gamePhase === 'playing')) && (state.currentMapId || state.targetMapIds) && state.currentRound > 0) {
-                const targetId = state.currentMapId || (state.targetMapIds && state.targetMapIds[state.currentRound - 1]);
+            if ((state.state === 'RESULT' || state.state === 'FINISHED') && state.currentMapId && state.currentRound > 0) {
+                const targetId = state.currentMapId;
                 const tMap = allMapsById.get(targetId);
                 if (tMap) {
                     const newResult = {
@@ -1095,10 +1081,6 @@ export default function InteractiveMapV2({
             toast.success(isSpectator ? "Mode Spectateur activé !" : "Salon rejoint !");
             socket?.emit("geoguesser:room:join", {
                 roomId: room.id,
-                guildId,
-                userId: currentUserId,
-                pseudo: userName || sessionData?.user?.name || "Joueur",
-                avatarUrl: userAvatar || sessionData?.user?.image,
                 maxRounds: room.maxRounds,
                 timePerRound: room.timePerRound,
                 isSpectator: isSpectator
@@ -1129,10 +1111,6 @@ export default function InteractiveMapV2({
             toast.success("Salon créé !");
             socket?.emit("geoguesser:room:join", {
                 roomId: res.data.id,
-                guildId,
-                userId: currentUserId,
-                pseudo: userName || sessionData?.user?.name || "Hôte",
-                avatarUrl: userAvatar || sessionData?.user?.image,
                 maxRounds: res.data.maxRounds,
                 timePerRound: res.data.timePerRound
             });
@@ -1153,10 +1131,6 @@ export default function InteractiveMapV2({
             toast.success("Mode Solo activé !");
             socket?.emit("geoguesser:room:join", {
                 roomId: res.data.id,
-                guildId,
-                userId: currentUserId,
-                pseudo: userName || sessionData?.user?.name || "Solo Explorer",
-                avatarUrl: userAvatar || sessionData?.user?.image,
                 maxRounds: 5,
                 timePerRound: 30
             });
@@ -1202,17 +1176,10 @@ export default function InteractiveMapV2({
             toast.error("Impossible de signaler la carte pour le moment.");
             return;
         }
-        
-        const cRound = activeSession.currentRound || 1;
-        const mapId = activeSession.currentMapId || (activeSession.targetMapIds && activeSession.targetMapIds[cRound - 1]);
-        
-        if (!mapId) {
-            toast.error("Données de la carte introuvables.");
-            return;
-        }
 
-        socket.emit("geoguesser:map:report", { mapId });
-        toast.info(`Signalement envoyé pour la carte #${mapId} ! Les administrateurs l'examineront.`);
+        // Le serveur résout la carte courante depuis l'état du salon (aucun mapId client).
+        socket.emit("geoguesser:map:report", {});
+        toast.info("Signalement envoyé ! Les administrateurs l'examineront.");
     }, [socket, activeSession]);
 
     const handleMapClick = async (pos: any) => {
@@ -1220,7 +1187,7 @@ export default function InteractiveMapV2({
         const isSpectator = activeSession?.isSpectator || me?.isSpectator;
         if (isSpectator && activeTab === 'games') return;
 
-        if (activeTab === 'games' && gamePhase === 'playing' && targetMapId) {
+        if (activeTab === 'games' && gamePhase === 'playing' && activeSession) {
             // SECURITY: Prevent moving the marker if already guessed
             if (me?.hasGuessed) return;
             setSelectedPosition(pos);
@@ -1277,28 +1244,25 @@ export default function InteractiveMapV2({
         toast.success("C'est parti !");
     };
 
-    // Move targetMapId here for safety and easier reading
+    // La carte cible n'est révélée par le serveur qu'en RESULT/FINISHED.
     const targetMapId = useMemo(() => {
         if (!activeSession || activeSession.currentRound === undefined) return null;
         if (activeSession.currentMapId) return activeSession.currentMapId;
-        if (activeSession.targetMapIds && activeSession.targetMapIds.length >= activeSession.currentRound) {
-            return activeSession.targetMapIds[activeSession.currentRound - 1];
-        }
         return null;
     }, [activeSession]);
 
-    // Auto-switch minimap world and reset HD Map visibility when a new target map is set in Geoguesser
+    // Pendant le tour, seule une URL opaque est fournie par le serveur.
+    const currentMapToken = useMemo(() => {
+        if (gamePhase !== 'playing') return null;
+        const token = activeSession?.currentMapToken;
+        return typeof token === 'string' && token.length > 0 ? token : null;
+    }, [gamePhase, activeSession?.currentMapToken]);
+
     useEffect(() => {
-        if (targetMapId) {
+        if (currentMapToken) {
             setShowHDMap(true);
         }
-        if (targetMapId && activeTab === 'games' && gamePhase === 'playing') {
-            const tMap = allMapsByIdRef.current.get(targetMapId);
-            if (tMap && tMap.worldMap !== selectedWorldId) {
-                setSelectedWorldId(tMap.worldMap);
-            }
-        }
-    }, [targetMapId, activeTab, gamePhase, selectedWorldId]);
+    }, [currentMapToken]);
 
     const handleAdvanceRound = async () => {
         if (!activeSession || !socket) return;
@@ -1546,15 +1510,16 @@ export default function InteractiveMapV2({
                     <div className="flex flex-col lg:flex-row w-full h-full relative overflow-hidden bg-background">
                         {/* 🖼️ ZONE CIBLE À GAUCHE (CARTE HD NON-ROGNÉE ET MAXIMISÉE) */}
                         <div className="h-[45vh] lg:h-full lg:w-3/5 lg:flex-none relative bg-black/90 overflow-hidden flex items-center justify-center border-b lg:border-b-0 lg:border-r border-border shrink-0 min-h-0 p-1 sm:p-2">
-                            {targetMapId ? (
+                            {currentMapToken ? (
                                 showHDMap ? (
                                     <motion.div
+                                        key={currentMapToken}
                                         className="w-full h-full relative geoguesser-image-container group/hdmap flex items-center justify-center overflow-hidden rounded-2xl"
                                         initial={{ scale: 1.02, opacity: 0 }}
                                         animate={{ scale: 1, opacity: 1 }}
                                     >
                                         <img
-                                            src={`/game-data/hd_maps/${targetMapId}.webp`}
+                                            src={`/api/games/geoguesser/round/${currentMapToken}`}
                                             className="w-full h-full object-contain rounded-xl shadow-2xl transition-all duration-300 ease-out"
                                             alt="Target Map HD"
                                         />
@@ -2585,14 +2550,14 @@ export default function InteractiveMapV2({
                                                                         onClick={() => {
                                                                             const cRound = activeSession.currentRound || 1;
                                                                             const mId = activeSession.currentMapId || (activeSession.targetMapIds && activeSession.targetMapIds[cRound - 1]);
-                                                                            if (socket && mId) {
-                                                                                const numId = Number(mId);
-                                                                                if (reportedMapsRef.current.has(numId)) {
+                                                                            if (socket) {
+                                                                                const numId = Number(mId) || 0;
+                                                                                if (numId && reportedMapsRef.current.has(numId)) {
                                                                                     toast.error("Cette carte a déjà été signalée.");
                                                                                     return;
                                                                                 }
-                                                                                reportedMapsRef.current.add(numId);
-                                                                                socket.emit('geoguesser:map:report', { mapId: numId });
+                                                                                if (numId) reportedMapsRef.current.add(numId);
+                                                                                socket.emit('geoguesser:map:report', {});
                                                                                 toast.success("Carte signalée !");
                                                                             }
                                                                         }}
@@ -3495,7 +3460,7 @@ export default function InteractiveMapV2({
                                         <motion.div
                                             initial={{ opacity: 0, x: -10 }}
                                             animate={{ opacity: 1, x: 0 }}
-                                            key={p.id}
+                                            key={p.userId}
                                             className="p-6 rounded-[2.5rem] bg-surface border border-border flex items-center gap-5 hover:bg-surface hover:border-success/30 transition-all group"
                                         >
                                             <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-success/20 to-success/5 flex items-center justify-center border border-success/20 group- transition-transform overflow-hidden">

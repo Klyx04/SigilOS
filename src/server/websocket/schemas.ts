@@ -40,8 +40,8 @@ export const SkribblGuessSchema = z.object({
 });
 
 export const GeoguesserGuessSchema = z.object({
-    x: z.number(),
-    y: z.number(),
-    worldId: z.number().optional(),
-    mapId: z.number().optional(),
+    x: z.number().finite().min(-1000).max(1000),
+    y: z.number().finite().min(-1000).max(1000),
+    worldId: z.number().int().min(-10).max(1000).optional(),
+    mapId: z.number().int().min(1).max(2_000_000_000).optional(),
 });

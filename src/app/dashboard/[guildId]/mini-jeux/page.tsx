@@ -6,7 +6,6 @@ import { isModuleEnabled } from "@/server/actions/module-actions";
 import { UnifiedModuleHeader } from "@/components/layout/unified-module-header";
 import { MapViewer } from "@/components/worldmap/map-viewer";
 import { getGeoguesserLadder } from "@/server/actions/geoguesser-actions";
-import { getBombLadder } from "@/server/actions/bomb-actions";
 import { getMiniGamesStatus } from "@/server/actions/god-mini-games-actions";
 import { MiniGamesImmersive } from "@/components/games/mini-games-immersive";
 import { Trophy } from "lucide-react";
@@ -31,9 +30,8 @@ export default async function MiniJeuxPage({ params }: Props) {
     const enabled = await isModuleEnabled(guildId, "minigames");
     if (!enabled && !user.isSuperAdmin) return <AccessDenied />;
 
-    const [ladder, bombLadder, gameStatuses] = await Promise.all([
+    const [ladder, gameStatuses] = await Promise.all([
         getGeoguesserLadder(guildId),
-        getBombLadder(guildId),
         getMiniGamesStatus()
     ]);
 

@@ -16,6 +16,8 @@ const WORLDMAP_PATH = path.join(process.cwd(), "public/game-data/worldmap.json")
 const MONSTERS_PATH = path.join(process.cwd(), "public/game-data/monsters");
 const QUESTS_DIR = path.join(process.cwd(), "prisma/seed-data/dofus-quests");
 const OUTPUT_PATH = path.join(process.cwd(), "public/game-data/bomb-dictionary.json");
+// Note : public/game-data/bomb-dictionary-mixed.json (mots FR) n'a pas de script
+// générateur dans le dépôt ; il est déjà stocké minifié et n'est pas réécrit ici.
 
 const words = new Set<string>();
 
@@ -107,5 +109,7 @@ const output = {
     words: finalWords
 };
 
-fs.writeFileSync(OUTPUT_PATH, JSON.stringify(output, null, 2));
+// Sortie compacte (sans indentation) : même contenu sémantique, ~25 % de poids en moins
+// à la lecture/au parse côté serveur.
+fs.writeFileSync(OUTPUT_PATH, JSON.stringify(output));
 console.log(`✅ Dictionary generated: ${finalWords.length} words saved to ${OUTPUT_PATH}!`);

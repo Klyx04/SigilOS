@@ -5,9 +5,9 @@ import { rateLimit } from "@/lib/ratelimit";
 import { buildDofusbookClientFetchUrl } from "@/lib/dofusbook-sign";
 
 import redis from "@/lib/redis";
-import { processDofusbookRawData, extractDofusbookBuildId, isDofusbookBlockResponse, DOFUSBOOK_BLOCKED_MESSAGE, hostMatches, type DofusbookPreviewData } from "@/lib/dofusbook-utils";
+import { processDofusbookRawData, isDofusbookBlockResponse, DOFUSBOOK_BLOCKED_MESSAGE, type DofusbookPreviewData } from "@/lib/dofusbook-utils";
 import { isDofusbookBreakerOpen, openDofusbookBreaker } from "@/lib/dofusbook-guard";
-import { safeFetch } from "@/lib/safe-fetch";
+import { resolveDofusbookBuildId } from "@/lib/dofusbook-id";
 
 const DOFUSBOOK_API = "https://www.dofusbook.net/api/stuffs/dofus/public/";
 const CACHE_TTL = 3600 * 24; // 24 hours
@@ -52,57 +52,13 @@ function resetDofusbookFailures(): void {
 }
 
 /**
- * Extracts the numerical ID from a Dofusbook URL.
- * Supports both full and short URLs (by following redirects).
+ * Extrait l'identifiant **numérique** d'un build Dofusbook.
+ * Liens complets, liens courts `d-bk.net` (redirection suivie) et ids numériques :
+ * règle unique dans `src/lib/dofusbook-id.ts` (partagée avec le worker `stuff-refresh`).
  */
-/** Hôtes Dofusbook autorisés — la **destination finale** d'un raccourci est revalidée ici. */
-function isDofusbookHost(hostname: string): boolean {
-    return hostMatches(hostname, "d-bk.net") || hostMatches(hostname, "dofusbook.net");
-}
-
 export async function getDofusbookId(url: string): Promise<string | null> {
     try {
-        // 1. URL complète : extraction **partagée** avec le formulaire client
-        //    (`extractDofusbookBuildId`), donc tolérante aux variantes d'interface
-        //    (`/desktop/fr/equipement/<id>-slug/objets`, `/perso/`, `/private/`…).
-        const buildId = extractDofusbookBuildId(url);
-        if (buildId) return buildId;
-
-        // 2. Short URL resolution (d-bk.net) — hostname **parsé**, jamais une sous-chaîne
-        // (CodeQL 127 : `https://evil.example/?x=d-bk.net` ne doit pas être suivi).
-        let shortHost = "";
-        try {
-            shortHost = new URL(url).hostname.toLowerCase();
-        } catch {
-            return null;
-        }
-        if (hostMatches(shortHost, "d-bk.net")) {
-            // 🔐 SSRF : `safeFetch` vérifie l'IP pendant la connexion (plus de fenêtre
-            // TOCTOU) et revalide l'hôte à **chaque** redirection — un raccourci d-bk.net
-            // ne peut plus mener à un service interne.
-            let response;
-            try {
-                response = await safeFetch(url, {
-                    method: "GET",
-                    maxRedirects: 5,
-                    headers: {
-                        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
-                    },
-                    validateUrl: (target) => {
-                        if (!isDofusbookHost(target.hostname)) {
-                            throw new Error("Hôte Dofusbook non autorisé");
-                        }
-                    },
-                });
-            } catch {
-                return null;
-            }
-            const finalUrl = response.url;
-            const finalMatch = finalUrl.match(/equipement\/(\d+)/);
-            return finalMatch ? finalMatch[1] : null;
-        }
-
-        return null;
+        return await resolveDofusbookBuildId(url);
     } catch (e) {
         logger.error("[Dofusbook] ID extraction failed:", e);
         return null;

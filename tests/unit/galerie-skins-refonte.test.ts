@@ -14,16 +14,17 @@ const CARD = "src/app/dashboard/[guildId]/galerie-stuff/gallery-skin-card.tsx";
 const ACTIONS = "src/server/actions/gallery-actions.ts";
 
 describe("Galerie Skins — modale détail", () => {
-    it("affiche le sprite de classe animé (H/F), bouton Retourner et Pause", () => {
+    it("affiche la tenue réelle, sans onglet « Classe (sans tenue) » ; repli sprite animé (H/F) gardé", () => {
         const modal = read(MODAL);
         expect(modal).toContain("/assets/dofus/classes/renders/${cls.id}${isFemale && !spriteFallback ? \"-f\" : \"\"}");
         expect(modal).toContain("Retourner");
         expect(modal).toContain("-scale-x-100");
         expect(modal).toContain("Pause");
-        expect(modal).toContain("Classe (sans tenue)");
-        // La tenue réelle (rendu du skin) est l'aperçu par défaut quand la miniature existe.
-        expect(modal).toContain('useState<"tenue" | "sprite">("tenue")');
-        expect(modal).toContain('const effectiveMode = hasThumbnail ? viewMode : "sprite"');
+        // Retour user 29/12 : la bascule « Classe (sans tenue) » était inutile et la détection
+        // de classe fausse sur les nouveaux imports → aperçu unique de la tenue.
+        expect(modal).not.toContain("Classe (sans tenue)");
+        expect(modal).not.toContain("viewMode");
+        expect(modal).toContain("thumbnailSrc && !thumbnailFailed");
     });
 
     it("affiche la palette (swatches + copie hex), l'équipement local et un lien fiche", () => {
@@ -77,14 +78,35 @@ describe("Galerie Skins — modale détail", () => {
 });
 
 describe("Galerie Skins — skins périmés supprimés", () => {
-    it("un worker quotidien retire les skins dont l'URL source répond 404/410", () => {
+    it("un worker horaire retire les skins 404/410 ET rafraîchit les métadonnées Barbofus", () => {
         const worker = read("src/workers/skin-cleanup-worker.ts");
         expect(worker).toContain("SKIN_CLEANUP_CRON_SCHEDULERS");
         expect(worker).toContain("status === 404 || status === 410");
         expect(worker).toContain("db.userSkin.delete");
         expect(worker).toContain("skinHealthCheckedAt");
+        expect(worker).toContain("parseBarbofusSkinHtml");
+        expect(worker).toContain("computeBarbofusSkinUpdates");
         expect(read("src/lib/queue/cron-schedulers.ts")).toContain("SKIN_CLEANUP_CRON_SCHEDULERS");
+        expect(read("src/lib/queue/cron-schedulers.ts")).toContain('pattern: "15 * * * *"');
         expect(read("src/workers/metamob-worker.ts")).toContain('import "./skin-cleanup-worker"');
+    });
+
+    it("l'import Barbofus passe par le parseur Inertia (plus de fuzzy sur le body)", () => {
+        const actions = read("src/server/actions/skin-actions.ts");
+        expect(actions).toContain("parseBarbofusSkinHtml");
+        expect(actions).not.toContain("div.justify-self-end p.text-secondary");
+        expect(actions).not.toContain("allText.includes(c)");
+        expect(read("src/lib/barbofus-skin.ts")).toContain('data-page');
+        expect(read("src/lib/barbofus-skin.ts")).toContain("skin-page__color");
+    });
+
+    it("le worker stuff-refresh résout les liens courts d-bk.net avant le relais (jamais 400)", () => {
+        const worker = read("src/workers/stuff-refresh-worker.ts");
+        expect(worker).toContain("resolveRefreshBuildId");
+        expect(worker).toContain("fetchDofusbookRawFromRelay");
+        expect(worker).not.toContain("build.dofusbookId || parseDofusbookIdFromUrl");
+        const bake = read("src/lib/dofusbook-client-bake.ts");
+        expect(bake).toContain("pruneDeadDofusbookBuild");
     });
 
     it("le schéma et la migration portent skinHealthCheckedAt", () => {

@@ -796,6 +796,16 @@ export const DofusbookPreview = memo(function DofusbookPreview({ url, title, cla
                 return;
             }
 
+            if (baked.status === 404 || baked.status === 410) {
+                toast.error(
+                    baked.removed
+                        ? "Ce build n'existe plus sur Dofusbook — il a été retiré de la galerie."
+                        : "Ce build n'existe plus sur Dofusbook — il sera retiré au prochain contrôle.",
+                );
+                if (modalOnly && baked.removed) onOpenChange?.(false);
+                return;
+            }
+
             // 2) Repli : proxy serveur (cache Redis 24 h / données « stale »)
             const response = await fetch(`/api/dofusbook/proxy/${buildId}`, {
                 headers: force ? { "Cache-Control": "no-cache" } : {}
@@ -1272,12 +1282,14 @@ export const DofusbookPreview = memo(function DofusbookPreview({ url, title, cla
             <DialogContent
                 {...(modalGouache ? DA_DASHBOARD_SCOPE : {})}
                 className={cn(
-                    "max-w-[1600px] w-[96vw] max-h-[96vh] bg-background border-border p-0 overflow-y-auto custom-scrollbar rounded-[4px]",
+                    "flex max-h-[96dvh] w-[96vw] max-w-[1600px] flex-col overflow-hidden rounded-[4px] border-border bg-background p-0",
                     modalGouache && "da-portal da-modal",
                 )}
             >
                 <TooltipProvider>
-                    <div className="relative p-5 sm:p-6 lg:p-8 flex flex-col gap-6">
+                    {/* Seul corps défilant : `.da-modal` impose `overflow: hidden` (modale flex) ;
+                        le scroll doit vivre ici pour Build / Sorts / Équipement sur toutes les tailles. */}
+                    <div className="relative flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto p-5 custom-scrollbar sm:p-6 lg:p-8">
                         {/* Navigation des Onglets : Build / Sorts / Équipement */}
                         <div className="relative z-10 w-full flex flex-wrap items-center justify-between gap-3 bg-surface p-2 rounded-lg border border-border">
                             <div className="flex items-center gap-1.5 flex-1 max-w-2xl">

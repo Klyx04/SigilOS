@@ -739,6 +739,11 @@ export function ProfileBentoGrid({
                                 readOnly={!canEdit}
                                 guildId={guildId}
                                 targetUserId={targetUserId}
+                                author={{
+                                    id: localProfile.id,
+                                    name: user.name || localProfile.pseudoDofus || "Membre",
+                                    image: user.image || null,
+                                }}
                             />
                         </div>
                     )}
@@ -753,6 +758,11 @@ export function ProfileBentoGrid({
                                 guildId={guildId}
                                 readOnly={!canEdit}
                                 profileId={localProfile.id}
+                                author={{
+                                    id: localProfile.id,
+                                    name: user.name || localProfile.pseudoDofus || "Membre",
+                                    image: user.image || null,
+                                }}
                             />
                         </div>
                     )}

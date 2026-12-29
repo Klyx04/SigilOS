@@ -101,7 +101,7 @@ export const SKIN_CLEANUP_CRON_SCHEDULERS: readonly CronSchedulerSpec[] = [
     {
         id: "skin-cleanup",
         name: "skin-cleanup",
-        pattern: "15 4 * * *",
+        pattern: "15 * * * *",
         opts: { removeOnComplete: 5, removeOnFail: 3 },
     },
 ];

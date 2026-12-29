@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { ExternalLink, Eye, Loader2, Share2, Star } from "lucide-react";
+import { ExternalLink, Eye, Loader2, Pencil, RefreshCw, Share2, Star, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { DOFUS_CLASSES, resolveDofusClassId } from "@/lib/dofus-assets";
 import { brandIconForUrl } from "@/lib/source-icons";
@@ -13,11 +13,15 @@ interface GallerySkinCardProps {
     skin: GallerySkin;
     isOwner: boolean;
     shareConfigured: boolean;
-    voting: boolean;
+    voting?: boolean;
     sharing: boolean;
     onOpen: () => void;
-    onVote: () => void;
+    onVote?: () => void;
     onShare: () => void;
+    onEdit?: () => void;
+    onDelete?: () => void;
+    onRefresh?: () => void;
+    refreshing?: boolean;
 }
 
 function proxyImage(url?: string | null): string | null {
@@ -27,7 +31,7 @@ function proxyImage(url?: string | null): string | null {
     return `/api/proxy-image?url=${encodeURIComponent(url)}`;
 }
 
-export function GallerySkinCard({ skin, isOwner, shareConfigured, voting, sharing, onOpen, onVote, onShare }: GallerySkinCardProps) {
+export function GallerySkinCard({ skin, isOwner, shareConfigured, voting, sharing, onOpen, onVote, onShare, onEdit, onDelete, onRefresh, refreshing }: GallerySkinCardProps) {
     const [thumbFailed, setThumbFailed] = useState(false);
     const rawClass = skin.metadata?.class ? String(skin.metadata.class) : null;
     const resolvedId = rawClass ? resolveDofusClassId(rawClass) : null;
@@ -115,18 +119,54 @@ export function GallerySkinCard({ skin, isOwner, shareConfigured, voting, sharin
                     <Eye className="h-3.5 w-3.5" aria-hidden="true" />
                     Voir le détail
                 </button>
-                <button
-                    type="button"
-                    onClick={onVote}
-                    disabled={voting}
-                    className={cn("da-galerie-iconbtn gap-1", skin.hasVoted && "da-galerie-iconbtn-active")}
-                    aria-label={skin.hasVoted ? "Retirer mon vote pour ce look" : "Voter pour ce look"}
-                    aria-pressed={skin.hasVoted}
-                >
-                    <Star className={cn("h-4 w-4", skin.hasVoted && "fill-current")} aria-hidden="true" />
-                    {skin.votesCount > 0 && <span className="text-[11px] font-bold tabular-nums">{skin.votesCount}</span>}
-                </button>
+                {onVote && (
+                    <button
+                        type="button"
+                        onClick={onVote}
+                        disabled={voting}
+                        className={cn("da-galerie-iconbtn gap-1", skin.hasVoted && "da-galerie-iconbtn-active")}
+                        aria-label={skin.hasVoted ? "Retirer mon vote pour ce look" : "Voter pour ce look"}
+                        aria-pressed={skin.hasVoted}
+                    >
+                        <Star className={cn("h-4 w-4", skin.hasVoted && "fill-current")} aria-hidden="true" />
+                        {skin.votesCount > 0 && <span className="text-[11px] font-bold tabular-nums">{skin.votesCount}</span>}
+                    </button>
+                )}
                 <span className="ml-auto flex items-center gap-1">
+                    {onRefresh && (
+                        <button
+                            type="button"
+                            onClick={onRefresh}
+                            disabled={refreshing}
+                            className="da-galerie-iconbtn"
+                            title="Synchroniser les détails du skin"
+                            aria-label="Synchroniser les détails du skin"
+                        >
+                            <RefreshCw className={cn("h-4 w-4", refreshing && "animate-spin")} aria-hidden="true" />
+                        </button>
+                    )}
+                    {onEdit && (
+                        <button
+                            type="button"
+                            onClick={onEdit}
+                            className="da-galerie-iconbtn"
+                            title="Renommer le skin"
+                            aria-label="Renommer le skin"
+                        >
+                            <Pencil className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                    )}
+                    {onDelete && (
+                        <button
+                            type="button"
+                            onClick={onDelete}
+                            className="da-galerie-iconbtn"
+                            title="Supprimer le skin"
+                            aria-label="Supprimer le skin"
+                        >
+                            <Trash2 className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                    )}
                     {isOwner && (
                         <button
                             type="button"

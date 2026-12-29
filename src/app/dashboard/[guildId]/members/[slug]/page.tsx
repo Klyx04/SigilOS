@@ -81,7 +81,7 @@ export default async function MemberProfilePage({
     const trialChecklist = trialChecklistResult?.success ? (trialChecklistResult.data ?? null) : null;
 
     return (
-        <div {...DA_DASHBOARD_SCOPE} className="da-portal da-profil-page space-y-6 pb-24">
+        <div {...DA_DASHBOARD_SCOPE} className="da-portal da-profil-page da-galerie-page space-y-6 pb-24">
             <UnifiedModuleHeader
                 title={`Profil de ${displayName}`}
                 description="Fiche membre en lecture seule — identité, stuffs, disponibilités et parcours d'essai."

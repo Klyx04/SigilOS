@@ -28,6 +28,8 @@ import {
     setGalleryBuildDiscordMessageId,
     deleteGalleryBuildByDiscordMessage,
 } from "@/server/gallery-builds";
+import { resolveDofusbookBuildId } from "@/lib/dofusbook-id";
+import { fetchDofusbookRawFromRelay } from "@/lib/dofusbook-relay";
 
 /**
  * Route image provider URLs through the internal proxy to bypass anti-hotlink
@@ -349,7 +351,7 @@ export async function refreshBuildMetadata(
         // 3. Revalidate
         revalidatePath(`/dashboard/${guildId}/galerie-stuff`);
         // 🔗 #126 : la page membre est servie sous /members/<slug> → on revalide le pattern
-        revalidatePath(`/dashboard/${guildId}/members/[slug]`);
+        revalidatePath(`/dashboard/${guildId}/members/[slug]`, "page");
 
         return { success: true };
     } catch (error) {
@@ -485,12 +487,116 @@ export async function storeClientDofusbookPreview(
 
         revalidatePath(`/dashboard/${guildId}/galerie-stuff`);
         // 🔗 #126 : la page membre est servie sous /members/<slug> → on revalide le pattern
-        revalidatePath(`/dashboard/${guildId}/members/[slug]`);
+        revalidatePath(`/dashboard/${guildId}/members/[slug]`, "page");
 
         return { success: true, data: { data, persisted: true, changed: true } };
     } catch (error) {
         logger.error("[Dofusbook] Client bake storage error:", { error });
         return { success: false, error: "Erreur serveur lors de l'enregistrement" };
+    }
+}
+
+/**
+ * Retire un build confirmé **supprimé à la source** (404/410 Dofusbook) de la
+ * galerie de la guilde et des liens du/des profils propriétaires.
+ *
+ * Appelée par `bakeDofusbookFromBrowser` quand le relais (appelé par le navigateur)
+ * a réellement répondu 404/410 — le worker `stuff-refresh` reste le filet de fond.
+ * Sécurité : membre authentifié + rate-limit ; un membre ne peut retirer que son
+ * propre build, sauf si le relais serveur confirme lui-même le 404 (n'importe quel
+ * membre peut alors signaler un build mort) ; un admin peut toujours nettoyer.
+ */
+const PruneDeadBuildSchema = z.object({
+    guildId: z.string().min(1).max(64),
+    buildUrl: z.string().min(1).max(2048),
+});
+
+export async function pruneDeadDofusbookBuild(
+    guildId: string,
+    buildUrl: string,
+): Promise<ActionResponse<{ removed: boolean }>> {
+    const parsed = PruneDeadBuildSchema.safeParse({ guildId, buildUrl });
+    if (!parsed.success) return { success: false, error: "Paramètres invalides" };
+
+    const user = await getUserContext(parsed.data.guildId);
+    if (!user.isAuthenticated || !user.isMember) return { success: false, error: "Non autorisé" };
+
+    const limited = await rateLimit(`gallery-prune-404:${user.id ?? user.profileId ?? "anon"}`, 30, 60_000);
+    if (!limited.success) return { success: false, error: "Trop de requêtes — réessaie dans une minute." };
+
+    try {
+        const guildConfig = await db.guildConfig.findUnique({
+            where: { discordGuildId: parsed.data.guildId },
+            select: { id: true },
+        });
+        if (!guildConfig) return { success: false, error: "Guilde introuvable" };
+
+        const url = parsed.data.buildUrl.trim();
+        // Fail-closed : un simple signal client (même propriétaire/admin) ne suffit JAMAIS à
+        // supprimer un build. Seul un 404/410 confirmé par un appel serveur au relais fait foi
+        // (403/429/5xx = challenge/blocage → on conserve et on réessaiera plus tard).
+        const numericId = await resolveDofusbookBuildId(url);
+        if (!numericId) return { success: true, data: { removed: false } };
+        const relay = await fetchDofusbookRawFromRelay(numericId);
+        if (!relay.ok && relay.notFound !== true) return { success: true, data: { removed: false } };
+        if (relay.ok) return { success: true, data: { removed: false } };
+
+        const rows = await db.galleryBuild.findMany({
+            where: { guildId: guildConfig.id, url },
+            select: { id: true, buildId: true, profileId: true },
+        });
+        const rowProfileIds = [...new Set(rows.map((row) => row.profileId))];
+        const profiles = await db.userProfile.findMany({
+            where: {
+                guildId: guildConfig.id,
+                ...(rowProfileIds.length > 0
+                    ? { id: { in: rowProfileIds } }
+                    : { dofusBookLinks: { not: Prisma.DbNull } }),
+            },
+            select: { id: true, dofusBookLinks: true },
+        });
+        const matchingProfiles = profiles.filter((profile) =>
+            ((profile.dofusBookLinks as Array<{ url?: string }> | null) || []).some((link) => link?.url === url)
+        );
+
+        let changed = false;
+        if (rows.length > 0) {
+            const deleted = await db.galleryBuild.deleteMany({
+                where: { guildId: guildConfig.id, id: { in: rows.map((row) => row.id) } },
+            });
+            if (deleted.count > 0) changed = true;
+            for (const row of rows) {
+                await db.buildVote.deleteMany({
+                    where: { guildId: guildConfig.id, buildId: row.buildId },
+                }).catch(() => undefined);
+            }
+        }
+
+        for (const profile of matchingProfiles) {
+            const links = (profile.dofusBookLinks as unknown[]) || [];
+            const kept = links.filter((link) => (link as { url?: string } | null)?.url !== url);
+            if (kept.length === links.length) continue;
+            const updated = await db.userProfile.updateMany({
+                where: { id: profile.id, guildId: guildConfig.id },
+                data: { dofusBookLinks: kept.length > 0 ? (kept as Prisma.InputJsonValue) : Prisma.DbNull },
+            });
+            if (updated.count > 0) changed = true;
+        }
+
+        if (changed) {
+            logger.info("[Gallery] build 404 retiré", {
+                buildUrl: url,
+                rows: rows.length,
+                profiles: matchingProfiles.length,
+            });
+            revalidatePath(`/dashboard/${parsed.data.guildId}/galerie-stuff`);
+            revalidatePath(`/dashboard/${parsed.data.guildId}/members/[slug]`, "page");
+            revalidatePath(`/dashboard/${parsed.data.guildId}/profile`);
+        }
+        return { success: true, data: { removed: changed } };
+    } catch (error) {
+        logger.error("[Gallery] prune dead build error:", { error });
+        return { success: false, error: "Erreur serveur lors du nettoyage" };
     }
 }
 
@@ -1034,8 +1140,8 @@ export async function shareGalleryItemOnDiscord(
             let authorClasse: string | null = null;
 
             if (authorProfileId) {
-                const profile = await db.userProfile.findUnique({
-                    where: { id: authorProfileId },
+                const profile = await db.userProfile.findFirst({
+                    where: { id: authorProfileId, ...(guildConfig?.id ? { guildId: guildConfig.id } : {}) },
                     select: { dofusBookLinks: true, pseudoDofus: true, discordNickname: true, classe: true }
                 });
                 build = (profile?.dofusBookLinks as any[])?.find(b => b.id === itemId);
@@ -1070,17 +1176,19 @@ export async function shareGalleryItemOnDiscord(
 
                         // Save updated previewData back to user profile asynchronously
                         if (targetProfileId) {
-                            const profileObj = await db.userProfile.findUnique({
-                                where: { id: targetProfileId },
-                                select: { dofusBookLinks: true }
+                            const profileObj = await db.userProfile.findFirst({
+                                where: { id: targetProfileId, ...(guildConfig?.id ? { guildId: guildConfig.id } : {}) },
+                                select: { id: true, dofusBookLinks: true }
                             });
                             const updatedLinks = ((profileObj?.dofusBookLinks as any[]) || []).map(l =>
                                 l.id === build.id ? { ...l, previewData: previewRes.data, source: "dofusbook" } : l
                             );
-                            await db.userProfile.update({
-                                where: { id: targetProfileId },
-                                data: { dofusBookLinks: updatedLinks as any }
-                            }).catch(() => {});
+                            if (profileObj) {
+                                await db.userProfile.updateMany({
+                                    where: { id: profileObj.id, ...(guildConfig?.id ? { guildId: guildConfig.id } : {}) },
+                                    data: { dofusBookLinks: updatedLinks as any }
+                                }).catch(() => {});
+                            }
                             const autoBakedIndex = updatedLinks.findIndex((l) => l?.url === build.url);
                             if (guildConfig?.id && autoBakedIndex >= 0) {
                                 await upsertGalleryBuildFromLink(targetProfileId, guildConfig.id, updatedLinks[autoBakedIndex], autoBakedIndex, {

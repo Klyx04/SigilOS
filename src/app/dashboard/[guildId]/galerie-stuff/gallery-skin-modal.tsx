@@ -48,7 +48,6 @@ function proxyImage(url?: string | null): string | null {
 export function GallerySkinModal({ skin, isOwner, shareConfigured, sharing, onClose, onShare }: GallerySkinModalProps) {
     const [flipped, setFlipped] = useState(false);
     const [paused, setPaused] = useState(false);
-    const [viewMode, setViewMode] = useState<"tenue" | "sprite">("tenue");
     const [thumbnailFailed, setThumbnailFailed] = useState(false);
     const [spriteFallback, setSpriteFallback] = useState(false);
 
@@ -56,7 +55,6 @@ export function GallerySkinModal({ skin, isOwner, shareConfigured, sharing, onCl
     useEffect(() => {
         setFlipped(false);
         setPaused(false);
-        setViewMode("tenue");
         setThumbnailFailed(false);
         setSpriteFallback(false);
     }, [skin?.id]);
@@ -80,7 +78,6 @@ export function GallerySkinModal({ skin, isOwner, shareConfigured, sharing, onCl
     const branding = brandIconForUrl(skin?.url);
     const colors = skin?.colors && typeof skin.colors === "object" ? (skin.colors as Record<string, string>) : {};
     const equipment = Array.isArray(skin?.equipment) ? (skin.equipment as SkinEquipmentEntry[]) : [];
-    const effectiveMode = hasThumbnail ? viewMode : "sprite";
 
     if (!skin) return null;
 
@@ -98,13 +95,13 @@ export function GallerySkinModal({ skin, isOwner, shareConfigured, sharing, onCl
                     {/* ── Scène visuelle ── */}
                     <section className="flex min-h-0 flex-col gap-3 border-b border-border p-4 md:border-b-0 md:border-r">
                         <div className="da-skin-stage relative flex min-h-[260px] flex-1 items-center justify-center overflow-hidden rounded-lg border border-border">
-                            {effectiveMode === "tenue" && thumbnailSrc ? (
+                            {thumbnailSrc && !thumbnailFailed ? (
                                 // eslint-disable-next-line @next/next/no-img-element
                                 <img
                                     src={thumbnailSrc}
                                     alt={skin.name}
                                     className="h-full max-h-[54dvh] w-full object-contain p-4"
-                                    onError={() => { setThumbnailFailed(true); setViewMode("sprite"); }}
+                                    onError={() => setThumbnailFailed(true)}
                                 />
                             ) : spriteSrc ? (
                                 <span className="da-sprite-figure da-sprite-figure-lg da-skin-figure">
@@ -153,34 +150,17 @@ export function GallerySkinModal({ skin, isOwner, shareConfigured, sharing, onCl
                             </div>
                         </div>
 
-                        <div className="flex flex-wrap items-center justify-center gap-2">
-                            {hasThumbnail && spriteSrc && (
-                                <div className="da-skin-toggle" role="group" aria-label="Type d'aperçu">
-                                    <button type="button" aria-pressed={viewMode === "tenue"} onClick={() => setViewMode("tenue")} className="da-skin-toggle-btn">
-                                        Tenue
-                                    </button>
-                                    <button type="button" aria-pressed={viewMode === "sprite"} onClick={() => setViewMode("sprite")} className="da-skin-toggle-btn">
-                                        Classe (sans tenue)
-                                    </button>
-                                </div>
-                            )}
-                            {spriteSrc && effectiveMode === "sprite" && (
-                                <>
-                                    <Button type="button" variant="outline" size="sm" className="da-skin-tool gap-1.5" onClick={() => setFlipped((v) => !v)} aria-label="Retourner le personnage">
-                                        <RotateCw className="h-3.5 w-3.5" aria-hidden="true" />
-                                        Retourner
-                                    </Button>
-                                    <Button type="button" variant="outline" size="sm" className="da-skin-tool gap-1.5" onClick={() => setPaused((v) => !v)} aria-label={paused ? "Reprendre l'animation" : "Mettre en pause"}>
-                                        {paused ? <Play className="h-3.5 w-3.5" aria-hidden="true" /> : <Pause className="h-3.5 w-3.5" aria-hidden="true" />}
-                                        {paused ? "Reprendre" : "Pause"}
-                                    </Button>
-                                </>
-                            )}
-                        </div>
-                        {effectiveMode === "sprite" && (
-                            <p className="text-center text-[11px] text-muted-foreground">
-                                Sprite de classe de base : la tenue, les couleurs et les objets réels du skin sont dans l&apos;aperçu « Tenue ».
-                            </p>
+                        {!hasThumbnail && spriteSrc && (
+                            <div className="flex flex-wrap items-center justify-center gap-2">
+                                <Button type="button" variant="outline" size="sm" className="da-skin-tool gap-1.5" onClick={() => setFlipped((v) => !v)} aria-label="Retourner le personnage">
+                                    <RotateCw className="h-3.5 w-3.5" aria-hidden="true" />
+                                    Retourner
+                                </Button>
+                                <Button type="button" variant="outline" size="sm" className="da-skin-tool gap-1.5" onClick={() => setPaused((v) => !v)} aria-label={paused ? "Reprendre l'animation" : "Mettre en pause"}>
+                                    {paused ? <Play className="h-3.5 w-3.5" aria-hidden="true" /> : <Pause className="h-3.5 w-3.5" aria-hidden="true" />}
+                                    {paused ? "Reprendre" : "Pause"}
+                                </Button>
+                            </div>
                         )}
                     </section>
 

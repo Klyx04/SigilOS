@@ -240,6 +240,13 @@ export function GalleryClient({
                     toast.success(baked.persisted ? "Build mis à jour" : "Données récupérées (non enregistrées)");
                 }
                 void loadPage(stuffPage, filters);
+            } else if (baked.status === 404 || baked.status === 410) {
+                if (baked.removed) {
+                    toast.error("Ce build n'existe plus sur Dofusbook — il a été retiré de la galerie.");
+                    void loadPage(stuffPage, filters);
+                } else {
+                    toast.warning("Ce build n'existe plus sur Dofusbook — il sera retiré au prochain contrôle.");
+                }
             } else {
                 toast.error(baked.error || "Échec du rafraîchissement");
             }

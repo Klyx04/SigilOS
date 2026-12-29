@@ -6584,14 +6584,14 @@ html.light [data-da="wakfu"].da-dj-header .da-title, html.light [data-da="wakfu"
   --da-planning-slot-matin: var(--da-amber);
   --da-planning-slot-midi: var(--da-ok);
   --da-planning-slot-soir: var(--da-warn);
-  --da-planning-slot-nuit: #79c7d4;
+  --da-planning-slot-nuit: var(--da-acc2);
 }
 [data-da="wakfu"][data-theme="light"],
 html.light [data-da="wakfu"] {
   --da-planning-slot-matin: var(--da-amber-ink);
   --da-planning-slot-midi: var(--da-ok);
   --da-planning-slot-soir: var(--da-warn);
-  --da-planning-slot-nuit: #177a8e;
+  --da-planning-slot-nuit: var(--da-acc2);
 }
 [data-da="wakfu"] .da-planning-slot { --da-slot-color: var(--da-planning-slot-midi); }
 [data-da="wakfu"] .da-planning-slot--matin { --da-slot-color: var(--da-planning-slot-matin); }

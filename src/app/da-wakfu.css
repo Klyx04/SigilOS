@@ -9635,11 +9635,11 @@ html.light [data-da="wakfu"] .da-profil-hero::before {
 }
 .da-skin-action:hover { background: var(--da-card, var(--surface)); }
 .da-skin-discord {
-  background: #5865F2;
-  border-color: #5865F2;
-  color: #fff;
+  background: var(--da-acc2, var(--accent));
+  border-color: var(--da-outline, var(--border-strong));
+  color: var(--da-on, var(--accent-foreground));
 }
-.da-skin-discord:hover { background: #4752C4; color: #fff; }
+.da-skin-discord:hover { background: color-mix(in srgb, var(--da-acc2, var(--accent)) 86%, var(--da-card, var(--surface))); color: var(--da-on, var(--accent-foreground)); }
 .da-skin-tool {
   min-height: 36px;
   border-color: var(--da-line, var(--border));

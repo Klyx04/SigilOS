@@ -22,7 +22,7 @@ import {
     computeBundleTotal,
 } from "@/lib/market/bundle";
 import { normalizeItemIconUrl } from "@/lib/market/item-image";
-import { buildDracoruneFields } from "@/lib/market/dracorunes";
+import { buildDracoruneFields, validateDracoruneDeclaration } from "@/lib/market/dracorunes";
 import { resolveMarketItemPolicy } from "@/lib/market/item-families";
 import { writeMarketAuditLog } from "@/server/market/audit";
 
@@ -61,13 +61,14 @@ function reservationExpiry(hours: number): Date {
  */
 export async function guardBundleItemStats(item: BundleItemInput): Promise<string | null> {
     const stats = item.stats ?? [];
-    if (stats.length === 0) return null;
+    const declaresDracorune = Boolean(item.dracoruneType || item.dracoruneTo);
+    if (stats.length === 0 && !declaresDracorune) return null;
     if (!item.dofusDbItemId) {
-        return `« ${item.name} » : objet hors catalogue, aucune statistique ne peut être déclarée.`;
+        return `« ${item.name} » : objet hors catalogue, aucune statistique ni Dracorune ne peut être déclarée.`;
     }
     const catalog = await db.gameItem.findUnique({
         where: { ankamaId: item.dofusDbItemId },
-        select: { typeId: true, superTypeId: true, typeName: true, category: true },
+        select: { typeId: true, superTypeId: true, typeName: true, category: true, itemSetName: true },
     });
     if (!catalog) {
         return `« ${item.name} » : objet inconnu du catalogue.`;
@@ -78,8 +79,23 @@ export async function guardBundleItemStats(item: BundleItemInput): Promise<strin
         typeName: catalog.typeName,
         category: catalog.category,
     });
-    if (!policy.statEditorAllowed) {
+    if (stats.length > 0 && !policy.statEditorAllowed) {
         return `« ${item.name} » se vend tel quel : aucune statistique ne peut être déclarée.`;
+    }
+    if (declaresDracorune) {
+        const dracoruneError = validateDracoruneDeclaration({
+            dracoruneType: item.dracoruneType ?? null,
+            dracoruneTo: item.dracoruneTo ?? null,
+            isEquipmentListing: policy.statEditorAllowed,
+            forgeAllowed: policy.forgeAllowed,
+            itemSetName: catalog.itemSetName ?? null,
+            stats: stats.map((stat) => ({
+                label: stat.label,
+                actualValue: stat.actualValue ?? null,
+                origin: stat.origin ?? "NATIVE",
+            })),
+        });
+        if (dracoruneError) return `« ${item.name} » : ${dracoruneError}`;
     }
     return null;
 }

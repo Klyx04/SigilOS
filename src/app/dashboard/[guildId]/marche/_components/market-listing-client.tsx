@@ -164,6 +164,9 @@ type SerializedListing = {
          */
         iconUrl?: string | null;
         dofusDbItemId?: number | null;
+        dracoruneType?: string | null;
+        dracoruneLabel?: string | null;
+        dracoruneTo?: string | null;
         stats?: {
             effectId: number;
             characteristic: number | null;
@@ -430,6 +433,11 @@ export function MarketListingClient({
                                                     <span>Prix non détaillé</span>
                                                 )}
                                             </p>
+                                            {component.dracoruneType ? (
+                                                <p className="text-[11px] font-semibold text-gold">
+                                                    {component.dracoruneLabel ?? "Draconisé"}
+                                                </p>
+                                            ) : null}
                                             </div>
                                         </div>
                                         <div className="flex shrink-0 items-center gap-2">

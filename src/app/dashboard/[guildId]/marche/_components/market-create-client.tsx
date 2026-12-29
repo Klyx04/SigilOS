@@ -136,6 +136,9 @@ export type ComponentDraft = {
      * ce cas). Le serveur recalcule plages et qualité.
      */
     stats?: MarketStatDraft[];
+    /** Lot 4b — Dracorune déclarée sur CET objet (miroir nullable). */
+    dracoruneType?: DracoruneType | null;
+    dracoruneTo?: string | null;
     /** Snapshot catalogue minimal (famille + plages natives) pour le jet par objet. */
     typeId?: number | null;
     superTypeId?: number | null;
@@ -596,6 +599,11 @@ export function MarketCreateClient({ guildId, initial = null, natureIcons }: Mar
                     actualValue: stat.actualValue,
                     origin: stat.origin,
                 })),
+                dracoruneType:
+                    component.dracoruneType && isDracoruneType(component.dracoruneType)
+                        ? component.dracoruneType
+                        : null,
+                dracoruneTo: component.dracoruneTo ?? null,
             })),
         [components]
     );
@@ -787,6 +795,11 @@ export function MarketCreateClient({ guildId, initial = null, natureIcons }: Mar
                         actualValue: stat.actualValue,
                         origin: stat.origin ?? "NATIVE",
                     })),
+                    dracoruneType:
+                        entry.dracoruneType && isDracoruneType(entry.dracoruneType)
+                            ? entry.dracoruneType
+                            : null,
+                    dracoruneTo: entry.dracoruneTo ?? null,
                 })),
                 components: [],
                 stats: [],
@@ -1131,6 +1144,8 @@ export function MarketCreateClient({ guildId, initial = null, natureIcons }: Mar
                                                   nativeEffects:
                                                       (picked.nativeEffects as MarketNativeEffect[] | null) ??
                                                       null,
+                                                  dracoruneType: null,
+                                                  dracoruneTo: null,
                                               }
                                             : row
                                     )
@@ -1157,6 +1172,11 @@ export function MarketCreateClient({ guildId, initial = null, natureIcons }: Mar
                                     actualValue: stat.actualValue,
                                     origin: stat.origin ?? "NATIVE",
                                 })),
+                                dracoruneType:
+                                    entry.dracoruneType && isDracoruneType(entry.dracoruneType)
+                                        ? entry.dracoruneType
+                                        : null,
+                                dracoruneTo: entry.dracoruneTo ?? null,
                                 // Le snapshot catalogue survit aux frappes
                                 // (prix, quantité, jet) : sans lui l'éditeur de
                                 // jet disparaîtrait à la première modification.

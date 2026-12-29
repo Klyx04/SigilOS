@@ -7,6 +7,7 @@ import { getLocalGameItemDetails } from "@/server/actions/game-item-actions";
 import AccessDenied from "@/components/access-denied";
 import { UnifiedModuleHeader } from "@/components/layout/unified-module-header";
 import { MarketCreateClient, type MarketForgeState, type MarketListingEditInitial } from "../../_components/market-create-client";
+import { isDracoruneType } from "@/lib/market/dracorunes";
 import { Pencil } from "lucide-react";
 
 export const dynamic = "force-dynamic";
@@ -115,6 +116,8 @@ export default async function MarketListingEditPage({
             quantity: number;
             unitLabel: string | null;
             priceKamas?: number | null;
+            dracoruneType?: string | null;
+            dracoruneTo?: string | null;
             componentStats?: {
                 effectId: number;
                 characteristic: number | null;
@@ -134,6 +137,12 @@ export default async function MarketListingEditPage({
             //  Lot multiple — le prix de **cet** objet est rejoué tel quel à
             // l'édition (les lots antérieurs restent à `null`).
             priceKamas: component.priceKamas ?? null,
+            // Lot 4b — Dracorune de **cet** objet rejouée à l'édition.
+            dracoruneType:
+                component.dracoruneType && isDracoruneType(component.dracoruneType)
+                    ? component.dracoruneType
+                    : null,
+            dracoruneTo: component.dracoruneTo ?? null,
             // Correctif 10/10/2026 — le jet déclaré de **cet** objet est rejoué
             // tel quel : le vendeur retrouve l'éditeur de chaque équipement et
             // la miniature Discord est régénérée à l'enregistrement.

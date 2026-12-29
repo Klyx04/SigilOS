@@ -16,7 +16,15 @@
  */
 
 import { useState, type ReactNode } from "react";
+import Image from "next/image";
 import { AlertCircle, Package, Plus, Trash2 } from "lucide-react";
+import {
+    DRACORUNE_DEFINITIONS,
+    DRACORUNE_RESISTANCE_ELEMENTS,
+    DRACORUNE_TYPES,
+    isDracoruneType,
+    type DracoruneType,
+} from "@/lib/market/dracorunes";
 
 import {
     MARKET_BUNDLE_MAX_ITEMS,
@@ -169,6 +177,8 @@ export function MarketBundleItemsEditor({
                                                         dofusDbItemId: null,
                                                         iconUrl: null,
                                                         stats: [],
+                                                        dracoruneType: null,
+                                                        dracoruneTo: null,
                                                     })
                                                 }
                                                 disabled={disabled}
@@ -272,6 +282,84 @@ export function MarketBundleItemsEditor({
                                             }))}
                                             onChange={(stats) => updateStats(index, stats)}
                                         />
+                                    </div>
+                                )}
+
+                                {jetEditable?.[index] === true && item.dofusDbItemId != null && (
+                                    <div className="space-y-2 rounded-lg border border-border bg-surface/40 p-2.5">
+                                        <p className="text-xs font-bold text-foreground">
+                                            Dracorune 3.8 de {item.name || `l'objet n°${index + 1}`}
+                                        </p>
+                                        <p className="text-[11px] text-muted-foreground">
+                                            Une seule Dracorune par objet, appliquée en dernier. Panoplies
+                                            Volkorne, Boréale et Nocturlabe exclues.
+                                        </p>
+                                        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                                            {DRACORUNE_TYPES.map((type) => {
+                                                const def = DRACORUNE_DEFINITIONS[type];
+                                                const selected = item.dracoruneType === type;
+                                                return (
+                                                    <button
+                                                        key={type}
+                                                        type="button"
+                                                        aria-pressed={selected}
+                                                        disabled={disabled}
+                                                        onClick={() =>
+                                                            update(index, {
+                                                                dracoruneType: selected ? null : type,
+                                                                dracoruneTo:
+                                                                    selected || type !== "IVOIRE"
+                                                                        ? null
+                                                                        : item.dracoruneTo ?? "Feu",
+                                                            })
+                                                        }
+                                                        className={
+                                                            selected
+                                                                ? "flex items-center gap-2 rounded-lg border border-gold/50 bg-gold/10 px-2 py-1.5 text-left"
+                                                                : "flex items-center gap-2 rounded-lg border border-border bg-background/60 px-2 py-1.5 text-left hover:border-border-strong"
+                                                        }
+                                                    >
+                                                        <Image
+                                                            src={def.iconUrl}
+                                                            alt=""
+                                                            width={22}
+                                                            height={22}
+                                                            className="h-5 w-5 shrink-0 object-contain"
+                                                        />
+                                                        <span className="min-w-0 truncate text-[11px] font-bold text-foreground">
+                                                            {def.shortLabel}
+                                                        </span>
+                                                    </button>
+                                                );
+                                            })}
+                                        </div>
+                                        {item.dracoruneType === "IVOIRE" && (
+                                            <div className="flex flex-wrap items-center gap-1.5">
+                                                <span className="text-[11px] font-semibold text-muted-foreground">
+                                                    Résistance cible :
+                                                </span>
+                                                {DRACORUNE_RESISTANCE_ELEMENTS.map((element) => (
+                                                    <button
+                                                        key={element}
+                                                        type="button"
+                                                        disabled={disabled}
+                                                        onClick={() => update(index, { dracoruneTo: element })}
+                                                        className={
+                                                            item.dracoruneTo === element
+                                                                ? "rounded-md border border-gold/50 bg-gold/10 px-2 py-1 text-[11px] font-bold text-gold"
+                                                                : "rounded-md border border-border px-2 py-1 text-[11px] font-bold text-muted-foreground hover:border-border-strong"
+                                                        }
+                                                    >
+                                                        {element}
+                                                    </button>
+                                                ))}
+                                            </div>
+                                        )}
+                                        {isDracoruneType(item.dracoruneType) && (
+                                            <p className="text-[11px] text-muted-foreground">
+                                                {DRACORUNE_DEFINITIONS[item.dracoruneType as DracoruneType].description}
+                                            </p>
+                                        )}
                                     </div>
                                 )}
                             </li>

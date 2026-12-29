@@ -182,9 +182,10 @@ export const EMPTY_MARKET_FORGE: MarketForgeState = {
 /**
  * S7.11/S7.12 — **état initial** d'une annonce à modifier (mode `edit`).
  *
- * Le même assistant 4 étapes est rejoué sur ces valeurs : aucune duplication du
- * parcours, et **aucun** champ `quality` n'est transmis (il est **recalculé**
- * côté serveur par `updateMarketListing`, cf. D17).
+ * Le même assistant (3 étapes en édition, sans l'étape Discord) est rejoué sur
+ * ces valeurs : aucune duplication du parcours, et **aucun** champ `quality`
+ * n'est transmis (il est **recalculé** côté serveur par `updateMarketListing`,
+ * cf. D17).
  */
 export type MarketListingEditInitial = {
     id: string;
@@ -224,10 +225,11 @@ export function MarketCreateClient({ guildId, initial = null, natureIcons }: Mar
     const isEdit = initial !== null;
 
     // Édition : on démarre directement sur « Objet / Jet », pré-rempli.
-    // Création : 5 étapes — 4 « Publication » (aperçu Discord) et **5
-    // « Notification »** (rôles à mentionner + audience), cette dernière étant
-    // dédiée depuis le 18/09/2026 (décision user : elle était noyée dans l'étape 4).
-    const [step, setStep] = useState<1 | 2 | 3 | 4 | 5>(initial ? 2 : 1);
+    // Création : 4 étapes — 1 Nature, 2 Objet / Jet, 3 Prix / Informations et
+    // 4 « Publication » qui réunit l'aperçu Discord (MarketPublishStep) et la
+    // notification (MarketNotifyStep : rôles à mentionner + audience), avec un
+    // seul bouton Publier.
+    const [step, setStep] = useState<1 | 2 | 3 | 4>(initial ? 2 : 1);
     const [kind, setKind] = useState<ListingKind>(initial?.type ?? "EQUIPMENT");
 
     // Équipement
@@ -633,7 +635,7 @@ export function MarketCreateClient({ guildId, initial = null, natureIcons }: Mar
      * serveur) : l'assistant dit **pourquoi** on ne peut pas continuer, au lieu de laisser
      * découvrir le refus au clic « Publier » avec un message brut.
      */
-    function stepBlockers(target: 1 | 2 | 3 | 4 | 5): string[] {
+    function stepBlockers(target: 1 | 2 | 3 | 4): string[] {
         if (target === 1) return [];
         if (target === 2) {
             if (kind === "BUNDLE") {
@@ -672,11 +674,11 @@ export function MarketCreateClient({ guildId, initial = null, natureIcons }: Mar
             }
             return [];
         }
-        // Étapes 4 (publication) et 5 (notification) : tout doit déjà être valide.
+        // Étape 4 (publication, aperçu + notification) : tout doit déjà être valide.
         return [...stepBlockers(2), ...stepBlockers(3)];
     }
 
-    /** Étape ciblée par un chemin d'anomalie (bannière étape 4/5 + saut direct). */
+    /** Étape ciblée par un chemin d'anomalie (bannière étape 4 + saut direct). */
     function issueStep(path: readonly PropertyKey[]): 1 | 2 | 3 {
         const head = path[0];
         if (head === "type") return 1;
@@ -704,7 +706,7 @@ export function MarketCreateClient({ guildId, initial = null, natureIcons }: Mar
     /**
      * Pré-validation **complète** avant tout appel serveur (création comme édition) :
      * mêmes schémas, mêmes messages. Renvoie les bloqueurs ordonnés avec leur étape —
-     * l'étape 4/5 les affiche en bannière avec liens directs.
+     * l'étape 4 les affiche en bannière avec liens directs.
      */
     function submitBlockers(titleOverride?: string): { step: 1 | 2 | 3; message: string }[] {
         const parsed = marketListingBaseSchema.safeParse(
@@ -720,9 +722,8 @@ export function MarketCreateClient({ guildId, initial = null, natureIcons }: Mar
     const canGoNext = stepBlockers(step).length === 0;
     /** Raison affichée sous la navigation quand « Continuer » est bloqué. */
     const continuationReason = step === 1 || canGoNext ? null : stepBlockers(step)[0] ?? null;
-    /** Bloqueurs de publication (bannière étapes 4/5) : calculés seulement là-bas. */
-    const publishBlockersList =
-        !isEdit && (step === 4 || step === 5) ? submitBlockers() : [];
+    /** Bloqueurs de publication (bannière étape 4) : calculés seulement là-bas. */
+    const publishBlockersList = !isEdit && step === 4 ? submitBlockers() : [];
 
     function togglePing(roleId: string) {
         setPingRoleIds((prev) =>
@@ -730,7 +731,7 @@ export function MarketCreateClient({ guildId, initial = null, natureIcons }: Mar
         );
     }
 
-    /** « Ne mentionner personne » (étape 5) : un seul geste pour tout décocher. */
+    /** « Ne mentionner personne » (étape 4 Publication) : un seul geste pour tout décocher. */
     function clearPing() {
         setPingRoleIds([]);
     }
@@ -859,7 +860,7 @@ export function MarketCreateClient({ guildId, initial = null, natureIcons }: Mar
         const blockers = submitBlockers(titleOverride);
         if (blockers.length === 0) return false;
         toast.error(blockers[0].message);
-        setStep(blockers[0].step as 1 | 2 | 3 | 4 | 5);
+        setStep(blockers[0].step);
         return true;
     }
 
@@ -915,12 +916,12 @@ export function MarketCreateClient({ guildId, initial = null, natureIcons }: Mar
     }
 
     /** QoL 10/10/2026 — saut direct : en arrière toujours, en avant si tout est valide jusque-là. */
-    function goToStep(target: 1 | 2 | 3 | 4 | 5) {
+    function goToStep(target: 1 | 2 | 3 | 4) {
         if (target <= step) {
             setStep(target);
             return;
         }
-        const clamped = Math.min(target, isEdit ? 3 : 5) as 1 | 2 | 3 | 4 | 5;
+        const clamped = Math.min(target, isEdit ? 3 : 4) as 1 | 2 | 3 | 4;
         const blockers = stepBlockers(clamped);
         if (blockers.length === 0) {
             setStep(clamped);
@@ -931,8 +932,8 @@ export function MarketCreateClient({ guildId, initial = null, natureIcons }: Mar
     }
 
     /**
-     * QoL 10/10/2026 — **brouillon précoce** : plus besoin d'aller jusqu'à l'étape 5
-     * pour sauvegarder (un abandon à l'étape 3 perdait tout). Exige l'étape 2 valide
+     * QoL 10/10/2026 — **brouillon précoce** : plus besoin d'aller jusqu'à la
+     * dernière étape pour sauvegarder (un abandon à l'étape 3 perdait tout). Exige l'étape 2 valide
      * (objet/lot choisi) ; le titre est pré-rempli depuis l'objet si vide.
      */
     function handleDraft() {
@@ -963,7 +964,7 @@ export function MarketCreateClient({ guildId, initial = null, natureIcons }: Mar
 
     return (
         <div className="space-y-6 max-w-4xl mx-auto">
-            <StepIndicator step={step} stepCount={isEdit ? 3 : 5} onGo={goToStep} />
+            <StepIndicator step={step} stepCount={isEdit ? 3 : 4} onGo={goToStep} />
 
             {step === 1 && (
                 <StepNature
@@ -1326,32 +1327,31 @@ export function MarketCreateClient({ guildId, initial = null, natureIcons }: Mar
                     }
                         components={components.map((component) => ({ name: component.name, quantity: component.quantity }))}
                         context={publishContext}
-                        // La mention n'apparaît dans l'aperçu que si des rôles ont déjà
-                        // été cochés à l'étape suivante (retour en arrière).
+                        // La mention n'apparaît dans l'aperçu que si des rôles sont
+                        // cochés dans la notification juste en dessous (étape unique).
                         selectedPingIds={pingRoleIds}
+                    />
+                    {/* Étape 4 unique — la notification (rôles à mentionner + audience)
+                        vit sous l'aperçu Discord, avec le même bouton Publier. */}
+                    <MarketNotifyStep
+                        guildId={guildId}
+                        context={publishContext}
+                        roles={roles}
+                        selectedPingIds={pingRoleIds}
+                        onTogglePing={togglePing}
+                        onClearPing={clearPing}
+                        listingLabel={title || item?.name || "Annonce"}
+                        bundleMessageCount={kind === "BUNDLE" ? bundleItems.length : 0}
+                        forumMode={publishContext?.channelKind === "FORUM"}
+                        channelName=""
                     />
                 </>
             )}
 
-            {!isEdit && step === 5 && (
-                <MarketNotifyStep
-                    guildId={guildId}
-                    context={publishContext}
-                    roles={roles}
-                    selectedPingIds={pingRoleIds}
-                    onTogglePing={togglePing}
-                    onClearPing={clearPing}
-                    listingLabel={title || item?.name || "Annonce"}
-                    bundleMessageCount={kind === "BUNDLE" ? bundleItems.length : 0}
-                    forumMode={publishContext?.channelKind === "FORUM"}
-                    channelName=""
-                />
-            )}
-
-            {/* QoL 10/10/2026 — bannière de blocage (étapes 4/5) : ce qui empêche de
+            {/* QoL 10/10/2026 — bannière de blocage (étape 4) : ce qui empêche de
                 publier, avec saut direct sur l'étape fautive. Fini le refus découvert
                 au clic « Publier » avec un message brut. */}
-            {!isEdit && (step === 4 || step === 5) && publishBlockersList.length > 0 && (
+            {!isEdit && step === 4 && publishBlockersList.length > 0 && (
                 <div className="space-y-2 rounded-lg border border-warning/30 bg-warning/10 p-4">
                     <p className="text-sm font-bold text-warning">
                         Encore {publishBlockersList.length} point(s) à corriger avant de publier :
@@ -1383,7 +1383,7 @@ export function MarketCreateClient({ guildId, initial = null, natureIcons }: Mar
                     variant="ghost"
                     className="gap-2"
                     disabled={step === 1 || isPending}
-                    onClick={() => setStep((prev) => (prev > 1 ? ((prev - 1) as 1 | 2 | 3 | 4 | 5) : prev))}
+                    onClick={() => setStep((prev) => (prev > 1 ? ((prev - 1) as 1 | 2 | 3 | 4) : prev))}
                 >
                     <ChevronLeft className="w-4 h-4" />
                     Retour
@@ -1405,10 +1405,9 @@ export function MarketCreateClient({ guildId, initial = null, natureIcons }: Mar
                             <p className="text-xs text-muted-foreground">{continuationReason}</p>
                         )}
                     </div>
-                ) : !isEdit && step === 5 ? (
-                    /* Dernière étape (Notification) : c'est ICI qu'on publie — la
-                       notification est choisie juste avant, donc plus de doute sur ce
-                       qui partira dans le salon. */
+                ) : !isEdit && step === 4 ? (
+                    /* Dernière étape (Publication) : aperçu Discord et notification
+                       réunis — c'est ICI qu'on publie, avec un seul bouton Publier. */
                     <div className="flex items-center gap-2">
                         <Button type="button" variant="outline" disabled={isPending || !canGoNext} onClick={() => handleSubmit(false)}>
                             Enregistrer en brouillon
@@ -1421,9 +1420,10 @@ export function MarketCreateClient({ guildId, initial = null, natureIcons }: Mar
                 ) : (
                     <div className="flex flex-col items-end gap-2">
                         <div className="flex items-center gap-2">
-                            {/* QoL 10/10/2026 — brouillon précoce (étapes 2 à 4) : plus besoin
-                                d'aller jusqu'à l'étape 5 pour sauvegarder. */}
-                            {!isEdit && (step === 2 || step === 3 || step === 4) && (
+                            {/* QoL 10/10/2026 — brouillon précoce (étapes 2 et 3) : plus besoin
+                                d'aller jusqu'à la dernière étape pour sauvegarder (l'étape 4
+                                porte son propre bouton Brouillon). */}
+                            {!isEdit && (step === 2 || step === 3) && (
                                 <Button
                                     type="button"
                                     variant="outline"
@@ -1439,7 +1439,7 @@ export function MarketCreateClient({ guildId, initial = null, natureIcons }: Mar
                                 type="button"
                                 className="gap-2"
                                 disabled={!canGoNext}
-                                onClick={() => setStep((prev) => ((prev + 1) as 2 | 3 | 4 | 5))}
+                                onClick={() => setStep((prev) => ((prev + 1) as 2 | 3 | 4))}
                             >
                                 Continuer
                                 <ChevronRight className="w-4 h-4" />
@@ -1459,28 +1459,28 @@ export function MarketCreateClient({ guildId, initial = null, natureIcons }: Mar
 
 
 /**
- * Fil des étapes — **5** en création (… → 4 Publication → 5 Notification),
- * **3** en édition (S7.12 : l'annonce existe déjà, on ne rejoue pas les étapes
- * Discord). La notification a sa **propre** étape depuis le 18/09/2026.
+ * Fil des étapes — **4** en création (Nature → Objet / Jet → Prix → Publication,
+ * cette dernière réunissant aperçu Discord et notification), **3** en édition
+ * (S7.12 : l'annonce existe déjà, on ne rejoue pas l'étape Discord).
  */
 function StepIndicator({
     step,
-    stepCount = 5,
+    stepCount = 4,
     onGo,
 }: {
-    step: 1 | 2 | 3 | 4 | 5;
-    stepCount?: 3 | 5;
+    step: 1 | 2 | 3 | 4;
+    stepCount?: 3 | 4;
     /** QoL 10/10/2026 — saut direct (en avant : seulement si tout est valide jusque-là). */
-    onGo?: (step: 1 | 2 | 3 | 4 | 5) => void;
+    onGo?: (step: 1 | 2 | 3 | 4) => void;
 }) {
     const labels =
         stepCount === 3
             ? ["Nature", "Objet / Jet", "Prix"]
-            : ["Nature", "Objet / Jet", "Prix", "Publication", "Notification"];
+            : ["Nature", "Objet / Jet", "Prix", "Publication"];
     return (
         <div className="flex items-center gap-2 text-[11px] font-bold">
             {labels.map((label, index) => {
-                const value = (index + 1) as 1 | 2 | 3 | 4 | 5;
+                const value = (index + 1) as 1 | 2 | 3 | 4;
                 return (
                     <div key={label} className="flex items-center gap-2">
                         <button

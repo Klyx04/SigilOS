@@ -302,7 +302,8 @@ export function normalizeStatCode(rawCodeOrName: string | number | undefined | n
         case "df": case "dmg": case "dommages": return "df";
         case "dc": case "do crit": case "dommages critiques": return "dc";
         case "dp": case "do pou": case "dommages poussée": return "dp";
-        case "da": case "% do armes": return "da";
+        case "da": case "dw": case "% do armes": return "da";
+        case "deg": case "% do finaux": return "deg";
         case "ds": case "% do sorts": return "ds";
         case "dm": case "% do mêlée": return "dm";
         case "di": case "dd": case "% do dist": case "% do dist.": case "% do distance": return "di";
@@ -330,6 +331,8 @@ export function calculateItemStatTotals(item: DofusbookItem | null | undefined):
     if (!item?.effects || !Array.isArray(item.effects)) return totals;
 
     for (const eff of item.effects) {
+        // Ligne de dégâts de base d'une arme (`type: "D"`) : jamais une statistique du build.
+        if (eff.type === "D") continue;
         const code = normalizeStatCode(eff.code);
         if (!code) continue;
         const val = eff.value ?? Math.max(eff.min ?? 0, eff.max ?? 0);
@@ -723,6 +726,7 @@ export function applyVariantsToBuild(
                 case "dc": result.damages.critique = (result.damages.critique ?? 0) + delta; break;
                 case "dp": result.damages.poussee = (result.damages.poussee ?? 0) + delta; break;
                 case "da": result.damages.armes = (result.damages.armes ?? 0) + delta; break;
+                case "deg": result.damages.finaux = (result.damages.finaux ?? 0) + delta; break;
                 case "ds": result.damages.sorts = (result.damages.sorts ?? 0) + delta; break;
                 case "dm": result.damages.melee = (result.damages.melee ?? 0) + delta; break;
                 case "di": result.damages.distance = (result.damages.distance ?? 0) + delta; break;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import {
     SYLVESTRE_ALIGNMENT_CITIES,
@@ -237,5 +237,13 @@ describe("Guide Sylvestre — données du guide complet", () => {
             "Partie 5",
             "Partie 6",
         ]);
+    });
+
+    it("relie le guide depuis l'index /guides avec son icône officielle", () => {
+        const indexPage = readFileSync(path.join(ROOT, "src/app/guides/page.tsx"), "utf8");
+        expect(indexPage).toContain('href="/guides/obtenir-dofus-sylvestre"');
+        expect(indexPage).toContain("/module-dofus/Dofus_Sylvestre.png");
+        expect(indexPage).toContain("Dofus Sylvestre : comment l'obtenir");
+        expect(indexPage).toContain("28 étapes expliquées");
     });
 });

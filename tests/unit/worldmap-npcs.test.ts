@@ -37,10 +37,8 @@ import { buildQuestTileIndex } from "@/lib/quest-tile-location";
 import {
     buildWorldNpcTiles,
     findNpcMapTile,
-    findNpcMapTileForMap,
-    toNpcMapMarkers,
 } from "@/lib/worldmap-npcs";
-import { getMapTileNpcs, getWorldNpcMarkers } from "@/server/actions/worldmap-npc-actions";
+import { getMapTileNpcs } from "@/server/actions/worldmap-npc-actions";
 
 const WORLDMAP = {
     maps: [
@@ -160,45 +158,25 @@ describe("buildWorldNpcTiles — règles pures", () => {
         expect(buildWorldNpcTiles(INDEX, MAP_INDEX, 2, { maxNpcsPerTile: 1 })[0].npcs).toHaveLength(1);
     });
 
-    it("produit des marqueurs compacts et retrouve une tuile par coordonnées ou par carte intérieure", () => {
+    it("retrouve une tuile par coordonnées sans construire de charge utile globale", () => {
         const tiles = buildWorldNpcTiles(INDEX, MAP_INDEX, 1);
-        expect(toNpcMapMarkers(tiles)).toEqual([
-            {
-                key: "1:5:-2",
-                x: 5,
-                y: -2,
-                mapId: 100,
-                subAreaId: 10,
-                subAreaName: "Astrub",
-                count: 2,
-                previewNpcId: 1,
-                previewName: "Alice",
-            },
-        ]);
         expect(findNpcMapTile(tiles, 1, 5, -2)?.key).toBe("1:5:-2");
         expect(findNpcMapTile(tiles, 2, 5, -2)).toBeNull();
-        expect(findNpcMapTileForMap(tiles, MAP_INDEX, 101)?.key).toBe("1:5:-2");
-        expect(findNpcMapTileForMap(tiles, MAP_INDEX, 103)).toBeNull();
     });
 });
 
-describe("getWorldNpcMarkers / getMapTileNpcs — actions serveur", () => {
-    it("renvoie les marqueurs d'un monde et la liste complète d'une tuile", async () => {
-        const markers = await getWorldNpcMarkers({ worldId: 1, isPublic: true });
-        expect(markers.success).toBe(true);
-        expect(markers.data).toMatchObject({ totalTiles: 1, totalNpcs: 2, truncated: false });
-        expect(markers.data?.markers[0].previewName).toBe("Alice");
-
+describe("getMapTileNpcs — action serveur (une tuile à la demande)", () => {
+    it("renvoie la liste complète d'une tuile avec son nom de zone", async () => {
         const tile = await getMapTileNpcs({ worldId: 1, posX: 5, posY: -2, isPublic: true });
         expect(tile.success).toBe(true);
-        expect(tile.data?.tile).toEqual({ x: 5, y: -2, worldId: 1, mapId: 100 });
+        expect(tile.data?.tile).toEqual({ x: 5, y: -2, worldId: 1, mapId: 100, zoneName: "Astrub" });
         expect(tile.data?.total).toBe(2);
         expect(tile.data?.npcs.map((npc) => npc.id)).toEqual([1, 3]);
 
         // Carte intérieure résolue vers sa tuile même sans coordonnées.
         const byMap = await getMapTileNpcs({ mapId: 101, isPublic: true });
         expect(byMap.success).toBe(true);
-        expect(byMap.data?.tile).toEqual({ x: 5, y: -2, worldId: 1, mapId: 100 });
+        expect(byMap.data?.tile).toEqual({ x: 5, y: -2, worldId: 1, mapId: 100, zoneName: "Astrub" });
         expect(byMap.data?.total).toBe(2);
     });
 
@@ -206,7 +184,7 @@ describe("getWorldNpcMarkers / getMapTileNpcs — actions serveur", () => {
         const empty = await getMapTileNpcs({ worldId: 1, posX: 0, posY: 0, isPublic: true });
         expect(empty.success).toBe(true);
         expect(empty.data).toEqual({
-            tile: { x: 0, y: 0, worldId: 1, mapId: null },
+            tile: { x: 0, y: 0, worldId: 1, mapId: null, zoneName: null },
             npcs: [],
             total: 0,
         });
@@ -216,22 +194,21 @@ describe("getWorldNpcMarkers / getMapTileNpcs — actions serveur", () => {
         expect(unknownMap.data).toEqual({ tile: null, npcs: [], total: 0 });
 
         mockGetWorldmapData.mockReturnValueOnce(null);
-        const noMap = await getWorldNpcMarkers({ worldId: 1, isPublic: true });
+        const noMap = await getMapTileNpcs({ worldId: 1, posX: 0, posY: 0, isPublic: true });
         expect(noMap).toEqual({
             success: true,
-            data: { markers: [], totalTiles: 0, totalNpcs: 0, truncated: false },
+            data: { tile: null, npcs: [], total: 0 },
         });
     });
 
     it("valide les entrées et contrôle le membre pour un guildId non public (lien interne)", async () => {
-        expect((await getWorldNpcMarkers({ worldId: 0 })).success).toBe(false);
-        expect((await getWorldNpcMarkers({ worldId: 1000 })).success).toBe(false);
-        expect((await getWorldNpcMarkers({ worldId: "x" as unknown as number })).success).toBe(false);
+        expect((await getMapTileNpcs({ mapId: 0 as unknown as number, isPublic: true })).success).toBe(false);
+        expect((await getMapTileNpcs({ worldId: 1000, posX: 1, posY: 1, isPublic: true })).success).toBe(false);
         expect((await getMapTileNpcs({ isPublic: true })).success).toBe(false);
         expect((await getMapTileNpcs({ posX: 5, posY: -2, isPublic: true })).success).toBe(false);
 
         mockAccess.mockResolvedValueOnce({ ok: false, error: "Accès refusé." });
-        const refused = await getWorldNpcMarkers({ worldId: 1, guildId: "guild-1" });
+        const refused = await getMapTileNpcs({ worldId: 1, posX: 5, posY: -2, guildId: "guild-1" });
         expect(refused).toEqual({ success: false, error: "Accès refusé." });
         expect(mockAccess).toHaveBeenCalledWith("guild-1");
 
@@ -241,21 +218,25 @@ describe("getWorldNpcMarkers / getMapTileNpcs — actions serveur", () => {
     });
 });
 
-describe("câblage écrans — calque PNJ et Rush", () => {
+describe("câblage écrans — panneau PNJ à la demande et Rush", () => {
     const read = (rel: string) => readFileSync(path.join(process.cwd(), rel), "utf8");
 
-    it("la carte du monde expose le bouton PNJ, les marqueurs et le panneau à portraits", () => {
+    it("la carte n'affiche plus de marqueurs PNJ globaux : panneau à la demande sur la tuile sélectionnée", () => {
         const map = read("src/components/worldmap/interactive-map-v2.tsx");
-        expect(map).toContain("getWorldNpcMarkers(");
-        expect(map).toContain("setShowNpcs(!showNpcs)");
-        expect(map).toContain("npcMarkers={showNpcs ? npcMarkers : []}");
+        expect(map).not.toContain("getWorldNpcMarkers");
+        expect(map).not.toContain("setShowNpcs");
+        expect(map).not.toContain("npcMarkers");
         expect(map).toContain("<NpcTileModal");
-        expect(map).toContain("PNJ ({npcMarkerAtPosition.count})");
+        expect(map).toContain("setNpcTile({");
+        expect(map).toContain('title="Voir les PNJ de cette tuile"');
 
         const core = read("src/components/worldmap/leaflet-map-core.tsx");
-        expect(core).toContain("npcMarkers?: NpcMapMarker[]");
-        expect(core).toContain("getNpcMarkerIcon(marker.count)");
-        expect(core).toContain("onSelectNpcTile?.(marker)");
+        expect(core).not.toContain("npcMarkers");
+        expect(core).not.toContain("getNpcMarkerIcon");
+
+        const actions = read("src/server/actions/worldmap-npc-actions.ts");
+        expect(actions).not.toContain("getWorldNpcMarkers");
+        expect(actions).toContain("export async function getMapTileNpcs");
 
         const modal = read("src/components/worldmap/NpcTileModal.tsx");
         expect(modal).toContain("getMapTileNpcs(");

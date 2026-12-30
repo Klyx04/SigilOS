@@ -34,8 +34,6 @@ import { parseZoneShape } from "@/lib/zone-minimap";
 import { hasKnownGameCoords } from "@/lib/worldmap-tiles";
 import { buildDungeonMarkers, findDungeonMarkerAtCoords } from "@/lib/worldmap-dungeons";
 import { buildGuesserRoomShareUrl } from "@/lib/mini-game-room-link";
-import { getWorldNpcMarkers } from "@/server/actions/worldmap-npc-actions";
-import type { NpcMapMarker } from "@/lib/worldmap-npcs";
 import type { NpcTileTarget } from "./NpcTileModal";
 
 const LeafletMapCore = dynamic<any>(() => import('./leaflet-map-core'), {
@@ -201,12 +199,8 @@ export default function InteractiveMapV2({
     const [showZaaps, setShowZaaps] = useState(false);
     const [showPassages, setShowPassages] = useState(false);
     const [showDungeons, setShowDungeons] = useState(false);
-    // Calque PNJ : marqueurs par tuile chargés à la demande (un seul fetch par monde).
-    const [showNpcs, setShowNpcs] = useState(false);
-    const [npcMarkersByWorld, setNpcMarkersByWorld] = useState<Record<number, NpcMapMarker[]>>({});
-    const [npcLoading, setNpcLoading] = useState(false);
+    // Panneau PNJ : chargé à la demande pour la tuile sélectionnée uniquement.
     const [npcTile, setNpcTile] = useState<NpcTileTarget | null>(null);
-    const npcRequestsRef = useRef<Set<number>>(new Set());
     // Avis de recherche : panneau latéral, zone encadrée et icône clignotante.
     const [showBountyPanel, setShowBountyPanel] = useState(false);
     // Modale « Archimonstres » : recherche + filtres, un clic ouvre la zone.
@@ -398,42 +392,6 @@ export default function InteractiveMapV2({
             setTriggerCenterPosition({ x: initialX, y: initialY });
         }
     }, [initialWorldId, initialX, initialY]);
-
-    // Calque PNJ : charge les marqueurs du monde a la premiere activation (cache par monde).
-    useEffect(() => {
-        if (!showNpcs) return;
-        if (npcRequestsRef.current.has(selectedWorldId)) return;
-        npcRequestsRef.current.add(selectedWorldId);
-        const worldId = selectedWorldId;
-        let cancelled = false;
-        let loaded = false;
-        setNpcLoading(true);
-        getWorldNpcMarkers({
-            worldId,
-            guildId: !isPublic && guildId ? guildId : undefined,
-            isPublic: isPublic || !guildId,
-        })
-            .then((res) => {
-                if (cancelled) return;
-                if (res.success && res.data) {
-                    loaded = true;
-                    setNpcMarkersByWorld((prev) => ({ ...prev, [worldId]: res.data!.markers }));
-                } else {
-                    toast.error(res.error || "Erreur lors du chargement des PNJ");
-                }
-            })
-            .catch(() => {
-                if (!cancelled) toast.error("Erreur lors du chargement des PNJ");
-            })
-            .finally(() => {
-                if (!loaded) npcRequestsRef.current.delete(worldId);
-                if (!cancelled) setNpcLoading(false);
-            });
-        return () => {
-            cancelled = true;
-            if (!loaded) npcRequestsRef.current.delete(worldId);
-        };
-    }, [showNpcs, selectedWorldId, guildId, isPublic]);
 
     // Positionne le dropdown au-dessus de la navbar via portal (fixed + z très élevé).
     // Se déclenche quand on ouvre. On ferme UNIQUEMENT au resize (et au clic extérieur via l'overlay)
@@ -659,11 +617,6 @@ export default function InteractiveMapV2({
             dungeons: marker.dungeons.map((d: any) => ({ ...d, __isOcreQuest: marker.isOcreQuest })),
         }));
     }, [dungeonMarkers]);
-
-    const npcMarkers = useMemo(
-        () => npcMarkersByWorld[selectedWorldId] ?? [],
-        [npcMarkersByWorld, selectedWorldId],
-    );
 
     // NEW: Comprehensive index of ALL maps at a coordinate (for layer switching)
     const allLayersByCoords = useMemo(() => {
@@ -1501,33 +1454,35 @@ export default function InteractiveMapV2({
                                         const posDungeons = markerAtPosition
                                             ? markerAtPosition.dungeons.map((d: any) => ({ ...d, __isOcreQuest: markerAtPosition.isOcreQuest }))
                                             : undefined;
-                                        const npcMarkerAtPosition = showNpcs
-                                            ? npcMarkers.find((m) => m.x === selectedPosition.x && m.y === selectedPosition.y)
-                                            : undefined;
+                                        const selectedMapNode = selectedPosition.mapId
+                                            ? mapsById.get(selectedPosition.mapId)
+                                            : mapsByCoords.get(`${selectedPosition.x},${selectedPosition.y}`);
+                                        const selectedSubAreaId = selectedMapNode?.subAreaId ?? null;
+                                        const selectedSubArea = selectedSubAreaId ? subAreasById.get(selectedSubAreaId) : null;
+                                        const selectedZoneName = selectedSubArea?.name?.fr
+                                            ?? (typeof selectedSubArea?.name === "string" ? selectedSubArea.name : null);
                                         return (
                                             <div key={`action-${selectedPosition.x}-${selectedPosition.y}`} className="flex items-center gap-2">
-                                                {npcMarkerAtPosition && (
-                                                    <motion.button
-                                                        initial={{ opacity: 0, x: 20, scale: 0.95 }}
-                                                        animate={{ opacity: 1, x: 0, scale: 1 }}
-                                                        exit={{ opacity: 0, x: -10, scale: 0.95 }}
-                                                        whileHover={{ scale: 1.05 }}
-                                                        whileTap={{ scale: 0.95 }}
-                                                        onClick={() => setNpcTile({
-                                                            x: npcMarkerAtPosition.x,
-                                                            y: npcMarkerAtPosition.y,
-                                                            worldId: selectedWorldId,
-                                                            mapId: npcMarkerAtPosition.mapId,
-                                                            subAreaId: npcMarkerAtPosition.subAreaId,
-                                                            zoneName: npcMarkerAtPosition.subAreaName,
-                                                        })}
-                                                        className="px-3 py-1.5 rounded-xl bg-info/20 text-info border border-info/30 font-bold text-caption uppercase  flex items-center gap-1.5 transition-all"
-                                                        title="Voir les PNJ de cette tuile"
-                                                    >
-                                                        <Users size={12} />
-                                                        <span>PNJ ({npcMarkerAtPosition.count})</span>
-                                                    </motion.button>
-                                                )}
+                                                <motion.button
+                                                    initial={{ opacity: 0, x: 20, scale: 0.95 }}
+                                                    animate={{ opacity: 1, x: 0, scale: 1 }}
+                                                    exit={{ opacity: 0, x: -10, scale: 0.95 }}
+                                                    whileHover={{ scale: 1.05 }}
+                                                    whileTap={{ scale: 0.95 }}
+                                                    onClick={() => setNpcTile({
+                                                        x: selectedPosition.x,
+                                                        y: selectedPosition.y,
+                                                        worldId: selectedWorldId,
+                                                        mapId: selectedMapNode?.id ?? selectedPosition.mapId ?? null,
+                                                        subAreaId: selectedSubAreaId,
+                                                        zoneName: selectedZoneName,
+                                                    })}
+                                                    className="px-3 py-1.5 rounded-xl bg-info/20 text-info border border-info/30 font-bold text-caption uppercase flex items-center gap-1.5 transition-all"
+                                                    title="Voir les PNJ de cette tuile"
+                                                >
+                                                    <Users size={12} />
+                                                    <span>PNJ</span>
+                                                </motion.button>
                                                 {posDungeons && posDungeons.length > 0 && (
                                                     <motion.button
                                                         initial={{ opacity: 0, x: 20, scale: 0.95 }}
@@ -2025,26 +1980,6 @@ export default function InteractiveMapV2({
                                         <span className="absolute right-full mr-2.5 top-1/2 -translate-y-1/2 px-2 py-1 rounded-lg bg-background/95 text-foreground text-[10px] font-bold uppercase tracking-wide whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none border border-border/10 ">Donjons</span>
                                     </button>
 
-                                    {/* PNJ (annuaire client local) */}
-                                    <button
-                                        onClick={() => setShowNpcs(!showNpcs)}
-                                        title={showNpcs ? "Masquer les PNJ" : "Afficher les PNJ"}
-                                        aria-pressed={showNpcs}
-                                        className={cn(
-                                            "w-10 h-10 rounded-xl flex items-center justify-center transition-all border relative group",
-                                            showNpcs
-                                                ? "bg-info/30 border-info/80  scale-105"
-                                                : "bg-info/10 border-info/30 hover:bg-info/20 hover:border-info/60 "
-                                        )}
-                                    >
-                                        {showNpcs && npcLoading ? (
-                                            <Loader2 size={18} className="animate-spin text-info" />
-                                        ) : (
-                                            <Users size={18} className={showNpcs ? "text-info" : "text-info/80"} />
-                                        )}
-                                        <span className="absolute right-full mr-2.5 top-1/2 -translate-y-1/2 px-2 py-1 rounded-lg bg-background/95 text-foreground text-[10px] font-bold uppercase tracking-wide whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none border border-border/10 ">PNJ</span>
-                                    </button>
-
                                     {/* Séparateur */}
                                     <div className="w-full h-px bg-surface/10 my-0.5" />
 
@@ -2149,15 +2084,6 @@ export default function InteractiveMapV2({
                             interactive={interactive}
                             isOverlay={isOverlay}
                             autoCopyTravel={isOverlay || autoCopyTravel}
-                            npcMarkers={showNpcs ? npcMarkers : []}
-                            onSelectNpcTile={(marker: NpcMapMarker) => setNpcTile({
-                                x: marker.x,
-                                y: marker.y,
-                                worldId: selectedWorldId,
-                                mapId: marker.mapId,
-                                subAreaId: marker.subAreaId,
-                                zoneName: marker.subAreaName,
-                            })}
                             zaaps={zaaps}
                             showZaaps={showZaaps}
                             selectedHarvestResources={selectedHarvestResources}

@@ -36,6 +36,7 @@ vi.mock("@/lib/dofus-asset-siphon", () => ({
         spells: "/tmp/sigilos-s",
         challenges: "/tmp/sigilos-ch",
         achievements: "/tmp/sigilos-a",
+        npcs: "/tmp/sigilos-n",
     },
     ensureAssetDirsExist: vi.fn(),
 }));
@@ -593,6 +594,40 @@ describe("GET /api/assets-dofus — images en veille (source client, bêta)", ()
         await GET(req("http://localhost/api/assets-dofus/monsters/123"), ctx("monsters", "123"));
 
         expect(fetchMock).toHaveBeenCalled();
+    });
+});
+
+describe("GET /api/assets-dofus/npcs/[id] — portraits locaux uniquement", () => {
+    it("portrait présent dans le volume → 200 image/webp sans réseau", async () => {
+        const fetchMock = vi.fn();
+        vi.stubGlobal("fetch", fetchMock);
+        mockExistsSync.mockReturnValue(true);
+        mockReadFileSync.mockReturnValue(Buffer.alloc(120, 1));
+
+        const res = await GET(req("http://localhost/api/assets-dofus/npcs/2205"), ctx("npcs", "2205"));
+
+        expect(res.status).toBe(200);
+        expect(res.headers.get("content-type")).toBe("image/webp");
+        expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it("portrait absent → 404 (repli nom de NpcBadge), jamais de placeholder ni de fetch", async () => {
+        const fetchMock = vi.fn();
+        vi.stubGlobal("fetch", fetchMock);
+        mockExistsSync.mockReturnValue(false);
+        mockReadFileSync.mockReset();
+
+        const res = await GET(req("http://localhost/api/assets-dofus/npcs/2205"), ctx("npcs", "2205"));
+
+        expect(res.status).toBe(404);
+        expect(res.headers.get("X-SigilOS-Placeholder")).toBeNull();
+        expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it("id non numérique → 400", async () => {
+        const res = await GET(req("http://localhost/api/assets-dofus/npcs/abc"), ctx("npcs", "abc"));
+
+        expect(res.status).toBe(400);
     });
 });
 

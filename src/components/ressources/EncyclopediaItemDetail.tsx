@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Check, Coins, Hammer, MapPin, Package, ScrollText, Sparkles, Store, Swords, Trophy, Users } from "lucide-react";
 import { MemberAvatar } from "@/components/shared/member-avatar";
+import { NpcBadge } from "@/components/dofus-quests/rush/NpcBadge";
 import { getClass } from "@/lib/dofus-assets";
 import { cn } from "@/lib/utils";
 import { iconVersionOf, withItemImageVersion } from "@/lib/market/item-image";
@@ -645,8 +646,8 @@ export function EncyclopediaItemDetail({
                             {detail.npcShops.map((shop, index) => (
                                 <li key={`${shop.npcId}-${shop.mapId ?? 0}-${index}`} className="da-encyclo-source p-3">
                                     <div className="flex flex-col gap-1.5">
-                                        <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                                            <p className="text-sm font-semibold text-foreground">{shop.npcName}</p>
+                                        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                                            <NpcBadge npcId={shop.npcId} name={shop.npcName} size="md" />
                                             {shop.x != null && shop.y != null && (
                                                 <span className="reg-mono inline-flex items-center gap-1 text-caption text-muted-foreground">
                                                     <MapPin className="h-3 w-3" aria-hidden="true" />

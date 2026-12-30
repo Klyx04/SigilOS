@@ -4,8 +4,8 @@ import { extractNpcRef, npcPortraitUrl } from "@/lib/npc-portrait";
 
 describe("npc-portrait — portraits PNJ par convention", () => {
     it("construit le chemin statique du portrait", () => {
-        expect(npcPortraitUrl(2205)).toBe("/game-data/npcs/2205.png");
-        expect(npcPortraitUrl("389")).toBe("/game-data/npcs/389.png");
+        expect(npcPortraitUrl(2205)).toBe("/api/assets-dofus/npcs/2205");
+        expect(npcPortraitUrl("389")).toBe("/api/assets-dofus/npcs/389");
     });
 
     it("refuse les ids inexploitables (jamais d'image cassée)", () => {

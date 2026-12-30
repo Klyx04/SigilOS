@@ -1,7 +1,7 @@
 # 🎮 Données de jeu — client Dofus primaire, fiches & Ressources
 
 > **Statut** : référence du chantier (mesures, décisions, lots). L'ordre et les rangs vivent dans `docs/ROADMAP.md` (rangs 31, 70 et 77).
-> **Dernière mesure** : 30/12/2026, `dev` `899a133f5`, client stable local `3.8.4.9` (beta `3.8.8.17`).
+> **Dernière mesure** : 30/12/2026, `dev` `09b8b83a0`, client stable local `3.8.4.9` (beta `3.8.8.17`).
 > **Périmètre** : pipeline de données de jeu, fiches encyclopédie, refonte des 6 onglets Ressources, preuve d'éjection des providers, **nettoyage du module God « Données de jeu »**. Les **placements de donjons** sont cadrés en §5 (hors lots 0–5). L'extraction du client est **privée et hors dépôt** (jamais commitée). Les **rendus de classes / skinator** vivent dans `docs/plans/PLAN-RENDUS-PERSONNAGES.md` (parking).
 
 ---

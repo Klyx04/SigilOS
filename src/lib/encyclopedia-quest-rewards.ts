@@ -2,9 +2,10 @@
  * Encyclopédie — récompenses de quête par objet (données client, sans I/O).
  *
  * Les datasets `quests`, `quest_steps`, `quest_objectives`, `quest_step_rewards`,
- * `npcs` et `maps` sont extraits du client par `client-siphon`. Ce module construit
- * l'index inverse `objet → quêtes qui le récompensent`, avec objectifs lisibles
- * (noms de PNJ + coordonnées) et récompenses agrégées.
+ * `npcs`, `maps` et `subareas` sont extraits du client par `client-siphon`. Ce module
+ * construit l'index inverse `objet → quêtes qui le récompensent`, avec objectifs
+ * lisibles (noms de PNJ, objets, monstres, zones, coordonnées) groupés par étape
+ * dans l'ordre de la quête, et récompenses agrégées.
  */
 
 import { questTypeIconPath, resolveQuestTypeKey } from "@/lib/quest-type-icon";
@@ -22,6 +23,11 @@ export interface QuestRewardObjective {
     npcId: number | null;
 }
 
+export interface QuestRewardStep {
+    name: string | null;
+    objectives: QuestRewardObjective[];
+}
+
 export interface QuestRewardSummary {
     questId: number;
     name: string;
@@ -31,10 +37,66 @@ export interface QuestRewardSummary {
     /** Icône du type de quête (sprite client). */
     iconUrl: string;
     objectives: QuestRewardObjective[];
+    steps: QuestRewardStep[];
     items: QuestRewardItem[];
     xpRatio: number;
     kamasRatio: number;
     extraRewards: string[];
+}
+
+export interface QuestObjectiveLookups {
+    itemNames?: ReadonlyMap<number, string>;
+    monsterNames?: ReadonlyMap<number, string>;
+    subareaNames?: ReadonlyMap<number, string>;
+}
+
+const MAX_OBJECTIVES_PER_STEP = 16;
+const MAX_OBJECTIVES_PER_QUEST = 24;
+
+/** Index du paramètre qui porte un objet (id Ankama) selon le type d'objectif client. */
+const OBJECTIVE_ITEM_PARAM: Readonly<Record<number, number>> = {
+    2: 1, // Montrer à #1 : #3 #2
+    3: 1, // Ramener à #1 : x#3 #2
+    8: 0, // Utiliser : #1
+    17: 0, // Fabriquer #2 #1 et fermer l'interface
+};
+
+/** Index du paramètre qui porte un monstre selon le type d'objectif client. */
+const OBJECTIVE_MONSTER_PARAM: Readonly<Record<number, number>> = {
+    6: 0, // Vaincre x#2 #1 en un seul combat
+    7: 0, // Monstre à vaincre : #1
+    12: 1, // Rapporter #3 âme de #2 à #1.
+    13: 0, // Eliminer #1.
+    14: 0, // Vaincre x#2 #1
+    16: 0, // Vaincre x#2 #1 sur la carte #3 en un seul combat
+};
+
+/** Types dont `parameter0` est un PNJ (jamais les textes narratifs type 0 ni Escorter). */
+const OBJECTIVE_NPC_TYPES = new Set([1, 2, 3, 9, 12]);
+
+/** Repli pour les lignes sans `type_id` (anciens snapshots / fixtures) : libellé → type. */
+function inferObjectiveTypeId(typeName: string): number | null {
+    const name = typeName.trim();
+    if (!name || /^#\d+$/.test(name)) return 0;
+    if (/^Aller voir\b/i.test(name)) return 1;
+    if (/^Montrer\b/i.test(name)) return 2;
+    if (/^Ramener\b/i.test(name)) return 3;
+    if (/^Découvrir la carte\b/i.test(name)) return 4;
+    if (/^Découvrir la zone\b/i.test(name)) return 5;
+    if (/^Vaincre\b.*\ben un seul combat\b/i.test(name)) {
+        return /sur la carte/i.test(name) ? 16 : 6;
+    }
+    if (/^Vaincre un joueur en défi\b/i.test(name)) return 11;
+    if (/^Vaincre x#2\b/i.test(name)) return 14;
+    if (/^Monstre à vaincre\b/i.test(name)) return 7;
+    if (/^Utiliser\b/i.test(name)) return 8;
+    if (/^Retourner voir\b/i.test(name)) return 9;
+    if (/^Escorter\b/i.test(name)) return 10;
+    if (/^Rapporter\b/i.test(name)) return 12;
+    if (/^Eliminer\b/i.test(name)) return 13;
+    if (/^Gagner un combat Krosmaster\b/i.test(name)) return 15;
+    if (/^Fabriquer\b/i.test(name)) return 17;
+    return null;
 }
 
 function toRecord(value: unknown): Record<string, unknown> | null {
@@ -74,35 +136,6 @@ function formatNumber(value: number): string {
     return Number.isInteger(value) ? String(value) : value.toFixed(2).replace(/\.?0+$/, "");
 }
 
-const NPC_PLACEHOLDER_TYPES = /^(Aller voir|Retourner voir|Ramener à|Rapporter|Montrer à|Escorter)/i;
-
-function formatObjectiveText(
-    typeName: string,
-    parameters: Record<string, unknown>,
-    npcNames: Map<number, string>,
-): string | null {
-    if (/^#\d+$/.test(typeName.trim())) return null;
-    const values: (number | null)[] = [];
-    for (let index = 0; index < 5; index += 1) {
-        const raw = parameters[`parameter${index}`];
-        const number = Number(raw);
-        values.push(Number.isInteger(number) && number !== 0 ? number : null);
-    }
-    const isNpcObjective = NPC_PLACEHOLDER_TYPES.test(typeName);
-    const text = typeName.replace(/#([1-5])/g, (_match, rawIndex: string) => {
-        const index = Number(rawIndex) - 1;
-        const value = values[index] ?? null;
-        if (value === null) return "?";
-        if (isNpcObjective && index === 0) {
-            return npcNames.get(value) ?? `PNJ #${value}`;
-        }
-        return formatNumber(value);
-    });
-    const formatted = text.replace(/\s+/g, " ").trim();
-    if (!formatted || !/[A-Za-zÀ-ÿ]/.test(formatted)) return null;
-    return formatted;
-}
-
 function validCoordinate(value: unknown): number | null {
     if (typeof value === "number") {
         if (!Number.isFinite(value) || value < -100000 || value > 100000) return null;
@@ -114,6 +147,112 @@ function validCoordinate(value: unknown): number | null {
         return Math.trunc(number);
     }
     return null;
+}
+
+function lookupName(map: ReadonlyMap<number, string> | undefined, id: number | null): string | null {
+    if (!map || id === null) return null;
+    const value = map.get(id);
+    return typeof value === "string" && value.trim() ? value.trim() : null;
+}
+
+interface ObjectiveTextContext {
+    npcNames: ReadonlyMap<number, string>;
+    itemNames?: ReadonlyMap<number, string>;
+    monsterNames?: ReadonlyMap<number, string>;
+    subareaNames?: ReadonlyMap<number, string>;
+    mapPositions: ReadonlyMap<number, { x: number; y: number }>;
+}
+
+function formatPlaceholder(
+    typeId: number | null,
+    index: number,
+    value: number,
+    ctx: ObjectiveTextContext,
+): string | null {
+    if (typeId === null) return formatNumber(value);
+    switch (typeId) {
+        case 1:
+        case 9:
+            return index === 0 ? (ctx.npcNames.get(value) ?? "un PNJ") : formatNumber(value);
+        case 2:
+        case 3:
+            if (index === 0) return ctx.npcNames.get(value) ?? "un PNJ";
+            if (index === 1) return lookupName(ctx.itemNames, value) ?? "objet";
+            if (index === 2) return formatNumber(value);
+            return formatNumber(value);
+        case 4:
+            // `parameter0` est un identifiant de localisation non résolu côté snapshot :
+            // on garde le libellé lisible « Découvrir la carte » + la position de l'objectif.
+            return index === 0 ? null : formatNumber(value);
+        case 5:
+            if (index === 0) return lookupName(ctx.subareaNames, value);
+            return formatNumber(value);
+        case 6:
+        case 14:
+            if (index === 0) return lookupName(ctx.monsterNames, value) ?? "monstre";
+            if (index === 1) return formatNumber(value);
+            return formatNumber(value);
+        case 7:
+        case 13:
+            return index === 0 ? (lookupName(ctx.monsterNames, value) ?? "monstre") : formatNumber(value);
+        case 8:
+            return index === 0 ? (lookupName(ctx.itemNames, value) ?? "objet") : formatNumber(value);
+        case 10:
+            // `parameter0` est un identifiant de texte narratif non résolu : on garde
+            // uniquement le verbe (« Escorter ») + la position de l'objectif.
+            return null;
+        case 12:
+            if (index === 0) return ctx.npcNames.get(value) ?? "un PNJ";
+            if (index === 1) return lookupName(ctx.monsterNames, value) ?? "monstre";
+            if (index === 2) return formatNumber(value);
+            return formatNumber(value);
+        case 16:
+            if (index === 0) return lookupName(ctx.monsterNames, value) ?? "monstre";
+            if (index === 1) return formatNumber(value);
+            if (index === 2) {
+                const position = ctx.mapPositions.get(value);
+                return position ? `[${position.x}, ${position.y}]` : null;
+            }
+            return formatNumber(value);
+        case 17:
+            if (index === 0) return lookupName(ctx.itemNames, value) ?? "objet";
+            if (index === 1) return formatNumber(value);
+            return formatNumber(value);
+        default:
+            return formatNumber(value);
+    }
+}
+
+function formatObjectiveText(
+    typeId: number | null,
+    typeName: string,
+    parameters: Record<string, unknown>,
+    ctx: ObjectiveTextContext,
+): string | null {
+    const template = typeName.trim();
+    if (!template || /^#\d+$/.test(template)) return null; // type 0 : texte narratif hors snapshot
+
+    const values: (number | null)[] = [];
+    for (let index = 0; index < 5; index += 1) {
+        const raw = parameters[`parameter${index}`];
+        const number = Number(raw);
+        values.push(Number.isInteger(number) && number !== 0 ? number : null);
+    }
+
+    const text = template.replace(/#([1-5])/g, (_match, rawIndex: string) => {
+        const index = Number(rawIndex) - 1;
+        const value = values[index] ?? null;
+        if (value === null) return "";
+        return formatPlaceholder(typeId, index, value, ctx) ?? "";
+    });
+    const formatted = text
+        .replace(/\s+/g, " ")
+        .replace(/\s*:\s*$/g, "")
+        .replace(/\s+\./g, ".")
+        .replace(/\s+,/g, ",")
+        .trim();
+    if (!formatted || !/[A-Za-zÀ-ÖØ-öø-ÿ]/.test(formatted)) return null;
+    return formatted;
 }
 
 function itemQuantities(rawReward: Record<string, unknown>): Map<number, number> {
@@ -143,6 +282,39 @@ function itemQuantities(rawReward: Record<string, unknown>): Map<number, number>
 }
 
 /**
+ * Identifiants d'objets et de monstres cités par les objectifs : sert au chargement
+ * serveur à interroger les catalogues locaux en une passe (aucun dataset lourd).
+ */
+export function collectQuestObjectiveLookupIds(objectivesRaw: readonly unknown[]): {
+    itemIds: number[];
+    monsterIds: number[];
+} {
+    const items = new Set<number>();
+    const monsters = new Set<number>();
+    for (const raw of objectivesRaw) {
+        const objective = toRecord(raw);
+        if (!objective) continue;
+        const typeId = Number(objective.type_id);
+        if (!Number.isInteger(typeId)) continue;
+        const parameters = toRecord(objective.parameters) ?? {};
+        const itemIndex = OBJECTIVE_ITEM_PARAM[typeId];
+        if (itemIndex !== undefined) {
+            const id = toPositiveInt(parameters[`parameter${itemIndex}`]);
+            if (id) items.add(id);
+        }
+        const monsterIndex = OBJECTIVE_MONSTER_PARAM[typeId];
+        if (monsterIndex !== undefined) {
+            const id = toPositiveInt(parameters[`parameter${monsterIndex}`]);
+            if (id) monsters.add(id);
+        }
+    }
+    return {
+        itemIds: [...items].sort((a, b) => a - b),
+        monsterIds: [...monsters].sort((a, b) => a - b),
+    };
+}
+
+/**
  * Construit l'index inverse `itemId → quêtes récompensées`.
  * Tolère les lignes corrompues ; renvoie des listes triées par niveau puis nom.
  */
@@ -153,6 +325,7 @@ export function buildQuestRewardsByItem(
     rewardsRaw: readonly unknown[],
     npcsRaw: readonly unknown[],
     mapsRaw: readonly unknown[],
+    lookups: QuestObjectiveLookups = {},
 ): Map<number, QuestRewardSummary[]> {
     const npcNames = new Map<number, string>();
     for (const raw of npcsRaw) {
@@ -173,6 +346,14 @@ export function buildQuestRewardsByItem(
         const y = validCoordinate(map.pos_y ?? map.posY);
         if (x !== null && y !== null) mapPositions.set(id, { x, y });
     }
+
+    const objectiveContext: ObjectiveTextContext = {
+        npcNames,
+        itemNames: lookups.itemNames,
+        monsterNames: lookups.monsterNames,
+        subareaNames: lookups.subareaNames,
+        mapPositions,
+    };
 
     const objectivesById = new Map<number, Record<string, unknown>>();
     for (const raw of objectivesRaw) {
@@ -204,39 +385,50 @@ export function buildQuestRewardsByItem(
         stepsByQuest.set(questId, list);
     }
 
-    const objectiveTextByStep = new Map<number, QuestRewardObjective[]>();
-    for (const [stepId, step] of stepsById) {
+    const stepObjectivesCache = new Map<number, QuestRewardObjective[]>();
+    const objectivesForStep = (stepId: number): QuestRewardObjective[] => {
+        const cached = stepObjectivesCache.get(stepId);
+        if (cached) return cached;
+        const step = stepsById.get(stepId);
         const out: QuestRewardObjective[] = [];
         const seen = new Set<string>();
-        for (const objectiveId of toIntArray(step.objective_ids)) {
-            const objective = objectivesById.get(objectiveId);
-            if (!objective) continue;
-            const typeName = toText(objective.type_name, 160);
-            if (!typeName) continue;
-            const parameters = toRecord(objective.parameters) ?? {};
-            const text = formatObjectiveText(typeName, parameters, npcNames);
-            if (!text) continue;
-            if (!/[A-Za-zÀ-ÿ]/.test(text)) continue;
-            const coords = toRecord(objective.coords);
-            let x = validCoordinate(coords?.x);
-            let y = validCoordinate(coords?.y);
-            if (x === null || y === null) {
-                const mapId = toPositiveInt(objective.map_id);
-                const position = mapId ? mapPositions.get(mapId) : null;
-                if (position) {
-                    x = position.x;
-                    y = position.y;
+        if (step) {
+            for (const objectiveId of toIntArray(step.objective_ids)) {
+                if (out.length >= MAX_OBJECTIVES_PER_STEP) break;
+                const objective = objectivesById.get(objectiveId);
+                if (!objective) continue;
+                const typeName = toText(objective.type_name, 160);
+                if (!typeName) continue;
+                const typeIdRaw = Number(objective.type_id);
+                const typeId = Number.isInteger(typeIdRaw) && typeIdRaw >= 0
+                    ? typeIdRaw
+                    : inferObjectiveTypeId(typeName);
+                const parameters = toRecord(objective.parameters) ?? {};
+                const text = formatObjectiveText(typeId, typeName, parameters, objectiveContext);
+                if (!text) continue;
+                const coords = toRecord(objective.coords);
+                let x = validCoordinate(coords?.x);
+                let y = validCoordinate(coords?.y);
+                if (x === null || y === null) {
+                    const mapId = toPositiveInt(objective.map_id);
+                    const position = mapId ? mapPositions.get(mapId) : null;
+                    if (position) {
+                        x = position.x;
+                        y = position.y;
+                    }
                 }
+                const npcId = typeId !== null && OBJECTIVE_NPC_TYPES.has(typeId)
+                    ? toPositiveInt(parameters.parameter0)
+                    : null;
+                const key = `${text}|${x ?? ""}|${y ?? ""}`;
+                if (seen.has(key)) continue;
+                seen.add(key);
+                out.push({ text, x, y, npcId });
             }
-            const npcId = NPC_PLACEHOLDER_TYPES.test(typeName) ? toPositiveInt(parameters.parameter0) : null;
-            const key = `${text}|${x ?? ""}|${y ?? ""}`;
-            if (seen.has(key)) continue;
-            seen.add(key);
-            out.push({ text, x, y, npcId });
-            if (out.length >= 24) break;
         }
-        objectiveTextByStep.set(stepId, out);
-    }
+        stepObjectivesCache.set(stepId, out);
+        return out;
+    };
 
     const byItem = new Map<number, QuestRewardSummary[]>();
     const seenQuestByItem = new Map<number, Set<number>>();
@@ -248,13 +440,23 @@ export function buildQuestRewardsByItem(
         const name = toText(quest.name, 160);
         if (!questId || !name) continue;
 
-        const stepIds = toIntArray(quest.step_ids);
-        const questSteps = [
-            ...stepIds.map((id) => stepsById.get(id)).filter((step): step is Record<string, unknown> => Boolean(step)),
-            ...(stepsByQuest.get(questId) ?? []),
-        ];
-        const uniqueSteps = [...new Set(questSteps)];
-        if (uniqueSteps.length === 0) continue;
+        // Ordre de la quête : `step_ids` fait foi ; les étapes retrouvées par
+        // `quest_id` complètent seulement ce qui manque (jamais de re-tri par nom).
+        const orderedSteps: Record<string, unknown>[] = [];
+        const seenStepIds = new Set<number>();
+        for (const id of toIntArray(quest.step_ids)) {
+            const step = stepsById.get(id);
+            if (!step || seenStepIds.has(id)) continue;
+            seenStepIds.add(id);
+            orderedSteps.push(step);
+        }
+        for (const step of stepsByQuest.get(questId) ?? []) {
+            const id = toPositiveInt(step.id);
+            if (!id || seenStepIds.has(id)) continue;
+            seenStepIds.add(id);
+            orderedSteps.push(step);
+        }
+        if (orderedSteps.length === 0) continue;
 
         const itemTotals = new Map<number, number>();
         let xpRatio = 0;
@@ -264,18 +466,26 @@ export function buildQuestRewardsByItem(
         let emotes = 0;
         let titles = 0;
         const objectives: QuestRewardObjective[] = [];
+        const steps: QuestRewardStep[] = [];
         const seenObjectives = new Set<string>();
         let description: string | null = null;
 
-        for (const step of uniqueSteps) {
+        for (const step of orderedSteps) {
             const stepId = toPositiveInt(step.id);
             if (!stepId) continue;
             if (!description) description = toText(step.description, 400);
-            for (const objective of objectiveTextByStep.get(stepId) ?? []) {
+            const stepObjectives: QuestRewardObjective[] = [];
+            for (const objective of objectivesForStep(stepId)) {
+                if (objectives.length >= MAX_OBJECTIVES_PER_QUEST) break;
                 const key = `${objective.text}|${objective.x ?? ""}|${objective.y ?? ""}`;
                 if (seenObjectives.has(key)) continue;
                 seenObjectives.add(key);
+                stepObjectives.push(objective);
                 objectives.push(objective);
+            }
+            const stepName = toText(step.name, 160);
+            if (stepObjectives.length > 0) {
+                steps.push({ name: stepName, objectives: stepObjectives });
             }
             const rewardIds = toIntArray(step.rewards_ids);
             const embeddedRewards = Array.isArray(step.rewards) ? step.rewards : [];
@@ -323,7 +533,8 @@ export function buildQuestRewardsByItem(
                     isEvent: quest.is_event,
                 }),
             ),
-            objectives: objectives.slice(0, 16),
+            objectives: objectives.slice(0, MAX_OBJECTIVES_PER_QUEST),
+            steps: steps.slice(0, MAX_OBJECTIVES_PER_QUEST),
             items: [...itemTotals.entries()]
                 .map(([ankamaId, quantity]) => ({ ankamaId, quantity }))
                 .sort((a, b) => a.ankamaId - b.ankamaId),

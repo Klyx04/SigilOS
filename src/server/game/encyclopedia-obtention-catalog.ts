@@ -19,6 +19,7 @@ import {
 } from "@/lib/encyclopedia-achievement-rewards";
 import {
     buildQuestRewardsByItem,
+    collectQuestObjectiveLookupIds,
     type QuestRewardSummary,
 } from "@/lib/encyclopedia-quest-rewards";
 import {
@@ -159,10 +160,11 @@ async function loadAchievementsIndex(): Promise<Map<number, AchievementRewardSum
                 achievementsCache.expiresAt = Date.now() + CACHE_TTL_MS;
                 return achievementsCache.value;
             }
-            const [achievements, objectives, rewards] = await Promise.all([
+            const [achievements, objectives, rewards, challenges] = await Promise.all([
                 readSnapshotDataset(snapshot, "achievements"),
                 readSnapshotDataset(snapshot, "achievement_objectives"),
                 readSnapshotDataset(snapshot, "achievement_rewards"),
+                readOptionalDataset(snapshot, "challenges"),
             ]);
             if (!achievements || !objectives || !rewards) {
                 logger.warn("[encyclopedia-obtention] datasets succès absents du snapshot", {
@@ -171,7 +173,12 @@ async function loadAchievementsIndex(): Promise<Map<number, AchievementRewardSum
                 achievementsNegativeUntil = Date.now() + 60_000;
                 return new Map();
             }
-            const map = buildAchievementRewardsByItem(achievements, objectives, rewards);
+            const map = buildAchievementRewardsByItem(
+                achievements,
+                objectives,
+                rewards,
+                challenges ?? [],
+            );
             achievementsCache = { snapshotId: snapshot.id, value: map, expiresAt: Date.now() + CACHE_TTL_MS };
             achievementsNegativeUntil = 0;
             return map;
@@ -215,13 +222,14 @@ async function loadQuestsIndex(): Promise<Map<number, QuestRewardSummary[]>> {
                 questsCache.expiresAt = Date.now() + CACHE_TTL_MS;
                 return questsCache.value;
             }
-            const [quests, steps, objectives, rewards, npcs, maps] = await Promise.all([
+            const [quests, steps, objectives, rewards, npcs, maps, subareas] = await Promise.all([
                 readSnapshotDataset(snapshot, "quests"),
                 readSnapshotDataset(snapshot, "quest_steps"),
                 readSnapshotDataset(snapshot, "quest_objectives"),
                 readSnapshotDataset(snapshot, "quest_step_rewards"),
                 readOptionalDataset(snapshot, "npcs"),
                 readOptionalDataset(snapshot, "maps"),
+                readOptionalDataset(snapshot, "subareas"),
             ]);
             if (!quests || !steps || !objectives || !rewards) {
                 logger.warn("[encyclopedia-obtention] datasets quêtes absents du snapshot", {
@@ -230,6 +238,43 @@ async function loadQuestsIndex(): Promise<Map<number, QuestRewardSummary[]>> {
                 questsNegativeUntil = Date.now() + 60_000;
                 return new Map();
             }
+
+            // Noms d'objets/monstres cités par les objectifs : lus dans les catalogues
+            // locaux en une passe (jamais le snapshot `items`/`monsters` complet).
+            const { itemIds, monsterIds } = collectQuestObjectiveLookupIds(objectives);
+            const [itemRows, monsterRows] = await Promise.all([
+                itemIds.length > 0
+                    ? db.gameItem.findMany({
+                          where: { ankamaId: { in: itemIds } },
+                          select: { ankamaId: true, name: true },
+                      }).catch(() => [])
+                    : Promise.resolve([]),
+                monsterIds.length > 0
+                    ? db.monsterStat.findMany({
+                          where: { monsterId: { in: monsterIds } },
+                          select: { monsterId: true, monsterName: true },
+                      }).catch(() => [])
+                    : Promise.resolve([]),
+            ]);
+            const itemNames = new Map<number, string>();
+            for (const row of itemRows) {
+                if (typeof row?.name === "string" && row.name.trim()) itemNames.set(row.ankamaId, row.name.trim());
+            }
+            const monsterNames = new Map<number, string>();
+            for (const row of monsterRows) {
+                if (typeof row?.monsterName === "string" && row.monsterName.trim()) {
+                    monsterNames.set(row.monsterId, row.monsterName.trim());
+                }
+            }
+            const subareaNames = new Map<number, string>();
+            for (const raw of subareas ?? []) {
+                if (!raw || typeof raw !== "object" || Array.isArray(raw)) continue;
+                const row = raw as Record<string, unknown>;
+                const id = Number(row.id);
+                const name = typeof row.name === "string" ? row.name.trim() : "";
+                if (Number.isInteger(id) && id > 0 && name) subareaNames.set(id, name);
+            }
+
             const map = buildQuestRewardsByItem(
                 quests,
                 steps,
@@ -237,6 +282,7 @@ async function loadQuestsIndex(): Promise<Map<number, QuestRewardSummary[]>> {
                 rewards,
                 npcs ?? [],
                 maps ?? [],
+                { itemNames, monsterNames, subareaNames },
             );
             questsCache = { snapshotId: snapshot.id, value: map, expiresAt: Date.now() + CACHE_TTL_MS };
             questsNegativeUntil = 0;

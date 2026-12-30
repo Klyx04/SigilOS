@@ -108,6 +108,19 @@ function itemQuantities(reward: SnapshotAchievementReward | Record<string, unkno
 }
 
 /**
+ * Remplace les jetons `[challenge,<id>]` des descriptions de succès par le nom
+ * du challenge (dataset `challenges`) ; repli neutre si absent (jamais de jeton brut).
+ */
+function resolveAchievementText(value: string | null, challengeNames: ReadonlyMap<number, string>): string | null {
+    if (!value) return value;
+    return value.replace(/\[challenge,(\d+)\]/gi, (_match, rawId: string) => {
+        const id = Number(rawId);
+        const name = Number.isInteger(id) ? challengeNames.get(id) : undefined;
+        return name ?? "requis";
+    });
+}
+
+/**
  * Construit l'index inverse `itemId → succès récompensés`.
  * Tole les lignes corrompues/absentes sans lever ; ordonne par catégorie puis nom.
  */
@@ -115,7 +128,16 @@ export function buildAchievementRewardsByItem(
     achievementsRaw: readonly unknown[],
     objectivesRaw: readonly unknown[],
     rewardsRaw: readonly unknown[],
+    challengesRaw: readonly unknown[] = [],
 ): Map<number, AchievementRewardSummary[]> {
+    const challengeNames = new Map<number, string>();
+    for (const raw of challengesRaw) {
+        const challenge = toRecord(raw);
+        if (!challenge) continue;
+        const id = toPositiveInt(challenge.id);
+        const name = toText(challenge.name, 120);
+        if (id && name) challengeNames.set(id, name);
+    }
     interface ObjectiveRow {
         id: number | null;
         order: number | null;
@@ -223,12 +245,15 @@ export function buildAchievementRewardsByItem(
         const summary: AchievementRewardSummary = {
             achievementId,
             name,
-            description: toText(achievement.description, 400),
+            description: resolveAchievementText(toText(achievement.description, 400), challengeNames),
             iconId: toPositiveInt(achievement.icon_id),
             categoryName: toText(achievement.category_name, 120),
             points: Math.max(0, Math.trunc(Number(achievement.points) || 0)),
             level: toPositiveInt(achievement.level),
-            objectives: objectiveRows.map((row) => ({ name: row.name, criterion: row.criterion })),
+            objectives: objectiveRows.map((row) => ({
+                name: resolveAchievementText(row.name, challengeNames) ?? row.name,
+                criterion: row.criterion,
+            })),
             items: [...itemTotals.entries()]
                 .map(([ankamaId, quantity]) => ({ ankamaId, quantity }))
                 .sort((a, b) => a.ankamaId - b.ankamaId),

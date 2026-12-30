@@ -44,8 +44,9 @@ export function NpcTileModal({ isOpen, onClose, tile, guildId, isPublic = false 
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [query, setQuery] = useState('');
+    const [resolvedZoneName, setResolvedZoneName] = useState<string | null>(null);
 
-    const zoneName = tile?.zoneName?.trim() || 'Zone inconnue';
+    const zoneName = tile?.zoneName?.trim() || resolvedZoneName || 'Zone inconnue';
 
     useEffect(() => {
         if (!isOpen || !tile) return;
@@ -54,6 +55,7 @@ export function NpcTileModal({ isOpen, onClose, tile, guildId, isPublic = false 
         setError(null);
         setNpcs([]);
         setQuery('');
+        setResolvedZoneName(null);
         getMapTileNpcs({
             worldId: tile.worldId,
             posX: tile.x,
@@ -67,6 +69,7 @@ export function NpcTileModal({ isOpen, onClose, tile, guildId, isPublic = false 
                 if (cancelled) return;
                 if (res.success && res.data) {
                     setNpcs(res.data.npcs as NpcTileEntry[]);
+                    setResolvedZoneName(res.data.tile?.zoneName ?? null);
                 } else {
                     setError(res.error || 'Erreur lors du chargement des PNJ');
                 }

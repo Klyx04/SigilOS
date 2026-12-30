@@ -32,7 +32,7 @@ type Props = {
 export function PrivateGuildView({ guild, isMember, user }: Props) {
     return (
         <div className="registre min-h-screen bg-background text-foreground font-sans flex flex-col">
-            <PublicHeader variant="standard" isMember={isMember} user={user} />
+            <PublicHeader activePage="annuaire" isMember={isMember} user={user} />
 
             <main className="flex-1">
                 <section className="reg-section" aria-labelledby="guilde-privee-titre">

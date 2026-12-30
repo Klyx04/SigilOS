@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
-import { Crown, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { MetamobLink } from "./metamob-link";
 import { OcreDashboard } from "@/components/ocre/ocre-dashboard";
 import { NotLinkedState } from "@/components/ocre/not-linked-state";
@@ -115,9 +115,8 @@ export function ProfileOcreTab({
                             <img src="/assets/dofus/modules/dofus_ocre.png" alt="" className="h-5 w-5 object-contain" />
                         </div>
                         <div className="min-w-0">
-                            <h3 className="da-profil-subtitle flex items-center gap-2">
+                            <h3 className="da-profil-subtitle">
                                 Quête Ocre
-                                <Crown className="h-4 w-4 text-warning" aria-hidden="true" />
                             </h3>
                             <p className="text-xs text-muted-foreground">
                                 Ton registre Metamob, ta progression sur l&apos;Éternelle Moisson et les échanges entre membres de la guilde.

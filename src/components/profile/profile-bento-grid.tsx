@@ -48,7 +48,7 @@ const LegendaryCrafting = dynamic(() => import("./legendary-crafting").then((m) 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { updateUserProfile, updateAvailability, updateVacationMode, deleteProfileAbsence, updateForgemagieStatus, updateAltPseudos } from "@/server/actions/profile-actions";
 import { toast } from "sonner";
-import { UserCircle, LayoutDashboard, Settings, ChevronLeft, ChevronRight, Palette, Crown } from "lucide-react";
+import { UserCircle, LayoutDashboard, Settings, ChevronLeft, ChevronRight, Palette } from "lucide-react";
 import { DofusUiIcon, type DofusUiIconName } from "@/components/shared/dofus-ui-icon";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
@@ -602,6 +602,7 @@ export function ProfileBentoGrid({
                             } & (
                                 | { iconType: 'dofus'; dofusIcon: DofusUiIconName }
                                 | { iconType: 'lucide'; LucideIcon: React.ElementType }
+                                | { iconType: 'none' }
                             );
 
                             /**
@@ -613,13 +614,14 @@ export function ProfileBentoGrid({
                                 ProfileTabId,
                                 | { iconType: 'dofus'; dofusIcon: DofusUiIconName }
                                 | { iconType: 'lucide'; LucideIcon: React.ElementType }
+                                | { iconType: 'none' }
                             > = {
                                 synthese: { iconType: "lucide", LucideIcon: UserCircle },
                                 presentation: { iconType: "lucide", LucideIcon: LayoutDashboard },
                                 equipement: { iconType: "dofus", dofusIcon: "dungeon" },
                                 skins: { iconType: "lucide", LucideIcon: Palette },
                                 dofusdex: { iconType: "dofus", dofusIcon: "quest" },
-                                ocre: { iconType: "lucide", LucideIcon: Crown },
+                                ocre: { iconType: "none" },
                                 personnages: { iconType: "dofus", dofusIcon: "player" },
                                 planning: { iconType: "dofus", dofusIcon: "calendar" },
                                 reglages: { iconType: "lucide", LucideIcon: Settings },
@@ -650,9 +652,9 @@ export function ProfileBentoGrid({
                                                 size={14}
                                                 className={cn("transition-opacity", isActive ? "opacity-100" : "opacity-50")}
                                             />
-                                        ) : (
+                                        ) : tab.iconType === 'lucide' ? (
                                             <tab.LucideIcon className={cn("w-3.5 h-3.5 transition-colors shrink-0", isActive ? ACTIVE_TAB_ICON_CLASSES : "text-muted-foreground/60")} />
-                                        )}
+                                        ) : null}
                                         <span>{tab.label}</span>
                                     </TabsTrigger>
                                 );

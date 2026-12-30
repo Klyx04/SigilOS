@@ -15,6 +15,8 @@ import { deleteChannelMessage } from "@/server/discord";
 import { buildClassSelectRow } from "@/server/discord-class-dispatch";
 import { rateLimit } from "@/lib/ratelimit";
 import { decrypt } from "@/lib/encryption";
+import { getMetamobServerName, resolveMetamobServer } from "@/lib/metamob-servers";
+import { syncGuildKralamoureEvents } from "@/server/kralamoure-events";
 import { isAgendaMirror, agendaMirrorSource } from "@/lib/agenda-mirror";
 import { shouldBlindAutoClose } from "@/lib/calendar-auto-close";
 import { canCreateCalendarEventType, canEditCalendarEvent } from "@/lib/calendar-permissions";
@@ -152,6 +154,75 @@ async function isReadonlyMirror(guildId: string, eventId: string): Promise<boole
     return !!event && event.guildId === guildConfig.id && isAgendaMirror(event.metadata);
 }
 
+type GuildKralamoureConfig = {
+    id: string;
+    dofusServerId?: string | null;
+    dofusServerName?: string | null;
+};
+
+/**
+ * Résout le serveur Metamob de la guilde + une clé déchiffrée (utilisateur ou
+ * membre en repli), puis synchronise/importe les ouvertures Kralamoure.
+ * Fail-soft : renvoie une liste vide sans casser la lecture du calendrier.
+ */
+async function syncGuildKralamoureForCalendar(
+    guildConfig: GuildKralamoureConfig,
+    preferredUserId: string | null | undefined,
+    options: { from: string; now?: Date },
+): Promise<{ server: { id: number; name: string } | null; events: any[] }> {
+    const userProfile = preferredUserId
+        ? await db.userProfile.findFirst({
+              where: { userId: preferredUserId, guildId: guildConfig.id },
+              select: { metamobServerId: true, metamobApiKey: true },
+          })
+        : null;
+
+    const configured = resolveMetamobServer({
+        dofusServerId: guildConfig.dofusServerId,
+        dofusServerName: guildConfig.dofusServerName,
+    });
+    const fallbackId = userProfile?.metamobServerId ?? null;
+    const server = configured ?? (
+        fallbackId
+            ? { id: fallbackId, name: getMetamobServerName(fallbackId) ?? "Serveur" }
+            : null
+    );
+    if (!server) return { server: null, events: [] };
+
+    // 🔑 La clé API est **chiffrée en base** : envoyée brute, elle fait répondre
+    // « Erreur 400 de l'API » (mesure Sentry du 09/11/2026, `JAVASCRIPT-NEXTJS-2N`).
+    let apiKey = userProfile?.metamobApiKey
+        ? (decrypt(userProfile.metamobApiKey) || undefined)
+        : undefined;
+    if (!apiKey) {
+        const memberWithKey = await db.userProfile.findFirst({
+            where: { guildId: guildConfig.id, metamobApiKey: { not: null }, status: "ACTIVE" },
+            select: { metamobApiKey: true },
+            orderBy: { metamobLastSync: "desc" },
+        });
+        apiKey = memberWithKey?.metamobApiKey
+            ? (decrypt(memberWithKey.metamobApiKey) || undefined)
+            : undefined;
+    }
+    if (!apiKey) return { server, events: [] };
+
+    try {
+        const sync = await syncGuildKralamoureEvents({
+            guildId: guildConfig.id,
+            serverId: server.id,
+            serverName: server.name,
+            guildApiKey: apiKey,
+            from: options.from,
+            creatorUserId: preferredUserId ?? null,
+            now: options.now,
+        });
+        return { server, events: sync.events };
+    } catch (error) {
+        logger.warn("[Calendar] Failed to sync Krala counts in list", error);
+        return { server, events: [] };
+    }
+}
+
 // ============================================
 // TYPES
 // ============================================
@@ -190,11 +261,19 @@ export async function getCalendarEvents(guildId: string, start: Date, end: Date)
     try {
         const guildConfig = await db.guildConfig.findUnique({
             where: { discordGuildId: guildId },
-            select: { id: true }
+            select: { id: true, dofusServerId: true, dofusServerName: true }
         });
         if (!guildConfig) return { success: false, error: "Guilde non trouvée", events: [] };
 
         const now = new Date();
+
+        // Import automatique des ouvertures Kralamoure du serveur de la guilde
+        // (avant la lecture : les nouveaux événements doivent apparaître tout de suite).
+        const kralaSync = await syncGuildKralamoureForCalendar(guildConfig, ctx.id, {
+            from: start.toISOString().slice(0, 10),
+            now,
+        });
+        const liveKralaEvents = kralaSync.events;
 
         // ⚠️ LECTURE SEULE : la clôture d'office vit désormais dans la passe de fond
         // (`@/server/calendar-auto-close-core`, cron `calendar-auto-close`), seule à
@@ -240,42 +319,6 @@ export async function getCalendarEvents(guildId: string, start: Date, end: Date)
         });
 
         // Patch: Override type and SYNC COUNTS for Kralamoure events
-        const hasKrala = events.some(e => (e.metadata as any)?.isKralamoure);
-        let liveKralaEvents: any[] = [];
-        
-        if (hasKrala) {
-            try {
-                const { getKralamoureEvents } = await import("@/lib/metamob-client");
-                // Fetch live events for the same range (or slightly wider to be safe)
-                // Note: We need a server ID. We'll try to get it from the user's profile.
-                const userProfile = await db.userProfile.findFirst({
-                    where: { userId: ctx.id!, guild: { discordGuildId: guildId } },
-                    select: { metamobServerId: true, metamobApiKey: true }
-                });
-                
-                if (userProfile?.metamobServerId) {
-                    const results = await getKralamoureEvents({
-                        serverId: userProfile.metamobServerId,
-                        from: start.toISOString().slice(0, 10),
-                        // 🔑 La clé API est **chiffrée en base** : envoyée brute, elle fait
-                        // répondre « Erreur 400 de l'API » (mesure Sentry du 09/11/2026,
-                        // `JAVASCRIPT-NEXTJS-2N`, 400 sur `/v1/kralove`). Même règle que
-                        // `getMyOcreProgress` : on déchiffre, sinon pas d'en-tête.
-                        guildApiKey: userProfile.metamobApiKey
-                            ? decrypt(userProfile.metamobApiKey) || undefined
-                            : undefined,
-                        revalidate: 60 // 1 minute cache
-                    });
-                    if (results) liveKralaEvents = results;
-                }
-            } catch (err) {
-                // Configuration utilisateur (clé absente/invalide) ou amont indisponible :
-                // ce n'est PAS une panne du produit — `warn`, hors Sentry (même règle que
-                // `getGuildKralamoureEvents`, mesure du 18/10/2026).
-                logger.warn("[Calendar] Failed to sync Krala counts in list", err);
-            }
-        }
-
         const patchedEvents = events.map(event => {
             // Même règle que la passe de fond : un raid qui attend sa clôture reste affiché
             // « Publié » (le rappel de clôture part à +24 h, la clôture d'office n'a lieu
@@ -450,10 +493,18 @@ export async function getCalendarEventDetails(guildId: string, eventId: string) 
                     }));
                     (eventData as any)._count = { participants: details.participants_count };
 
-                    // Also update metadata cache for next time
+                    // Also update metadata cache (participants ET compteur) pour que
+                    // la carte / le header affichent le même effectif que cette fiche.
                     db.guildEvent.update({
                         where: { id: eventId },
-                        data: { metadata: { ...meta, metamobParticipants: details.participants } }
+                        data: {
+                            metadata: {
+                                ...meta,
+                                metamobParticipants: details.participants,
+                                metamobParticipantsCount: details.participants_count ?? details.participants.length,
+                                metamobCharacterCount: details.character_count ?? meta.metamobCharacterCount ?? 0,
+                            },
+                        }
                     }).catch(() => { }); // Fire-and-forget
                 }
             } catch (err) {
@@ -646,10 +697,22 @@ export async function getDashboardCalendar(guildId: string) {
     if (!ctx.isAuthenticated || !ctx.isMember || !ctx.canViewCalendar) return empty;
 
     try {
-        const internalGuildId = await getInternalGuildId(guildId);
-        if (!internalGuildId) return empty;
+        const guildConfig = await db.guildConfig.findUnique({
+            where: { discordGuildId: guildId },
+            select: { id: true, dofusServerId: true, dofusServerName: true },
+        });
+        if (!guildConfig) return empty;
+        const internalGuildId = guildConfig.id;
 
         const now = new Date();
+
+        // Le widget Agenda (et le focus) doivent voir les ouvertures Kralamoure
+        // importées automatiquement, avec leur compteur Metamob à jour.
+        await syncGuildKralamoureForCalendar(guildConfig, ctx.id, {
+            from: now.toISOString().slice(0, 10),
+            now,
+        });
+
         const weekStart = startOfWeek(now, { weekStartsOn: 1 });
         const weekEnd = addDays(weekStart, 7);
         const focusHorizon = addDays(now, 1);
@@ -670,7 +733,18 @@ export async function getDashboardCalendar(guildId: string) {
             take: 50,
         });
 
-        const enrichedEvents = await enrichEventsWithIllustrations(events);
+        const eventsWithKralaCounts = events.map((event) => {
+            const meta = event.metadata as { isKralamoure?: boolean; metamobParticipantsCount?: number } | null;
+            if (!meta?.isKralamoure) return event;
+            return {
+                ...event,
+                _count: {
+                    participants: meta.metamobParticipantsCount ?? event._count.participants,
+                },
+            };
+        });
+
+        const enrichedEvents = await enrichEventsWithIllustrations(eventsWithKralaCounts);
         const { weekEvents, activeRaid, focusEvent } = deriveDashboardCalendar(enrichedEvents, now);
         return { success: true as const, events: weekEvents, activeRaid, focusEvent };
     } catch (error) {

@@ -18,6 +18,7 @@ import {
 import { cn } from "@/lib/utils";
 import { motion, AnimatePresence } from "framer-motion";
 import { UpcomingEvent } from "@/server/actions/event-actions";
+import { KRALAMOURE_ICON_PATH } from "@/lib/calendar-event-images";
 
 const TYPE_CONFIG: Record<string, { label: string; shortLabel: string; icon: React.ElementType; color: string; bg: string; glow: string }> = {
     RAID_OFFICIAL: {
@@ -200,7 +201,7 @@ export function EventTicker({ events, guildId, canViewCalendar = true }: EventTi
                             {/* Status Dot / Krala thumbnail */}
                             {event.type === "KRALAMOURE" ? (
                                 // eslint-disable-next-line @next/next/no-img-element
-                                <img src="/assets/calendar/kralamoure.webp" alt="Kralamoure" className="h-4 w-4 object-contain shrink-0" />
+                                <img src={KRALAMOURE_ICON_PATH} alt="Kralamoure" className="h-4 w-4 object-contain shrink-0" />
                             ) : (
                                 <div className={cn("h-1.5 w-1.5 rounded-full", typeConfig.color.replace("text-", "bg-"))} />
                             )}
@@ -252,7 +253,7 @@ export function EventTicker({ events, guildId, canViewCalendar = true }: EventTi
                             {/* Status Dot / Krala thumbnail */}
                             {event.type === "KRALAMOURE" ? (
                                 // eslint-disable-next-line @next/next/no-img-element
-                                <img src="/assets/calendar/kralamoure.webp" alt="Kralamoure" className="h-4 w-4 object-contain shrink-0" />
+                                <img src={KRALAMOURE_ICON_PATH} alt="Kralamoure" className="h-4 w-4 object-contain shrink-0" />
                             ) : (
                                 <div className={cn("h-1.5 w-1.5 rounded-full", typeConfig.color.replace("text-", "bg-"))} />
                             )}

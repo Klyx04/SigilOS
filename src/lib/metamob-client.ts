@@ -1276,7 +1276,13 @@ export async function getKralamoureEvents(options?: FetchOptions & { serverId?: 
     const fromDate = toKralamoureDateOnly(options?.from);
     if (fromDate) params.set("from", fromDate);
     const qs = params.toString();
-    const result = await fetchPaginatedApi(`/v1/kralove${qs ? `?${qs}` : ""}`, KralamoureEventSchema, options);
+    // Données time-sensitive (compteur de participants) : jamais le cache partagé
+    // 24 h — les appelants gèrent leur propre cache court (60 s).
+    const result = await fetchPaginatedApi(`/v1/kralove${qs ? `?${qs}` : ""}`, KralamoureEventSchema, {
+        ...options,
+        cacheFirst: false,
+        revalidate: 0,
+    });
     // Provide defaults for optional fields
     return result.data.map(event => ({
         ...event,
@@ -1287,7 +1293,12 @@ export async function getKralamoureEvents(options?: FetchOptions & { serverId?: 
 }
 
 export async function getKralamoureEventDetails(eventId: number, options?: FetchOptions): Promise<KralamoureEventDetails> {
-    const result = await fetchApi(`/v1/kralove/${eventId}`, KralamoureEventDetailsSchema, options);
+    // Détail (participants) toujours frais : même règle que la liste Kralove.
+    const result = await fetchApi(`/v1/kralove/${eventId}`, KralamoureEventDetailsSchema, {
+        ...options,
+        cacheFirst: false,
+        revalidate: 0,
+    });
     // Provide defaults for optional fields
     return {
         ...result,

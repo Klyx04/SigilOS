@@ -3,6 +3,7 @@
 import { useRef, useState, type KeyboardEvent } from "react";
 import Image from "next/image";
 import { useI18n } from "@/lib/i18n/client";
+import { KRALAMOURE_ICON_PATH } from "@/lib/calendar-event-images";
 
 type MockTab = "dashboard" | "outings" | "dofusdex";
 
@@ -147,7 +148,7 @@ export function ProductWindow() {
                                     <div className="da-landing-tile space-y-2">
                                         <div className="flex items-center gap-2">
                                             <span className="da-landing-badge-icon">
-                                                <Image src="/assets/calendar/kralamoure.webp" alt="" width={30} height={30} />
+                                                <Image src={KRALAMOURE_ICON_PATH} alt="" width={30} height={30} />
                                             </span>
                                             <div className="min-w-0">
                                                 <p className="font-mono text-[9px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">

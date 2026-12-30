@@ -106,10 +106,13 @@ export interface AlmanaxItem {
 // ─── Almanax (7 prochains jours) ─────────────────────────────────────────────
 
 /**
- * Borne d'un appel externe Almanax. Direct et repli partent en parallèle : le pire cas
- * (source muette + proxy muet) est donc borné à ~2 s, jamais 4 s + 4 s.
+ * Borne d'un appel externe Almanax. Le direct a 2 s ; le repli proxy n'est lancé que si le
+ * direct échoue ou dépasse `ALMANAX_FALLBACK_DELAY_MS` (700 ms), avec son propre délai de 2 s.
+ * Pire cas (direct lent puis proxy muet) : ~2,7 s — jamais 4 s + 4 s, sans double trafic
+ * amont quand le direct répond normalement.
  */
 const ALMANAX_TIMEOUT_MS = 2_000;
+const ALMANAX_FALLBACK_DELAY_MS = 700;
 /** Cache mémoire court positif (les données changent 1×/jour, l'ISR/`next.revalidate` fait 6 h). */
 const ALMANAX_CACHE_TTL_MS = 5 * 60 * 1000;
 /** Cache négatif court : une panne amont ne martèle pas l'API à chaque visite. */
@@ -179,14 +182,40 @@ async function fetchAlmanaxProxy(url: string): Promise<AlmanaxItem[] | null> {
     return null;
 }
 
+/** Premier résultat non nul ; `null` seulement quand les deux promesses ont échoué. */
+async function firstUsableAlmanax(
+    ...promises: Array<Promise<AlmanaxItem[] | null>>
+): Promise<AlmanaxItem[] | null> {
+    return new Promise((resolve) => {
+        let settled = 0;
+        for (const promise of promises) {
+            void promise.then((items) => {
+                settled += 1;
+                if (items !== null) resolve(items);
+                else if (settled === promises.length) resolve(null);
+            });
+        }
+    });
+}
+
 async function fetchAlmanax(lang: "fr" | "en"): Promise<AlmanaxItem[]> {
     const url = `https://api.dofusdu.de/dofus3/v1/${lang}/almanax?timezone=Europe/Paris&range%5Bsize%5D=30`;
-    // Direct prioritaire, repli lancé en parallèle (promesse toujours résolue : erreurs avalées).
     const directPromise = fetchAlmanaxDirect(url);
+
+    // Repli différé : on laisse une courte grâce au direct avant de solliciter AllOrigins.
+    // Un échec direct immédiat écourte cette attente (Promise.race résout `null` tout de suite).
+    let fallbackTimer: ReturnType<typeof setTimeout> | undefined;
+    const fallbackDelay = new Promise<null>((resolve) => {
+        fallbackTimer = setTimeout(() => resolve(null), ALMANAX_FALLBACK_DELAY_MS);
+    });
+    const early = await Promise.race([directPromise, fallbackDelay]);
+    if (fallbackTimer) clearTimeout(fallbackTimer);
+    if (early) return early;
+
+    // Direct en échec ou toujours en vol : le proxy prend le relais, sans attendre le direct
+    // s'il répond avant, et sans dépasser son propre timeout de 2 s (pire cas ~2,7 s).
     const proxyPromise = fetchAlmanaxProxy(url);
-    const direct = await directPromise;
-    if (direct) return direct;
-    return (await proxyPromise) ?? [];
+    return (await firstUsableAlmanax(directPromise, proxyPromise)) ?? [];
 }
 
 export async function getUpcomingAlmanax(locale: string = "fr"): Promise<AlmanaxItem[]> {

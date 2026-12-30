@@ -44,6 +44,7 @@ describe("getUpcomingAlmanax — cache court, single-flight et repli borné", ()
     });
 
     afterEach(() => {
+        vi.useRealTimers();
         vi.unstubAllGlobals();
     });
 
@@ -67,9 +68,10 @@ describe("getUpcomingAlmanax — cache court, single-flight et repli borné", ()
         const [a, b] = await Promise.all([first, second]);
         expect(a).toEqual([ALMANAX_ITEM]);
         expect(b).toEqual([ALMANAX_ITEM]);
-        // 1 direct + 1 repli pour l'appel unique (jamais 2× par appel concurrent).
+        // 1 seul appel direct pour l'appel unique (jamais 2× par appel concurrent) et aucun proxy
+        // puisque le direct a répondu.
         expect(fetchMock.mock.calls.filter(([url]) => String(url).includes("dofusdu.de") && !String(url).includes("allorigins"))).toHaveLength(1);
-        expect(fetchMock.mock.calls.filter(([url]) => String(url).includes("allorigins"))).toHaveLength(1);
+        expect(fetchMock.mock.calls.filter(([url]) => String(url).includes("allorigins"))).toHaveLength(0);
 
         const callsBefore = fetchMock.mock.calls.length;
         const third = await getUpcomingAlmanax("fr");
@@ -84,7 +86,7 @@ describe("getUpcomingAlmanax — cache court, single-flight et repli borné", ()
         const { getUpcomingAlmanax } = await importAction();
         expect(await getUpcomingAlmanax("fr")).toEqual([]);
         const callsAfterFirst = fetchMock.mock.calls.length;
-        expect(callsAfterFirst).toBe(2); // direct + repli en parallèle
+        expect(callsAfterFirst).toBe(2); // direct en échec puis repli
 
         expect(await getUpcomingAlmanax("fr")).toEqual([]);
         expect(fetchMock.mock.calls.length).toBe(callsAfterFirst);
@@ -108,6 +110,27 @@ describe("getUpcomingAlmanax — cache court, single-flight et repli borné", ()
         const frAgain = await getUpcomingAlmanax("fr");
         expect(frAgain).toEqual([ALMANAX_ITEM]);
         expect(fetchMock.mock.calls.filter(([url]) => String(url).includes("/fr/almanax") && !String(url).includes("allorigins"))).toHaveLength(1);
+        // Le repli n'est appelé que pour la langue dont le direct a échoué.
+        expect(fetchMock.mock.calls.filter(([url]) => String(url).includes("allorigins"))).toHaveLength(1);
+    });
+
+    it("ne lance le proxy qu'après le délai de grâce si le direct ne répond pas", async () => {
+        vi.useFakeTimers();
+        const fetchMock = vi.fn((url: string) => {
+            if (url.includes("allorigins")) {
+                return Promise.resolve(jsonResponse({ contents: JSON.stringify([ALMANAX_ITEM]) }));
+            }
+            return new Promise<Response>(() => {});
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        const { getUpcomingAlmanax } = await importAction();
+        const pending = getUpcomingAlmanax("fr");
+        await vi.advanceTimersByTimeAsync(699);
+        expect(fetchMock.mock.calls.filter(([url]) => String(url).includes("allorigins"))).toHaveLength(0);
+        await vi.advanceTimersByTimeAsync(1);
+        expect(await pending).toEqual([ALMANAX_ITEM]);
+        expect(fetchMock.mock.calls.filter(([url]) => String(url).includes("allorigins"))).toHaveLength(1);
     });
 
     it("conserve le comportement historique : réponse directe non-tableau ⇒ liste vide", async () => {
@@ -121,13 +144,16 @@ describe("getUpcomingAlmanax — cache court, single-flight et repli borné", ()
 
         const { getUpcomingAlmanax } = await importAction();
         expect(await getUpcomingAlmanax("fr")).toEqual([]);
+        expect(fetchMock.mock.calls.filter(([url]) => String(url).includes("allorigins"))).toHaveLength(0);
     });
 
-    it("borne le pire cas avec un timeout court (2 s) et un repli lancé en parallèle", () => {
+    it("borne le pire cas avec des timeouts courts et un repli différé", () => {
         const source = read("src/server/actions/resources-actions.ts");
         expect(source).toContain("const ALMANAX_TIMEOUT_MS = 2_000;");
+        expect(source).toContain("const ALMANAX_FALLBACK_DELAY_MS = 700;");
         expect(source).not.toContain("AbortSignal.timeout(4_000)");
-        expect(source).toMatch(/const directPromise = fetchAlmanaxDirect\(url\);\s*const proxyPromise = fetchAlmanaxProxy\(url\);/);
+        expect(source).toContain("const early = await Promise.race([directPromise, fallbackDelay]);");
+        expect(source).toContain("const proxyPromise = fetchAlmanaxProxy(url);");
         expect(source).toContain("ALMANAX_NEGATIVE_TTL_MS");
         expect(source).toContain("almanaxInFlight");
     });

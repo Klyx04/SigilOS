@@ -5,8 +5,6 @@
  * et le manager vivent dans `RecipeRoom.ts` / `RecipeManager.ts`.
  */
 
-import { FALLBACK_ITEM_ICON_URL } from "@/lib/ressources/item-icon-url";
-
 export const ATELIER_DEFAULTS = {
     maxRounds: 10,
     timePerRound: 15,
@@ -122,7 +120,9 @@ function normalizeKey(value: string): string {
 }
 
 function isUsableIcon(iconUrl: string): boolean {
-    return Boolean(iconUrl) && iconUrl !== FALLBACK_ITEM_ICON_URL;
+    // Le repli local (route API des assets ou pictogramme) est une icône valide :
+    // une absence de WebP statique ne doit jamais bloquer le tirage d'une manche.
+    return typeof iconUrl === "string" && iconUrl.trim().length > 0;
 }
 
 /**

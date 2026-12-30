@@ -100,6 +100,47 @@ describe("mini-jeux — Bomb : game feel sobre et modales accessibles", () => {
     });
 });
 
+describe("mini-jeux — Arène des Sigils : registre Gouache sans dette visuelle", () => {
+    const ARENA = "src/components/worldmap/interactive-map-v2.tsx";
+    const raw = read(ARENA);
+    const start = raw.indexOf("{/* --- GAMES TAB --- */}");
+    const end = raw.indexOf("{/* --- ACTIVE SESSION LOBBY --- */}");
+    const arena = codeOnly(raw.slice(start, end));
+
+    it("la racine et les trois cartes de jeu sont en Gouache, sans halo ni dégradé", () => {
+        expect(start).toBeGreaterThan(-1);
+        expect(end).toBeGreaterThan(start);
+        expect(arena).toContain('data-da="wakfu"');
+        expect(arena).toContain("da-minijeux-arena-root");
+        expect(arena).toContain("da-minijeux-arena-card");
+        expect(arena).toContain("/mini-jeux/atelier-kerubim");
+        expect(arena).toContain("Atelier de Kerubim");
+        expect(arena).not.toMatch(HEX_COLOR);
+        expect(arena).not.toMatch(PALETTE_TAILWIND);
+        expect(arena).not.toMatch(
+            /bg-gradient|backdrop-blur|whileHover|animate-(?:pulse|bounce)|rounded-full|shadow-(?:sm|md|lg|xl|2xl)\b/,
+        );
+        expect(arena).not.toMatch(EMOJI_ICON);
+    });
+
+    it("la feuille Gouache porte le bloc .da-minijeux-arena-* tokené, sans flou ni rayon > 12 px", () => {
+        const css = read(CSS);
+        const block = css.slice(
+            css.indexOf("MINI-JEUX — L'ARÈNE DES SIGILS"),
+            css.indexOf("L'ATELIER DE KERUBIM"),
+        );
+        expect(block.length).toBeGreaterThan(0);
+        expect(block).toContain("var(--da-");
+        expect(block).not.toMatch(HEX_COLOR);
+        expect(block).not.toMatch(/linear-gradient|radial-gradient|backdrop-filter|blur\(/);
+        const radii = [...block.matchAll(/border-radius:\s*([^;]+);/g)].map((m) => m[1].trim());
+        const tooBig = radii.filter((value) =>
+            (value.match(/(\d+(?:\.\d+)?)px/g) ?? []).some((n) => parseFloat(n) > 12),
+        );
+        expect(tooBig).toEqual([]);
+    });
+});
+
 describe("mini-jeux — sons Web Audio sans fuite de contexte", () => {
     it("garde la synthèse et ferme/suspend l'AudioContext au démontage", () => {
         const sounds = codeOnly(read(SOUNDS));

@@ -37,7 +37,10 @@ export const dynamic = 'force-dynamic';
 // cache disque avec éviction des plus anciens (mtime) avant chaque écriture.
 const ASSET_MISS_MAX_CONCURRENT = 8;
 const assetMissGate = createFailFastGate(ASSET_MISS_MAX_CONCURRENT);
-const assetDiskGuard = createAssetsDiskGuard({ dirs: Object.values(ASSET_DIRS) });
+// Les portraits PNJ ne sont pas auto-réparables (rendus hors ligne) : jamais évincés par le budget.
+const assetDiskGuard = createAssetsDiskGuard({
+    dirs: Object.values(ASSET_DIRS).filter((dir) => dir !== ASSET_DIRS.npcs),
+});
 
 const REMOTE_BASE_URLS = {
     monsters: 'https://api.dofusdb.fr/img/monsters',
@@ -105,7 +108,7 @@ export async function GET(
 ) {
     try {
         const { type, id: rawId } = await context.params;
-        const validTypes = ['monsters', 'items', 'spells', 'challenges', 'achievements'] as const;
+        const validTypes = ['monsters', 'items', 'spells', 'challenges', 'achievements', 'npcs'] as const;
         type AssetType = (typeof validTypes)[number];
 
         if (!validTypes.includes(type as AssetType)) {
@@ -128,6 +131,9 @@ export async function GET(
             return new NextResponse('ID invalide', { status: 400 });
         }
         const isNumericId = isAllDigits;
+        if (assetType === 'npcs' && !isNumericId) {
+            return new NextResponse('ID invalide', { status: 400 });
+        }
 
         // ESPACE D ICONE (parametre explicite des appelants qui envoient un iconId,
         // cf. Dofusbook `item.picture`) : la valeur est un iconId DofusDB, PAS un id d objet.
@@ -180,6 +186,16 @@ export async function GET(
             } catch {
                 // Re-téléchargement si corrompu
             }
+        }
+
+        // Portraits PNJ : volume local uniquement (pack privé `client-siphon` rendu hors ligne).
+        // Aucun repli distant, aucun placeholder transparent : l'absence doit renvoyer 404 pour
+        // que `NpcBadge` bascule sur le nom (jamais d'image vide présentée comme un portrait).
+        if (assetType === 'npcs') {
+            return new NextResponse('Portrait indisponible', {
+                status: 404,
+                headers: { 'Cache-Control': 'public, max-age=300' },
+            });
         }
 
         // 1b. Espace d'APPARENCE (`sprite=1`) : si le sprite n'est pas encore dans le cache

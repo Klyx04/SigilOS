@@ -147,7 +147,6 @@ import { applyQuestResourceChecks, resourceKeysForTags } from "@/lib/rush-resour
 import { PUBLIC_SLOT_PRINCIPAL } from "@/lib/public-rush-progress";
 import { metamobState, type PublicGuideVisitor } from "@/lib/public-guide-visitor";
 import { resolveRushOnboardingStart, resolveRushStartState } from "@/lib/rush-onboarding";
-import { formatDofusLevel } from "@/lib/dofus-level";
 import {
   adoptMyRushProgress,
   loadMyRushProgress,
@@ -2455,23 +2454,6 @@ export function PublicRushGuideClient({ guide, milestones: rawMilestones, dofusI
                   {activeName}
                 </span>
               )}
-              {/* Identité du COMPTE — `visitor` est le SEUL garde. */}
-              {visitor ? (
-                <span
-                  className="ml-auto shrink-0 text-[11px] text-muted-foreground"
-                  title={
-                    locale === "en"
-                      ? `Level ${formatDofusLevel(visitor.level)} · ${visitor.successPoints ?? "—"} success points`
-                      : `Niveau ${formatDofusLevel(visitor.level)} · ${visitor.successPoints ?? "—"} points de succès`
-                  }
-                >
-                  <span className="font-mono font-medium text-foreground">{formatDofusLevel(visitor.level)}</span>{" "}
-                  {locale === "en" ? "lvl" : "niv."}
-                  <span aria-hidden="true"> · </span>
-                  <span className="font-mono font-medium text-foreground">{visitor.successPoints ?? "—"}</span>{" "}
-                  {locale === "en" ? "SP" : "pts"}
-                </span>
-              ) : null}
             </div>
             {!activeName && (
               <span className="block text-[11px] text-muted-foreground">
@@ -2900,8 +2882,8 @@ export function PublicRushGuideClient({ guide, milestones: rawMilestones, dofusI
               </p>
               <p className="mt-0.5 text-[11px] leading-snug text-muted-foreground">
                 {locale === "en"
-                  ? "Visitors of your server see the quests you validated, the one in progress and your dungeons · progress saved across devices · Metamob Ocre."
-                  : "Les visiteurs de ton serveur voient tes quêtes validées, celle en cours et tes donjons · progression sauvegardée d'un appareil à l'autre · Metamob Ocre."}
+                  ? "Visitors of your server see the quests you validated, the one in progress and your dungeons · progress saved across devices."
+                  : "Les visiteurs de ton serveur voient tes quêtes validées, celle en cours et tes donjons · progression sauvegardée d'un appareil à l'autre."}
               </p>
             </div>
           </div>

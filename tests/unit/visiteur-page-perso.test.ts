@@ -32,8 +32,6 @@ const PROFILE: VisitorProfile = {
         icon: "/assets/dofus/servers/draconiros.webp",
     },
     guildName: "Stellium",
-    level: 195,
-    successPoints: 22_791,
     jobs: [
         {
             id: "forgeron",
@@ -63,27 +61,6 @@ const PROFILE: VisitorProfile = {
             id: "pvm",
             label: "PVM",
             icon: "/assets/dofus/icons/crossedSwords.png",
-        },
-    ],
-    achievementList: [
-        {
-            id: "ach-1",
-            name: "Sans peur",
-            points: 30,
-            iconUrl: null,
-            dungeonName: "Donjon des Tofus",
-            dungeonImageUrl: null,
-            characterSlot: "PRINCIPAL",
-        },
-    ],
-    bountyList: [
-        {
-            id: "bounty-1",
-            name: "Ronce",
-            level: 60,
-            zoneName: "Amakna",
-            imageUrl: null,
-            characterSlot: "Rakzia-Mule",
         },
     ],
     rush: [
@@ -128,14 +105,22 @@ describe("page perso visiteur — hero et compteurs réels", () => {
         expect(code).toContain("showRushProgress");
     });
 
+    it("n'affiche plus les statistiques issues du ladder Ankama", () => {
+        const code = read(GENERAL);
+        expect(code).not.toContain("Niveau Dofus");
+        expect(code).not.toContain("Points de succès");
+        expect(code).not.toContain("profile.dofusLevel");
+        expect(code).not.toContain("profile.successPoints");
+    });
+
     it("reste sur les tokens de la DA (aucune palette en dur)", () => {
         expect(read(GENERAL)).not.toMatch(/(text|bg|border)-(emerald|amber|zinc|indigo)-/);
         expect(read(CARD)).not.toMatch(/(text|bg|border)-(emerald|amber|zinc|indigo)-/);
     });
 });
 
-describe("fiche lecture seule — avis faits et sections lisibles", () => {
-    it("rend le hero, les quatre chiffres et les métiers", () => {
+describe("fiche lecture seule — version simplifiée du profil public", () => {
+    it("rend le hero, les trois compteurs déclarés et les métiers", () => {
         const html = renderToStaticMarkup(
             React.createElement(VisitorProfileCard, {
                 profile: PROFILE,
@@ -149,9 +134,11 @@ describe("fiche lecture seule — avis faits et sections lisibles", () => {
         expect(html).toContain("12");
         expect(html).toContain("Forgeron");
         expect(html).toContain("Chasseuse de primes.");
+        // Plus de compteurs issus du ladder Ankama sur la fiche publique.
+        expect(html).not.toContain("Points de succès");
     });
 
-    it("rend les sections V5 bis : personnages, activités, succès, avis, Rush, Metamob", () => {
+    it("rend l'essentiel : personnages, activités, Rush, Metamob — sans grosses listes", () => {
         const html = renderToStaticMarkup(
             React.createElement(VisitorProfileCard, {
                 profile: PROFILE,
@@ -164,28 +151,27 @@ describe("fiche lecture seule — avis faits et sections lisibles", () => {
         expect(html).toContain(fr.visitorsPage.profile.activities);
         expect(html).toContain("PVM");
         expect(html).toContain(fr.visitorsPage.profile.achievements);
-        // La liste est vide par défaut : un donjon doit être choisi (pas de mur de 200 lignes).
-        expect(html).toContain(fr.visitorsPage.profile.chooseDungeon);
-        expect(html).not.toContain("Sans peur");
-        expect(html).toContain(fr.visitorsPage.profile.bountiesSection);
-        expect(html).toContain("Ronce");
         expect(html).toContain(fr.visitorsPage.profile.rush);
         expect(html).toContain(fr.visitorsPage.profile.metamob);
         expect(html).toContain("https://www.metamob.fr/profile/Rakzia");
+        // Les listes filtrables de succès/avis et leurs filtres ont quitté la fiche.
+        expect(html).not.toContain("Rechercher un succès");
+        expect(html).not.toContain("Rechercher un avis");
+        expect(html).not.toContain("Sans peur");
+        expect(html).not.toContain("Ronce");
+        expect(html).not.toContain("Choisis un donjon");
     });
 
-    it("propose des filtres sur les listes de succès, d'avis et de métiers", () => {
+    it("masque les sections présentation / objectifs quand elles sont vides", () => {
         const html = renderToStaticMarkup(
             React.createElement(VisitorProfileCard, {
-                profile: PROFILE,
+                profile: { ...PROFILE, introduction: null, objectifs: null },
                 labels: fr.visitorsPage,
                 locale: "fr",
             })
         );
-        expect(html).toContain(fr.visitorsPage.profile.filterSearchAchievements);
-        expect(html).toContain(fr.visitorsPage.profile.filterSearchBounties);
-        expect(html).toContain(fr.visitorsPage.profile.filterSearchJobs);
-        expect(html).toContain(fr.visitorsPage.profile.filterCharacter);
+        expect(html).not.toContain(fr.visitorsPage.profile.presentation);
+        expect(html).not.toContain(fr.visitorsPage.profile.objectives);
     });
 
     it("respecte les consentements : Rush masqué et Metamob absent", () => {
@@ -196,7 +182,7 @@ describe("fiche lecture seule — avis faits et sections lisibles", () => {
                 locale: "fr",
             })
         );
-        expect(html).toContain("La progression Rush");
+        expect(html).not.toContain(fr.visitorsPage.profile.rush);
         expect(html).not.toContain("https://www.metamob.fr/profile/Rakzia");
     });
 });

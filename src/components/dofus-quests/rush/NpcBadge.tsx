@@ -6,7 +6,7 @@ import { isSafeImageUrl } from "@/lib/security";
 import { cn } from "@/lib/utils";
 
 interface NpcBadgeProps {
-  /** Identifiant client du PNJ (portrait par convention `/game-data/npcs/<id>.png`). */
+  /** Identifiant client du PNJ (portrait local `/api/assets-dofus/npcs/<id>`). */
   npcId?: number | null;
   /** Nom du PNJ (vrai nom du client — affiché en hover quand l'image parle). */
   name?: string | null;
@@ -30,6 +30,8 @@ interface NpcBadgeProps {
    * seul (sans cadre) au lieu de rien. Défaut `false` (overlays inchangés).
    */
   showNameFallback?: boolean;
+  /** Toujours afficher le nom à côté du portrait (listes lisibles sans hover, ex. marchands). */
+  showName?: boolean;
   className?: string;
 }
 
@@ -39,7 +41,7 @@ interface NpcBadgeProps {
  * Partagé par les guides Sylvestre (interne, public, overlays) et les quêtes
  * par Dofus.
  */
-export function NpcBadge({ npcId, name, imageUrl, size = "sm", bare = false, showNameFallback = false, className }: NpcBadgeProps) {
+export function NpcBadge({ npcId, name, imageUrl, size = "sm", bare = false, showNameFallback = false, showName = false, className }: NpcBadgeProps) {
   const [imgOk, setImgOk] = useState(true);
   const custom = typeof imageUrl === "string" && imageUrl.trim() !== "" && isSafeImageUrl(imageUrl)
     ? imageUrl.trim()
@@ -95,7 +97,7 @@ export function NpcBadge({ npcId, name, imageUrl, size = "sm", bare = false, sho
           onError={() => setImgOk(false)}
         />
       ) : null}
-      {(!showImage && name) ? <span className="truncate">{name}</span> : null}
+      {name && (showName || !showImage) ? <span className="truncate">{name}</span> : null}
     </span>
   );
 }

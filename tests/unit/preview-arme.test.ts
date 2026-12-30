@@ -12,6 +12,7 @@ import { readFileSync } from "node:fs";
 import { computeWeaponDamage } from "@/lib/dofus-weapons";
 import { processDofusbookRawData } from "@/lib/dofusbook-utils";
 import type { BuildStatsForSpells } from "@/lib/dofus-spells";
+import { readPreviewSources } from "./preview-sources";
 
 function stats(overrides: Partial<BuildStatsForSpells> = {}): BuildStatsForSpells {
     return {
@@ -254,7 +255,7 @@ describe("processDofusbookRawData — format d'arme mesuré (type D/E, dw, weapo
 });
 
 describe("garde source — onglet Arme branché dans la preview", () => {
-    const PREVIEW = readFileSync("src/components/dofus/dofusbook-preview.tsx", "utf8");
+    const PREVIEW = readPreviewSources();
     const WEAPON_TAB = readFileSync("src/components/dofus/dofus-weapon-tab.tsx", "utf8");
 
     it("ajoute l'onglet Arme sans retirer ni réordonner les onglets existants", () => {

@@ -1,9 +1,9 @@
 /**
  * Espace visiteur — **lecture Metamob partagée** (serveur uniquement).
  *
- * Deux besoins identiques vivaient dans `public-profile-actions.ts` et allaient être
- * recopiés dans la vue « Échanges » : lire la clé du visiteur (déchiffrée par le hook
- * Prisma) et reconnaître sa quête Ocre. Une seule source, donc un seul comportement.
+ * Besoin partagé par la progression Ocre du visiteur : lire la clé du visiteur (déchiffrée
+ * par le hook Prisma) et reconnaître sa quête Ocre. Une seule source, donc un seul
+ * comportement.
  *
  * Invariants :
  *  · la clé rendue est **en clair** pour l'appelant serveur, jamais pour un composant ;
@@ -35,8 +35,7 @@ export function pickVisitorOcreQuest(
 
 /**
  * Slug de la quête Ocre du compte — repli sur la première quête (comportement historique
- * de la progression Ocre). La vue « Échanges » utilise `pickVisitorOcreQuest` **sans** ce
- * repli : une quête sans rapport ne doit pas ouvrir un tableau d'échanges vide.
+ * de la progression Ocre).
  */
 export async function resolveVisitorOcreSlug(
     pseudo: string,

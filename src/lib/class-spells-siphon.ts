@@ -18,10 +18,11 @@ import { isLocalThrottleDeferredMessage } from "@/lib/dofusdb-throttle";
 import { dofusdbFetch, type DofusDbSource } from "@/lib/dofusdb-fetch";
 import { DOFUS_CLASSES } from "@/lib/dofus-assets";
 import { getClassName } from "@/lib/dofusbook-utils";
-import { SPELL_CHANGE_KEYS, spellDamageFromEffect, pushPullEffectsFromDofusDb, type SpellBaseDamage } from "@/lib/dofus-spells";
+import { SPELL_CHANGE_KEYS, type SpellBaseDamage } from "@/lib/dofus-spells";
 import type { DofensiveSpellEffect } from "@/lib/dofensive-spells";
 import { diffCollection, recordGameDataChanges } from "@/lib/game-data-changelog";
 import { siphonAndCompressImage } from "@/lib/dofus-asset-siphon";
+import { gradeFromLevel, normalizeSpell, pickL10n } from "@/lib/dofus-spell-normalize";
 
 /** Normalise les accents/unicode pour comparer des libellés de classe (DofusDB vs SigilOS). */
 function normalizeLabel(s: string): string {
@@ -90,95 +91,6 @@ export interface ClassSpellGrade {
     critDamages?: SpellBaseDamage[];
     /** Effets non-dégâts de CE grade (poussée/attirance) — voir `effectDetails` du sort. */
     effectDetails?: DofensiveSpellEffect[] | null;
-}
-
-/** DofusDB : name/description sont des objets { fr, en, ... } ; img = icône. */
-function pickL10n(v: any): string | undefined {
-    if (v == null) return undefined;
-    if (typeof v === "string") return v;
-    if (typeof v === "object") return v.fr || v.en || (Object.values(v)[0] as string);
-    return undefined;
-}
-
-function gradeFromLevel(level: any): ClassSpellGrade {
-    const effects: any[] = Array.isArray(level.effects)
-        ? level.effects
-        : level.effects ? Object.values(level.effects) : [];
-
-    const damages: SpellBaseDamage[] = [];
-    for (const eff of effects) {
-        const dmg = spellDamageFromEffect(eff);
-        if (dmg) damages.push({ ...dmg, grade: Number(level.grade ?? level.level ?? level.id ?? 0) });
-    }
-
-    // Jet de dégâts en coup critique (criticalEffect).
-    const critEffects: any[] = Array.isArray(level.criticalEffect)
-        ? level.criticalEffect
-        : level.criticalEffect ? Object.values(level.criticalEffect) : [];
-    const critDamages: SpellBaseDamage[] = [];
-    for (const eff of critEffects) {
-        const dmg = spellDamageFromEffect(eff);
-        if (dmg) critDamages.push({ ...dmg, grade: Number(level.grade ?? level.level ?? level.id ?? 0) });
-    }
-
-    const range = Number(level.range ?? level.maxRange ?? 0);
-    const pz = (Array.isArray(level.previewZones) && level.previewZones.length > 0 ? level.previewZones[0] : null) || level.zone || null;
-
-    // Effets **non-dégâts** du grade (repousse/attire) : la simulation tactique en a besoin
-    // pour tracer ses flèches — le siphon ne gardait auparavant que les dégâts.
-    const supportEffects = pushPullEffectsFromDofusDb(effects);
-
-    return {
-        grade: Number(level.grade ?? level.level ?? 0),
-        minPlayerLevel: Number(level.minPlayerLevel ?? 1),
-        apCost: Number(level.apCost ?? 0),
-        minRange: Math.min(Number(level.minRange ?? 0), range || Number(level.minRange ?? 0)),
-        maxRange: range,
-        criticalChance: Number(level.criticalHitProbability ?? level.criticalChance ?? level.criticalHit ?? 0),
-        maxCastPerTurn: Number(level.maxCastPerTurn ?? level.maxCastsPerTurn ?? 0),
-        maxCastPerTarget: Number(level.maxCastPerTarget ?? level.maxCastsPerTarget ?? 0),
-        minCastInterval: Number(level.minCastInterval ?? 0),
-        // Contraintes de lancer (champs réels `spell-levels`, vérifiés en live :
-        // `castInLine`/`castInDiagonal`/`castTestLos` ; LdV vraie par défaut).
-        castInLine: Boolean(level.castInLine),
-        castInDiagonal: Boolean(level.castInDiagonal),
-        castTestLos: level.castTestLos !== false,
-        zone: pz && typeof pz === "object"
-            ? { shape: String(pz.type || pz.shape || "Cercle"), size: Number(pz.size ?? 0), range: Number(pz.range ?? range) }
-            : null,
-        damages,
-        critDamages: critDamages.length > 0 ? critDamages : undefined,
-        effectDetails: supportEffects.length > 0
-            ? supportEffects.map((e) => ({
-                  label: e.label,
-                  duration: null,
-                  triggers: [],
-                  masks: [],
-                  damage: null,
-                  pushDistance: e.pushDistance,
-              }))
-            : null,
-    };
-}
-
-function normalizeSpell(spell: any): ClassSpellDamage | null {
-    const id = Number(spell?.id);
-    if (!Number.isFinite(id) || id <= 0) return null;
-
-    const level = spell?._level
-        || (Array.isArray(spell?.spellLevels) ? spell.spellLevels[spell.spellLevels.length - 1] : null);
-    if (!level) return null;
-
-    const g = gradeFromLevel(level);
-
-    return {
-        id,
-        name: pickL10n(spell.name) || `Sort ${id}`,
-        imageUrl: spell.imageUrl || spell.img,
-        description: pickL10n(spell.description),
-        critMult: 1.5,
-        ...g,
-    };
 }
 
 /** Fraîcheur du cache DB des sorts de classes (les données DofusDB sont quasi statiques). */

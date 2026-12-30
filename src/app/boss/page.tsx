@@ -9,6 +9,14 @@ import { auth } from "@/auth";
 import { getAppBaseUrl } from "@/lib/utils";
 import { getBestiaireCatalog } from "@/server/actions/game-data-actions";
 import { listSiphonedNormalMonsterSlugs } from "@/server/game/normal-monster-scope";
+import {
+  BOSS_CATALOG_PAGE_SIZE,
+  filterBossCatalog,
+  isFilteredBossCatalogParams,
+  paginateBossCatalog,
+  parseBossCatalogSearchParams,
+  toBossCatalogItems,
+} from "@/lib/boss-catalog";
 import { PublicBossCatalogClient } from "./_components/PublicBossCatalogClient";
 import { PublicBestiaryDirectory } from "@/components/public/PublicBestiaryDirectory";
 import { PublicEncyclopedieHero } from "@/components/public/PublicEncyclopedieHero";
@@ -20,9 +28,20 @@ import { getServerI18n } from "@/lib/i18n/server";
 
 export const revalidate = 3600; // Cache ISR 1h
 
-export async function generateMetadata(): Promise<Metadata> {
+type BossSearchParams = Record<string, string | string[] | undefined>;
+
+interface PublicBossPageProps {
+  searchParams?: Promise<BossSearchParams>;
+}
+
+export async function generateMetadata({
+  searchParams,
+}: PublicBossPageProps = {}): Promise<Metadata> {
   const { getServerI18n } = await import("@/lib/i18n/server");
   const { t, locale } = await getServerI18n();
+  const resolvedSearchParams = searchParams ? await searchParams : {};
+  const params = parseBossCatalogSearchParams(resolvedSearchParams);
+  const filtered = isFilteredBossCatalogParams(params);
 
   return {
     // `absolute` : ce titre porte déjà la marque — sans lui, le template du layout
@@ -32,6 +51,7 @@ export async function generateMetadata(): Promise<Metadata> {
     alternates: {
       canonical: `${getAppBaseUrl()}/boss`,
     },
+    robots: filtered ? { index: false, follow: true } : { index: true, follow: true },
     openGraph: {
       title: locale === "en" ? "Dofus Unity Boss & Dungeon Sheets — SigilOS (100% Free)" : "Fiches Boss & Donjons Dofus Unity — SigilOS (100% Gratuit)",
       description: locale === "en"
@@ -42,29 +62,58 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export default async function PublicBossCatalogPage() {
+export default async function PublicBossCatalogPage({
+  searchParams,
+}: PublicBossPageProps = {}) {
   const session = await auth();
-  const [userContext, { t, locale }] = await Promise.all([getUserContext(), getServerI18n()]);
+  const [userContext, { t, locale }, resolvedSearchParams] = await Promise.all([
+    getUserContext(),
+    getServerI18n(),
+    searchParams ?? Promise.resolve({} as BossSearchParams),
+  ]);
+
+  const params = parseBossCatalogSearchParams(resolvedSearchParams);
 
   const catalogRes = await getBestiaireCatalog();
-  const bosses = (catalogRes.success && catalogRes.data) ? catalogRes.data : [];
+  // Périmètre strict `/boss` : boss de donjon, avis, titans, anomalies et raids.
+  // Les monstres normaux (`type: "monstre"`) vivent sur `/bestiaire` et ne sont jamais envoyés ici.
+  const items = toBossCatalogItems(
+    catalogRes.success && catalogRes.data ? catalogRes.data : [],
+  );
+  const filteredItems = filterBossCatalog(items, params);
+  const pagination = paginateBossCatalog(filteredItems, params.page);
+  const initialParams = { ...params, page: pagination.page };
 
   // Combien de fiches de monstres sont **documentées** (butin réel) : c'est le lien vers le
   // sommaire `/bestiaire`, rendu ici en **HTML** — les fiches de monstres n'ont, sinon, aucun
-  // lien entrant (la liste du filtre « Monstres » est chargée côté client).
+  // lien entrant hors sommaire et sitemap.
   const documentedMonsters = (await listSiphonedNormalMonsterSlugs().catch(() => [])).length;
 
   const headersList = await headers();
   const nonce = headersList.get("x-nonce") ?? "";
+  const baseUrl = getAppBaseUrl();
+  const bossUrl = `${baseUrl}/boss`;
 
   const jsonLdData = [
     {
       "@context": "https://schema.org",
       "@type": "BreadcrumbList",
       itemListElement: [
-        { "@type": "ListItem", position: 1, name: t.bossPage.backHome, item: getAppBaseUrl() },
-        { "@type": "ListItem", position: 2, name: t.bossPage.breadcrumbBoss, item: `${getAppBaseUrl()}/boss` },
+        { "@type": "ListItem", position: 1, name: t.bossPage.backHome, item: baseUrl },
+        { "@type": "ListItem", position: 2, name: t.bossPage.breadcrumbBoss, item: `${baseUrl}/boss` },
       ],
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "ItemList",
+      name: t.bossPage.metaTitle,
+      numberOfItems: pagination.total,
+      itemListElement: pagination.items.map((boss, index) => ({
+        "@type": "ListItem",
+        position: (pagination.page - 1) * BOSS_CATALOG_PAGE_SIZE + index + 1,
+        name: boss.bossName || boss.name,
+        url: `${bossUrl}/${boss.slug ?? boss.id}`,
+      })),
     },
   ];
 
@@ -120,8 +169,8 @@ export default async function PublicBossCatalogPage() {
         {/* Bloc unique des surfaces publiques (boss/donjons, bestiaire, carte) */}
         <PublicBestiaryDirectory active="boss" locale={locale} />
 
-        {/* Client Boss Catalog Search & Filter */}
-        <PublicBossCatalogClient bosses={bosses} />
+        {/* Catalogue Boss & Donjons V2 — filtres URL, pagination, zéro appel serveur par frappe */}
+        <PublicBossCatalogClient bosses={items} initialParams={initialParams} />
       </main>
 
       <GalacticFooter isMember={userContext.isMember} />

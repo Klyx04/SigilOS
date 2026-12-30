@@ -74,10 +74,10 @@ describe("F3/F4/F5 — la rangée anonyme respire et dit ce qu'un profil apporte
         const end = pub.indexOf(") : null}", start);
         const panel = pub.slice(start, end);
         expect(panel).toContain("Avec un profil visiteur");
-        // Les trois gains annoncés, dans l'ordre du brief : communauté, sauvegarde, Metamob.
+        // Les gains annoncés restent factuels : la vue « Échanges Metamob Ocre » a été retirée.
         expect(panel).toContain("quêtes validées");
         expect(panel).toContain("progression sauvegardée");
-        expect(panel).toContain("Metamob Ocre");
+        expect(panel).not.toContain("Metamob Ocre");
         // Le CTA reste celui du bandeau : une seule action mise en avant par écran.
         expect(panel).not.toContain("<button");
         expect(panel).not.toContain("<Link");

@@ -173,8 +173,9 @@ déclaré, `decideSignInAccess`, garde `requirePublicAccount`, interrupteur `PUB
   métiers en icônes, lien « Où trouver ma clé API ? » sur Metamob. Chemins vérifiés sur disque.
 - **Vérifications livrées le 06/11/2026 (V1h)** : bouton « Vérifier » sur le pseudo (Identité et
   Mules) et sur la clé Metamob ; helper ladder **extrait et partagé** avec le profil interne ;
-  toggle God respecté ; les quatre issues (trouvé, introuvable, indisponible, manuel) passent
-  par `src/lib/pseudo-verification.ts`.
+  toggle God respecté ; les quatre issues (trouvé, introuvable, indisponible, manuel) passaient
+  par un helper dédié. **Retiré le 30/12/2026** (lot `profil-public-nettoyage`) : la vérification
+  publique du pseudo et des mules disparaît avec son helper ; seule la clé Metamob reste vérifiée.
 - **Ops** : `PUBLIC_VISITOR_ENTRY=1` en **bêta** après contrôle à l'écran (390 / 768 / 1 440).
 
 **V1i — Succès — livré le 06/11/2026**
@@ -216,8 +217,10 @@ déclaré, `decideSignInAccess`, garde `requirePublicAccount`, interrupteur `PUB
 - Noyau **extrait** de `updateUserProfile` vers `src/server/ladder-snapshot.ts` (un seul endroit
   pour les deux appels `succès` + `general`) : bornes dures (niveau 1..300, XP 15 chiffres,
   points entiers ≥ 0), **fail-open** (worker absent/lent ⇒ `{}`, la sauvegarde passe).
-- Branché sur `PublicProfile` : enregistrer son identité **ou** vérifier son propre pseudo
-  récupère `dofusLevel`, `totalXp`, `successPoints`, `lastLadderSync` (timeout 6 s).
+- Branché sur `PublicProfile` à l'époque : enregistrer son identité **ou** vérifier son propre pseudo
+  récupérait `dofusLevel`, `totalXp`, `successPoints`, `lastLadderSync` (timeout 6 s).
+  **Retiré du public le 30/12/2026** (lot `profil-public-nettoyage`) : le ladder reste réservé
+  au profil interne, la fiche publique est déclarative.
 - `classe` n'est **jamais** écrite depuis le ladder : le profil stocke un **id** (`iop`), le
   ladder un **libellé** (« Iop ») — l'écrire casserait le filtre par classe de l'annuaire.
 - Verrou `tests/unit/ladder-snapshot.test.ts` (8 cas) · **aucune migration**.
@@ -374,7 +377,9 @@ tour existe déjà (`src/components/tour/tour-provider.tsx`, `ModuleTourReplayBu
 
 **Chantiers 2→5 — ordre convenu le 11/11/2026** *(une PR, un commit par chantier)*
 
-- **Chantier 2 — Échanges Metamob entre visiteurs — LIVRÉ le 11/11/2026 (à vérifier à l'écran)** :
+- **Chantier 2 — Échanges Metamob entre visiteurs — RETIRÉ le 30/12/2026 (lot `profil-public-nettoyage`)** :
+  la vue `?vue=echanges`, son cache et son UI sont supprimés ; seul le Metamob déclaré/vérifié
+  reste sur la fiche. *Historique livré le 11/11/2026 :*
   troisième vue `?vue=echanges` du hub ; Metamob en **lecture seule** (`getQuestMatches`, `limit`
   max **50** mesuré le 11/11/2026), quête Ocre/Éternelle Moisson détectée par `quest_type.slug`
   + repli ; croisement avec les `PublicProfile` du **même serveur** + `showOnDirectory` ;

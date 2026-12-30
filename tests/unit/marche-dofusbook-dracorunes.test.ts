@@ -7,6 +7,7 @@ import {
 } from "@/lib/market/dofusbook-dracorunes";
 import { applyVariantsToBuild } from "@/lib/dofus-variant-utils";
 import type { DofusbookItem, DofusbookPreviewData } from "@/lib/dofusbook-utils";
+import { readPreviewSources } from "./preview-sources";
 
 /** Build Dofusbook minimal mais cohérent (caractéristiques ventilées items/base/parcho). */
 function buildPreview(overrides: Partial<DofusbookPreviewData> = {}): DofusbookPreviewData {
@@ -320,7 +321,7 @@ describe("Marché 4c — transformation effective des stats Dofusbook", () => {
     });
 
     it("branche le module dans la preview avant variantes et sorts (source unique)", () => {
-        const source = readFileSync("src/components/dofus/dofusbook-preview.tsx", "utf8");
+        const source = readPreviewSources();
         expect(source).toContain("applyDofusbookDracorune(data)");
         expect(source).toContain("applyVariantsToBuild(data, variants, resolvedItemSets)");
         const dracoruneIndex = source.indexOf("applyDofusbookDracorune(data)");

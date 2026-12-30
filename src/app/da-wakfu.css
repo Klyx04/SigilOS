@@ -12782,6 +12782,143 @@ html.light [data-da="wakfu"].da-sondages-header .da-title { text-shadow: none; }
   color: var(--da-ink);
 }
 
+/* Catalogue /boss V2 - chips texte (trait de pinceau actif), cartes compactes, pagination */
+[data-da="wakfu"].da-public .da-boss-chip {
+  position: relative;
+  border: 1.5px solid var(--da-line);
+  border-radius: 8px 4px 8px 4px;
+  background: var(--da-field);
+  color: var(--da-muted);
+  font-family: var(--da-font-text);
+  text-decoration: none;
+  cursor: pointer;
+  transition: border-color .15s, background-color .15s, color .15s;
+}
+[data-da="wakfu"].da-public .da-boss-chip:hover {
+  border-color: var(--da-acc2);
+  background: color-mix(in srgb, var(--da-acc2) 14%, var(--da-card));
+  color: var(--da-ink);
+}
+[data-da="wakfu"].da-public .da-boss-chip[aria-pressed="true"] {
+  border-color: var(--da-acc2);
+  background: color-mix(in srgb, var(--da-acc2) 20%, var(--da-card));
+  color: var(--da-ink);
+}
+[data-da="wakfu"].da-public .da-boss-chip[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  bottom: 2px;
+  height: 3px;
+  background: var(--da-acc2);
+  filter: url(#da-brush);
+  pointer-events: none;
+}
+[data-da="wakfu"].da-public .da-boss-chip:focus-visible {
+  outline: 2px solid var(--da-acc);
+  outline-offset: 2px;
+}
+[data-da="wakfu"].da-public .da-boss-chip-count {
+  color: var(--da-muted);
+  font-size: 10px;
+}
+[data-da="wakfu"].da-public .da-boss-chip[aria-pressed="true"] .da-boss-chip-count {
+  color: var(--da-ink);
+}
+[data-da="wakfu"].da-public .da-boss-reset {
+  border: 1.5px solid var(--da-line);
+  border-radius: 8px 4px 8px 4px;
+  background: var(--da-field);
+  color: var(--da-muted);
+  font-family: var(--da-font-text);
+  cursor: pointer;
+  transition: border-color .15s, color .15s;
+}
+[data-da="wakfu"].da-public .da-boss-reset:hover {
+  border-color: var(--da-acc2);
+  color: var(--da-ink);
+}
+[data-da="wakfu"].da-public .da-boss-reset:focus-visible {
+  outline: 2px solid var(--da-acc);
+  outline-offset: 2px;
+}
+[data-da="wakfu"].da-public .da-boss-card {
+  min-width: 0;
+  text-decoration: none;
+}
+[data-da="wakfu"].da-public .da-public-card.da-boss-card h3 {
+  font-family: var(--da-font-text);
+  font-size: 13px;
+  line-height: 1.2;
+  letter-spacing: 0;
+  text-transform: none;
+}
+[data-da="wakfu"].da-public .da-boss-card:focus-visible {
+  outline: 2px solid var(--da-acc);
+  outline-offset: 2px;
+}
+[data-da="wakfu"].da-public .da-boss-card-art {
+  border: 1.5px solid var(--da-line);
+  border-radius: 8px 4px 8px 4px;
+  background:
+    radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--da-acc2) 16%, transparent) 0, transparent 68%),
+    var(--da-field);
+}
+[data-da="wakfu"].da-public .da-boss-card-level,
+[data-da="wakfu"].da-public .da-boss-card-type {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 5px;
+  border: 1px solid var(--da-line);
+  border-radius: 5px 2px 5px 2px;
+  background: var(--da-field);
+  color: var(--da-muted);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+[data-da="wakfu"].da-public .da-boss-card-type {
+  color: var(--da-acc-ink);
+}
+[data-da="wakfu"].da-public .da-boss-page-link {
+  border: 1.5px solid var(--da-line);
+  border-radius: 7px 3px 7px 3px;
+  background: var(--da-field);
+  color: var(--da-ink);
+  font-family: var(--da-font-mono);
+  text-decoration: none;
+}
+[data-da="wakfu"].da-public .da-boss-page-link:hover {
+  border-color: var(--da-acc2);
+  background: color-mix(in srgb, var(--da-acc2) 14%, var(--da-card));
+}
+[data-da="wakfu"].da-public .da-boss-page-link[aria-disabled="true"] {
+  opacity: .45;
+  pointer-events: none;
+}
+[data-da="wakfu"].da-public .da-boss-page-link:focus-visible {
+  outline: 2px solid var(--da-acc);
+  outline-offset: 2px;
+}
+[data-da="wakfu"].da-public .da-boss-page-link[aria-current="page"] {
+  position: relative;
+  border-color: var(--da-acc2);
+  background: color-mix(in srgb, var(--da-acc2) 20%, var(--da-card));
+  color: var(--da-ink);
+}
+[data-da="wakfu"].da-public .da-boss-page-link[aria-current="page"]::after {
+  content: "";
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  bottom: 2px;
+  height: 3px;
+  background: var(--da-acc2);
+  filter: url(#da-brush);
+  pointer-events: none;
+}
+
 /* ── Refonte Succès & Avis / Encyclopédie / Défis de Guilde ─────────────── */
 [data-da="wakfu"].da-succes-page .da-succes-panel,
 [data-da="wakfu"].da-succes-page .da-succes-toolbar,

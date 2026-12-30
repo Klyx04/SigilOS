@@ -410,11 +410,11 @@ export const guide = {
                             <img src="/images/guides/fm/rune_pod.png" alt="Rune Pods" class="class-icon" />
                             <strong>Pods</strong>
                         </td>
-                        <td>+10 Pod (2.5)</td>
-                        <td>+30 Pod (7.5)</td>
-                        <td>+100 Pod (25)</td>
-                        <td class="font-mono">0.25</td>
-                        <td>+404 Pods (101 PWR)</td>
+                        <td>+10 Pod (1)</td>
+                        <td>+30 Pod (3)</td>
+                        <td>+100 Pod (10)</td>
+                        <td class="font-mono">0.1</td>
+                        <td>+1010 Pods (101 PWR)</td>
                     </tr>
                     <tr>
                         <td>
@@ -466,14 +466,14 @@ export const guide = {
         <div class="callout callout-important">
             <strong>Conditions d'application de la Rune de Transcendance</strong>
             <p>
-                Pour pouvoir poser une Rune de Transcendance, l'équipement <strong>ne doit posséder aucun over et aucun exo préalable</strong>. Il n'est pas obligatoire d'avoir un jet naturel parfait sur toutes les lignes, mais le résultat final sur la caractéristique ciblée ne doit pas dépasser le plafond de densité autorisé (101 PWR d'over théorique) : sur certaines runes lourdes (ex. <em>Ra Ta Vi</em>), une ligne déjà très haute peut donc bloquer la pose.
+                Pour pouvoir poser une Rune de Transcendance, l'équipement <strong>ne doit posséder aucun over et aucun exo préalable</strong>. Il n'est pas obligatoire d'avoir un jet naturel parfait sur toutes les lignes, mais le résultat final sur la caractéristique ciblée ne doit pas dépasser le plafond de densité autorisé (101 PWR d'over théorique) : sur certaines runes lourdes (ex. <em>Ra Ta Vi</em>), une ligne déjà très haute peut donc bloquer la pose. Un <strong>orbe régénérant</strong> réinitialise l'objet, Transcendance comprise : la rune est perdue.
             </p>
         </div>
 
         <div class="callout callout-tip">
             <strong>Technique du lissage d'over à la rune Pod</strong>
             <p>
-                Si votre équipement dépasse légèrement son jet max (par exemple 203 Vitalité sur un objet à 200 max) et empêche la pose d'une Transcendance, utilisez une petite <strong>Rune Pod (2.5 PWR)</strong> en échec volontaire. L'échec retirera environ 12 à 13 Vitalité sans toucher aux autres lignes, ramenant l'objet sous le seuil pour valider la Transcendance.
+                Si votre équipement dépasse légèrement son jet max (par exemple 203 Vitalité sur un objet à 200 max) et empêche la pose d'une Transcendance, utilisez une petite <strong>Rune Pod (1 PWR)</strong> en échec volontaire. L'échec retirera environ 5 Vitalité sans toucher aux autres lignes, ramenant l'objet sous le seuil pour valider la Transcendance.
             </p>
         </div>
 

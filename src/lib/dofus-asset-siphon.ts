@@ -23,6 +23,7 @@ export const ASSET_DIRS = {
     spells: path.join(process.cwd(), 'public', 'uploads', 'assets-dofus', 'spells'),
     achievements: path.join(process.cwd(), 'public', 'uploads', 'assets-dofus', 'achievements'),
     challenges: path.join(process.cwd(), 'public', 'uploads', 'assets-dofus', 'challenges'),
+    npcs: path.join(process.cwd(), 'public', 'uploads', 'assets-dofus', 'npcs'),
     // Icônes de classe **nouvelles** (hors `DOFUS_CLASSES` statique) : le veilleur
     // de classes les télécharge ici, volume persistant, sans redéploiement d'image.
     classes: path.join(process.cwd(), 'public', 'uploads', 'assets-dofus', 'classes'),
@@ -34,6 +35,7 @@ export const PUBLIC_ASSET_PATHS = {
     spells: '/uploads/assets-dofus/spells',
     achievements: '/uploads/assets-dofus/achievements',
     challenges: '/uploads/assets-dofus/challenges',
+    npcs: '/uploads/assets-dofus/npcs',
     classes: '/uploads/assets-dofus/classes',
 };
 
@@ -590,6 +592,7 @@ export function getAssetStorageStats() {
         spells: { count: 0, sizeBytes: 0 },
         challenges: { count: 0, sizeBytes: 0 },
         achievements: { count: 0, sizeBytes: 0 },
+        npcs: { count: 0, sizeBytes: 0 },
         classes: { count: 0, sizeBytes: 0 },
         totalCount: 0,
         totalSizeBytes: 0,

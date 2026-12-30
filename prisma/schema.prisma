@@ -3598,6 +3598,9 @@ model DofusQuestEntry {
   positions          Json?                      @default("[]")
   dofusdbUrl         String?
   dofuspourlesnoobsUrl String?
+  /// Localisations résolues pour la carte du monde : clés de tuile `worldId:x:y`
+  /// et de carte `map:<id>` (backfill idempotent, voir scripts/backfill-dofus-quest-locations.ts).
+  tileKeys           String[]                   @default([])
   chain              DofusQuestChain            @relation(fields: [chainId], references: [id], onDelete: Cascade)
   playerProgress     PlayerDofusQuestProgress[]
   prerequisitesFrom  DofusQuestPrerequisite[]   @relation("PrerequisiteFrom")
@@ -3606,6 +3609,8 @@ model DofusQuestEntry {
   @@index([chainId])
   @@index([chainId, stepOrder])
   @@index([parentEntryId])
+  @@index([mapId])
+  @@index([tileKeys(ops: ArrayOps)], type: Gin)
 }
 
 /// Progression d'un joueur sur un Dofus spécifique (obtenu ou non)

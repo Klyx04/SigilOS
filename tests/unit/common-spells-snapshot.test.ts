@@ -18,6 +18,7 @@ import {
 const SPELL_TYPES = [
     { id: 21, long_name: "Communs", short_name: "Communs" },
     { id: 463, long_name: "Variantes Communs", short_name: "" },
+    { id: 497, long_name: "Communs", short_name: "" }, // événementiel (Éclat Kao…) — piège mesuré
     { id: 4, long_name: "Sram", short_name: "Sort de classe Sram" },
 ];
 
@@ -87,6 +88,15 @@ const SPELLS = [
         type_id: 4,
         order: 5,
         spell_levels: [7007],
+    },
+    {
+        id: 11991,
+        name: "Éclat Kao",
+        description: "Sort événementiel type 497 « Communs » — hors sorts communs.",
+        icon_id: 13000,
+        type_id: 497,
+        order: 0,
+        spell_levels: [7008],
     },
 ];
 
@@ -206,21 +216,37 @@ const SPELL_LEVELS = [
         effects: [],
         critical_effect: [],
     },
+    {
+        id: 7008,
+        spellId: 11991,
+        grade: 1,
+        minPlayerLevel: 1,
+        apCost: 1,
+        effects: [],
+        critical_effect: [],
+    },
 ];
 
 describe("resolveCommonSpellTypeIds", () => {
-    it("détecte « Communs » et « Variantes Communs » sans dépendre de la casse/des accents", () => {
+    it("détecte « Communs » (#21) et « Variantes Communs » (#463) sans dépendre de la casse/des accents", () => {
         const ids = resolveCommonSpellTypeIds([
-            { id: 21, long_name: "Communs" },
-            { id: 463, long_name: "variantes communs" },
+            { id: 21, long_name: "communs" },
+            { id: 463, long_name: "Variantes Communs" },
             { id: 4, long_name: "Sram" },
         ]);
         expect(ids.baseTypeIds).toEqual([21]);
         expect(ids.variantTypeIds).toEqual([463]);
     });
 
-    it("échoue explicitement si le type Communs est absent du snapshot", () => {
+    it("ignore les autres types libellés « Communs » (événementiel #497, 8 sorts)", () => {
+        const ids = resolveCommonSpellTypeIds(SPELL_TYPES);
+        expect(ids.baseTypeIds).toEqual([21]);
+        expect(ids.variantTypeIds).toEqual([463]);
+    });
+
+    it("échoue explicitement si le type Communs ou Variantes Communs est absent du snapshot", () => {
         expect(() => resolveCommonSpellTypeIds([{ id: 4, long_name: "Sram" }])).toThrow(/Communs/);
+        expect(() => resolveCommonSpellTypeIds([{ id: 21, long_name: "Communs" }])).toThrow(/Variantes Communs/);
     });
 });
 
@@ -296,6 +322,7 @@ describe("buildCommonSpellsFromSnapshot", () => {
         expect(built.map((s) => s.dofusdbId)).toEqual([364, 24006, 368, 24007, 350]);
         expect(built.map((s) => s.isVariant)).toEqual([false, false, false, true, true]);
         expect(built.some((s) => s.name === "Invisibilité")).toBe(false);
+        expect(built.some((s) => s.name === "Éclat Kao")).toBe(false);
 
         for (const spell of built) {
             expect(spell.id).toBe(commonSpellLocalId(spell.dofusdbId));

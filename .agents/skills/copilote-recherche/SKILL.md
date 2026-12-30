@@ -21,6 +21,8 @@ procédure, sans exception.
 | Outils par domaine + helpers communs | `src/server/search/tools/*.ts` (`_helpers.ts`) |
 | Exécuteur borné (RRF, timeout, plafonds, statuts, assainissement) | `src/server/search/execute.ts` |
 | Route `POST /api/search/copilot` | `src/app/api/search/copilot/route.ts` |
+| Index statique navigateur (vague 3) : logique pure, client, générateur | `src/lib/search/static-index.ts`, `static-index-client.ts`, `scripts/build-search-index.ts` (sortie `public/search-index/`, ignorée par git) |
+| Charge (vague 4) : mutualisation, cache public court, métriques anonymes | `src/server/search/coalesce.ts`, `public-cache.ts`, `metrics.ts` |
 | UI conversationnelle Ctrl+K | `src/components/search/**`, `src/components/layout/command-menu.tsx` |
 | Tests du copilote | `tests/unit/search-*.test.ts` |
 
@@ -68,6 +70,25 @@ procédure, sans exception.
 - [ ] **Les tests mockés ne valident pas les noms de champs Prisma** : un champ inexistant passe `tsc`
       sur un client périmé et échoue seulement en runtime bêta.
 - [ ] Toute migration ou changement de schéma : arrêt et accord explicite (skill `prisma-change`).
+
+### 2.5 Index statique & charge (vagues 3–4)
+- [ ] L'index statique ne contient **que du public** : commandes non `staffOnly`, données de jeu du
+      dépôt, guides `PUBLIC` uniquement. Jamais de guides `MEMBER`/`ADMIN` ni de données de guilde dans
+      un fichier sous `public/` (accessible sans session).
+- [ ] Générateur : `npm run search-index:build` (lancé par `predev` et `prebuild`) ; sortie
+      `public/search-index/` **gitignorée**, shards versionnés par hash + `manifest.json`.
+- [ ] Côté client : entrées revalidées (`sanitizeStaticEntry`), permission inconnue = **entrée rejetée
+      (fail-closed)**, `href` interne uniquement (`{guildId}` remplacé côté navigateur), filtre par
+      flags `canView*`, aucune requête utilisateur stockée.
+- [ ] Cache serveur : **seulement** `gameData` et `almanax` (`public-cache.ts`), clé = requête
+      normalisée + guilde + signature de permissions + date (almanax), TTL 5 min, jamais de réponse
+      `degraded` ; toute autre intention (membres, events, services…) n'est jamais mise en cache.
+- [ ] Mutualisation : clé publique = clé de cache ; clé privée = `userId` + `guildId` + requête
+      normalisée + signature des flags ; retirée dès la fin (pas de cache privé).
+- [ ] Métriques (`metrics.ts`) : compteurs par domaine uniquement (ok/empty/timeout/error, durées),
+      **jamais** de texte de requête, d'utilisateur, de guilde ni de secret.
+- [ ] Tester : `search-static-index`, `search-static-index-client`, `search-wave4`, `search-route`
+      (cache public oui / privé non), `search-boundary`.
 
 ## 3. Invariants sécurité — non négociables
 
@@ -126,7 +147,9 @@ et tout sélecteur Prisma se vérifie contre le **schéma réel** avec un client
 ## 6. Validation et livraison
 
 - Tests ciblés : `npx vitest run tests/unit/search-intent.test.ts tests/unit/search-boundary.test.ts
-  tests/unit/search-registry.test.ts tests/unit/search-execute.test.ts tests/unit/search-route.test.ts`
+  tests/unit/search-registry.test.ts tests/unit/search-execute.test.ts tests/unit/search-route.test.ts
+  tests/unit/search-static-index.test.ts tests/unit/search-static-index-client.test.ts
+  tests/unit/search-wave4.test.ts`
   + les `search-tools-*.test.ts` et `search-contract` / `search-build-filters` touchés.
 - `npx tsc --noEmit` (après génération Prisma) et `npm run lint`.
 - Suite complète `npm run test:run` ; noter les échecs d'environnement pré-existants (`sharp` win32).

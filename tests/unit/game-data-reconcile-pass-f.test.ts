@@ -51,6 +51,7 @@ function setupSnapshot() {
     writeDataset("spell_types", [
         { id: 21, long_name: "Communs", short_name: "Communs" },
         { id: 463, long_name: "Variantes Communs", short_name: "" },
+        { id: 497, long_name: "Communs", short_name: "" },
         { id: 4, long_name: "Sram", short_name: "Sort de classe Sram" },
     ]);
     writeDataset("spells", [
@@ -59,6 +60,7 @@ function setupSnapshot() {
         { id: 368, name: "Libération", description: "Repousse.", icon_id: 13847, type_id: 21, order: 0, spell_levels: [7004] },
         { id: 24029, name: "Attraction", description: "Variante.", icon_id: 12997, type_id: 463, order: 0, spell_levels: [7005] },
         { id: 12913, name: "Invisibilité", description: "Sram.", icon_id: 11984, type_id: 4, order: 5, spell_levels: [7006] },
+        { id: 11991, name: "Éclat Kao", description: "Événementiel.", icon_id: 13000, type_id: 497, order: 0, spell_levels: [7007] },
     ]);
     writeDataset("spell_levels", [
         {
@@ -92,6 +94,7 @@ function setupSnapshot() {
             critical_effect: [],
         },
         { id: 7006, spellId: 12913, grade: 1, minPlayerLevel: 1, apCost: 2, effects: [], critical_effect: [] },
+        { id: 7007, spellId: 11991, grade: 1, minPlayerLevel: 1, apCost: 1, effects: [], critical_effect: [] },
     ]);
 }
 
@@ -150,6 +153,7 @@ describe("runPassF — sorts communs (ClassSpellbook #0)", () => {
         expect(spells.map((s) => s.name)).toEqual(["Flamèche", "Libération", "Attraction", "Flamiche"]);
         expect(spells.map((s) => s.isVariant)).toEqual([false, false, true, true]);
         expect(spells.some((s) => s.name === "Invisibilité")).toBe(false);
+        expect(spells.some((s) => s.name === "Éclat Kao")).toBe(false);
         expect(spells.find((s) => s.dofusdbId === 24006)?.id).toBe(99_000_000 + 24006);
 
         expect(mockDb.gameDataChangeLog.createMany).toHaveBeenCalledTimes(1);

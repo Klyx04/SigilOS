@@ -2,6 +2,9 @@
 # SigilOS .gitignore - Best Practices 2026
 # =============================================================================
 
+# Index statique du copilote (généré au build par scripts/build-search-index.ts)
+/public/search-index
+
 # Dependencies
 /node_modules
 /.pnp

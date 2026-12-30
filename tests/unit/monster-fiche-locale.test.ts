@@ -181,32 +181,28 @@ describe("fiche publique et onglet interne — même source, même rendu", () =>
         expect(overlay).not.toContain("pool = monsterResults");
     });
 
-    it("le catalogue public `/boss` expose le filtre « Monstres » (externe)", () => {
-        // 🎯 Retour user (11/10/2026) : « ya pas de filtre par monstre normal sur l'externe » —
-        // le catalogue public rejetait explicitement `type === "monstre"` et n'avait pas l'option.
+    it("le catalogue public `/boss` V2 est Boss & Donjons uniquement (monstres normaux sur /bestiaire)", () => {
+        // Lot A `/boss` V2 : les monstres normaux ne sont plus mélangés aux boss sur `/boss`.
+        // Le lien croisé `/bestiaire` reste rendu en HTML SSR, et les libellés monstres restent
+        // dans les deux langues pour `/bestiaire` et l'overlay.
         const catalog = readSource("src/app/boss/_components/PublicBossCatalogClient.tsx");
-        expect(catalog).toContain('"monstre",');
-        expect(catalog).toMatch(/value: "monstre", label: t\.bossPage\.monsterType/);
-        expect(catalog).toContain("searchNormalMonsters(search, MONSTER_LIST_LIMIT, monsterFamilyId)");
-        // Les cartes d'un monstre mènent à SA fiche, jamais à `/boss/<slug>`.
-        expect(catalog).toContain("monsterFicheHref(boss.bossName || boss.name)");
-        // Le libellé du filtre existe dans les deux langues (jamais une clé manquante).
+        expect(catalog).not.toContain('"monstre",');
+        expect(catalog).not.toContain("searchNormalMonsters");
+        expect(catalog).not.toContain("monsterFicheHref");
+        expect(catalog).not.toContain("<MonsterFamilyFilter");
+        expect(readSource("src/app/boss/page.tsx")).toContain('href="/bestiaire"');
         expect(readSource("src/lib/i18n/locales/fr.ts")).toContain('monsterType: "Monstres"');
         expect(readSource("src/lib/i18n/locales/en.ts")).toContain('monsterType: "Monsters"');
     });
 
-    it("le 2ᵉ niveau (familles) est branché sur l'externe ET en interne", () => {
+    it("le 2ᵉ niveau (familles) reste branché sur le bestiaire interne (SuccesMonstresTab)", () => {
         // 🎯 Retour user (11/10/2026) : « un vrai 2ᵉ niveau de filtre intelligemment pour les
         // monstres normaux : quête, alignement, etc. tout ce qui est dispo, avec de vrais assets ».
-        for (const path of [
-            "src/app/boss/_components/PublicBossCatalogClient.tsx",
-            "src/components/succes/SuccesMonstresTab.tsx",
-        ]) {
-            const source = readSource(path);
-            expect(source, path).toContain("<MonsterFamilyFilter");
-            expect(source, path).toContain("searchNormalMonsters(search, ");
-            expect(source, path).toMatch(/searchNormalMonsters\(search, [^)]*[Ff]amily/);
-        }
+        const path = "src/components/succes/SuccesMonstresTab.tsx";
+        const source = readSource(path);
+        expect(source, path).toContain("<MonsterFamilyFilter");
+        expect(source, path).toContain("searchNormalMonsters(search, ");
+        expect(source, path).toMatch(/searchNormalMonsters\(search, [^)]*[Ff]amily/);
         const filter = readSource("src/components/succes/MonsterFamilyFilter.tsx");
         expect(filter).toContain("getNormalMonsterFamilies");
         // UN SEUL menu déroulant (« supprime les 1ᵉʳ filtres à l'intérieur, garde le dropdown »)
@@ -227,18 +223,20 @@ describe("fiche publique et onglet interne — même source, même rendu", () =>
         expect(codeOnly(dropdown)).not.toMatch(/<select[\s>]/);
         expect(codeOnly(filter)).not.toMatch(/<select[\s>]/);
 
-        // Le filtre « type » du catalogue public porte les pictos officiels du jeu.
+        // Le catalogue `/boss` V2 passe aux chips texte (libellés i18n) : plus de picto de type,
+        // mais le fallback d'image de carte reste un asset local du dépôt.
         const catalog = readSource("src/app/boss/_components/PublicBossCatalogClient.tsx");
-        for (const icon of [
-            "/assets/dofus/icons/boss.png",
-            "/assets/missions/ano1.png",
-            "/assets/dofus/icons/titan.png",
-            "/assets/avis/avitons.png",
-            "/assets/dofus/icons/crown.png",
-            "/assets/dofus/icons/archimonster.png",
+        for (const key of [
+            "catalog.typeBoss",
+            "catalog.typeBounty",
+            "catalog.typeTitan",
+            "catalog.typeAnomaly",
+            "catalog.typeRaid",
         ]) {
-            expect(catalog, icon).toContain(`icon: "${icon}"`);
+            expect(catalog, key).toContain(key);
         }
+        expect(catalog).toContain("/assets/dofus/icons/boss.png");
+        expect(catalog).not.toContain("/assets/dofus/icons/archimonster.png");
     });
 
     it("le référentiel des familles couvre TOUTES les races du bestiaire (plus de « Monstre » ×N)", () => {

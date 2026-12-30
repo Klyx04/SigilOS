@@ -76,7 +76,7 @@ export function IdentityForm({
     return (
         <VisitorSection
             title="Identité"
-            description="Ce que verront les autres visiteurs du même serveur. Seul le nom de ta guilde est déclaratif : aucun logo n'est demandé."
+            description="Ce que verront les autres visiteurs connectés, tous serveurs confondus. Seul le nom de ta guilde est déclaratif : aucun logo n'est demandé."
         >
             <form onSubmit={handleSubmit} className="space-y-4">
                 <div className="grid gap-4 sm:grid-cols-2">

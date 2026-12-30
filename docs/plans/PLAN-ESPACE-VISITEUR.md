@@ -377,7 +377,9 @@ tour existe déjà (`src/components/tour/tour-provider.tsx`, `ModuleTourReplayBu
 
 **Chantiers 2→5 — ordre convenu le 11/11/2026** *(une PR, un commit par chantier)*
 
-- **Chantier 2 — Échanges Metamob entre visiteurs — LIVRÉ le 11/11/2026 (à vérifier à l'écran)** :
+- **Chantier 2 — Échanges Metamob entre visiteurs — RETIRÉ le 30/12/2026 (lot `profil-public-nettoyage`)** :
+  la vue `?vue=echanges`, son cache et son UI sont supprimés ; seul le Metamob déclaré/vérifié
+  reste sur la fiche. *Historique livré le 11/11/2026 :*
   troisième vue `?vue=echanges` du hub ; Metamob en **lecture seule** (`getQuestMatches`, `limit`
   max **50** mesuré le 11/11/2026), quête Ocre/Éternelle Moisson détectée par `quest_type.slug`
   + repli ; croisement avec les `PublicProfile` du **même serveur** + `showOnDirectory` ;

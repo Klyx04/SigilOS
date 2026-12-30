@@ -91,7 +91,7 @@ export function ProfessionsForm({ professions }: { professions: { id: string; le
         >
             <div className="space-y-4">
                 <div className="flex items-center gap-3">
-                    <span className="grid size-9 shrink-0 place-items-center rounded-xl border border-warning/30 bg-warning/15">
+                    <span className="grid size-9 shrink-0 place-items-center rounded-lg border border-warning/30 bg-warning/15">
                         <Hammer className="size-4 text-warning" aria-hidden="true" />
                     </span>
                     <p className="text-sm font-medium text-foreground">
@@ -104,7 +104,7 @@ export function ProfessionsForm({ professions }: { professions: { id: string; le
                 </div>
 
                 <Tabs defaultValue={CATEGORIES[0]}>
-                    <TabsList className="grid h-11 w-full grid-cols-2 gap-1 rounded-xl border border-border bg-surface p-1 sm:grid-cols-4">
+                    <TabsList className="grid h-11 w-full grid-cols-2 gap-1 rounded-lg border border-border bg-surface p-1 sm:grid-cols-4">
                         {CATEGORIES.map((category) => (
                             <TabsTrigger key={category} value={category} className={CATEGORY_TAB_CLASS}>
                                 {category}
@@ -134,7 +134,7 @@ export function ProfessionsForm({ professions }: { professions: { id: string; le
                                         <div
                                             key={job.id}
                                             className={cn(
-                                                "flex flex-col items-center justify-center rounded-xl border p-3 text-center transition-colors",
+                                                "flex flex-col items-center justify-center rounded-lg border p-3 text-center transition-colors",
                                                 active
                                                     ? "border-warning/40 bg-warning/10"
                                                     : "border-border bg-surface hover:bg-elevated"

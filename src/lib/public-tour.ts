@@ -146,7 +146,7 @@ export function buildRushPublicSteps({
             title: fr ? "Ta progression par Dofus" : "Your progress per Dofus",
             description: connected
                 ? fr
-                    ? "Chaque Dofus ouvre sa fiche : quêtes validées, en cours, à faire. L'Ocre y montre deux mesures (blocs et captures Metamob) et l'onglet Communauté lit ton serveur."
+                    ? "Chaque Dofus ouvre sa fiche : quêtes validées, en cours, à faire. L'Ocre y montre deux mesures (blocs et captures Metamob) et l'onglet Joueurs lit ton serveur."
                     : "Each Dofus opens its detail: completed, in-progress and remaining quests. Ocre shows two measures (blocks and Metamob captures) and the Community tab reads your server."
                 : fr
                     ? "Chaque Dofus ouvre sa fiche : quêtes validées, en cours, à faire. L'Ocre y montre deux mesures, blocs du guide et captures Metamob."
@@ -216,7 +216,7 @@ export function buildRushPublicSteps({
             target: target("rush-public-cta"),
             title: fr ? "Créer ton profil visiteur" : "Create your visitor profile",
             description: fr
-                ? "Facultatif : il sauvegarde ta progression d'un appareil à l'autre, débloque la vue Communauté de ton serveur, le Rush Live et le suivi Metamob."
+                ? "Facultatif : il sauvegarde ta progression d'un appareil à l'autre, débloque l'annuaire des joueurs de ton serveur, le Rush Live et le suivi Metamob."
                 : "Optional: it saves your progress across devices and unlocks your server's Community view, Rush Live and Metamob tracking.",
             placement: "bottom",
             audience: "anonymous",
@@ -261,7 +261,7 @@ export function buildVisitorSpaceSteps(): PublicTourStep[] {
             target: target("visitor-nav-mules"),
             title: "Mules",
             description:
-                "Ajoute tes mules : elles apparaissent dans le guide et dans la vue Communauté de ton serveur.",
+                "Ajoute tes mules : elles apparaissent dans le guide et dans l'annuaire des joueurs de ton serveur.",
             placement: "bottom",
         },
         {
@@ -287,7 +287,7 @@ export function buildVisitorSpaceSteps(): PublicTourStep[] {
         },
         {
             target: target("visitor-nav-community"),
-            title: "Communauté SigilOS",
+            title: "Joueurs",
             description:
                 "L'annuaire des visiteurs de ton serveur. Il n'est visible que par les visiteurs connectés.",
             placement: "bottom",
@@ -330,7 +330,7 @@ export function buildVisitorOnboardingSteps(): PublicTourStep[] {
             target: target("visitor-nav"),
             title: "Ton espace visiteur",
             description:
-                "Général, Notifications et Communauté sont ouverts tout de suite. Les autres onglets s'ouvrent dès que ton espace est créé.",
+                "Général, Notifications et Joueurs sont ouverts tout de suite. Les autres onglets s'ouvrent dès que ton espace est créé.",
             placement: "bottom",
         },
         {

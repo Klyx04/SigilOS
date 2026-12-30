@@ -1021,7 +1021,10 @@ export function elementFromDofusdb(effectElement: number | null | undefined): Sp
  *   90/108 = Soins (« Rend X PV », « soins Feu »),
  *   117 = bonus de Portée (« +X PO » → devenait une fausse ligne « Neutre X–X »).
  */
-const DIRECT_DAMAGE_IDS = new Set([91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 112]);
+// 2822 = dommages dans le « meilleur élément » du lanceur (ex. Flamiche, sort commun) :
+// `diceNum`/`diceSide` portent bien le jet ; `effectElement` vaut -1 → convention neutre
+// existante (`elementFromDofusdb`), la description officielle rappelle « meilleur élément ».
+const DIRECT_DAMAGE_IDS = new Set([91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 112, 2822]);
 const GLYPH_TRAP_EFFECT_IDS = new Set([400, 401, 402, 1017, 2796]);
 
 /**

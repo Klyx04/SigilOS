@@ -90,6 +90,14 @@ const SUIT_NAMES_FR: Record<Suit, string> = {
     K: "Pavillon du Roi",
 };
 
+const UNKNOWN_SUIT_NAME = "Couleur inconnue";
+
+/** Nom français lisible d'une couleur ; repli sûr sans jamais exposer la lettre brute. */
+export function suitNameFr(suit: Suit | string | null | undefined): string {
+    const name = typeof suit === "string" ? SUIT_NAMES_FR[suit as Suit] : undefined;
+    return name ?? UNKNOWN_SUIT_NAME;
+}
+
 type CardFlagOverrides = Partial<
     Pick<
         CardDef,

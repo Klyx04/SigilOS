@@ -9,6 +9,8 @@ import {
     SKULL_KING_BOARD_MOBILE,
     type SkullKingLobbyPlayerMessage,
 } from "@/lib/games/skull-king/protocol";
+import { suitNameFr } from "@/lib/games/skull-king/catalog";
+import { seatGridColumns } from "@/lib/games/skull-king/ui";
 import { SkullKingCardBack, SkullKingCardFace, safeCardName } from "./SkullKingCard";
 
 const PHASE_LABELS: Record<string, string> = {
@@ -32,28 +34,6 @@ function seatName(view: PlayerView, seat: number): string {
     if (player) return player.name;
     if (view.ghost && view.ghost.seat === seat) return "Fantôme de Barbe-Grise";
     return `Siège ${seat + 1}`;
-}
-
-function seatCoordinates(
-    players: PlayerView["players"],
-    seat: number,
-    selfSeat: number | null,
-): { x: number; y: number } {
-    const sorted = [...players].sort((a, b) => a.seat - b.seat);
-    if (selfSeat !== null) {
-        if (seat === selfSeat) return { x: 50, y: 76 };
-        const others = sorted.filter((entry) => entry.seat !== selfSeat);
-        const idx = others.findIndex((entry) => entry.seat === seat);
-        const total = sorted.length;
-        const angle = 90 + ((idx + 1) * 360) / Math.max(1, total);
-        const rad = (angle * Math.PI) / 180;
-        return { x: 50 + 36 * Math.cos(rad), y: 45 + 29 * Math.sin(rad) };
-    }
-    const idx = sorted.findIndex((entry) => entry.seat === seat);
-    const total = sorted.length;
-    const angle = -90 + (idx * 360) / Math.max(1, total);
-    const rad = (angle * Math.PI) / 180;
-    return { x: 50 + 36 * Math.cos(rad), y: 45 + 29 * Math.sin(rad) };
 }
 
 function bidLabel(
@@ -87,12 +67,7 @@ function SeatCard({
 }) {
     const isSelf = selfSeat !== null && player.seat === selfSeat;
     const isActive = activeSeat !== null && player.seat === activeSeat;
-    const coords = seatCoordinates(view.players, player.seat, selfSeat);
     const avatar = lobbyPlayer?.avatar || classAvatarUrl(player.seat);
-    const style = {
-        "--da-sk-seat-x": `${coords.x}%`,
-        "--da-sk-seat-y": `${coords.y}%`,
-    } as React.CSSProperties;
     const tricksLabel = `${player.tricksWon} pli${player.tricksWon > 1 ? "s" : ""}`;
     const cardsLabel = `${player.handCount} carte${player.handCount > 1 ? "s" : ""}`;
     return (
@@ -102,7 +77,6 @@ function SeatCard({
             data-active={isActive ? "true" : undefined}
             data-bot={player.isBot ? "true" : undefined}
             data-connected={lobbyPlayer?.connected === false ? "false" : "true"}
-            style={style}
         >
             <div className="da-sk-seat-head">
                 <span className="da-sk-avatar">
@@ -180,7 +154,7 @@ function TrickCard({
         : play.zeroFourteen !== undefined
           ? String(play.zeroFourteen)
           : play.wildSuit
-            ? `Couleur ${play.wildSuit}`
+            ? `Couleur : ${suitNameFr(play.wildSuit)}`
             : null;
     return (
         <div
@@ -191,10 +165,17 @@ function TrickCard({
             aria-label={`${label} joue ${safeCardName(play.cardId)}${declaration ? ` (${declaration})` : ""}`}
         >
             <span className="da-sk-trick-card-img">
-                <SkullKingCardFace cardId={play.cardId} size={420} />
+                <SkullKingCardFace cardId={play.cardId} size={420} loading="eager" />
             </span>
             <span className="da-sk-trick-card-owner">{label}</span>
-            {declaration ? <span className="da-sk-trick-card-decl">{declaration}</span> : null}
+            {declaration ? (
+                <span
+                    className="da-sk-trick-card-decl"
+                    data-suit={play.wildSuit ?? undefined}
+                >
+                    {declaration}
+                </span>
+            ) : null}
         </div>
     );
 }
@@ -214,34 +195,54 @@ export function SkullKingTable({
     const selfSeat = view.self?.seat ?? null;
     const trick = view.trick;
     const lastResolution = view.lastResolution;
-    const plays: Array<TrickPlayView & { removed?: string | null }> = trick
-        ? trick.plays
-        : (lastResolution?.plays ?? []);
-    const winningPlayIndex = trick ? null : (lastResolution?.winningPlayIndex ?? null);
-    const winnerSeat = trick ? null : (lastResolution?.winnerSeat ?? null);
-    const leaderSeat = trick ? trick.leaderSeat : (lastResolution?.leaderSeat ?? null);
-    const trickIndex = trick ? trick.index : (lastResolution?.trickIndex ?? null);
-    const demandedSuit = trick?.demandedSuit ?? null;
-    const suitOpen = trick?.suitOpen ?? false;
-    const suitLockedFree = trick?.suitLockedFree ?? false;
+    // Tant que le nouveau pli est vide, on garde le pli résolu à l'écran :
+    // la dernière carte jouée reste visible avec son gagnant et son issue.
+    const resolved =
+        lastResolution !== null && (trick === null || trick.plays.length === 0)
+            ? lastResolution
+            : null;
+    const showingResolution = resolved !== null;
+    const activeTrick = resolved ? null : trick;
+    const plays: Array<TrickPlayView & { removed?: string | null }> = resolved
+        ? resolved.plays
+        : (activeTrick?.plays ?? []);
+    const winningPlayIndex = resolved ? resolved.winningPlayIndex : null;
+    const winnerSeat = resolved ? resolved.winnerSeat : null;
+    const leaderSeat = resolved ? resolved.leaderSeat : (activeTrick?.leaderSeat ?? null);
+    const trickIndex = resolved ? resolved.trickIndex : (activeTrick?.index ?? null);
+    const demandedSuit = resolved ? null : (activeTrick?.demandedSuit ?? null);
+    const suitOpen = resolved ? false : (activeTrick?.suitOpen ?? false);
+    const suitLockedFree = resolved ? false : (activeTrick?.suitLockedFree ?? false);
+    const sortedPlayers = [...view.players].sort((a, b) => a.seat - b.seat);
+    const selfPlayer =
+        selfSeat !== null
+            ? sortedPlayers.find((player) => player.seat === selfSeat) ?? null
+            : null;
+    const enemies = sortedPlayers.filter(
+        (player) => selfPlayer === null || player.seat !== selfPlayer.seat,
+    );
+    const enemyCount = enemies.length + (view.ghost ? 1 : 0);
+    const seatsStyle = {
+        "--da-sk-seat-cols": String(seatGridColumns(enemyCount)),
+    } as React.CSSProperties;
 
-    const trickTitle = trick
-        ? `Pli ${trick.index + 1}`
-        : lastResolution
-          ? "Dernier pli"
+    const trickTitle = resolved
+        ? `Dernier pli (Pli ${resolved.trickIndex + 1})`
+        : activeTrick
+          ? `Pli ${activeTrick.index + 1}`
           : "Table";
 
     let trickOutcome = "";
-    if (!trick && lastResolution) {
-        if (lastResolution.destroyed) {
+    if (resolved) {
+        if (resolved.destroyed) {
             trickOutcome = "Pli détruit par le Kraken";
-        } else if (lastResolution.discarded) {
+        } else if (resolved.discarded) {
             trickOutcome = "Pli écarté";
-        } else if (lastResolution.winnerSeat !== null) {
-            trickOutcome = `Pli remporté par ${seatName(view, lastResolution.winnerSeat)}`;
+        } else if (resolved.winnerSeat !== null) {
+            trickOutcome = `Pli remporté par ${seatName(view, resolved.winnerSeat)}`;
         }
-    } else if (trick && trick.plays.length === 0 && trick.leaderSeat !== null) {
-        trickOutcome = `${seatName(view, trick.leaderSeat)} entame le pli`;
+    } else if (activeTrick && activeTrick.plays.length === 0 && activeTrick.leaderSeat !== null) {
+        trickOutcome = `${seatName(view, activeTrick.leaderSeat)} entame le pli`;
     }
 
     return (
@@ -261,9 +262,10 @@ export function SkullKingTable({
             <div
                 className="da-sk-seats"
                 role="group"
-                aria-label="Joueurs autour de la table"
+                aria-label="Adversaires autour de la table"
+                style={seatsStyle}
             >
-                {view.players.map((player) => (
+                {enemies.map((player) => (
                     <SeatCard
                         key={player.id}
                         view={view}
@@ -297,7 +299,7 @@ export function SkullKingTable({
                 ) : null}
             </div>
 
-            <div className="da-sk-center">
+            <div className="da-sk-center" data-display={showingResolution ? "resolved" : activeTrick ? "current" : "empty"}>
                 <div className="da-sk-center-head">
                     <span className="da-sk-center-title">{trickTitle}</span>
                     <span className="da-sk-stat" data-tone="phase">
@@ -309,7 +311,7 @@ export function SkullKingTable({
                     <div
                         className="da-sk-trick"
                         key={`${view.round}-${trickIndex ?? "none"}-${winnerSeat ?? "cur"}-${lastWinnerTick}`}
-                        data-resolved={trick ? undefined : "true"}
+                        data-resolved={showingResolution ? "true" : undefined}
                     >
                         {plays.map((play, index) => (
                             <TrickCard
@@ -323,7 +325,7 @@ export function SkullKingTable({
                     </div>
                 ) : (
                     <div className="da-sk-trick-empty">
-                        {trick ? (
+                        {activeTrick ? (
                             <>
                                 <SkullKingCardFace cardId="X_SKULL_KING" size={280} />
                                 <p>Aucune carte posée sur ce pli.</p>
@@ -342,8 +344,8 @@ export function SkullKingTable({
 
                 <div className="da-sk-suit-row">
                     {demandedSuit ? (
-                        <span className="da-sk-stat" data-tone="suit">
-                            Couleur demandée : {demandedSuit}
+                        <span className="da-sk-stat" data-tone="suit" data-suit={demandedSuit}>
+                            {`Couleur demandée : ${suitNameFr(demandedSuit)}`}
                         </span>
                     ) : suitOpen ? (
                         <span className="da-sk-stat" data-tone="suit">
@@ -386,6 +388,18 @@ export function SkullKingTable({
                     </div>
                 </div>
             </div>
+
+            {selfPlayer ? (
+                <div className="da-sk-self" role="group" aria-label="Ton siège">
+                    <SeatCard
+                        view={view}
+                        player={selfPlayer}
+                        selfSeat={selfSeat}
+                        activeSeat={activeSeat}
+                        lobbyPlayer={lobbyPlayers.find((entry) => entry.id === selfPlayer.id)}
+                    />
+                </div>
+            ) : null}
         </div>
     );
 }

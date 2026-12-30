@@ -37,7 +37,10 @@ export const dynamic = 'force-dynamic';
 // cache disque avec éviction des plus anciens (mtime) avant chaque écriture.
 const ASSET_MISS_MAX_CONCURRENT = 8;
 const assetMissGate = createFailFastGate(ASSET_MISS_MAX_CONCURRENT);
-const assetDiskGuard = createAssetsDiskGuard({ dirs: Object.values(ASSET_DIRS) });
+// Les portraits PNJ ne sont pas auto-réparables (rendus hors ligne) : jamais évincés par le budget.
+const assetDiskGuard = createAssetsDiskGuard({
+    dirs: Object.values(ASSET_DIRS).filter((dir) => dir !== ASSET_DIRS.npcs),
+});
 
 const REMOTE_BASE_URLS = {
     monsters: 'https://api.dofusdb.fr/img/monsters',
@@ -191,7 +194,7 @@ export async function GET(
         if (assetType === 'npcs') {
             return new NextResponse('Portrait indisponible', {
                 status: 404,
-                headers: { 'Cache-Control': 'no-store' },
+                headers: { 'Cache-Control': 'public, max-age=300' },
             });
         }
 

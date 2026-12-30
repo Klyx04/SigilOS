@@ -624,6 +624,24 @@ describe("GET /api/assets-dofus/npcs/[id] — portraits locaux uniquement", () =
         expect(fetchMock).not.toHaveBeenCalled();
     });
 
+    it("portrait absent avec ?url= allowlisté → 404 sans fetch (jamais de repli distant)", async () => {
+        const fetchMock = vi.fn();
+        vi.stubGlobal("fetch", fetchMock);
+        mockExistsSync.mockReturnValue(false);
+        mockReadFileSync.mockReset();
+
+        const res = await GET(
+            req(
+                "http://localhost/api/assets-dofus/npcs/2205?url=" +
+                    encodeURIComponent("https://api.dofusdb.fr/img/monsters/1.png"),
+            ),
+            ctx("npcs", "2205"),
+        );
+
+        expect(res.status).toBe(404);
+        expect(fetchMock).not.toHaveBeenCalled();
+    });
+
     it("id non numérique → 400", async () => {
         const res = await GET(req("http://localhost/api/assets-dofus/npcs/abc"), ctx("npcs", "abc"));
 

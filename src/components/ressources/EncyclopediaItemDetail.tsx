@@ -647,7 +647,7 @@ export function EncyclopediaItemDetail({
                                 <li key={`${shop.npcId}-${shop.mapId ?? 0}-${index}`} className="da-encyclo-source p-3">
                                     <div className="flex flex-col gap-1.5">
                                         <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                                            <NpcBadge npcId={shop.npcId} name={shop.npcName} size="md" />
+                                            <NpcBadge npcId={shop.npcId} name={shop.npcName} size="md" showName />
                                             {shop.x != null && shop.y != null && (
                                                 <span className="reg-mono inline-flex items-center gap-1 text-caption text-muted-foreground">
                                                     <MapPin className="h-3 w-3" aria-hidden="true" />

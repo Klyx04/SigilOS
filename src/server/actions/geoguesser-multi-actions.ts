@@ -10,6 +10,9 @@ import { z } from "zod";
 
 const LOBBY_CACHE_TTL = 5;
 const LOBBY_CACHE_PREFIX = "lobby:guild:v2:";
+/** Au-delà, un salon resté en LOBBY sans activité est un fantôme (onglet fermé, crash). */
+const LOBBY_GHOST_TTL_MS = 2 * 60 * 60 * 1000;
+const IN_PROGRESS_GHOST_TTL_MS = 24 * 60 * 60 * 1000;
 
 const guildIdSchema = z.string().trim().min(1).max(80);
 const sessionIdSchema = z.string().trim().min(3).max(80);
@@ -129,8 +132,11 @@ export async function getActiveGeoguesserSessions(guildId: string): Promise<Safe
             if (cached) {
                 const parsed = JSON.parse(cached);
                 if (Array.isArray(parsed)) {
-                    // Re-projection systématique : un ancien cache ne peut pas fuiter de champ secret.
-                    return parsed.map((entry: any) => toSafeSession(entry));
+                    // Re-projection systématique + seuls les salons LOBBY sont listés
+                    // (un ancien cache IN_PROGRESS ne peut pas fuiter ni rester affiché).
+                    return parsed
+                        .filter((entry: any) => entry?.status === "LOBBY")
+                        .map((entry: any) => toSafeSession(entry));
                 }
             }
         } catch (e) {
@@ -142,11 +148,32 @@ export async function getActiveGeoguesserSessions(guildId: string): Promise<Safe
         const client = getClient();
         if (!client) return [];
 
+        const now = Date.now();
+        const lobbyCutoff = new Date(now - LOBBY_GHOST_TTL_MS);
+        const inProgressCutoff = new Date(now - IN_PROGRESS_GHOST_TTL_MS);
+
+        // Purge des salons fantômes : LOBBY trop anciens et IN_PROGRESS oubliés.
+        if (typeof client.geoguesserSession.deleteMany === "function") {
+            try {
+                await client.geoguesserSession.deleteMany({
+                    where: {
+                        guildId: guildParsed.data,
+                        OR: [
+                            { status: "LOBBY", createdAt: { lt: lobbyCutoff } },
+                            { status: "IN_PROGRESS", createdAt: { lt: inProgressCutoff } },
+                        ],
+                    },
+                });
+            } catch (e) {
+                logger.warn("[SigilGuesser] purge des salons fantômes échouée", { error: e });
+            }
+        }
+
         const sessions = await client.geoguesserSession.findMany({
             where: {
                 guildId: guildParsed.data,
-                status: { in: ["LOBBY", "IN_PROGRESS"] },
-                createdAt: { gte: new Date(Date.now() - 24 * 60 * 60 * 1000) },
+                status: "LOBBY",
+                createdAt: { gte: lobbyCutoff },
             },
             select: {
                 id: true,

@@ -46,7 +46,7 @@ const occurrences = (re: RegExp) => (CORPUS.match(re) ?? []).length;
 const BUDGET = {
     "100vh": 12,
     "h-screen": 39,
-    "largeur fixe > 400px": 46,
+    "largeur fixe > 400px": 38,
 } as const;
 
 const COUNTERS: Record<keyof typeof BUDGET, RegExp> = {

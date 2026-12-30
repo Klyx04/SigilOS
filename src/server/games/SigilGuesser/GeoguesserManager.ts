@@ -30,10 +30,7 @@ const PUBLIC_JOIN_GUEST_LIMIT = 20;
 const PUBLIC_JOIN_IP_LIMIT = 60;
 const PUBLIC_JOIN_WINDOW_MS = 10_000;
 
-/** Simple random ID generator (or reuse DB ID) */
-function generateShortId() {
-    return "GEO-" + Math.random().toString(36).substring(2, 6).toUpperCase();
-}
+const LOBBY_CACHE_PREFIX = "lobby:guild:v2:";
 
 const JoinRoomSchema = z.object({
     roomId: z.string().trim().min(3).max(80).regex(/^[A-Za-z0-9_:-]+$/),
@@ -103,12 +100,18 @@ export class GeoguesserManager {
             socket.emit("geoguesser:error", { message: "Session invalide." });
             return true;
         }
-        const result = await rateLimit(`${identifier}:${actor.actorId}`, limit, windowMs);
-        if (!result.success) {
+        try {
+            const result = await rateLimit(`${identifier}:${actor.actorId}`, limit, windowMs);
+            if (!result.success) {
+                socket.emit("geoguesser:error", { message: RATE_LIMIT_MESSAGE });
+                return true;
+            }
+            return false;
+        } catch {
+            // Fail-closed : panne Redis = requête refusée.
             socket.emit("geoguesser:error", { message: RATE_LIMIT_MESSAGE });
             return true;
         }
-        return false;
     }
 
     /** Rate limit multi-clés (invité + IP), fail-closed via le helper Redis. */
@@ -317,10 +320,17 @@ export class GeoguesserManager {
         const parsed = SettingsSchema.safeParse(data ?? {});
         if (!parsed.success) return;
         if (await this.isRateLimited(socket, "geo:room:settings", 10, 10_000)) return;
+        if (await this.isUnderMaintenance(socket)) return;
         const roomId = await this.getSocketRoom(socket.id);
         if (!roomId) return;
         const room = this.rooms.get(roomId);
         if (!room || !room.isHost(socket.id)) return;
+        if (room.getState() !== "LOBBY") {
+            socket.emit("geoguesser:error", {
+                message: "Les réglages ne sont modifiables que dans le salon.",
+            });
+            return;
+        }
 
         if (parsed.data.maxRounds !== undefined) room.setMaxRounds(parsed.data.maxRounds);
         if (parsed.data.timePerRound !== undefined) room.setTimePerRound(parsed.data.timePerRound);
@@ -328,6 +338,8 @@ export class GeoguesserManager {
     }
 
     private async triggerNextRound(socket: Socket) {
+        if (await this.isRateLimited(socket, "geo:game:next-round", 10, 10_000)) return;
+        if (await this.isUnderMaintenance(socket)) return;
         const roomId = await this.getSocketRoom(socket.id);
         if (!roomId) return;
         const room = this.rooms.get(roomId);
@@ -428,19 +440,24 @@ export class GeoguesserManager {
     }
 
     private async leaveRoom(socket: Socket) {
+        if (await this.isRateLimited(socket, "geo:room:leave", 30, 10_000)) return;
         const roomId = await this.getSocketRoom(socket.id);
         if (!roomId) return;
 
         const room = this.rooms.get(roomId);
         if (room) {
             const guildId = room.guildId;
-            room.removePlayer(socket.id);
+            await room.removePlayer(socket.id);
             socket.leave(roomId);
             await this.delSocketRoom(socket.id);
 
-            if (room.isEmpty()) {
-                room.destroy();
+            const stillOpen = !room.isEmpty() && room.getPublicInfo(roomId).playerCount > 0;
+            if (!stillOpen) {
+                await room.destroy();
                 this.rooms.delete(roomId);
+            }
+            if (guildId) {
+                void Promise.resolve(redis.del(`${LOBBY_CACHE_PREFIX}${guildId}`)).catch(() => {});
             }
             this.broadcastRoomList(guildId);
         }
@@ -459,6 +476,12 @@ export class GeoguesserManager {
         }
         if (await this.isUnderMaintenance(socket)) return;
         if (await this.isRateLimited(socket, "geo:game:start", 5, 10_000)) return;
+        if (room.getState() !== "LOBBY") {
+            socket.emit("geoguesser:error", {
+                message: "La partie est déjà en cours.",
+            });
+            return;
+        }
 
         const parsed = SettingsSchema.safeParse(data ?? {});
         if (parsed.success) {
@@ -472,7 +495,7 @@ export class GeoguesserManager {
             socket.emit("geoguesser:error", { message: "Il faut au moins 1 joueur (hors spectateurs) !" });
             return;
         }
-        room.startGame();
+        await room.startGame();
     }
 
     private async handleGuess(socket: Socket, data: unknown) {
@@ -502,14 +525,21 @@ export class GeoguesserManager {
         const room = this.rooms.get(roomId);
         if (room) {
             const guildId = room.guildId;
-            room.handlePlayerDisconnect(socket.id, reason);
+            await room.handlePlayerDisconnect(socket.id, reason);
             await this.delSocketRoom(socket.id);
+            if (guildId) {
+                void Promise.resolve(redis.del(`${LOBBY_CACHE_PREFIX}${guildId}`)).catch(() => {});
+            }
 
-            if (room.isEmpty()) {
+            const stillOpen = !room.isEmpty() && room.getPublicInfo(roomId).playerCount > 0;
+            if (!stillOpen) {
                 const timer = setTimeout(() => {
                     this.cleanupTimers.delete(timer);
                     const currentRoom = this.rooms.get(roomId);
-                    if (currentRoom && currentRoom.isEmpty()) {
+                    if (
+                        currentRoom
+                        && (currentRoom.isEmpty() || currentRoom.getPublicInfo(roomId).playerCount === 0)
+                    ) {
                         void currentRoom.destroy();
                         this.rooms.delete(roomId);
                         this.broadcastRoomList(guildId);
@@ -541,11 +571,17 @@ export class GeoguesserManager {
         const mapId = room.getCurrentMapId();
         if (!mapId || !Number.isSafeInteger(mapId) || mapId <= 0) return;
 
-        const limiter = await rateLimit(
-            `geo:report:${actor.actorId}`,
-            actor.isGuest ? 1 : 5,
-            60_000,
-        );
+        let limiter: { success: boolean };
+        try {
+            limiter = await rateLimit(
+                `geo:report:${actor.actorId}`,
+                actor.isGuest ? 1 : 5,
+                60_000,
+            );
+        } catch {
+            // Fail-closed : panne du limiteur = signalement refusé.
+            return;
+        }
         if (!limiter.success) return;
 
         try {

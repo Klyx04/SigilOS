@@ -5,6 +5,7 @@ import { auth } from "@/auth";
 import { logger } from "@/lib/logger";
 import { db } from "@/lib/prisma";
 import { sortLadderEntries } from "@/lib/mini-games-ladder";
+import { loadGuildLadderMembers } from "@/server/games/mini-games-ladder-members";
 import { getMiniGameAvailability, MINI_GAME_IDS } from "@/server/games/mini-games-status";
 import { getUserContext } from "./user-actions";
 import { isModuleEnabled } from "./module-actions";
@@ -16,10 +17,14 @@ const atelierLadderQuerySchema = z.object({
 
 const ATELIER_LADDER_LIMIT = 10;
 
-/** DTO public : aucun userId, snowflake, email, avatar ni guildId. */
+/**
+ * DTO public : aucun userId, snowflake, email ni guildId. Seuls le pseudo
+ * courant et l'URL d'avatar Discord d'affichage (`User.image`) sont exposés.
+ */
 export interface AtelierLadderEntry {
     rank: number;
     userName: string;
+    userAvatar: string | null;
     bestScore: number;
 }
 
@@ -53,13 +58,30 @@ export async function getAtelierLadder(
                     { userId: "asc" },
                 ],
                 take: ATELIER_LADDER_LIMIT,
-                select: { userName: true, bestScore: true },
+                select: { userId: true, userName: true, bestScore: true },
             });
-            return ranks.map((rank, index) => ({
-                rank: index + 1,
-                userName: rank.userName,
-                bestScore: rank.bestScore,
-            }));
+            const fallbackNames = new Map<string, string | null>(
+                ranks.map((rank) => [rank.userId, rank.userName ?? null]),
+            );
+            const members = await loadGuildLadderMembers(
+                parsed.data.guildId,
+                ranks.map((rank) => rank.userId),
+                fallbackNames,
+            );
+            return ranks
+                .flatMap((rank) => {
+                    const member = members.get(rank.userId);
+                    if (!member) return [];
+                    return [{
+                        userName: member.userName,
+                        userAvatar: member.userAvatar,
+                        bestScore: rank.bestScore,
+                    }];
+                })
+                .map((entry, index) => ({
+                    rank: index + 1,
+                    ...entry,
+                }));
         }
 
         const startOfMonth = new Date();
@@ -91,13 +113,35 @@ export async function getAtelierLadder(
             }
         }
 
-        return sortLadderEntries([...bestByUser.values()], ATELIER_LADDER_LIMIT).map(
-            (entry, index) => ({
-                rank: index + 1,
-                userName: entry.userName,
-                bestScore: entry.bestScore,
-            }),
+        const candidates = sortLadderEntries([...bestByUser.values()], 50);
+        const fallbackNames = new Map<string, string | null>(
+            candidates.map((entry) => [entry.userId, entry.userName ?? null]),
         );
+        const members = await loadGuildLadderMembers(
+            parsed.data.guildId,
+            candidates.map((entry) => entry.userId),
+            fallbackNames,
+        );
+        return sortLadderEntries(
+            candidates.flatMap((entry) => {
+                const member = members.get(entry.userId);
+                if (!member) return [];
+                return [{
+                    userId: entry.userId,
+                    userName: member.userName,
+                    bestScore: entry.bestScore,
+                }];
+            }),
+            ATELIER_LADDER_LIMIT,
+        ).map((entry, index) => {
+            const member = members.get(entry.userId);
+            return {
+                rank: index + 1,
+                userName: member?.userName ?? entry.userName,
+                userAvatar: member?.userAvatar ?? null,
+                bestScore: entry.bestScore,
+            };
+        });
     } catch (error) {
         logger.error("[Atelier] Lecture du classement impossible", {
             error: error instanceof Error ? error.message : String(error),

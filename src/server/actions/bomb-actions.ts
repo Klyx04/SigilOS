@@ -5,6 +5,7 @@ import { db } from "@/lib/prisma";
 import { auth } from "@/auth";
 import { getUserContext } from "./user-actions";
 import { sortLadderEntries } from "@/lib/mini-games-ladder";
+import { loadGuildLadderMembers } from "@/server/games/mini-games-ladder-members";
 import { z } from "zod";
 
 const ladderQuerySchema = z.object({
@@ -35,12 +36,24 @@ export async function getBombLadder(guildId: string, type: 'all_time' | 'month' 
                 ],
                 take: 10
             });
-            return ranks.map(r => ({
-                userId: r.userId,
-                userName: r.userName,
-                userAvatar: r.userAvatar,
-                bestScore: r.bestScore
-            }));
+            const fallbackNames = new Map<string, string | null>(
+                ranks.map((r) => [r.userId, r.userName ?? null]),
+            );
+            const members = await loadGuildLadderMembers(
+                parsed.data.guildId,
+                ranks.map((r) => r.userId),
+                fallbackNames,
+            );
+            return ranks.flatMap((r) => {
+                const member = members.get(r.userId);
+                if (!member) return [];
+                return [{
+                    userId: r.userId,
+                    userName: member.userName,
+                    userAvatar: member.userAvatar,
+                    bestScore: r.bestScore,
+                }];
+            });
         }
 
         const startOfMonth = new Date();
@@ -63,13 +76,34 @@ export async function getBombLadder(guildId: string, type: 'all_time' | 'month' 
             }
         });
 
-        return sortLadderEntries(
+        const candidates = sortLadderEntries(
             monthlyScores.map((s: any) => ({
                 userId: s.userId,
                 userName: s.userName,
                 userAvatar: s.userAvatar,
                 bestScore: s._max?.score || 0
             })),
+            50,
+        );
+        const fallbackNames = new Map<string, string | null>(
+            candidates.map((entry) => [entry.userId, entry.userName ?? null]),
+        );
+        const members = await loadGuildLadderMembers(
+            parsed.data.guildId,
+            candidates.map((entry) => entry.userId),
+            fallbackNames,
+        );
+        return sortLadderEntries(
+            candidates.flatMap((entry) => {
+                const member = members.get(entry.userId);
+                if (!member) return [];
+                return [{
+                    userId: entry.userId,
+                    userName: member.userName,
+                    userAvatar: member.userAvatar,
+                    bestScore: entry.bestScore,
+                }];
+            }),
             10,
         );
     } catch (error) {

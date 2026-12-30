@@ -114,22 +114,25 @@ describe("Badge « iso dernière version du jeu » — public et interne", () =>
 });
 
 describe("Bestiaire public — filtres alignés et liste allégée", () => {
-    const hub = read("src/app/bestiaire/_components/bestiary-hub-client.tsx");
+    const filters = read("src/app/bestiaire/_components/bestiary-filters.tsx");
+    const page = read("src/app/bestiaire/page.tsx");
+    const card = read("src/app/bestiaire/_components/bestiary-monster-card.tsx");
 
     it("remplace la rangée de pastilles super-race par le filtre famille partagé", () => {
-        expect(hub).toContain("<MonsterFamilyFilter");
-        expect(hub).toContain("monsterFamilyId");
-        expect(hub).not.toContain("superRaces");
-        expect(hub).not.toContain("selectedSuperRace");
+        expect(filters).toContain("<MonsterFamilyFilter");
+        expect(filters).toContain("value={params.famille}");
+        expect(filters).not.toContain("superRaces");
+        expect(filters).not.toContain("selectedSuperRace");
     });
 
-    it("ne déverse plus 2 821 cartes d'un coup : plafonne les espèces non indexables par famille", () => {
-        expect(hub).toContain("expandedFamilies");
-        expect(hub).toContain("nonIndexableSeen <= 12");
-        expect(hub).toContain("Afficher les ${hiddenInFamily} autres espèces");
-        // Les fiches indexables (SEO) restent rendues et liées.
-        expect(hub).toContain("monster.indexable !== false");
-        expect(hub).toContain("href={`/bestiaire/${monster.slug}`}");
+    it("ne déverse plus 2 821 cartes d'un coup : pagination serveur 60/page, fiches indexables liées", () => {
+        expect(page).toContain("paginateBestiary");
+        expect(page).toContain("BESTIARY_PAGE_SIZE");
+        expect(page).not.toContain("FAMILY_MONSTERS_PREVIEW");
+        expect(page).not.toContain("Afficher plus de familles");
+        // Les fiches indexables (SEO) restent rendues et liées ; noindex en bouton JS.
+        expect(card).toContain("monster.indexable === false");
+        expect(card).toContain("href={`/bestiaire/${monster.slug}`}");
     });
 });
 

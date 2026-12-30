@@ -6,12 +6,12 @@
 > Historique complet (171 blocs) : `docs/agents/journal-sessions-2026.md` — **à la demande**, jamais au démarrage.
 > **Tenue.** Un chantier livré quitte le tableau et rejoint le §5. Aucun récit de session ici.
 > **Plus aucun fichier d'amorce** (15/11/2026) : l'ordre et l'état vivent ici ; `docs/plans/` ne porte que les références de module (décisions, mesures).
-> **Dernière MàJ** : 27/12/2026 · SHA courant injecté par `/reprise`.
+> **Dernière MàJ** : 30/12/2026 · SHA courant injecté par `/reprise`.
 
 ## 0. Reprise immédiate
 
 - 🎯 **Rush** : **29 blocs / 522 séq.** (local + bêta) ; reste : `RUSH-DEVELOPPEMENT-SUITE.md` « ⚡ Restes — fiche unique ».
-- 📌 **Données jeu** : Lots 1a→2 quater + F7 icônes livrés (A/B/C/D/E auto ; Passe E bêta : 5 205 fiches, 0 divergent ; F7 : 29 619 icônes, 118,6 Mo) ; couverture 31/207 ; reste nettoyage God (3 vagues) + lots suivants → `PLAN-DONNEES-JEU-CLIENT.md` (rang 70) ; rendus parqués (rang 77).
+- 📌 **Données jeu** : Lots 1a→2 quater + F7 (A/B/C/D/E auto ; Passe E 5 205 fiches ; F7 30 211 fichiers ; `dungeon_maps` v4 1 277 salles, `linked_zone` + boss 203165702, snapshot local à pousser) ; couverture 37/207 ; reste God + lots suivants → `PLAN-DONNEES-JEU-CLIENT.md` (rang 70) ; POC §5 ; rendus parqués (rang 77).
 - 🧭 **Guides autonomes / DofusPlanet** : cadrés, aucun code produit → `PLAN-GUIDES-AUTONOMES.md` (rang 71) ; DofusDex v2 → `PLAN-REFONTE-OBJECTIF-DOFUS.md` §6 bis.
 - 📊 **Stats membre / présences-no-show / vocal / entraide / essai** : cadrés, aucun code → `PLAN-STATS-MEMBRE.md` (rang 72).
 - ⚡ **Perf web / audit 360°** : P0→B-3, #1485-#1487, #1630/#1631 livrés ; P2/P3 : `PERF-WEB.md` ; vagues 2+ : rang **4i**.
@@ -68,7 +68,7 @@
 | 61 | `souverainete-images` (SO) | Souveraineté 100 % des visuels | S1 + S1b + S2 livrés ; 2 294 apparences (`remaining: 0`) ; hybride `ASSETS_REMOTE_FETCH` désactivé | S3 (couverture) → S4 (cron + alerte) | `docs/plans/PLAN-SOUVERAINETE-IMAGES.md` | — |
 | 68 | `harnais-restes` | Harnais après #1601 | QW4 protocole de dérive/reprise (OpenCode V2) ; M1 confinement/modèle de menace ; kit portable multi-projets | QW4 → décision M1 → kit portable | `docs/agents/harnais.md` | — |
 | 69 | `landing-gouache` | Landing + pages publiques Gouache | L1-2/C landing V2, overlays, Communauté (#1648/#1645/#1649) | lots A `/boss`, B `/bestiaire`, D `/guilds`, E finitions + illustrations | `docs/plans/PLAN-PUBLIC-V2.md` | — |
-| 70 | `donnees-jeu-client` | Pipeline client Dofus, fiches, Ressources, éjection, nettoyage module God | Lot 0 + ITEMS ; Lots 1a/1b + 5 (36 datasets) ; Lots 2→2 quater ; **Passe E : 5 205 MonsterStat depuis le client + runtime DB + mode source `monsters`** (26/12) ; **F7 icônes client** (28/12 : 30 211 fichiers, succès/challenges) ; fiche objet (récompenses succès/quêtes, artisans, PNJ) ; couverture 31/207 | nettoyage God (3 vagues) ; lots suivants (Almanax/missions/tuiles, fiches, Gouache, éjection) ; placements §5 | `docs/plans/PLAN-DONNEES-JEU-CLIENT.md` | — |
+| 70 | `donnees-jeu-client` | Pipeline client Dofus, fiches, Ressources, éjection, nettoyage module God | Lot 0 + ITEMS ; Lots 1a/1b + 5 (37 datasets) ; Lots 2→2 quater ; **Passe E : 5 205 MonsterStat + runtime DB + mode source `monsters`** (26/12) ; **F7 icônes client** (28/12 : 30 211 fichiers) ; fiche objet (succès/quêtes, artisans, PNJ) ; **`dungeon_maps` v4** (30/12 : `linked_zone`, `combat_zones`, carte combat boss 203165702, 1 277 salles, snapshot local) | nettoyage God (3 vagues) ; lots suivants (Almanax/missions/tuiles, fiches, Gouache, éjection) ; sync snapshot + simulateur/placements §5 | `docs/plans/PLAN-DONNEES-JEU-CLIENT.md` | — |
 | 71 | `guides-autonomes` | Guides autonomes DofusPlanet + DofusDex v2 | cadrés 20/12, aucun code produit ; dump dans `src/temp/dofusplanet` non versionné | trancher D6/progression/moteur ; normaliser dataset ; POC Bonta/Brâkmar ; zones/dimensions ; DofusDex v2 §6 bis ; public A/B/D/E, réfugiés avant févr. 2027 | `docs/plans/PLAN-GUIDES-AUTONOMES.md` · `PLAN-REFONTE-OBJECTIF-DOFUS.md` §6 bis | **D6**, **D-GUIDES1** |
 | 72 | `stats-membre` | Stats membre, présences/no-show, vocal, entraide, essai | **28/12 : bot vocal (#1781), Lot 1 filtré (#1784/#1785), présences staff+créateur (#1785, hors pt 4)** ; `HelpCredit` dormant | pt 4 (exclu) · Lot 4 co-présence · E1→E3 · `Bilan` | `docs/plans/PLAN-STATS-MEMBRE.md` | **D-STATS1**, **D-ENTRAIDE1** |
 | 73 | `guildes-ux` | Cycle de vie : lots 3 (UX) et 4 (Gouache) | Lots 1/2/2 bis #1659/#1663/#1667 livrés ; reste orphelins, lots 3/4 | God Stockage orphelins ; onboarding/menu admin, D5, God Guildes ; D-C/D-D/D-E, 4.1-4.3 | `docs/plans/PLAN-GUILDES-CYCLE-DE-VIE.md` | **D5**, **D-CV2** |
@@ -245,7 +245,7 @@
 
 | `HEADBAR-EVENEMENTS` | Barre du haut : **visuel réel** des événements (donjon, titan, Kralamoure) dans le bouton et la liste, cluster de droite **sans contour imbriqué ni séparateur**, nom/rôle du profil tronqués — branche `feat/headbar-evenements-assets` | 04/11/2026 |
 | `DJ-DA-LANDING` | Module DJ/Quête : **DA landing** appliquée (tokens seuls, un accent d'état), croix du tiroir qui ne recouvre plus « Ouvert », transfert de lead en `Select` maison, actions uniformisées, `SupportOrb` **sous** les modales — branche `feat/dj-da-landing` | 04/11/2026 |
-| `STATS-MORTE` | Page morte « Stats Guilde » supprimée (**15 fichiers**) ; **`getGuildStats`/`QuickStatsRow` conservés** (accueil) · **2a** : clé `stats` retirée du registre/RBAC · **2b** : colonne `GuildModules.stats` **supprimée** (migration `20270125000300`), `RETIRED_MODULE_KEYS`, libellé legacy et asset retirés — branches `chore/remove-stats-page` / `chore/stats-phase2b` | 04/11/2026 |
+| `STATS-MORTE` | Page « Stats Guilde » supprimée (15 fichiers) ; `getGuildStats`/`QuickStatsRow` conservés (accueil), clé `stats` et colonne `GuildModules.stats` retirées (migration `20270125000300`) | 04/11/2026 |
 | `AVATARS-DISCORD` | Avatars : `avatar-sync` n'écrit plus `null` (avatar Discord **officiel** `embed/avatars/{n}.png`), URL d'embed du cycle de vie réparée (elle concaténait une URL comme un hash), règle pure `resolveDiscordAvatarUrl` + verrous — branche `fix/avatars-discord-default` | 04/11/2026 |
 | `RUSH-NOTES` | Notes Rush : siphon Tougli (**73 notes · 74 quêtes contraintes**) + analyse Dofusyelle, règle `rush-notes` (rattachement par nom, **10 tests**), **22 conseils** écrits ; notes de donjon laissées au rapport (mesure négative « Ali 57 ») — branche `feat/rush-notes` | 03/11/2026 |
 | `RUSH-TEXTES` | Conseils du guide : **37 séquences « &n » corrigées** (règle `resolveQuestRefs`, **74** champs dataset + base, garde d'écriture), **Dofusyelle siphonné** (pas d'API) et **5 conseils corrélés** ; **aucune migration** — branche `fix/rush-textes` | 03/11/2026 |
@@ -290,8 +290,8 @@
 | `backup-fiabilite` | Sauvegarde R2 : preuve avant « réussi » (`pipefail`, marqueur `pg_dumpall`, `head-object`), rotation bornée (7 j + 3 mois + plafond 4 Go), restore honnête (`ON_ERROR_STOP`, `--from beta`) — branchée sur le plan **gratuit** | 29/10/2026 |
 
 
-| `rush-consolidation` | Rush — siphon exhaustif des 2 sources (Tougli API + Dofusyelle) : séries **100 / 102** (Dofusyelle = préfixe exact de 99), 30 quêtes d'Ordre (palier dérivé par position), 19 classes, 1 085 contraintes inventoriées, **584** ressources (408 communes), 99 + 83 donjons (67 slugs), 62 succès ; **verrou de donjons** (requis/optionnel, multi-donjons) en règle pure + 12 tests | 21/10/2026 |
-| `restore-db` (F7) | Restauration **prouvee** : banc d'essai jetable (compteurs source/copie), dumps portables `--if-exists`, GPG loopback, retention bornee -- 8 tables verifiees le 29/10 | 29/10/2026 |
+| `rush-consolidation` | Rush — siphon 2 sources (Tougli + Dofusyelle) : séries 100/102, 30 quêtes d'Ordre, 19 classes, 584 ressources, 99+83 donjons, 62 succès ; verrou donjons + 12 tests | 21/10/2026 |
+| `restore-db` (F7) | Restauration prouvée (banc jetable, dumps `--if-exists`, GPG loopback, 8 tables vérifiées) | 29/10/2026 |
 | `ELEVAGE-ICONES` | Élevage — 228 icônes de montures **locales** (siphonnées) : plus de carré noir sur `/elevage` ; garde `elevage-mount-data` | 29/10/2026 |
 | `DJ-CAP` | DJ/Quêtes — file d'attente sur groupe complet + décision **atomique** (sérialisable + rejeu, fin du 5/4) | 30/10/2026 |
 | `DASH-IMG` | Présentation — images **contrôlées** : éditeur (URL/base64/collage) + règlement sans image côté serveur | 30/10/2026 |
@@ -311,7 +311,7 @@
 | `RUSH-TOUGLI-ENRICHI` | Rush — **Touglie enrichi Dofusyelle** (`enrichFromYelle`), archivage `archive-rush-guide.mjs` ; importé en local, archive **108/492**, VPS à faire | 17/11/2026 |
 | `OCRE-CIBLES-DIAG` | Quête Ocre — le proxy images est **réparé** (le conteneur redéployé rend **5 482 o** en `image/webp`, plus aucun `[assets-dofus]` d'échec) ; `getMyOcreProgress` **nomme** les cibles sans image (log : **4** sur 337 — les Blops royaux) et le chargement d'`Archimonstre` **ne filtre plus par `type`** (la clé est le nom) — verrou `rush-overlay-ocre` **49** | 09/11/2026 |
 | `SENTRY-TRI-16-11` | Tri Sentry — bruit mesuré filtré (Auth.js, réseau, images, gardes, tunnel) et impact client opaque (`setUser`) — verrou `sentry-bruit-mesure` **10** | 16/11/2026 |
-| `HYDRATION-PIP` | Hydratation **1M/2T** — cause mesurée (Playwright + Chrome headless) : `isDocumentPipSupported()` lu **pendant le rendu** ⇒ serveur « Mini-fenêtre flottante » vs Chrome « Fenêtre PiP détachable » + badge (React **#418**) ; capacité posée dans un `useEffect` (bannière raid + tiroir de stratégie), **vérifié après déploiement bêta** (sonde : zéro #418) — verrou `hydration-pip-capability` **3** | 16/11/2026 |
+| `HYDRATION-PIP` | Hydratation 1M/2T (capacité PiP lue après montage, zéro #418 vérifié bêta) — verrou `hydration-pip-capability` (3) | 16/11/2026 |
 | `SUCCES-CANONIQUE` | Coches unifiées sur `UserDungeonProgress` + backfill idempotent — verrou `boss-achievement-check` **17** | 19/11/2026 |
 | `RUSH-BLOC-I` | Succès de donjon : `+` requis/résolu, modale pleine + mini PiP, guest lecture seule — verrous `rush-dungeon-achievements` **39** | 19/11/2026 |
 | `RUSH-DONJONS-ALIAS` | Donjons — 3 alias mesurés, plafond d'import 12 → 40, `dungeonIds` complétés (4 quêtes, **21 ids**) — verrou `rush-dungeon-names` **11** | 19/11/2026 |

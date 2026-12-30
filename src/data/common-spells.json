@@ -1,594 +1,9 @@
 {
-    "source": "https://api.dofusdb.fr (spells + spell-levels, prod)",
+    "source": "https://api.dofusdb.fr (spell-variants breed 19 + spell-levels, prod)",
     "generatedAt": "2026-12-30",
     "spells": [
         {
-            "id": 99001,
-            "name": "Flamiche",
-            "imageUrl": "https://api.dofusdb.fr/img/spells/sort_11763.png",
-            "description": "Occasionne des dommages dans le meilleur élément du lanceur.",
-            "critMult": 1.5,
-            "grade": 2,
-            "minPlayerLevel": 164,
-            "apCost": 2,
-            "minRange": 1,
-            "maxRange": 8,
-            "criticalChance": 5,
-            "maxCastPerTurn": 2,
-            "maxCastPerTarget": 1,
-            "minCastInterval": 0,
-            "castInLine": false,
-            "castInDiagonal": false,
-            "castTestLos": true,
-            "zone": null,
-            "damages": [
-                {
-                    "min": 8,
-                    "max": 10,
-                    "element": "neutre",
-                    "grade": 2,
-                    "zone": {
-                        "shape": "P",
-                        "size": 1
-                    },
-                    "decrease": {
-                        "stepPercent": 10,
-                        "maxApplyCount": 4
-                    }
-                }
-            ],
-            "critDamages": [
-                {
-                    "min": 11,
-                    "max": 13,
-                    "element": "neutre",
-                    "grade": 2,
-                    "zone": {
-                        "shape": "P",
-                        "size": 1
-                    },
-                    "decrease": {
-                        "stepPercent": 10,
-                        "maxApplyCount": 4
-                    }
-                }
-            ],
-            "effectDetails": null,
-            "dofusdbId": 350,
-            "isVariant": false,
-            "grades": [
-                {
-                    "grade": 1,
-                    "minPlayerLevel": 97,
-                    "apCost": 2,
-                    "minRange": 1,
-                    "maxRange": 6,
-                    "criticalChance": 5,
-                    "maxCastPerTurn": 2,
-                    "maxCastPerTarget": 1,
-                    "minCastInterval": 0,
-                    "castInLine": false,
-                    "castInDiagonal": false,
-                    "castTestLos": true,
-                    "zone": null,
-                    "damages": [
-                        {
-                            "min": 6,
-                            "max": 8,
-                            "element": "neutre",
-                            "grade": 1,
-                            "zone": {
-                                "shape": "P",
-                                "size": 1
-                            },
-                            "decrease": {
-                                "stepPercent": 10,
-                                "maxApplyCount": 4
-                            }
-                        }
-                    ],
-                    "critDamages": [
-                        {
-                            "min": 9,
-                            "max": 11,
-                            "element": "neutre",
-                            "grade": 1,
-                            "zone": {
-                                "shape": "P",
-                                "size": 1
-                            },
-                            "decrease": {
-                                "stepPercent": 10,
-                                "maxApplyCount": 4
-                            }
-                        }
-                    ],
-                    "effectDetails": null
-                },
-                {
-                    "grade": 2,
-                    "minPlayerLevel": 164,
-                    "apCost": 2,
-                    "minRange": 1,
-                    "maxRange": 8,
-                    "criticalChance": 5,
-                    "maxCastPerTurn": 2,
-                    "maxCastPerTarget": 1,
-                    "minCastInterval": 0,
-                    "castInLine": false,
-                    "castInDiagonal": false,
-                    "castTestLos": true,
-                    "zone": null,
-                    "damages": [
-                        {
-                            "min": 8,
-                            "max": 10,
-                            "element": "neutre",
-                            "grade": 2,
-                            "zone": {
-                                "shape": "P",
-                                "size": 1
-                            },
-                            "decrease": {
-                                "stepPercent": 10,
-                                "maxApplyCount": 4
-                            }
-                        }
-                    ],
-                    "critDamages": [
-                        {
-                            "min": 11,
-                            "max": 13,
-                            "element": "neutre",
-                            "grade": 2,
-                            "zone": {
-                                "shape": "P",
-                                "size": 1
-                            },
-                            "decrease": {
-                                "stepPercent": 10,
-                                "maxApplyCount": 4
-                            }
-                        }
-                    ],
-                    "effectDetails": null
-                }
-            ]
-        },
-        {
-            "id": 99003,
-            "name": "Libération",
-            "imageUrl": "https://api.dofusdb.fr/img/spells/sort_13847.png",
-            "description": "Repousse les cibles en zone.",
-            "critMult": 1.5,
-            "grade": 3,
-            "minPlayerLevel": 132,
-            "apCost": 3,
-            "minRange": 0,
-            "maxRange": 0,
-            "criticalChance": 0,
-            "maxCastPerTurn": 0,
-            "maxCastPerTarget": 0,
-            "minCastInterval": 2,
-            "castInLine": false,
-            "castInDiagonal": false,
-            "castTestLos": false,
-            "zone": null,
-            "damages": [],
-            "effectDetails": [
-                {
-                    "label": "Repousse de 4",
-                    "duration": null,
-                    "triggers": [],
-                    "masks": [],
-                    "damage": null,
-                    "pushDistance": 4
-                }
-            ],
-            "dofusdbId": 368,
-            "isVariant": false,
-            "grades": [
-                {
-                    "grade": 1,
-                    "minPlayerLevel": 1,
-                    "apCost": 3,
-                    "minRange": 0,
-                    "maxRange": 0,
-                    "criticalChance": 0,
-                    "maxCastPerTurn": 0,
-                    "maxCastPerTarget": 0,
-                    "minCastInterval": 2,
-                    "castInLine": false,
-                    "castInDiagonal": false,
-                    "castTestLos": false,
-                    "zone": null,
-                    "damages": [],
-                    "effectDetails": [
-                        {
-                            "label": "Repousse de 2",
-                            "duration": null,
-                            "triggers": [],
-                            "masks": [],
-                            "damage": null,
-                            "pushDistance": 2
-                        }
-                    ]
-                },
-                {
-                    "grade": 2,
-                    "minPlayerLevel": 66,
-                    "apCost": 3,
-                    "minRange": 0,
-                    "maxRange": 0,
-                    "criticalChance": 0,
-                    "maxCastPerTurn": 0,
-                    "maxCastPerTarget": 0,
-                    "minCastInterval": 2,
-                    "castInLine": false,
-                    "castInDiagonal": false,
-                    "castTestLos": false,
-                    "zone": null,
-                    "damages": [],
-                    "effectDetails": [
-                        {
-                            "label": "Repousse de 3",
-                            "duration": null,
-                            "triggers": [],
-                            "masks": [],
-                            "damage": null,
-                            "pushDistance": 3
-                        }
-                    ]
-                },
-                {
-                    "grade": 3,
-                    "minPlayerLevel": 132,
-                    "apCost": 3,
-                    "minRange": 0,
-                    "maxRange": 0,
-                    "criticalChance": 0,
-                    "maxCastPerTurn": 0,
-                    "maxCastPerTarget": 0,
-                    "minCastInterval": 2,
-                    "castInLine": false,
-                    "castInDiagonal": false,
-                    "castTestLos": false,
-                    "zone": null,
-                    "damages": [],
-                    "effectDetails": [
-                        {
-                            "label": "Repousse de 4",
-                            "duration": null,
-                            "triggers": [],
-                            "masks": [],
-                            "damage": null,
-                            "pushDistance": 4
-                        }
-                    ]
-                }
-            ]
-        },
-        {
-            "id": 99004,
-            "name": "Cawotte",
-            "imageUrl": "https://api.dofusdb.fr/img/spells/sort_12460.png",
-            "critMult": 1.5,
-            "grade": 1,
-            "minPlayerLevel": 0,
-            "apCost": 3,
-            "minRange": 0,
-            "maxRange": 3,
-            "criticalChance": 0,
-            "maxCastPerTurn": 0,
-            "maxCastPerTarget": 2,
-            "minCastInterval": 0,
-            "castInLine": false,
-            "castInDiagonal": false,
-            "castTestLos": true,
-            "zone": null,
-            "damages": [],
-            "effectDetails": null,
-            "dofusdbId": 6708,
-            "isVariant": false,
-            "grades": [
-                {
-                    "grade": 1,
-                    "minPlayerLevel": 0,
-                    "apCost": 3,
-                    "minRange": 0,
-                    "maxRange": 3,
-                    "criticalChance": 0,
-                    "maxCastPerTurn": 0,
-                    "maxCastPerTarget": 2,
-                    "minCastInterval": 0,
-                    "castInLine": false,
-                    "castInDiagonal": false,
-                    "castTestLos": true,
-                    "zone": null,
-                    "damages": [],
-                    "effectDetails": null
-                }
-            ]
-        },
-        {
-            "id": 99005,
-            "name": "Invocation de Chaferfu",
-            "imageUrl": "https://api.dofusdb.fr/img/spells/sort_12452.png",
-            "description": "Invoque un Chaferfu qui peut occasionner des dommages Terre aléatoirement aux alliés ou aux ennemis.\n\nPeut invoquer un Chaferfu Lancier qui peut occasionner des dommages Terre et retirer des PM.",
-            "critMult": 1.5,
-            "grade": 3,
-            "minPlayerLevel": 154,
-            "apCost": 4,
-            "minRange": 2,
-            "maxRange": 2,
-            "criticalChance": 0,
-            "maxCastPerTurn": 0,
-            "maxCastPerTarget": 0,
-            "minCastInterval": 5,
-            "castInLine": false,
-            "castInDiagonal": false,
-            "castTestLos": false,
-            "zone": null,
-            "damages": [],
-            "effectDetails": null,
-            "dofusdbId": 373,
-            "isVariant": false,
-            "grades": [
-                {
-                    "grade": 1,
-                    "minPlayerLevel": 20,
-                    "apCost": 4,
-                    "minRange": 2,
-                    "maxRange": 2,
-                    "criticalChance": 0,
-                    "maxCastPerTurn": 0,
-                    "maxCastPerTarget": 0,
-                    "minCastInterval": 5,
-                    "castInLine": false,
-                    "castInDiagonal": false,
-                    "castTestLos": false,
-                    "zone": null,
-                    "damages": [],
-                    "effectDetails": null
-                },
-                {
-                    "grade": 2,
-                    "minPlayerLevel": 87,
-                    "apCost": 4,
-                    "minRange": 2,
-                    "maxRange": 2,
-                    "criticalChance": 0,
-                    "maxCastPerTurn": 0,
-                    "maxCastPerTarget": 0,
-                    "minCastInterval": 5,
-                    "castInLine": false,
-                    "castInDiagonal": false,
-                    "castTestLos": false,
-                    "zone": null,
-                    "damages": [],
-                    "effectDetails": null
-                },
-                {
-                    "grade": 3,
-                    "minPlayerLevel": 154,
-                    "apCost": 4,
-                    "minRange": 2,
-                    "maxRange": 2,
-                    "criticalChance": 0,
-                    "maxCastPerTurn": 0,
-                    "maxCastPerTarget": 0,
-                    "minCastInterval": 5,
-                    "castInLine": false,
-                    "castInDiagonal": false,
-                    "castTestLos": false,
-                    "zone": null,
-                    "damages": [],
-                    "effectDetails": null
-                }
-            ]
-        },
-        {
-            "id": 99006,
-            "name": "Invocation d'Arakne",
-            "imageUrl": "https://api.dofusdb.fr/img/spells/sort_214.png",
-            "description": "Invoque une Arakne.",
-            "critMult": 1.5,
-            "grade": 6,
-            "minPlayerLevel": 0,
-            "apCost": 2,
-            "minRange": 1,
-            "maxRange": 1,
-            "criticalChance": 0,
-            "maxCastPerTurn": 0,
-            "maxCastPerTarget": 0,
-            "minCastInterval": 3,
-            "castInLine": false,
-            "castInDiagonal": false,
-            "castTestLos": false,
-            "zone": null,
-            "damages": [],
-            "effectDetails": null,
-            "dofusdbId": 214,
-            "isVariant": false,
-            "grades": [
-                {
-                    "grade": 1,
-                    "minPlayerLevel": 0,
-                    "apCost": 2,
-                    "minRange": 1,
-                    "maxRange": 1,
-                    "criticalChance": 0,
-                    "maxCastPerTurn": 0,
-                    "maxCastPerTarget": 0,
-                    "minCastInterval": 5,
-                    "castInLine": false,
-                    "castInDiagonal": false,
-                    "castTestLos": false,
-                    "zone": null,
-                    "damages": [],
-                    "effectDetails": null
-                },
-                {
-                    "grade": 2,
-                    "minPlayerLevel": 0,
-                    "apCost": 2,
-                    "minRange": 1,
-                    "maxRange": 1,
-                    "criticalChance": 0,
-                    "maxCastPerTurn": 0,
-                    "maxCastPerTarget": 0,
-                    "minCastInterval": 5,
-                    "castInLine": false,
-                    "castInDiagonal": false,
-                    "castTestLos": false,
-                    "zone": null,
-                    "damages": [],
-                    "effectDetails": null
-                },
-                {
-                    "grade": 3,
-                    "minPlayerLevel": 0,
-                    "apCost": 2,
-                    "minRange": 1,
-                    "maxRange": 1,
-                    "criticalChance": 0,
-                    "maxCastPerTurn": 0,
-                    "maxCastPerTarget": 0,
-                    "minCastInterval": 5,
-                    "castInLine": false,
-                    "castInDiagonal": false,
-                    "castTestLos": false,
-                    "zone": null,
-                    "damages": [],
-                    "effectDetails": null
-                },
-                {
-                    "grade": 4,
-                    "minPlayerLevel": 0,
-                    "apCost": 2,
-                    "minRange": 1,
-                    "maxRange": 1,
-                    "criticalChance": 0,
-                    "maxCastPerTurn": 0,
-                    "maxCastPerTarget": 0,
-                    "minCastInterval": 5,
-                    "castInLine": false,
-                    "castInDiagonal": false,
-                    "castTestLos": false,
-                    "zone": null,
-                    "damages": [],
-                    "effectDetails": null
-                },
-                {
-                    "grade": 5,
-                    "minPlayerLevel": 0,
-                    "apCost": 2,
-                    "minRange": 1,
-                    "maxRange": 1,
-                    "criticalChance": 0,
-                    "maxCastPerTurn": 0,
-                    "maxCastPerTarget": 0,
-                    "minCastInterval": 5,
-                    "castInLine": false,
-                    "castInDiagonal": false,
-                    "castTestLos": false,
-                    "zone": null,
-                    "damages": [],
-                    "effectDetails": null
-                },
-                {
-                    "grade": 6,
-                    "minPlayerLevel": 0,
-                    "apCost": 2,
-                    "minRange": 1,
-                    "maxRange": 1,
-                    "criticalChance": 0,
-                    "maxCastPerTurn": 0,
-                    "maxCastPerTarget": 0,
-                    "minCastInterval": 3,
-                    "castInLine": false,
-                    "castInDiagonal": false,
-                    "castTestLos": false,
-                    "zone": null,
-                    "damages": [],
-                    "effectDetails": null
-                }
-            ]
-        },
-        {
-            "id": 99007,
-            "name": "Marteau de Moon",
-            "imageUrl": "https://api.dofusdb.fr/img/spells/sort_15562.png",
-            "critMult": 1.5,
-            "grade": 1,
-            "minPlayerLevel": 0,
-            "apCost": 3,
-            "minRange": 1,
-            "maxRange": 8,
-            "criticalChance": 0,
-            "maxCastPerTurn": 2,
-            "maxCastPerTarget": 1,
-            "minCastInterval": 0,
-            "castInLine": false,
-            "castInDiagonal": false,
-            "castTestLos": false,
-            "zone": null,
-            "damages": [
-                {
-                    "min": 31,
-                    "max": 35,
-                    "element": "neutre",
-                    "grade": 1,
-                    "zone": {
-                        "shape": "P",
-                        "size": 1
-                    },
-                    "decrease": {
-                        "stepPercent": 10,
-                        "maxApplyCount": 4
-                    }
-                }
-            ],
-            "effectDetails": null,
-            "dofusdbId": 293,
-            "isVariant": false,
-            "grades": [
-                {
-                    "grade": 1,
-                    "minPlayerLevel": 0,
-                    "apCost": 3,
-                    "minRange": 1,
-                    "maxRange": 8,
-                    "criticalChance": 0,
-                    "maxCastPerTurn": 2,
-                    "maxCastPerTarget": 1,
-                    "minCastInterval": 0,
-                    "castInLine": false,
-                    "castInDiagonal": false,
-                    "castTestLos": false,
-                    "zone": null,
-                    "damages": [
-                        {
-                            "min": 31,
-                            "max": 35,
-                            "element": "neutre",
-                            "grade": 1,
-                            "zone": {
-                                "shape": "P",
-                                "size": 1
-                            },
-                            "decrease": {
-                                "stepPercent": 10,
-                                "maxApplyCount": 4
-                            }
-                        }
-                    ],
-                    "effectDetails": null
-                }
-            ]
-        },
-        {
-            "id": 99008,
+            "id": 99000364,
             "name": "Boomerang Perfide",
             "imageUrl": "https://api.dofusdb.fr/img/spells/sort_11765.png",
             "description": "Vole de la vie et augmente une caractéristique du lanceur dans un élément aléatoire.",
@@ -725,6 +140,9 @@
             "effectDetails": null,
             "dofusdbId": 364,
             "isVariant": false,
+            "variantPairId": 485,
+            "variantSpellId": 24007,
+            "variantSpellName": "Boomerang de Diamantine",
             "grades": [
                 {
                     "grade": 1,
@@ -993,7 +411,2157 @@
             ]
         },
         {
-            "id": 99009,
+            "id": 99024007,
+            "name": "Boomerang de Diamantine",
+            "imageUrl": "https://api.dofusdb.fr/img/spells/sort_11766.png",
+            "description": "Vole de la vie dans un élément aléatoire aux ennemis et attire la cible.",
+            "critMult": 1.5,
+            "grade": 2,
+            "minPlayerLevel": 200,
+            "apCost": 3,
+            "minRange": 1,
+            "maxRange": 6,
+            "criticalChance": 5,
+            "maxCastPerTurn": 0,
+            "maxCastPerTarget": 0,
+            "minCastInterval": 3,
+            "castInLine": true,
+            "castInDiagonal": false,
+            "castTestLos": true,
+            "zone": null,
+            "damages": [
+                {
+                    "min": 26,
+                    "max": 29,
+                    "element": "terre",
+                    "grade": 2,
+                    "zone": {
+                        "shape": "P",
+                        "size": 1
+                    },
+                    "decrease": {
+                        "stepPercent": 10,
+                        "maxApplyCount": 4
+                    }
+                },
+                {
+                    "min": 26,
+                    "max": 29,
+                    "element": "feu",
+                    "grade": 2,
+                    "zone": {
+                        "shape": "P",
+                        "size": 1
+                    },
+                    "decrease": {
+                        "stepPercent": 10,
+                        "maxApplyCount": 4
+                    }
+                },
+                {
+                    "min": 26,
+                    "max": 29,
+                    "element": "eau",
+                    "grade": 2,
+                    "zone": {
+                        "shape": "P",
+                        "size": 1
+                    },
+                    "decrease": {
+                        "stepPercent": 10,
+                        "maxApplyCount": 4
+                    }
+                },
+                {
+                    "min": 26,
+                    "max": 29,
+                    "element": "air",
+                    "grade": 2,
+                    "zone": {
+                        "shape": "P",
+                        "size": 1
+                    },
+                    "decrease": {
+                        "stepPercent": 10,
+                        "maxApplyCount": 4
+                    }
+                }
+            ],
+            "critDamages": [
+                {
+                    "min": 31,
+                    "max": 35,
+                    "element": "terre",
+                    "grade": 2,
+                    "zone": {
+                        "shape": "P",
+                        "size": 1
+                    },
+                    "decrease": {
+                        "stepPercent": 10,
+                        "maxApplyCount": 4
+                    }
+                },
+                {
+                    "min": 31,
+                    "max": 35,
+                    "element": "feu",
+                    "grade": 2,
+                    "zone": {
+                        "shape": "P",
+                        "size": 1
+                    },
+                    "decrease": {
+                        "stepPercent": 10,
+                        "maxApplyCount": 4
+                    }
+                },
+                {
+                    "min": 31,
+                    "max": 35,
+                    "element": "eau",
+                    "grade": 2,
+                    "zone": {
+                        "shape": "P",
+                        "size": 1
+                    },
+                    "decrease": {
+                        "stepPercent": 10,
+                        "maxApplyCount": 4
+                    }
+                },
+                {
+                    "min": 31,
+                    "max": 35,
+                    "element": "air",
+                    "grade": 2,
+                    "zone": {
+                        "shape": "P",
+                        "size": 1
+                    },
+                    "decrease": {
+                        "stepPercent": 10,
+                        "maxApplyCount": 4
+                    }
+                }
+            ],
+            "effectDetails": [
+                {
+                    "label": "Attire de 1",
+                    "duration": null,
+                    "triggers": [],
+                    "masks": [],
+                    "damage": null,
+                    "pushDistance": 1
+                }
+            ],
+            "dofusdbId": 24007,
+            "isVariant": true,
+            "variantPairId": 485,
+            "variantSpellId": 364,
+            "variantSpellName": "Boomerang Perfide",
+            "grades": [
+                {
+                    "grade": 1,
+                    "minPlayerLevel": 100,
+                    "apCost": 3,
+                    "minRange": 1,
+                    "maxRange": 6,
+                    "criticalChance": 5,
+                    "maxCastPerTurn": 0,
+                    "maxCastPerTarget": 0,
+                    "minCastInterval": 3,
+                    "castInLine": true,
+                    "castInDiagonal": false,
+                    "castTestLos": true,
+                    "zone": null,
+                    "damages": [
+                        {
+                            "min": 21,
+                            "max": 23,
+                            "element": "terre",
+                            "grade": 1,
+                            "zone": {
+                                "shape": "P",
+                                "size": 1
+                            },
+                            "decrease": {
+                                "stepPercent": 10,
+                                "maxApplyCount": 4
+                            }
+                        },
+                        {
+                            "min": 21,
+                            "max": 23,
+                            "element": "feu",
+                            "grade": 1,
+                            "zone": {
+                                "shape": "P",
+                                "size": 1
+                            },
+                            "decrease": {
+                                "stepPercent": 10,
+                                "maxApplyCount": 4
+                            }
+                        },
+                        {
+                            "min": 21,
+                            "max": 23,
+                            "element": "eau",
+                            "grade": 1,
+                            "zone": {
+                                "shape": "P",
+                                "size": 1
+                            },
+                            "decrease": {
+                                "stepPercent": 10,
+                                "maxApplyCount": 4
+                            }
+                        },
+                        {
+                            "min": 21,
+                            "max": 23,
+                            "element": "air",
+                            "grade": 1,
+                            "zone": {
+                                "shape": "P",
+                                "size": 1
+                            },
+                            "decrease": {
+                                "stepPercent": 10,
+                                "maxApplyCount": 4
+                            }
+                        }
+                    ],
+                    "critDamages": [
+                        {
+                            "min": 25,
+                            "max": 28,
+                            "element": "terre",
+                            "grade": 1,
+                            "zone": {
+                                "shape": "P",
+                                "size": 1
+                            },
+                            "decrease": {
+                                "stepPercent": 10,
+                                "maxApplyCount": 4
+                            }
+                        },
+                        {
+                            "min": 25,
+                            "max": 28,
+                            "element": "feu",
+                            "grade": 1,
+                            "zone": {
+                                "shape": "P",
+                                "size": 1
+                            },
+                            "decrease": {
+                                "stepPercent": 10,
+                                "maxApplyCount": 4
+                            }
+                        },
+                        {
+                            "min": 25,
+                            "max": 28,
+                            "element": "eau",
+                            "grade": 1,
+                            "zone": {
+                                "shape": "P",
+                                "size": 1
+                            },
+                            "decrease": {
+                                "stepPercent": 10,
+                                "maxApplyCount": 4
+                            }
+                        },
+                        {
+                            "min": 25,
+                            "max": 28,
+                            "element": "air",
+                            "grade": 1,
+                            "zone": {
+                                "shape": "P",
+                                "size": 1
+                            },
+                            "decrease": {
+                                "stepPercent": 10,
+                                "maxApplyCount": 4
+                            }
+                        }
+                    ],
+                    "effectDetails": [
+                        {
+                            "label": "Attire de 1",
+                            "duration": null,
+                            "triggers": [],
+                            "masks": [],
+                            "damage": null,
+                            "pushDistance": 1
+                        }
+                    ]
+                },
+                {
+                    "grade": 2,
+                    "minPlayerLevel": 200,
+                    "apCost": 3,
+                    "minRange": 1,
+                    "maxRange": 6,
+                    "criticalChance": 5,
+                    "maxCastPerTurn": 0,
+                    "maxCastPerTarget": 0,
+                    "minCastInterval": 3,
+                    "castInLine": true,
+                    "castInDiagonal": false,
+                    "castTestLos": true,
+                    "zone": null,
+                    "damages": [
+                        {
+                            "min": 26,
+                            "max": 29,
+                            "element": "terre",
+                            "grade": 2,
+                            "zone": {
+                                "shape": "P",
+                                "size": 1
+                            },
+                            "decrease": {
+                                "stepPercent": 10,
+                                "maxApplyCount": 4
+                            }
+                        },
+                        {
+                            "min": 26,
+                            "max": 29,
+                            "element": "feu",
+                            "grade": 2,
+                            "zone": {
+                                "shape": "P",
+                                "size": 1
+                            },
+                            "decrease": {
+                                "stepPercent": 10,
+                                "maxApplyCount": 4
+                            }
+                        },
+                        {
+                            "min": 26,
+                            "max": 29,
+                            "element": "eau",
+                            "grade": 2,
+                            "zone": {
+                                "shape": "P",
+                                "size": 1
+                            },
+                            "decrease": {
+                                "stepPercent": 10,
+                                "maxApplyCount": 4
+                            }
+                        },
+                        {
+                            "min": 26,
+                            "max": 29,
+                            "element": "air",
+                            "grade": 2,
+                            "zone": {
+                                "shape": "P",
+                                "size": 1
+                            },
+                            "decrease": {
+                                "stepPercent": 10,
+                                "maxApplyCount": 4
+                            }
+                        }
+                    ],
+                    "critDamages": [
+                        {
+                            "min": 31,
+                            "max": 35,
+                            "element": "terre",
+                            "grade": 2,
+                            "zone": {
+                                "shape": "P",
+                                "size": 1
+                            },
+                            "decrease": {
+                                "stepPercent": 10,
+                                "maxApplyCount": 4
+                            }
+                        },
+                        {
+                            "min": 31,
+                            "max": 35,
+                            "element": "feu",
+                            "grade": 2,
+                            "zone": {
+                                "shape": "P",
+                                "size": 1
+                            },
+                            "decrease": {
+                                "stepPercent": 10,
+                                "maxApplyCount": 4
+                            }
+                        },
+                        {
+                            "min": 31,
+                            "max": 35,
+                            "element": "eau",
+                            "grade": 2,
+                            "zone": {
+                                "shape": "P",
+                                "size": 1
+                            },
+                            "decrease": {
+                                "stepPercent": 10,
+                                "maxApplyCount": 4
+                            }
+                        },
+                        {
+                            "min": 31,
+                            "max": 35,
+                            "element": "air",
+                            "grade": 2,
+                            "zone": {
+                                "shape": "P",
+                                "size": 1
+                            },
+                            "decrease": {
+                                "stepPercent": 10,
+                                "maxApplyCount": 4
+                            }
+                        }
+                    ],
+                    "effectDetails": [
+                        {
+                            "label": "Attire de 1",
+                            "duration": null,
+                            "triggers": [],
+                            "masks": [],
+                            "damage": null,
+                            "pushDistance": 1
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "id": 99000367,
+            "name": "Cawotte Savouweuse",
+            "imageUrl": "https://api.dofusdb.fr/img/spells/sort_11775.png",
+            "description": "Invoque une Cawotte statique qui pose un glyphe de début de tour qui soigne.",
+            "critMult": 1.5,
+            "grade": 3,
+            "minPlayerLevel": 154,
+            "apCost": 4,
+            "minRange": 1,
+            "maxRange": 6,
+            "criticalChance": 0,
+            "maxCastPerTurn": 0,
+            "maxCastPerTarget": 0,
+            "minCastInterval": 5,
+            "castInLine": false,
+            "castInDiagonal": false,
+            "castTestLos": true,
+            "zone": null,
+            "damages": [],
+            "effectDetails": null,
+            "dofusdbId": 367,
+            "isVariant": false,
+            "variantPairId": 490,
+            "variantSpellId": 24022,
+            "variantSpellName": "Cawotte Chawnue",
+            "grades": [
+                {
+                    "grade": 1,
+                    "minPlayerLevel": 20,
+                    "apCost": 4,
+                    "minRange": 1,
+                    "maxRange": 6,
+                    "criticalChance": 0,
+                    "maxCastPerTurn": 0,
+                    "maxCastPerTarget": 0,
+                    "minCastInterval": 5,
+                    "castInLine": false,
+                    "castInDiagonal": false,
+                    "castTestLos": true,
+                    "zone": null,
+                    "damages": [],
+                    "effectDetails": null
+                },
+                {
+                    "grade": 2,
+                    "minPlayerLevel": 87,
+                    "apCost": 4,
+                    "minRange": 1,
+                    "maxRange": 6,
+                    "criticalChance": 0,
+                    "maxCastPerTurn": 0,
+                    "maxCastPerTarget": 0,
+                    "minCastInterval": 5,
+                    "castInLine": false,
+                    "castInDiagonal": false,
+                    "castTestLos": true,
+                    "zone": null,
+                    "damages": [],
+                    "effectDetails": null
+                },
+                {
+                    "grade": 3,
+                    "minPlayerLevel": 154,
+                    "apCost": 4,
+                    "minRange": 1,
+                    "maxRange": 6,
+                    "criticalChance": 0,
+                    "maxCastPerTurn": 0,
+                    "maxCastPerTarget": 0,
+                    "minCastInterval": 5,
+                    "castInLine": false,
+                    "castInDiagonal": false,
+                    "castTestLos": true,
+                    "zone": null,
+                    "damages": [],
+                    "effectDetails": null
+                }
+            ]
+        },
+        {
+            "id": 99024022,
+            "name": "Cawotte Chawnue",
+            "imageUrl": "https://api.dofusdb.fr/img/spells/sort_11776.png",
+            "description": "Invoque une Cawotte statique qui s'applique un bouclier à chaque début de tour.\nElle peut également appliquer un bouclier sur son attaquant allié (cumulable une fois).\n\nLe bouclier sur attaque est plus important que le bouclier à chaque début de tour.",
+            "critMult": 1.5,
+            "grade": 2,
+            "minPlayerLevel": 154,
+            "apCost": 4,
+            "minRange": 1,
+            "maxRange": 4,
+            "criticalChance": 0,
+            "maxCastPerTurn": 0,
+            "maxCastPerTarget": 0,
+            "minCastInterval": 5,
+            "castInLine": false,
+            "castInDiagonal": false,
+            "castTestLos": false,
+            "zone": null,
+            "damages": [],
+            "effectDetails": null,
+            "dofusdbId": 24022,
+            "isVariant": true,
+            "variantPairId": 490,
+            "variantSpellId": 367,
+            "variantSpellName": "Cawotte Savouweuse",
+            "grades": [
+                {
+                    "grade": 1,
+                    "minPlayerLevel": 87,
+                    "apCost": 4,
+                    "minRange": 1,
+                    "maxRange": 4,
+                    "criticalChance": 0,
+                    "maxCastPerTurn": 0,
+                    "maxCastPerTarget": 0,
+                    "minCastInterval": 5,
+                    "castInLine": false,
+                    "castInDiagonal": false,
+                    "castTestLos": false,
+                    "zone": null,
+                    "damages": [],
+                    "effectDetails": null
+                },
+                {
+                    "grade": 2,
+                    "minPlayerLevel": 154,
+                    "apCost": 4,
+                    "minRange": 1,
+                    "maxRange": 4,
+                    "criticalChance": 0,
+                    "maxCastPerTurn": 0,
+                    "maxCastPerTarget": 0,
+                    "minCastInterval": 5,
+                    "castInLine": false,
+                    "castInDiagonal": false,
+                    "castTestLos": false,
+                    "zone": null,
+                    "damages": [],
+                    "effectDetails": null
+                }
+            ]
+        },
+        {
+            "id": 99024006,
+            "name": "Flamèche",
+            "imageUrl": "https://api.dofusdb.fr/img/spells/sort_11764.png",
+            "description": "Occasionne des dommages dans le pire élément du lanceur.",
+            "critMult": 1.5,
+            "grade": 3,
+            "minPlayerLevel": 164,
+            "apCost": 2,
+            "minRange": 1,
+            "maxRange": 8,
+            "criticalChance": 5,
+            "maxCastPerTurn": 4,
+            "maxCastPerTarget": 2,
+            "minCastInterval": 0,
+            "castInLine": false,
+            "castInDiagonal": false,
+            "castTestLos": true,
+            "zone": null,
+            "damages": [
+                {
+                    "min": 8,
+                    "max": 10,
+                    "element": "neutre",
+                    "grade": 3,
+                    "zone": {
+                        "shape": "P",
+                        "size": 1
+                    },
+                    "decrease": {
+                        "stepPercent": 10,
+                        "maxApplyCount": 4
+                    }
+                }
+            ],
+            "critDamages": [
+                {
+                    "min": 11,
+                    "max": 13,
+                    "element": "neutre",
+                    "grade": 3,
+                    "zone": {
+                        "shape": "P",
+                        "size": 1
+                    },
+                    "decrease": {
+                        "stepPercent": 10,
+                        "maxApplyCount": 4
+                    }
+                }
+            ],
+            "effectDetails": null,
+            "dofusdbId": 24006,
+            "isVariant": false,
+            "variantPairId": 484,
+            "variantSpellId": 350,
+            "variantSpellName": "Flamiche",
+            "grades": [
+                {
+                    "grade": 1,
+                    "minPlayerLevel": 30,
+                    "apCost": 2,
+                    "minRange": 1,
+                    "maxRange": 4,
+                    "criticalChance": 5,
+                    "maxCastPerTurn": 4,
+                    "maxCastPerTarget": 2,
+                    "minCastInterval": 0,
+                    "castInLine": false,
+                    "castInDiagonal": false,
+                    "castTestLos": true,
+                    "zone": null,
+                    "damages": [
+                        {
+                            "min": 5,
+                            "max": 7,
+                            "element": "neutre",
+                            "grade": 1,
+                            "zone": {
+                                "shape": "P",
+                                "size": 1
+                            },
+                            "decrease": {
+                                "stepPercent": 10,
+                                "maxApplyCount": 4
+                            }
+                        }
+                    ],
+                    "critDamages": [
+                        {
+                            "min": 8,
+                            "max": 10,
+                            "element": "neutre",
+                            "grade": 1,
+                            "zone": {
+                                "shape": "P",
+                                "size": 1
+                            },
+                            "decrease": {
+                                "stepPercent": 10,
+                                "maxApplyCount": 4
+                            }
+                        }
+                    ],
+                    "effectDetails": null
+                },
+                {
+                    "grade": 2,
+                    "minPlayerLevel": 97,
+                    "apCost": 2,
+                    "minRange": 1,
+                    "maxRange": 6,
+                    "criticalChance": 5,
+                    "maxCastPerTurn": 4,
+                    "maxCastPerTarget": 2,
+                    "minCastInterval": 0,
+                    "castInLine": false,
+                    "castInDiagonal": false,
+                    "castTestLos": true,
+                    "zone": null,
+                    "damages": [
+                        {
+                            "min": 6,
+                            "max": 8,
+                            "element": "neutre",
+                            "grade": 2,
+                            "zone": {
+                                "shape": "P",
+                                "size": 1
+                            },
+                            "decrease": {
+                                "stepPercent": 10,
+                                "maxApplyCount": 4
+                            }
+                        }
+                    ],
+                    "critDamages": [
+                        {
+                            "min": 9,
+                            "max": 11,
+                            "element": "neutre",
+                            "grade": 2,
+                            "zone": {
+                                "shape": "P",
+                                "size": 1
+                            },
+                            "decrease": {
+                                "stepPercent": 10,
+                                "maxApplyCount": 4
+                            }
+                        }
+                    ],
+                    "effectDetails": null
+                },
+                {
+                    "grade": 3,
+                    "minPlayerLevel": 164,
+                    "apCost": 2,
+                    "minRange": 1,
+                    "maxRange": 8,
+                    "criticalChance": 5,
+                    "maxCastPerTurn": 4,
+                    "maxCastPerTarget": 2,
+                    "minCastInterval": 0,
+                    "castInLine": false,
+                    "castInDiagonal": false,
+                    "castTestLos": true,
+                    "zone": null,
+                    "damages": [
+                        {
+                            "min": 8,
+                            "max": 10,
+                            "element": "neutre",
+                            "grade": 3,
+                            "zone": {
+                                "shape": "P",
+                                "size": 1
+                            },
+                            "decrease": {
+                                "stepPercent": 10,
+                                "maxApplyCount": 4
+                            }
+                        }
+                    ],
+                    "critDamages": [
+                        {
+                            "min": 11,
+                            "max": 13,
+                            "element": "neutre",
+                            "grade": 3,
+                            "zone": {
+                                "shape": "P",
+                                "size": 1
+                            },
+                            "decrease": {
+                                "stepPercent": 10,
+                                "maxApplyCount": 4
+                            }
+                        }
+                    ],
+                    "effectDetails": null
+                }
+            ]
+        },
+        {
+            "id": 99000350,
+            "name": "Flamiche",
+            "imageUrl": "https://api.dofusdb.fr/img/spells/sort_11763.png",
+            "description": "Occasionne des dommages dans le meilleur élément du lanceur.",
+            "critMult": 1.5,
+            "grade": 2,
+            "minPlayerLevel": 164,
+            "apCost": 2,
+            "minRange": 1,
+            "maxRange": 8,
+            "criticalChance": 5,
+            "maxCastPerTurn": 2,
+            "maxCastPerTarget": 1,
+            "minCastInterval": 0,
+            "castInLine": false,
+            "castInDiagonal": false,
+            "castTestLos": true,
+            "zone": null,
+            "damages": [
+                {
+                    "min": 8,
+                    "max": 10,
+                    "element": "neutre",
+                    "grade": 2,
+                    "zone": {
+                        "shape": "P",
+                        "size": 1
+                    },
+                    "decrease": {
+                        "stepPercent": 10,
+                        "maxApplyCount": 4
+                    }
+                }
+            ],
+            "critDamages": [
+                {
+                    "min": 11,
+                    "max": 13,
+                    "element": "neutre",
+                    "grade": 2,
+                    "zone": {
+                        "shape": "P",
+                        "size": 1
+                    },
+                    "decrease": {
+                        "stepPercent": 10,
+                        "maxApplyCount": 4
+                    }
+                }
+            ],
+            "effectDetails": null,
+            "dofusdbId": 350,
+            "isVariant": true,
+            "variantPairId": 484,
+            "variantSpellId": 24006,
+            "variantSpellName": "Flamèche",
+            "grades": [
+                {
+                    "grade": 1,
+                    "minPlayerLevel": 97,
+                    "apCost": 2,
+                    "minRange": 1,
+                    "maxRange": 6,
+                    "criticalChance": 5,
+                    "maxCastPerTurn": 2,
+                    "maxCastPerTarget": 1,
+                    "minCastInterval": 0,
+                    "castInLine": false,
+                    "castInDiagonal": false,
+                    "castTestLos": true,
+                    "zone": null,
+                    "damages": [
+                        {
+                            "min": 6,
+                            "max": 8,
+                            "element": "neutre",
+                            "grade": 1,
+                            "zone": {
+                                "shape": "P",
+                                "size": 1
+                            },
+                            "decrease": {
+                                "stepPercent": 10,
+                                "maxApplyCount": 4
+                            }
+                        }
+                    ],
+                    "critDamages": [
+                        {
+                            "min": 9,
+                            "max": 11,
+                            "element": "neutre",
+                            "grade": 1,
+                            "zone": {
+                                "shape": "P",
+                                "size": 1
+                            },
+                            "decrease": {
+                                "stepPercent": 10,
+                                "maxApplyCount": 4
+                            }
+                        }
+                    ],
+                    "effectDetails": null
+                },
+                {
+                    "grade": 2,
+                    "minPlayerLevel": 164,
+                    "apCost": 2,
+                    "minRange": 1,
+                    "maxRange": 8,
+                    "criticalChance": 5,
+                    "maxCastPerTurn": 2,
+                    "maxCastPerTarget": 1,
+                    "minCastInterval": 0,
+                    "castInLine": false,
+                    "castInDiagonal": false,
+                    "castTestLos": true,
+                    "zone": null,
+                    "damages": [
+                        {
+                            "min": 8,
+                            "max": 10,
+                            "element": "neutre",
+                            "grade": 2,
+                            "zone": {
+                                "shape": "P",
+                                "size": 1
+                            },
+                            "decrease": {
+                                "stepPercent": 10,
+                                "maxApplyCount": 4
+                            }
+                        }
+                    ],
+                    "critDamages": [
+                        {
+                            "min": 11,
+                            "max": 13,
+                            "element": "neutre",
+                            "grade": 2,
+                            "zone": {
+                                "shape": "P",
+                                "size": 1
+                            },
+                            "decrease": {
+                                "stepPercent": 10,
+                                "maxApplyCount": 4
+                            }
+                        }
+                    ],
+                    "effectDetails": null
+                }
+            ]
+        },
+        {
+            "id": 99000369,
+            "name": "Foudroiement de Grunob",
+            "imageUrl": "https://api.dofusdb.fr/img/spells/sort_11773.png",
+            "description": "Occasionne des dommages Feu aux ennemis et augmente les soins reçus par les alliés en zone.",
+            "critMult": 1.5,
+            "grade": 3,
+            "minPlayerLevel": 154,
+            "apCost": 3,
+            "minRange": 0,
+            "maxRange": 0,
+            "criticalChance": 10,
+            "maxCastPerTurn": 0,
+            "maxCastPerTarget": 0,
+            "minCastInterval": 2,
+            "castInLine": false,
+            "castInDiagonal": false,
+            "castTestLos": false,
+            "zone": null,
+            "damages": [
+                {
+                    "min": 22,
+                    "max": 25,
+                    "element": "feu",
+                    "grade": 3,
+                    "zone": {
+                        "shape": "C",
+                        "size": 2
+                    },
+                    "decrease": {
+                        "stepPercent": 10,
+                        "maxApplyCount": 4
+                    }
+                }
+            ],
+            "critDamages": [
+                {
+                    "min": 26,
+                    "max": 30,
+                    "element": "feu",
+                    "grade": 3,
+                    "zone": {
+                        "shape": "C",
+                        "size": 2
+                    },
+                    "decrease": {
+                        "stepPercent": 10,
+                        "maxApplyCount": 4
+                    }
+                }
+            ],
+            "effectDetails": null,
+            "dofusdbId": 369,
+            "isVariant": false,
+            "variantPairId": 489,
+            "variantSpellId": 24017,
+            "variantSpellName": "Leçon de Grunob",
+            "grades": [
+                {
+                    "grade": 1,
+                    "minPlayerLevel": 20,
+                    "apCost": 3,
+                    "minRange": 0,
+                    "maxRange": 0,
+                    "criticalChance": 10,
+                    "maxCastPerTurn": 0,
+                    "maxCastPerTarget": 0,
+                    "minCastInterval": 2,
+                    "castInLine": false,
+                    "castInDiagonal": false,
+                    "castTestLos": false,
+                    "zone": null,
+                    "damages": [
+                        {
+                            "min": 14,
+                            "max": 16,
+                            "element": "feu",
+                            "grade": 1,
+                            "zone": {
+                                "shape": "C",
+                                "size": 2
+                            },
+                            "decrease": {
+                                "stepPercent": 10,
+                                "maxApplyCount": 4
+                            }
+                        }
+                    ],
+                    "critDamages": [
+                        {
+                            "min": 17,
+                            "max": 19,
+                            "element": "feu",
+                            "grade": 1,
+                            "zone": {
+                                "shape": "C",
+                                "size": 2
+                            },
+                            "decrease": {
+                                "stepPercent": 10,
+                                "maxApplyCount": 4
+                            }
+                        }
+                    ],
+                    "effectDetails": null
+                },
+                {
+                    "grade": 2,
+                    "minPlayerLevel": 87,
+                    "apCost": 3,
+                    "minRange": 0,
+                    "maxRange": 0,
+                    "criticalChance": 10,
+                    "maxCastPerTurn": 0,
+                    "maxCastPerTarget": 0,
+                    "minCastInterval": 2,
+                    "castInLine": false,
+                    "castInDiagonal": false,
+                    "castTestLos": false,
+                    "zone": null,
+                    "damages": [
+                        {
+                            "min": 18,
+                            "max": 20,
+                            "element": "feu",
+                            "grade": 2,
+                            "zone": {
+                                "shape": "C",
+                                "size": 2
+                            },
+                            "decrease": {
+                                "stepPercent": 10,
+                                "maxApplyCount": 4
+                            }
+                        }
+                    ],
+                    "critDamages": [
+                        {
+                            "min": 21,
+                            "max": 24,
+                            "element": "feu",
+                            "grade": 2,
+                            "zone": {
+                                "shape": "C",
+                                "size": 2
+                            },
+                            "decrease": {
+                                "stepPercent": 10,
+                                "maxApplyCount": 4
+                            }
+                        }
+                    ],
+                    "effectDetails": null
+                },
+                {
+                    "grade": 3,
+                    "minPlayerLevel": 154,
+                    "apCost": 3,
+                    "minRange": 0,
+                    "maxRange": 0,
+                    "criticalChance": 10,
+                    "maxCastPerTurn": 0,
+                    "maxCastPerTarget": 0,
+                    "minCastInterval": 2,
+                    "castInLine": false,
+                    "castInDiagonal": false,
+                    "castTestLos": false,
+                    "zone": null,
+                    "damages": [
+                        {
+                            "min": 22,
+                            "max": 25,
+                            "element": "feu",
+                            "grade": 3,
+                            "zone": {
+                                "shape": "C",
+                                "size": 2
+                            },
+                            "decrease": {
+                                "stepPercent": 10,
+                                "maxApplyCount": 4
+                            }
+                        }
+                    ],
+                    "critDamages": [
+                        {
+                            "min": 26,
+                            "max": 30,
+                            "element": "feu",
+                            "grade": 3,
+                            "zone": {
+                                "shape": "C",
+                                "size": 2
+                            },
+                            "decrease": {
+                                "stepPercent": 10,
+                                "maxApplyCount": 4
+                            }
+                        }
+                    ],
+                    "effectDetails": null
+                }
+            ]
+        },
+        {
+            "id": 99024017,
+            "name": "Leçon de Grunob",
+            "imageUrl": "https://api.dofusdb.fr/img/spells/sort_11774.png",
+            "description": "Réduit les soins reçus par les ennemis et leur occasionne des dommages Feu.\nRebondit sur l'ennemi le plus proche dans un cercle de taille 2.",
+            "critMult": 1.5,
+            "grade": 2,
+            "minPlayerLevel": 154,
+            "apCost": 3,
+            "minRange": 1,
+            "maxRange": 5,
+            "criticalChance": 10,
+            "maxCastPerTurn": 0,
+            "maxCastPerTarget": 0,
+            "minCastInterval": 2,
+            "castInLine": false,
+            "castInDiagonal": false,
+            "castTestLos": true,
+            "zone": null,
+            "damages": [
+                {
+                    "min": 21,
+                    "max": 23,
+                    "element": "feu",
+                    "grade": 2,
+                    "zone": {
+                        "shape": "P",
+                        "size": 1
+                    },
+                    "decrease": {
+                        "stepPercent": 10,
+                        "maxApplyCount": 4
+                    }
+                }
+            ],
+            "critDamages": [
+                {
+                    "min": 25,
+                    "max": 28,
+                    "element": "feu",
+                    "grade": 2,
+                    "zone": {
+                        "shape": "P",
+                        "size": 1
+                    },
+                    "decrease": {
+                        "stepPercent": 10,
+                        "maxApplyCount": 4
+                    }
+                }
+            ],
+            "effectDetails": null,
+            "dofusdbId": 24017,
+            "isVariant": true,
+            "variantPairId": 489,
+            "variantSpellId": 369,
+            "variantSpellName": "Foudroiement de Grunob",
+            "grades": [
+                {
+                    "grade": 1,
+                    "minPlayerLevel": 87,
+                    "apCost": 3,
+                    "minRange": 1,
+                    "maxRange": 4,
+                    "criticalChance": 10,
+                    "maxCastPerTurn": 0,
+                    "maxCastPerTarget": 0,
+                    "minCastInterval": 2,
+                    "castInLine": false,
+                    "castInDiagonal": false,
+                    "castTestLos": true,
+                    "zone": null,
+                    "damages": [
+                        {
+                            "min": 17,
+                            "max": 19,
+                            "element": "feu",
+                            "grade": 1,
+                            "zone": {
+                                "shape": "P",
+                                "size": 1
+                            },
+                            "decrease": {
+                                "stepPercent": 10,
+                                "maxApplyCount": 4
+                            }
+                        }
+                    ],
+                    "critDamages": [
+                        {
+                            "min": 20,
+                            "max": 22,
+                            "element": "feu",
+                            "grade": 1,
+                            "zone": {
+                                "shape": "P",
+                                "size": 1
+                            },
+                            "decrease": {
+                                "stepPercent": 10,
+                                "maxApplyCount": 4
+                            }
+                        }
+                    ],
+                    "effectDetails": null
+                },
+                {
+                    "grade": 2,
+                    "minPlayerLevel": 154,
+                    "apCost": 3,
+                    "minRange": 1,
+                    "maxRange": 5,
+                    "criticalChance": 10,
+                    "maxCastPerTurn": 0,
+                    "maxCastPerTarget": 0,
+                    "minCastInterval": 2,
+                    "castInLine": false,
+                    "castInDiagonal": false,
+                    "castTestLos": true,
+                    "zone": null,
+                    "damages": [
+                        {
+                            "min": 21,
+                            "max": 23,
+                            "element": "feu",
+                            "grade": 2,
+                            "zone": {
+                                "shape": "P",
+                                "size": 1
+                            },
+                            "decrease": {
+                                "stepPercent": 10,
+                                "maxApplyCount": 4
+                            }
+                        }
+                    ],
+                    "critDamages": [
+                        {
+                            "min": 25,
+                            "max": 28,
+                            "element": "feu",
+                            "grade": 2,
+                            "zone": {
+                                "shape": "P",
+                                "size": 1
+                            },
+                            "decrease": {
+                                "stepPercent": 10,
+                                "maxApplyCount": 4
+                            }
+                        }
+                    ],
+                    "effectDetails": null
+                }
+            ]
+        },
+        {
+            "id": 99000373,
+            "name": "Invocation de Chaferfu",
+            "imageUrl": "https://api.dofusdb.fr/img/spells/sort_12452.png",
+            "description": "Invoque un Chaferfu qui peut occasionner des dommages Terre aléatoirement aux alliés ou aux ennemis.\n\nPeut invoquer un Chaferfu Lancier qui peut occasionner des dommages Terre et retirer des PM.",
+            "critMult": 1.5,
+            "grade": 3,
+            "minPlayerLevel": 154,
+            "apCost": 4,
+            "minRange": 2,
+            "maxRange": 2,
+            "criticalChance": 0,
+            "maxCastPerTurn": 0,
+            "maxCastPerTarget": 0,
+            "minCastInterval": 5,
+            "castInLine": false,
+            "castInDiagonal": false,
+            "castTestLos": false,
+            "zone": null,
+            "damages": [],
+            "effectDetails": null,
+            "dofusdbId": 373,
+            "isVariant": false,
+            "variantPairId": 492,
+            "variantSpellId": 24028,
+            "variantSpellName": "Invocation de Chaferfu Lancier",
+            "grades": [
+                {
+                    "grade": 1,
+                    "minPlayerLevel": 20,
+                    "apCost": 4,
+                    "minRange": 2,
+                    "maxRange": 2,
+                    "criticalChance": 0,
+                    "maxCastPerTurn": 0,
+                    "maxCastPerTarget": 0,
+                    "minCastInterval": 5,
+                    "castInLine": false,
+                    "castInDiagonal": false,
+                    "castTestLos": false,
+                    "zone": null,
+                    "damages": [],
+                    "effectDetails": null
+                },
+                {
+                    "grade": 2,
+                    "minPlayerLevel": 87,
+                    "apCost": 4,
+                    "minRange": 2,
+                    "maxRange": 2,
+                    "criticalChance": 0,
+                    "maxCastPerTurn": 0,
+                    "maxCastPerTarget": 0,
+                    "minCastInterval": 5,
+                    "castInLine": false,
+                    "castInDiagonal": false,
+                    "castTestLos": false,
+                    "zone": null,
+                    "damages": [],
+                    "effectDetails": null
+                },
+                {
+                    "grade": 3,
+                    "minPlayerLevel": 154,
+                    "apCost": 4,
+                    "minRange": 2,
+                    "maxRange": 2,
+                    "criticalChance": 0,
+                    "maxCastPerTurn": 0,
+                    "maxCastPerTarget": 0,
+                    "minCastInterval": 5,
+                    "castInLine": false,
+                    "castInDiagonal": false,
+                    "castTestLos": false,
+                    "zone": null,
+                    "damages": [],
+                    "effectDetails": null
+                }
+            ]
+        },
+        {
+            "id": 99024028,
+            "name": "Invocation de Chaferfu Lancier",
+            "imageUrl": "https://api.dofusdb.fr/img/spells/sort_12454.png",
+            "description": "Invoque un Chaferfu Lancier qui peut occasionner des dommages Terre et retirer des PM.\n\nPeut invoquer un Chaferfu qui peut occasionner des dommages Terre aléatoirement aux alliés ou aux ennemis.",
+            "critMult": 1.5,
+            "grade": 2,
+            "minPlayerLevel": 154,
+            "apCost": 5,
+            "minRange": 2,
+            "maxRange": 2,
+            "criticalChance": 0,
+            "maxCastPerTurn": 0,
+            "maxCastPerTarget": 0,
+            "minCastInterval": 6,
+            "castInLine": false,
+            "castInDiagonal": false,
+            "castTestLos": false,
+            "zone": null,
+            "damages": [],
+            "effectDetails": null,
+            "dofusdbId": 24028,
+            "isVariant": true,
+            "variantPairId": 492,
+            "variantSpellId": 373,
+            "variantSpellName": "Invocation de Chaferfu",
+            "grades": [
+                {
+                    "grade": 1,
+                    "minPlayerLevel": 87,
+                    "apCost": 5,
+                    "minRange": 2,
+                    "maxRange": 2,
+                    "criticalChance": 0,
+                    "maxCastPerTurn": 0,
+                    "maxCastPerTarget": 0,
+                    "minCastInterval": 6,
+                    "castInLine": false,
+                    "castInDiagonal": false,
+                    "castTestLos": false,
+                    "zone": null,
+                    "damages": [],
+                    "effectDetails": null
+                },
+                {
+                    "grade": 2,
+                    "minPlayerLevel": 154,
+                    "apCost": 5,
+                    "minRange": 2,
+                    "maxRange": 2,
+                    "criticalChance": 0,
+                    "maxCastPerTurn": 0,
+                    "maxCastPerTarget": 0,
+                    "minCastInterval": 6,
+                    "castInLine": false,
+                    "castInDiagonal": false,
+                    "castTestLos": false,
+                    "zone": null,
+                    "damages": [],
+                    "effectDetails": null
+                }
+            ]
+        },
+        {
+            "id": 99000370,
+            "name": "Invocation de l'Arakne",
+            "imageUrl": "https://api.dofusdb.fr/img/spells/sort_12451.png",
+            "description": "Invoque une Arakne maîtrisable qui peut occasionner des dommages Terre.\n\nPeut invoquer une Arakne Majeure maîtrisable qui peut occasionner des dommages Terre et retirer des PA.",
+            "critMult": 1.5,
+            "grade": 3,
+            "minPlayerLevel": 132,
+            "apCost": 3,
+            "minRange": 1,
+            "maxRange": 1,
+            "criticalChance": 0,
+            "maxCastPerTurn": 0,
+            "maxCastPerTarget": 0,
+            "minCastInterval": 5,
+            "castInLine": false,
+            "castInDiagonal": false,
+            "castTestLos": false,
+            "zone": null,
+            "damages": [],
+            "effectDetails": null,
+            "dofusdbId": 370,
+            "isVariant": false,
+            "variantPairId": 491,
+            "variantSpellId": 24027,
+            "variantSpellName": "Invocation de l'Arakne Majeure",
+            "grades": [
+                {
+                    "grade": 1,
+                    "minPlayerLevel": 1,
+                    "apCost": 3,
+                    "minRange": 1,
+                    "maxRange": 1,
+                    "criticalChance": 0,
+                    "maxCastPerTurn": 0,
+                    "maxCastPerTarget": 0,
+                    "minCastInterval": 5,
+                    "castInLine": false,
+                    "castInDiagonal": false,
+                    "castTestLos": false,
+                    "zone": null,
+                    "damages": [],
+                    "effectDetails": null
+                },
+                {
+                    "grade": 2,
+                    "minPlayerLevel": 66,
+                    "apCost": 3,
+                    "minRange": 1,
+                    "maxRange": 1,
+                    "criticalChance": 0,
+                    "maxCastPerTurn": 0,
+                    "maxCastPerTarget": 0,
+                    "minCastInterval": 5,
+                    "castInLine": false,
+                    "castInDiagonal": false,
+                    "castTestLos": false,
+                    "zone": null,
+                    "damages": [],
+                    "effectDetails": null
+                },
+                {
+                    "grade": 3,
+                    "minPlayerLevel": 132,
+                    "apCost": 3,
+                    "minRange": 1,
+                    "maxRange": 1,
+                    "criticalChance": 0,
+                    "maxCastPerTurn": 0,
+                    "maxCastPerTarget": 0,
+                    "minCastInterval": 5,
+                    "castInLine": false,
+                    "castInDiagonal": false,
+                    "castTestLos": false,
+                    "zone": null,
+                    "damages": [],
+                    "effectDetails": null
+                }
+            ]
+        },
+        {
+            "id": 99024027,
+            "name": "Invocation de l'Arakne Majeure",
+            "imageUrl": "https://api.dofusdb.fr/img/spells/sort_12453.png",
+            "description": "Invoque une Arakne Majeure maîtrisable qui peut occasionner des dommages Terre et retirer des PA.\n\nPeut invoquer une Arakne maîtrisable qui peut occasionner des dommages Terre.",
+            "critMult": 1.5,
+            "grade": 2,
+            "minPlayerLevel": 132,
+            "apCost": 5,
+            "minRange": 1,
+            "maxRange": 1,
+            "criticalChance": 0,
+            "maxCastPerTurn": 0,
+            "maxCastPerTarget": 0,
+            "minCastInterval": 6,
+            "castInLine": false,
+            "castInDiagonal": false,
+            "castTestLos": false,
+            "zone": null,
+            "damages": [],
+            "effectDetails": null,
+            "dofusdbId": 24027,
+            "isVariant": true,
+            "variantPairId": 491,
+            "variantSpellId": 370,
+            "variantSpellName": "Invocation de l'Arakne",
+            "grades": [
+                {
+                    "grade": 1,
+                    "minPlayerLevel": 66,
+                    "apCost": 5,
+                    "minRange": 1,
+                    "maxRange": 1,
+                    "criticalChance": 0,
+                    "maxCastPerTurn": 0,
+                    "maxCastPerTarget": 0,
+                    "minCastInterval": 6,
+                    "castInLine": false,
+                    "castInDiagonal": false,
+                    "castTestLos": false,
+                    "zone": null,
+                    "damages": [],
+                    "effectDetails": null
+                },
+                {
+                    "grade": 2,
+                    "minPlayerLevel": 132,
+                    "apCost": 5,
+                    "minRange": 1,
+                    "maxRange": 1,
+                    "criticalChance": 0,
+                    "maxCastPerTurn": 0,
+                    "maxCastPerTarget": 0,
+                    "minCastInterval": 6,
+                    "castInLine": false,
+                    "castInDiagonal": false,
+                    "castTestLos": false,
+                    "zone": null,
+                    "damages": [],
+                    "effectDetails": null
+                }
+            ]
+        },
+        {
+            "id": 99024015,
+            "name": "Kannibulle",
+            "imageUrl": "https://api.dofusdb.fr/img/spells/sort_11767.png",
+            "description": "Occasionne des dommages Eau et retire des Dommages Critiques.",
+            "critMult": 1.5,
+            "grade": 3,
+            "minPlayerLevel": 174,
+            "apCost": 3,
+            "minRange": 1,
+            "maxRange": 8,
+            "criticalChance": 10,
+            "maxCastPerTurn": 0,
+            "maxCastPerTarget": 0,
+            "minCastInterval": 2,
+            "castInLine": false,
+            "castInDiagonal": false,
+            "castTestLos": true,
+            "zone": null,
+            "damages": [
+                {
+                    "min": 21,
+                    "max": 23,
+                    "element": "eau",
+                    "grade": 3,
+                    "zone": {
+                        "shape": "P",
+                        "size": 1
+                    },
+                    "decrease": {
+                        "stepPercent": 10,
+                        "maxApplyCount": 4
+                    }
+                }
+            ],
+            "critDamages": [
+                {
+                    "min": 25,
+                    "max": 28,
+                    "element": "eau",
+                    "grade": 3,
+                    "zone": {
+                        "shape": "P",
+                        "size": 1
+                    },
+                    "decrease": {
+                        "stepPercent": 10,
+                        "maxApplyCount": 4
+                    }
+                }
+            ],
+            "effectDetails": null,
+            "dofusdbId": 24015,
+            "isVariant": false,
+            "variantPairId": 488,
+            "variantSpellId": 24016,
+            "variantSpellName": "Ebilition",
+            "grades": [
+                {
+                    "grade": 1,
+                    "minPlayerLevel": 40,
+                    "apCost": 3,
+                    "minRange": 1,
+                    "maxRange": 6,
+                    "criticalChance": 10,
+                    "maxCastPerTurn": 0,
+                    "maxCastPerTarget": 0,
+                    "minCastInterval": 2,
+                    "castInLine": false,
+                    "castInDiagonal": false,
+                    "castTestLos": true,
+                    "zone": null,
+                    "damages": [
+                        {
+                            "min": 13,
+                            "max": 15,
+                            "element": "eau",
+                            "grade": 1,
+                            "zone": {
+                                "shape": "P",
+                                "size": 1
+                            },
+                            "decrease": {
+                                "stepPercent": 10,
+                                "maxApplyCount": 4
+                            }
+                        }
+                    ],
+                    "critDamages": [
+                        {
+                            "min": 16,
+                            "max": 18,
+                            "element": "eau",
+                            "grade": 1,
+                            "zone": {
+                                "shape": "P",
+                                "size": 1
+                            },
+                            "decrease": {
+                                "stepPercent": 10,
+                                "maxApplyCount": 4
+                            }
+                        }
+                    ],
+                    "effectDetails": null
+                },
+                {
+                    "grade": 2,
+                    "minPlayerLevel": 107,
+                    "apCost": 3,
+                    "minRange": 1,
+                    "maxRange": 7,
+                    "criticalChance": 10,
+                    "maxCastPerTurn": 0,
+                    "maxCastPerTarget": 0,
+                    "minCastInterval": 2,
+                    "castInLine": false,
+                    "castInDiagonal": false,
+                    "castTestLos": true,
+                    "zone": null,
+                    "damages": [
+                        {
+                            "min": 17,
+                            "max": 19,
+                            "element": "eau",
+                            "grade": 2,
+                            "zone": {
+                                "shape": "P",
+                                "size": 1
+                            },
+                            "decrease": {
+                                "stepPercent": 10,
+                                "maxApplyCount": 4
+                            }
+                        }
+                    ],
+                    "critDamages": [
+                        {
+                            "min": 20,
+                            "max": 22,
+                            "element": "eau",
+                            "grade": 2,
+                            "zone": {
+                                "shape": "P",
+                                "size": 1
+                            },
+                            "decrease": {
+                                "stepPercent": 10,
+                                "maxApplyCount": 4
+                            }
+                        }
+                    ],
+                    "effectDetails": null
+                },
+                {
+                    "grade": 3,
+                    "minPlayerLevel": 174,
+                    "apCost": 3,
+                    "minRange": 1,
+                    "maxRange": 8,
+                    "criticalChance": 10,
+                    "maxCastPerTurn": 0,
+                    "maxCastPerTarget": 0,
+                    "minCastInterval": 2,
+                    "castInLine": false,
+                    "castInDiagonal": false,
+                    "castTestLos": true,
+                    "zone": null,
+                    "damages": [
+                        {
+                            "min": 21,
+                            "max": 23,
+                            "element": "eau",
+                            "grade": 3,
+                            "zone": {
+                                "shape": "P",
+                                "size": 1
+                            },
+                            "decrease": {
+                                "stepPercent": 10,
+                                "maxApplyCount": 4
+                            }
+                        }
+                    ],
+                    "critDamages": [
+                        {
+                            "min": 25,
+                            "max": 28,
+                            "element": "eau",
+                            "grade": 3,
+                            "zone": {
+                                "shape": "P",
+                                "size": 1
+                            },
+                            "decrease": {
+                                "stepPercent": 10,
+                                "maxApplyCount": 4
+                            }
+                        }
+                    ],
+                    "effectDetails": null
+                }
+            ]
+        },
+        {
+            "id": 99024016,
+            "name": "Ebilition",
+            "imageUrl": "https://api.dofusdb.fr/img/spells/sort_11768.png",
+            "description": "Occasionne des dommages Eau et augmente les chances de Critique du lanceur.",
+            "critMult": 1.5,
+            "grade": 2,
+            "minPlayerLevel": 174,
+            "apCost": 3,
+            "minRange": 1,
+            "maxRange": 5,
+            "criticalChance": 10,
+            "maxCastPerTurn": 0,
+            "maxCastPerTarget": 0,
+            "minCastInterval": 2,
+            "castInLine": false,
+            "castInDiagonal": false,
+            "castTestLos": true,
+            "zone": null,
+            "damages": [
+                {
+                    "min": 22,
+                    "max": 25,
+                    "element": "eau",
+                    "grade": 2,
+                    "zone": {
+                        "shape": "P",
+                        "size": 1
+                    },
+                    "decrease": {
+                        "stepPercent": 10,
+                        "maxApplyCount": 4
+                    }
+                }
+            ],
+            "critDamages": [
+                {
+                    "min": 26,
+                    "max": 30,
+                    "element": "eau",
+                    "grade": 2,
+                    "zone": {
+                        "shape": "P",
+                        "size": 1
+                    },
+                    "decrease": {
+                        "stepPercent": 10,
+                        "maxApplyCount": 4
+                    }
+                }
+            ],
+            "effectDetails": null,
+            "dofusdbId": 24016,
+            "isVariant": true,
+            "variantPairId": 488,
+            "variantSpellId": 24015,
+            "variantSpellName": "Kannibulle",
+            "grades": [
+                {
+                    "grade": 1,
+                    "minPlayerLevel": 107,
+                    "apCost": 3,
+                    "minRange": 1,
+                    "maxRange": 4,
+                    "criticalChance": 10,
+                    "maxCastPerTurn": 0,
+                    "maxCastPerTarget": 0,
+                    "minCastInterval": 2,
+                    "castInLine": false,
+                    "castInDiagonal": false,
+                    "castTestLos": true,
+                    "zone": null,
+                    "damages": [
+                        {
+                            "min": 18,
+                            "max": 20,
+                            "element": "eau",
+                            "grade": 1,
+                            "zone": {
+                                "shape": "P",
+                                "size": 1
+                            },
+                            "decrease": {
+                                "stepPercent": 10,
+                                "maxApplyCount": 4
+                            }
+                        }
+                    ],
+                    "critDamages": [
+                        {
+                            "min": 21,
+                            "max": 24,
+                            "element": "eau",
+                            "grade": 1,
+                            "zone": {
+                                "shape": "P",
+                                "size": 1
+                            },
+                            "decrease": {
+                                "stepPercent": 10,
+                                "maxApplyCount": 4
+                            }
+                        }
+                    ],
+                    "effectDetails": null
+                },
+                {
+                    "grade": 2,
+                    "minPlayerLevel": 174,
+                    "apCost": 3,
+                    "minRange": 1,
+                    "maxRange": 5,
+                    "criticalChance": 10,
+                    "maxCastPerTurn": 0,
+                    "maxCastPerTarget": 0,
+                    "minCastInterval": 2,
+                    "castInLine": false,
+                    "castInDiagonal": false,
+                    "castTestLos": true,
+                    "zone": null,
+                    "damages": [
+                        {
+                            "min": 22,
+                            "max": 25,
+                            "element": "eau",
+                            "grade": 2,
+                            "zone": {
+                                "shape": "P",
+                                "size": 1
+                            },
+                            "decrease": {
+                                "stepPercent": 10,
+                                "maxApplyCount": 4
+                            }
+                        }
+                    ],
+                    "critDamages": [
+                        {
+                            "min": 26,
+                            "max": 30,
+                            "element": "eau",
+                            "grade": 2,
+                            "zone": {
+                                "shape": "P",
+                                "size": 1
+                            },
+                            "decrease": {
+                                "stepPercent": 10,
+                                "maxApplyCount": 4
+                            }
+                        }
+                    ],
+                    "effectDetails": null
+                }
+            ]
+        },
+        {
+            "id": 99000368,
+            "name": "Libération",
+            "imageUrl": "https://api.dofusdb.fr/img/spells/sort_13847.png",
+            "description": "Repousse les cibles en zone.",
+            "critMult": 1.5,
+            "grade": 3,
+            "minPlayerLevel": 132,
+            "apCost": 3,
+            "minRange": 0,
+            "maxRange": 0,
+            "criticalChance": 0,
+            "maxCastPerTurn": 0,
+            "maxCastPerTarget": 0,
+            "minCastInterval": 2,
+            "castInLine": false,
+            "castInDiagonal": false,
+            "castTestLos": false,
+            "zone": null,
+            "damages": [],
+            "effectDetails": [
+                {
+                    "label": "Repousse de 4",
+                    "duration": null,
+                    "triggers": [],
+                    "masks": [],
+                    "damage": null,
+                    "pushDistance": 4
+                }
+            ],
+            "dofusdbId": 368,
+            "isVariant": false,
+            "variantPairId": 493,
+            "variantSpellId": 24029,
+            "variantSpellName": "Attraction",
+            "grades": [
+                {
+                    "grade": 1,
+                    "minPlayerLevel": 1,
+                    "apCost": 3,
+                    "minRange": 0,
+                    "maxRange": 0,
+                    "criticalChance": 0,
+                    "maxCastPerTurn": 0,
+                    "maxCastPerTarget": 0,
+                    "minCastInterval": 2,
+                    "castInLine": false,
+                    "castInDiagonal": false,
+                    "castTestLos": false,
+                    "zone": null,
+                    "damages": [],
+                    "effectDetails": [
+                        {
+                            "label": "Repousse de 2",
+                            "duration": null,
+                            "triggers": [],
+                            "masks": [],
+                            "damage": null,
+                            "pushDistance": 2
+                        }
+                    ]
+                },
+                {
+                    "grade": 2,
+                    "minPlayerLevel": 66,
+                    "apCost": 3,
+                    "minRange": 0,
+                    "maxRange": 0,
+                    "criticalChance": 0,
+                    "maxCastPerTurn": 0,
+                    "maxCastPerTarget": 0,
+                    "minCastInterval": 2,
+                    "castInLine": false,
+                    "castInDiagonal": false,
+                    "castTestLos": false,
+                    "zone": null,
+                    "damages": [],
+                    "effectDetails": [
+                        {
+                            "label": "Repousse de 3",
+                            "duration": null,
+                            "triggers": [],
+                            "masks": [],
+                            "damage": null,
+                            "pushDistance": 3
+                        }
+                    ]
+                },
+                {
+                    "grade": 3,
+                    "minPlayerLevel": 132,
+                    "apCost": 3,
+                    "minRange": 0,
+                    "maxRange": 0,
+                    "criticalChance": 0,
+                    "maxCastPerTurn": 0,
+                    "maxCastPerTarget": 0,
+                    "minCastInterval": 2,
+                    "castInLine": false,
+                    "castInDiagonal": false,
+                    "castTestLos": false,
+                    "zone": null,
+                    "damages": [],
+                    "effectDetails": [
+                        {
+                            "label": "Repousse de 4",
+                            "duration": null,
+                            "triggers": [],
+                            "masks": [],
+                            "damage": null,
+                            "pushDistance": 4
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "id": 99024029,
+            "name": "Attraction",
+            "imageUrl": "https://api.dofusdb.fr/img/spells/sort_12997.png",
+            "description": "Attire les cibles en zone.",
+            "critMult": 1.5,
+            "grade": 2,
+            "minPlayerLevel": 132,
+            "apCost": 3,
+            "minRange": 0,
+            "maxRange": 0,
+            "criticalChance": 0,
+            "maxCastPerTurn": 0,
+            "maxCastPerTarget": 0,
+            "minCastInterval": 2,
+            "castInLine": false,
+            "castInDiagonal": false,
+            "castTestLos": false,
+            "zone": null,
+            "damages": [],
+            "effectDetails": [
+                {
+                    "label": "Attire de 2",
+                    "duration": null,
+                    "triggers": [],
+                    "masks": [],
+                    "damage": null,
+                    "pushDistance": 2
+                }
+            ],
+            "dofusdbId": 24029,
+            "isVariant": true,
+            "variantPairId": 493,
+            "variantSpellId": 368,
+            "variantSpellName": "Libération",
+            "grades": [
+                {
+                    "grade": 1,
+                    "minPlayerLevel": 66,
+                    "apCost": 3,
+                    "minRange": 0,
+                    "maxRange": 0,
+                    "criticalChance": 0,
+                    "maxCastPerTurn": 0,
+                    "maxCastPerTarget": 0,
+                    "minCastInterval": 2,
+                    "castInLine": false,
+                    "castInDiagonal": false,
+                    "castTestLos": false,
+                    "zone": null,
+                    "damages": [],
+                    "effectDetails": [
+                        {
+                            "label": "Attire de 2",
+                            "duration": null,
+                            "triggers": [],
+                            "masks": [],
+                            "damage": null,
+                            "pushDistance": 2
+                        }
+                    ]
+                },
+                {
+                    "grade": 2,
+                    "minPlayerLevel": 132,
+                    "apCost": 3,
+                    "minRange": 0,
+                    "maxRange": 0,
+                    "criticalChance": 0,
+                    "maxCastPerTurn": 0,
+                    "maxCastPerTarget": 0,
+                    "minCastInterval": 2,
+                    "castInLine": false,
+                    "castInDiagonal": false,
+                    "castTestLos": false,
+                    "zone": null,
+                    "damages": [],
+                    "effectDetails": [
+                        {
+                            "label": "Attire de 2",
+                            "duration": null,
+                            "triggers": [],
+                            "masks": [],
+                            "damage": null,
+                            "pushDistance": 2
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "id": 99003506,
             "name": "Maîtrise d'Arme",
             "imageUrl": "https://api.dofusdb.fr/img/spells/sort_12449.png",
             "description": "Augmente la Puissance de l'arme du lanceur.",
@@ -1015,6 +2583,9 @@
             "effectDetails": null,
             "dofusdbId": 3506,
             "isVariant": false,
+            "variantPairId": 494,
+            "variantSpellId": 24030,
+            "variantSpellName": "Maladresse d'Arme",
             "grades": [
                 {
                     "grade": 1,
@@ -1070,17 +2641,376 @@
             ]
         },
         {
-            "id": 99010,
-            "name": "Nécronyx",
-            "imageUrl": "https://api.dofusdb.fr/img/spells/sort_11780.png",
-            "description": "Applique l'état Nécronyx sur la cible.",
+            "id": 99024030,
+            "name": "Maladresse d'Arme",
+            "imageUrl": "https://api.dofusdb.fr/img/spells/sort_12450.png",
+            "description": "Réduit les dommages d'armes de l'attaquant si le lanceur subit des dommages d'armes.",
+            "critMult": 1.5,
+            "grade": 2,
+            "minPlayerLevel": 164,
+            "apCost": 2,
+            "minRange": 0,
+            "maxRange": 0,
+            "criticalChance": 0,
+            "maxCastPerTurn": 0,
+            "maxCastPerTarget": 0,
+            "minCastInterval": 5,
+            "castInLine": false,
+            "castInDiagonal": false,
+            "castTestLos": false,
+            "zone": null,
+            "damages": [],
+            "effectDetails": null,
+            "dofusdbId": 24030,
+            "isVariant": true,
+            "variantPairId": 494,
+            "variantSpellId": 3506,
+            "variantSpellName": "Maîtrise d'Arme",
+            "grades": [
+                {
+                    "grade": 1,
+                    "minPlayerLevel": 97,
+                    "apCost": 2,
+                    "minRange": 0,
+                    "maxRange": 0,
+                    "criticalChance": 0,
+                    "maxCastPerTurn": 0,
+                    "maxCastPerTarget": 0,
+                    "minCastInterval": 5,
+                    "castInLine": false,
+                    "castInDiagonal": false,
+                    "castTestLos": false,
+                    "zone": null,
+                    "damages": [],
+                    "effectDetails": null
+                },
+                {
+                    "grade": 2,
+                    "minPlayerLevel": 164,
+                    "apCost": 2,
+                    "minRange": 0,
+                    "maxRange": 0,
+                    "criticalChance": 0,
+                    "maxCastPerTurn": 0,
+                    "maxCastPerTarget": 0,
+                    "minCastInterval": 5,
+                    "castInLine": false,
+                    "castInDiagonal": false,
+                    "castTestLos": false,
+                    "zone": null,
+                    "damages": [],
+                    "effectDetails": null
+                }
+            ]
+        },
+        {
+            "id": 99018646,
+            "name": "Maîtrise des Invocations",
+            "imageUrl": "https://api.dofusdb.fr/img/spells/sort_12448.png",
+            "description": "Les invocations maîtrisables du lanceur sont contrôlées si le sort est sélectionné.\n\nLancer le sort permet de désactiver ou de réactiver cet effet jusqu'au prochain lancer.\nLe coût en PA du sort est remboursé.",
             "critMult": 1.5,
             "grade": 1,
             "minPlayerLevel": 1,
-            "apCost": 3,
-            "minRange": 1,
-            "maxRange": 1,
+            "apCost": 1,
+            "minRange": 0,
+            "maxRange": 0,
             "criticalChance": 0,
+            "maxCastPerTurn": 2,
+            "maxCastPerTarget": 0,
+            "minCastInterval": 0,
+            "castInLine": false,
+            "castInDiagonal": false,
+            "castTestLos": false,
+            "zone": null,
+            "damages": [],
+            "effectDetails": null,
+            "dofusdbId": 18646,
+            "isVariant": false,
+            "variantPairId": 481,
+            "variantSpellId": 22312,
+            "variantSpellName": "Liberté des Invocations",
+            "grades": [
+                {
+                    "grade": 1,
+                    "minPlayerLevel": 1,
+                    "apCost": 1,
+                    "minRange": 0,
+                    "maxRange": 0,
+                    "criticalChance": 0,
+                    "maxCastPerTurn": 2,
+                    "maxCastPerTarget": 0,
+                    "minCastInterval": 0,
+                    "castInLine": false,
+                    "castInDiagonal": false,
+                    "castTestLos": false,
+                    "zone": null,
+                    "damages": [],
+                    "effectDetails": null
+                }
+            ]
+        },
+        {
+            "id": 99022312,
+            "name": "Liberté des Invocations",
+            "imageUrl": "https://api.dofusdb.fr/img/spells/sort_12447.png",
+            "description": "Les invocations maîtrisables du lanceur sont libres de jouer par elles-mêmes si le sort est sélectionné.\n\nLancer le sort permet de désactiver ou de réactiver cet effet jusqu'au prochain lancer.\nLe coût en PA du sort est remboursé.",
+            "critMult": 1.5,
+            "grade": 1,
+            "minPlayerLevel": 1,
+            "apCost": 1,
+            "minRange": 0,
+            "maxRange": 0,
+            "criticalChance": 0,
+            "maxCastPerTurn": 2,
+            "maxCastPerTarget": 0,
+            "minCastInterval": 0,
+            "castInLine": false,
+            "castInDiagonal": false,
+            "castTestLos": false,
+            "zone": null,
+            "damages": [],
+            "effectDetails": null,
+            "dofusdbId": 22312,
+            "isVariant": true,
+            "variantPairId": 481,
+            "variantSpellId": 18646,
+            "variantSpellName": "Maîtrise des Invocations",
+            "grades": [
+                {
+                    "grade": 1,
+                    "minPlayerLevel": 1,
+                    "apCost": 1,
+                    "minRange": 0,
+                    "maxRange": 0,
+                    "criticalChance": 0,
+                    "maxCastPerTurn": 2,
+                    "maxCastPerTarget": 0,
+                    "minCastInterval": 0,
+                    "castInLine": false,
+                    "castInDiagonal": false,
+                    "castTestLos": false,
+                    "zone": null,
+                    "damages": [],
+                    "effectDetails": null
+                }
+            ]
+        },
+        {
+            "id": 99024011,
+            "name": "Mantiscroc",
+            "imageUrl": "https://api.dofusdb.fr/img/spells/sort_11771.png",
+            "description": "Augmente la Fuite du lanceur pour chaque ennemi dans la zone d'effet et leur occasionne des dommages Terre en zone.",
+            "critMult": 1.5,
+            "grade": 3,
+            "minPlayerLevel": 194,
+            "apCost": 3,
+            "minRange": 0,
+            "maxRange": 4,
+            "criticalChance": 10,
+            "maxCastPerTurn": 0,
+            "maxCastPerTarget": 0,
+            "minCastInterval": 2,
+            "castInLine": false,
+            "castInDiagonal": false,
+            "castTestLos": true,
+            "zone": null,
+            "damages": [
+                {
+                    "min": 22,
+                    "max": 24,
+                    "element": "terre",
+                    "grade": 3,
+                    "zone": {
+                        "shape": "X",
+                        "size": 1
+                    },
+                    "decrease": {
+                        "stepPercent": 10,
+                        "maxApplyCount": 4
+                    }
+                }
+            ],
+            "critDamages": [
+                {
+                    "min": 26,
+                    "max": 29,
+                    "element": "terre",
+                    "grade": 3,
+                    "zone": {
+                        "shape": "X",
+                        "size": 1
+                    },
+                    "decrease": {
+                        "stepPercent": 10,
+                        "maxApplyCount": 4
+                    }
+                }
+            ],
+            "effectDetails": null,
+            "dofusdbId": 24011,
+            "isVariant": false,
+            "variantPairId": 487,
+            "variantSpellId": 24013,
+            "variantSpellName": "Dard Moklès",
+            "grades": [
+                {
+                    "grade": 1,
+                    "minPlayerLevel": 60,
+                    "apCost": 3,
+                    "minRange": 0,
+                    "maxRange": 4,
+                    "criticalChance": 10,
+                    "maxCastPerTurn": 0,
+                    "maxCastPerTarget": 0,
+                    "minCastInterval": 2,
+                    "castInLine": false,
+                    "castInDiagonal": false,
+                    "castTestLos": true,
+                    "zone": null,
+                    "damages": [
+                        {
+                            "min": 16,
+                            "max": 18,
+                            "element": "terre",
+                            "grade": 1,
+                            "zone": {
+                                "shape": "X",
+                                "size": 1
+                            },
+                            "decrease": {
+                                "stepPercent": 10,
+                                "maxApplyCount": 4
+                            }
+                        }
+                    ],
+                    "critDamages": [
+                        {
+                            "min": 19,
+                            "max": 21,
+                            "element": "terre",
+                            "grade": 1,
+                            "zone": {
+                                "shape": "X",
+                                "size": 1
+                            },
+                            "decrease": {
+                                "stepPercent": 10,
+                                "maxApplyCount": 4
+                            }
+                        }
+                    ],
+                    "effectDetails": null
+                },
+                {
+                    "grade": 2,
+                    "minPlayerLevel": 127,
+                    "apCost": 3,
+                    "minRange": 0,
+                    "maxRange": 4,
+                    "criticalChance": 10,
+                    "maxCastPerTurn": 0,
+                    "maxCastPerTarget": 0,
+                    "minCastInterval": 2,
+                    "castInLine": false,
+                    "castInDiagonal": false,
+                    "castTestLos": true,
+                    "zone": null,
+                    "damages": [
+                        {
+                            "min": 20,
+                            "max": 22,
+                            "element": "terre",
+                            "grade": 2,
+                            "zone": {
+                                "shape": "X",
+                                "size": 1
+                            },
+                            "decrease": {
+                                "stepPercent": 10,
+                                "maxApplyCount": 4
+                            }
+                        }
+                    ],
+                    "critDamages": [
+                        {
+                            "min": 24,
+                            "max": 26,
+                            "element": "terre",
+                            "grade": 2,
+                            "zone": {
+                                "shape": "X",
+                                "size": 1
+                            },
+                            "decrease": {
+                                "stepPercent": 10,
+                                "maxApplyCount": 4
+                            }
+                        }
+                    ],
+                    "effectDetails": null
+                },
+                {
+                    "grade": 3,
+                    "minPlayerLevel": 194,
+                    "apCost": 3,
+                    "minRange": 0,
+                    "maxRange": 4,
+                    "criticalChance": 10,
+                    "maxCastPerTurn": 0,
+                    "maxCastPerTarget": 0,
+                    "minCastInterval": 2,
+                    "castInLine": false,
+                    "castInDiagonal": false,
+                    "castTestLos": true,
+                    "zone": null,
+                    "damages": [
+                        {
+                            "min": 22,
+                            "max": 24,
+                            "element": "terre",
+                            "grade": 3,
+                            "zone": {
+                                "shape": "X",
+                                "size": 1
+                            },
+                            "decrease": {
+                                "stepPercent": 10,
+                                "maxApplyCount": 4
+                            }
+                        }
+                    ],
+                    "critDamages": [
+                        {
+                            "min": 26,
+                            "max": 29,
+                            "element": "terre",
+                            "grade": 3,
+                            "zone": {
+                                "shape": "X",
+                                "size": 1
+                            },
+                            "decrease": {
+                                "stepPercent": 10,
+                                "maxApplyCount": 4
+                            }
+                        }
+                    ],
+                    "effectDetails": null
+                }
+            ]
+        },
+        {
+            "id": 99024013,
+            "name": "Dard Moklès",
+            "imageUrl": "https://api.dofusdb.fr/img/spells/sort_11772.png",
+            "description": "Augmente le Tacle du lanceur pour chaque ennemi dans la zone d'effet et leur occasionne des dommages Terre en zone.",
+            "critMult": 1.5,
+            "grade": 2,
+            "minPlayerLevel": 194,
+            "apCost": 3,
+            "minRange": 0,
+            "maxRange": 0,
+            "criticalChance": 10,
             "maxCastPerTurn": 0,
             "maxCastPerTarget": 0,
             "minCastInterval": 2,
@@ -1088,18 +3018,46 @@
             "castInDiagonal": false,
             "castTestLos": false,
             "zone": null,
-            "damages": [],
+            "damages": [
+                {
+                    "min": 24,
+                    "max": 27,
+                    "element": "terre",
+                    "grade": 2,
+                    "zone": {
+                        "shape": "G",
+                        "size": 1
+                    },
+                    "decrease": null
+                }
+            ],
+            "critDamages": [
+                {
+                    "min": 29,
+                    "max": 32,
+                    "element": "terre",
+                    "grade": 2,
+                    "zone": {
+                        "shape": "G",
+                        "size": 1
+                    },
+                    "decrease": null
+                }
+            ],
             "effectDetails": null,
-            "dofusdbId": 9348,
-            "isVariant": false,
+            "dofusdbId": 24013,
+            "isVariant": true,
+            "variantPairId": 487,
+            "variantSpellId": 24011,
+            "variantSpellName": "Mantiscroc",
             "grades": [
                 {
                     "grade": 1,
-                    "minPlayerLevel": 1,
+                    "minPlayerLevel": 127,
                     "apCost": 3,
-                    "minRange": 1,
-                    "maxRange": 1,
-                    "criticalChance": 0,
+                    "minRange": 0,
+                    "maxRange": 0,
+                    "criticalChance": 10,
                     "maxCastPerTurn": 0,
                     "maxCastPerTarget": 0,
                     "minCastInterval": 2,
@@ -1107,7 +3065,386 @@
                     "castInDiagonal": false,
                     "castTestLos": false,
                     "zone": null,
-                    "damages": [],
+                    "damages": [
+                        {
+                            "min": 22,
+                            "max": 24,
+                            "element": "terre",
+                            "grade": 1,
+                            "zone": {
+                                "shape": "G",
+                                "size": 1
+                            },
+                            "decrease": null
+                        }
+                    ],
+                    "critDamages": [
+                        {
+                            "min": 26,
+                            "max": 29,
+                            "element": "terre",
+                            "grade": 1,
+                            "zone": {
+                                "shape": "G",
+                                "size": 1
+                            },
+                            "decrease": null
+                        }
+                    ],
+                    "effectDetails": null
+                },
+                {
+                    "grade": 2,
+                    "minPlayerLevel": 194,
+                    "apCost": 3,
+                    "minRange": 0,
+                    "maxRange": 0,
+                    "criticalChance": 10,
+                    "maxCastPerTurn": 0,
+                    "maxCastPerTarget": 0,
+                    "minCastInterval": 2,
+                    "castInLine": false,
+                    "castInDiagonal": false,
+                    "castTestLos": false,
+                    "zone": null,
+                    "damages": [
+                        {
+                            "min": 24,
+                            "max": 27,
+                            "element": "terre",
+                            "grade": 2,
+                            "zone": {
+                                "shape": "G",
+                                "size": 1
+                            },
+                            "decrease": null
+                        }
+                    ],
+                    "critDamages": [
+                        {
+                            "min": 29,
+                            "max": 32,
+                            "element": "terre",
+                            "grade": 2,
+                            "zone": {
+                                "shape": "G",
+                                "size": 1
+                            },
+                            "decrease": null
+                        }
+                    ],
+                    "effectDetails": null
+                }
+            ]
+        },
+        {
+            "id": 99000366,
+            "name": "Marteau de Moon",
+            "imageUrl": "https://api.dofusdb.fr/img/spells/sort_11770.png",
+            "description": "Occasionne des dommages Air et retire de la Portée.",
+            "critMult": 1.5,
+            "grade": 2,
+            "minPlayerLevel": 147,
+            "apCost": 3,
+            "minRange": 1,
+            "maxRange": 7,
+            "criticalChance": 10,
+            "maxCastPerTurn": 0,
+            "maxCastPerTarget": 0,
+            "minCastInterval": 2,
+            "castInLine": false,
+            "castInDiagonal": false,
+            "castTestLos": true,
+            "zone": null,
+            "damages": [
+                {
+                    "min": 21,
+                    "max": 23,
+                    "element": "air",
+                    "grade": 2,
+                    "zone": {
+                        "shape": "P",
+                        "size": 1
+                    },
+                    "decrease": {
+                        "stepPercent": 10,
+                        "maxApplyCount": 4
+                    }
+                }
+            ],
+            "critDamages": [
+                {
+                    "min": 25,
+                    "max": 28,
+                    "element": "air",
+                    "grade": 2,
+                    "zone": {
+                        "shape": "P",
+                        "size": 1
+                    },
+                    "decrease": {
+                        "stepPercent": 10,
+                        "maxApplyCount": 4
+                    }
+                }
+            ],
+            "effectDetails": null,
+            "dofusdbId": 366,
+            "isVariant": false,
+            "variantPairId": 486,
+            "variantSpellId": 24010,
+            "variantSpellName": "Marteau de Darkli Moon",
+            "grades": [
+                {
+                    "grade": 1,
+                    "minPlayerLevel": 80,
+                    "apCost": 3,
+                    "minRange": 1,
+                    "maxRange": 6,
+                    "criticalChance": 10,
+                    "maxCastPerTurn": 0,
+                    "maxCastPerTarget": 0,
+                    "minCastInterval": 2,
+                    "castInLine": false,
+                    "castInDiagonal": false,
+                    "castTestLos": true,
+                    "zone": null,
+                    "damages": [
+                        {
+                            "min": 17,
+                            "max": 19,
+                            "element": "air",
+                            "grade": 1,
+                            "zone": {
+                                "shape": "P",
+                                "size": 1
+                            },
+                            "decrease": {
+                                "stepPercent": 10,
+                                "maxApplyCount": 4
+                            }
+                        }
+                    ],
+                    "critDamages": [
+                        {
+                            "min": 20,
+                            "max": 22,
+                            "element": "air",
+                            "grade": 1,
+                            "zone": {
+                                "shape": "P",
+                                "size": 1
+                            },
+                            "decrease": {
+                                "stepPercent": 10,
+                                "maxApplyCount": 4
+                            }
+                        }
+                    ],
+                    "effectDetails": null
+                },
+                {
+                    "grade": 2,
+                    "minPlayerLevel": 147,
+                    "apCost": 3,
+                    "minRange": 1,
+                    "maxRange": 7,
+                    "criticalChance": 10,
+                    "maxCastPerTurn": 0,
+                    "maxCastPerTarget": 0,
+                    "minCastInterval": 2,
+                    "castInLine": false,
+                    "castInDiagonal": false,
+                    "castTestLos": true,
+                    "zone": null,
+                    "damages": [
+                        {
+                            "min": 21,
+                            "max": 23,
+                            "element": "air",
+                            "grade": 2,
+                            "zone": {
+                                "shape": "P",
+                                "size": 1
+                            },
+                            "decrease": {
+                                "stepPercent": 10,
+                                "maxApplyCount": 4
+                            }
+                        }
+                    ],
+                    "critDamages": [
+                        {
+                            "min": 25,
+                            "max": 28,
+                            "element": "air",
+                            "grade": 2,
+                            "zone": {
+                                "shape": "P",
+                                "size": 1
+                            },
+                            "decrease": {
+                                "stepPercent": 10,
+                                "maxApplyCount": 4
+                            }
+                        }
+                    ],
+                    "effectDetails": null
+                }
+            ]
+        },
+        {
+            "id": 99024010,
+            "name": "Marteau de Darkli Moon",
+            "imageUrl": "https://api.dofusdb.fr/img/spells/sort_11769.png",
+            "description": "Occasionne des dommages Air et vole de la Portée.",
+            "critMult": 1.5,
+            "grade": 2,
+            "minPlayerLevel": 147,
+            "apCost": 3,
+            "minRange": 1,
+            "maxRange": 5,
+            "criticalChance": 10,
+            "maxCastPerTurn": 0,
+            "maxCastPerTarget": 0,
+            "minCastInterval": 2,
+            "castInLine": false,
+            "castInDiagonal": false,
+            "castTestLos": true,
+            "zone": null,
+            "damages": [
+                {
+                    "min": 19,
+                    "max": 22,
+                    "element": "air",
+                    "grade": 2,
+                    "zone": {
+                        "shape": "P",
+                        "size": 1
+                    },
+                    "decrease": {
+                        "stepPercent": 10,
+                        "maxApplyCount": 4
+                    }
+                }
+            ],
+            "critDamages": [
+                {
+                    "min": 23,
+                    "max": 26,
+                    "element": "air",
+                    "grade": 2,
+                    "zone": {
+                        "shape": "P",
+                        "size": 1
+                    },
+                    "decrease": {
+                        "stepPercent": 10,
+                        "maxApplyCount": 4
+                    }
+                }
+            ],
+            "effectDetails": null,
+            "dofusdbId": 24010,
+            "isVariant": true,
+            "variantPairId": 486,
+            "variantSpellId": 366,
+            "variantSpellName": "Marteau de Moon",
+            "grades": [
+                {
+                    "grade": 1,
+                    "minPlayerLevel": 80,
+                    "apCost": 3,
+                    "minRange": 1,
+                    "maxRange": 4,
+                    "criticalChance": 10,
+                    "maxCastPerTurn": 0,
+                    "maxCastPerTarget": 0,
+                    "minCastInterval": 2,
+                    "castInLine": false,
+                    "castInDiagonal": false,
+                    "castTestLos": true,
+                    "zone": null,
+                    "damages": [
+                        {
+                            "min": 15,
+                            "max": 18,
+                            "element": "air",
+                            "grade": 1,
+                            "zone": {
+                                "shape": "P",
+                                "size": 1
+                            },
+                            "decrease": {
+                                "stepPercent": 10,
+                                "maxApplyCount": 4
+                            }
+                        }
+                    ],
+                    "critDamages": [
+                        {
+                            "min": 19,
+                            "max": 22,
+                            "element": "air",
+                            "grade": 1,
+                            "zone": {
+                                "shape": "P",
+                                "size": 1
+                            },
+                            "decrease": {
+                                "stepPercent": 10,
+                                "maxApplyCount": 4
+                            }
+                        }
+                    ],
+                    "effectDetails": null
+                },
+                {
+                    "grade": 2,
+                    "minPlayerLevel": 147,
+                    "apCost": 3,
+                    "minRange": 1,
+                    "maxRange": 5,
+                    "criticalChance": 10,
+                    "maxCastPerTurn": 0,
+                    "maxCastPerTarget": 0,
+                    "minCastInterval": 2,
+                    "castInLine": false,
+                    "castInDiagonal": false,
+                    "castTestLos": true,
+                    "zone": null,
+                    "damages": [
+                        {
+                            "min": 19,
+                            "max": 22,
+                            "element": "air",
+                            "grade": 2,
+                            "zone": {
+                                "shape": "P",
+                                "size": 1
+                            },
+                            "decrease": {
+                                "stepPercent": 10,
+                                "maxApplyCount": 4
+                            }
+                        }
+                    ],
+                    "critDamages": [
+                        {
+                            "min": 23,
+                            "max": 26,
+                            "element": "air",
+                            "grade": 2,
+                            "zone": {
+                                "shape": "P",
+                                "size": 1
+                            },
+                            "decrease": {
+                                "stepPercent": 10,
+                                "maxApplyCount": 4
+                            }
+                        }
+                    ],
                     "effectDetails": null
                 }
             ]

@@ -1,44 +1,56 @@
 #!/usr/bin/env node
 /**
- * Siphon des **sorts communs** (DofusDB `/spells` + `/spell-levels`)
+ * Siphon de repli des **sorts communs** (DofusDB `/spell-variants?breedId=19` + `/spell-levels`)
  * → `src/data/common-spells.json` (fichier statique versionné, lu sans réseau par l'app).
  *
- * Pourquoi un script : opération d'exploitation ponctuelle (9 sorts officiels, tous grades,
- * jets normaux et critiques), pas un geste d'utilisateur. Toute la normalisation vit dans
- * `src/lib/common-spells-siphon.ts` — aucune règle n'est dupliquée ici.
+ * ⚠️ La source primaire à l'exécution est le **snapshot client** (Passe F → `ClassSpellbook`
+ * #0, voir `src/lib/common-spells-snapshot.ts`). Ce script ne sert qu'à régénérer le repli
+ * statique embarqué (prod/local hors snapshot) : mesuré le 30/12/2026, breed 19 = **12 paires
+ * = 24 sorts** (type 21 « Communs » + type 463 « Variantes Communs »).
  *
  * Usage (depuis la racine du dépôt) :
  *   npx tsx scripts/siphon-common-spells.ts           # dry-run : mesure et affiche, n'écrit rien
  *   npx tsx scripts/siphon-common-spells.ts --apply   # écrit src/data/common-spells.json
  *
- * ⚠️ La prod DofusDB (`api.dofusdb.fr`) est la source de vérité ; le script échoue si un sort
- * officiel manque, n'a aucun grade ou n'a pas d'icône `sort_<iconId>` valide.
+ * ⚠️ La prod DofusDB (`api.dofusdb.fr`) est la source de vérité du repli ; le script échoue
+ * si aucune paire commune, aucun grade ou aucune icône `sort_<iconId>` valide n'est résolu.
  */
 
 import fs from "node:fs";
 import path from "node:path";
 import { dofusdbFetch } from "../src/lib/dofusdb-fetch";
 import {
-    COMMON_SPELL_SOURCES,
-    normalizeCommonSpellsFromDofusDb,
+    COMMON_SPELL_DOFUSDB_BREED_ID,
+    normalizeCommonSpellsFromDofusDbVariants,
+    selectCommonSpellVariantPairs,
     type CommonSpellsFile,
 } from "../src/lib/common-spells-siphon";
 
 const OUTPUT_PATH = path.resolve(process.cwd(), "src/data/common-spells.json");
 const apply = process.argv.includes("--apply");
 
-async function fetchSpellsAndLevels(): Promise<{ spells: any[]; levels: any[] }> {
-    const ids = COMMON_SPELL_SOURCES.map((source) => source.officialId);
-    const spellQuery = ids.map((id) => `id[$in][]=${id}`).join("&");
-    const spells = await dofusdbFetch<any[]>(`/spells?${spellQuery}&$limit=50&lang=fr`);
-    if (!spells) {
-        throw new Error("DofusDB injoignable ou réponse vide sur /spells");
+async function fetchCommonSpellVariantsAndLevels(): Promise<{ variants: any[]; levels: any[] }> {
+    const variants = await dofusdbFetch<any[]>(
+        `/spell-variants?breedId=${COMMON_SPELL_DOFUSDB_BREED_ID}&$limit=50&lang=fr`,
+    );
+    if (!variants || variants.length === 0) {
+        throw new Error("DofusDB injoignable ou réponse vide sur /spell-variants");
+    }
+    const pairs = selectCommonSpellVariantPairs(variants);
+    if (pairs.length === 0) {
+        throw new Error(`Aucune paire de sorts communs dans /spell-variants?breedId=${COMMON_SPELL_DOFUSDB_BREED_ID}`);
     }
 
     const levelIds = Array.from(
         new Set(
-            spells
-                .flatMap((spell) => (Array.isArray(spell?.spellLevels) ? spell.spellLevels : []))
+            pairs
+                .flatMap((pair) => pair.spells)
+                .flatMap((spell) => {
+                    const raw = spell?.spellLevels;
+                    if (Array.isArray(raw)) return raw;
+                    if (typeof raw === "string") return raw.split(/\s+/);
+                    return [];
+                })
                 .map((id: unknown) => Number(id))
                 .filter((id: number) => Number.isFinite(id) && id > 0),
         ),
@@ -55,15 +67,15 @@ async function fetchSpellsAndLevels(): Promise<{ spells: any[]; levels: any[] }>
         levels.push(...rows);
     }
 
-    return { spells, levels };
+    return { variants, levels };
 }
 
 async function main(): Promise<void> {
-    const { spells, levels } = await fetchSpellsAndLevels();
-    const normalized = normalizeCommonSpellsFromDofusDb(spells, levels);
+    const { variants, levels } = await fetchCommonSpellVariantsAndLevels();
+    const normalized = normalizeCommonSpellsFromDofusDbVariants(variants, levels);
 
     const payload: CommonSpellsFile = {
-        source: "https://api.dofusdb.fr (spells + spell-levels, prod)",
+        source: "https://api.dofusdb.fr (spell-variants breed 19 + spell-levels, prod)",
         generatedAt: new Date().toISOString().slice(0, 10),
         spells: normalized,
     };
@@ -74,8 +86,9 @@ async function main(): Promise<void> {
         const damages = spell.damages.map((d) => `${d.element} ${d.min}-${d.max}`).join(", ") || "aucun";
         const crit = (spell.critDamages ?? []).map((d) => `${d.element} ${d.min}-${d.max}`).join(", ") || "aucun";
         console.log(
-            `[common-spells] ${spell.id} ← DofusDB ${spell.dofusdbId} · ${spell.name} · ` +
-                `${spell.grades?.length ?? 0} grade(s) · défaut g${spell.grade} · jets [${damages}] · crit [${crit}]`,
+            `[common-spells] ${spell.id} ← DofusDB ${spell.dofusdbId} · ${spell.name}` +
+                `${spell.isVariant ? " (variante)" : ""} · ${spell.grades?.length ?? 0} grade(s) · défaut g${spell.grade} · ` +
+                `jets [${damages}] · crit [${crit}]`,
         );
     }
 

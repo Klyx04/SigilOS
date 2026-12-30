@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { getClassSpells } from "@/server/actions/dofus-spells-actions";
+import { COMMON_SPELLS } from "@/lib/common-spells";
 import * as dofusdbFetchModule from "@/lib/dofusdb-fetch";
 
 // Mock du module de transport : on contrôle la "donnée DofusDB" sans réseau.
@@ -9,13 +10,14 @@ vi.mock("@/lib/dofusdb-fetch", () => ({
 
 // Mock Prisma : la persistance `ClassSpellbook` ne doit JAMAIS toucher la vraie
 // base en test (le write-through écrirait sinon dans la BDD de dev).
-vi.mock("@/lib/prisma", () => ({
-    db: {
-        classSpellbook: {
-            findUnique: vi.fn().mockResolvedValue(null),
-            upsert: vi.fn((args: unknown) => Promise.resolve(args)),
-        },
+const { mockClassSpellbook } = vi.hoisted(() => ({
+    mockClassSpellbook: {
+        findUnique: vi.fn().mockResolvedValue(null),
+        upsert: vi.fn((args: unknown) => Promise.resolve(args)),
     },
+}));
+vi.mock("@/lib/prisma", () => ({
+    db: { classSpellbook: mockClassSpellbook },
 }));
 
 const mockedDofusdbFetch = dofusdbFetchModule.dofusdbFetch as unknown as ReturnType<typeof vi.fn>;
@@ -58,6 +60,9 @@ const CRA_LEVEL = {
 describe("getClassSpells — onglet Sorts (dofusbook)", () => {
     beforeEach(() => {
         mockedDofusdbFetch.mockReset();
+        mockClassSpellbook.findUnique.mockReset();
+        mockClassSpellbook.findUnique.mockResolvedValue(null);
+        mockClassSpellbook.upsert.mockClear();
     });
 
     it("refuse une classe hors bornes sans appel réseau", async () => {
@@ -109,6 +114,52 @@ describe("getClassSpells — onglet Sorts (dofusbook)", () => {
         expect(spell?.grades).toHaveLength(1);
         expect(spell?.grades?.[0].grade).toBe(6);
         expect(spell?.grades?.[0].damages[0]).toMatchObject({ min: 8, max: 12, element: "feu", grade: 6 });
+
+        // Sans ligne ClassSpellbook #0, les sorts communs viennent du repli statique (24 sorts).
+        expect(res.data?.commonSpells).toHaveLength(COMMON_SPELLS.length);
+        expect(res.data?.commonSpells.length).toBe(24);
+    });
+
+    it("sert les sorts communs depuis ClassSpellbook #0 (snapshot client) quand la ligne existe", async () => {
+        const storedCommon = COMMON_SPELLS.slice(0, 2);
+        mockClassSpellbook.findUnique.mockImplementation((args: { where: { classId: number } }) =>
+            Promise.resolve(
+                args.where.classId === 0
+                    ? { classId: 0, className: "Communs", spells: storedCommon, spellCount: storedCommon.length }
+                    : null,
+            ),
+        );
+        mockedDofusdbFetch.mockImplementation((path: string) => {
+            if (path.startsWith("/breeds?")) return Promise.resolve([CRA_BREED]);
+            if (path.startsWith("/spells?")) return Promise.resolve([CRA_SPELL]);
+            if (path.startsWith("/spell-levels?")) return Promise.resolve([CRA_LEVEL]);
+            return Promise.resolve([]);
+        });
+
+        const res = await getClassSpells(9);
+        expect(res.success).toBe(true);
+        expect(res.data?.commonSpells.map((s) => s.name)).toEqual(storedCommon.map((s) => s.name));
+        expect(res.data?.commonSpells[0].id).toBe(storedCommon[0].id);
+    });
+
+    it("retombe sur le repli statique si la ligne ClassSpellbook #0 est corrompue", async () => {
+        mockClassSpellbook.findUnique.mockImplementation((args: { where: { classId: number } }) =>
+            Promise.resolve(
+                args.where.classId === 0
+                    ? { classId: 0, className: "Communs", spells: [{ id: 1, name: "Cassé" }], spellCount: 1 }
+                    : null,
+            ),
+        );
+        mockedDofusdbFetch.mockImplementation((path: string) => {
+            if (path.startsWith("/breeds?")) return Promise.resolve([CRA_BREED]);
+            if (path.startsWith("/spells?")) return Promise.resolve([CRA_SPELL]);
+            if (path.startsWith("/spell-levels?")) return Promise.resolve([CRA_LEVEL]);
+            return Promise.resolve([]);
+        });
+
+        const res = await getClassSpells(9);
+        expect(res.success).toBe(true);
+        expect(res.data?.commonSpells).toHaveLength(24);
     });
 
     it("retourne une liste vide (pas d'erreur) si aucune donnée DofusDB", async () => {

@@ -12,6 +12,9 @@ import { logger } from "@/lib/logger";
 import { getClassName } from "@/lib/dofusbook-utils";
 import { getDofusClassByDofusbookId } from "@/lib/dofus-assets";
 import { applyCharLevelToSpells } from "@/lib/dofus-spells";
+import { COMMON_SPELLS } from "@/lib/common-spells";
+import { parseCommonSpellsFile } from "@/lib/common-spells-siphon";
+import { COMMON_SPELLBOOK_CLASS_ID } from "@/lib/common-spells-snapshot";
 import {
     CLASS_SPELLS_TTL_MS,
     fetchClassSpellsFull,
@@ -36,8 +39,30 @@ export type ClassSpellsResponse = {
     classId: number;
     className: string;
     spells: ClassSpellDamage[];
+    /** Sorts communs (base + variantes) : `ClassSpellbook` #0 (snapshot client) sinon repli statique. */
+    commonSpells: ClassSpellDamage[];
     fromCache?: boolean;
 };
+
+/**
+ * Sorts communs du niveau demandé : ligne réservée `ClassSpellbook` #0 écrite par la Passe F
+ * (snapshot client), sinon le JSON statique embarqué (repli hors snapshot). Fail-closed sur une
+ * ligne corrompue : on journalise et on retombe sur le repli plutôt que d'afficher des sorts faux.
+ */
+async function readCommonSpellsForLevel(level: number): Promise<ClassSpellDamage[]> {
+    let common: ClassSpellDamage[] = COMMON_SPELLS;
+    try {
+        const stored = await readSpellbook(COMMON_SPELLBOOK_CLASS_ID);
+        if (stored && Array.isArray(stored.spells) && stored.spells.length > 0) {
+            common = parseCommonSpellsFile({ source: "ClassSpellbook#0", spells: stored.spells });
+        }
+    } catch (err) {
+        logger.warn("[getClassSpells] Sorts communs illisibles en base — repli statique", {
+            error: String(err),
+        });
+    }
+    return applyCharLevelToSpells(common, level);
+}
 
 
 /** Tri stable du grimoire : paires de variantes puis sorts de base d'abord. */
@@ -68,6 +93,7 @@ export async function getClassSpells(classId: number, charLevel: number = 200): 
 
     const className = getClassName(classId) || "";
     const level = Number.isFinite(charLevel) && charLevel > 0 ? Math.floor(charLevel) : 200;
+    const commonSpells = await readCommonSpellsForLevel(level);
 
     const stored = await readSpellbook(classId);
     // Un grimoire siphonné AVANT le 23/10/2026 ne porte aucun `effectDetails` (poussée) :
@@ -80,7 +106,13 @@ export async function getClassSpells(classId: number, charLevel: number = 200): 
         if (age <= CLASS_SPELLS_TTL_MS) {
             return {
                 success: true,
-                data: { classId, className, spells: sortSpells(applyCharLevelToSpells(stored.spells, level)), fromCache: true },
+                data: {
+                    classId,
+                    className,
+                    spells: sortSpells(applyCharLevelToSpells(stored.spells, level)),
+                    commonSpells,
+                    fromCache: true,
+                },
             };
         }
     }
@@ -97,7 +129,13 @@ export async function getClassSpells(classId: number, charLevel: number = 200): 
         }
         return {
             success: true,
-            data: { classId, className, spells: sortSpells(applyCharLevelToSpells(full, level)), fromCache: false },
+            data: {
+                classId,
+                className,
+                spells: sortSpells(applyCharLevelToSpells(full, level)),
+                commonSpells,
+                fromCache: false,
+            },
         };
     } catch (err) {
         logger.error("[getClassSpells] Erreur:", { error: String(err) });
@@ -105,7 +143,13 @@ export async function getClassSpells(classId: number, charLevel: number = 200): 
             logger.warn(`[getClassSpells] Repli stale pour la classe ${classId}`);
             return {
                 success: true,
-                data: { classId, className, spells: sortSpells(applyCharLevelToSpells(stored.spells, level)), fromCache: true },
+                data: {
+                    classId,
+                    className,
+                    spells: sortSpells(applyCharLevelToSpells(stored.spells, level)),
+                    commonSpells,
+                    fromCache: true,
+                },
             };
         }
         return { success: false, error: "Impossible de charger les sorts de cette classe" };

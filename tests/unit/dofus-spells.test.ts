@@ -298,6 +298,21 @@ describe("spellDamageFromEffect", () => {
         expect(spellDamageFromEffect({ effectId: 90, effectElement: 5, diceNum: 12, diceSide: 0 })).toBeNull();
     });
 
+    it("garde les dommages/vols du meilleur ou du pire élément (2822/2828/2832/2890)", () => {
+        // Flamèche 24006 (sort commun, 30/12/2026) = effet 2832 « dommages du pire élément ».
+        const worst = spellDamageFromEffect({ effectId: 2832, effectElement: -1, diceNum: 8, diceSide: 10 });
+        expect(worst).toMatchObject({ min: 8, max: 10, element: "neutre" });
+        expect(spellDamageFromEffect({ effectId: 2828, diceNum: 6, diceSide: 8 })).toMatchObject({ min: 6, max: 8 });
+        expect(spellDamageFromEffect({ effectId: 2890, diceNum: 5, diceSide: 7 })).toMatchObject({ min: 5, max: 7 });
+    });
+
+    it("ignore un glyphe/piège sans formatted (diceNum = id du sort de glyphe, jamais des dégâts)", () => {
+        // Mesuré DofusDB le 30/12/2026 : Cawotte Savouweuse 367 (effet 401, diceNum 32498,
+        // diceSide 3) et Maladresse d'Arme 24030 (effet 1017, diceNum 24031, diceSide 2).
+        expect(spellDamageFromEffect({ effectId: 401, diceNum: 32498, diceSide: 3 })).toBeNull();
+        expect(spellDamageFromEffect({ effectId: 1017, diceNum: 24031, diceSide: 2 })).toBeNull();
+    });
+
     it("tolère le format formatted « 10 à 18 »", () => {
         const dmg = spellDamageFromEffect({ effectId: 91, effectElement: 1, formatted: "Dommages Terre : 10 à 18" });
         expect(dmg?.min).toBe(10);

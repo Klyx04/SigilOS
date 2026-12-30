@@ -28,9 +28,12 @@ export type GameDataSourceOwner = "client" | "secours";
  *    snapshot client `dungeon_maps`/`dungeons` seulement (échec explicite sinon) ; en `secours`,
  *    Dofensive redevient prioritaire pour le réseau ;
  *  - `images` : téléchargement à la volée des visuels par `/api/assets-dofus` (en `client`,
- *    le proxy sert le cache disque et renvoie le placeholder neutre sur cache-miss).
+ *    le proxy sert le cache disque et renvoie le placeholder neutre sur cache-miss) ;
+ *  - `spells` : catalogue des sorts communs (Passe F — snapshot client → `ClassSpellbook` #0).
+ *    Les grimoires de classe restent rafraîchis par DofusDB tant que le snapshot ne porte pas
+ *    `spell_variants` (lot suivant, même famille).
  */
-export type GameDataSourceFamily = "items" | "monsters" | "maps" | "images";
+export type GameDataSourceFamily = "items" | "monsters" | "maps" | "images" | "spells";
 
 export type GameDataSourceEnv = Record<string, string | undefined>;
 
@@ -39,6 +42,7 @@ export const GAME_DATA_SOURCE_ENV: Record<GameDataSourceFamily, string> = {
     monsters: "GAME_DATA_SOURCE_MONSTERS",
     maps: "GAME_DATA_SOURCE_MAPS",
     images: "GAME_DATA_SOURCE_IMAGES",
+    spells: "GAME_DATA_SOURCE_SPELLS",
 };
 
 const SOURCE_OWNERS: Readonly<Record<string, GameDataSourceOwner>> = {

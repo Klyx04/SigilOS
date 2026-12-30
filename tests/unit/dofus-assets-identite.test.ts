@@ -43,10 +43,12 @@ describe("🖼️ Assets Dofus — l'id d'entité n'est jamais confondu avec l'a
         expect(
             resolveDofusAssetImageUrl("spells", null, "https://api.dofusdb.fr/img/spells/sort_12160.png")
         ).toBe("/api/assets-dofus/spells/sort_12160");
-        // L'id d'entité fourni par l'appelant reste prioritaire (c'est la clé du cache du proxy).
+        // Non-régression (« Jardinage » = sort 6267, iconId 15561) : l'URL amont `sort_<iconId>`
+        // désigne l'espace d'ICÔNE même quand l'id du sort est fourni par l'appelant — seul cet
+        // espace est alimenté par le pack F7 / cache actuel.
         expect(
             resolveDofusAssetImageUrl("spells", 6267, "https://api.dofusdb.fr/img/spells/sort_15561.png")
-        ).toBe("/api/assets-dofus/spells/6267?url=https%3A%2F%2Fapi.dofusdb.fr%2Fimg%2Fspells%2Fsort_15561.png");
+        ).toBe("/api/assets-dofus/spells/sort_15561");
     });
 
     it("Tal Kasha : un chemin local dérivé (écrit par monster-stats-core) passe par le proxy", () => {

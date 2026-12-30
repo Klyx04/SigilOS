@@ -19,7 +19,7 @@ import {
 import { COMMON_SPELLS } from "@/lib/common-spells";
 import { getClassName } from "@/lib/dofusbook-utils";
 import { getDofusClassByDofusbookId } from "@/lib/dofus-assets";
-import { resolveDofusAssetImageUrl } from "@/lib/dofus-image-url";
+import { resolveDofusAssetImageUrl, resolveSpellIconUrl } from "@/lib/dofus-image-url";
 import { dofusStatAssetUrl, resolveDofusStatTheme } from "@/lib/dofus-stats-theme";
 import { STAT_ICON_URLS, statIconForLabel } from "@/lib/dofus-stat-icons";
 
@@ -595,7 +595,7 @@ export function DofusSpellsTab({ classId, level, build }: SpellsTabProps) {
                     {filteredSpells.map((sp) => {
                         const meta = ELEMENT_META[sp.primaryElement];
                         const currentGrade = gradeSel[sp.id] ?? sp.gLabel;
-                        const iconSrc = resolveDofusAssetImageUrl("spells", sp.id, sp.imageUrl) ?? SPELL_FALLBACK_ICON;
+                        const iconSrc = resolveSpellIconUrl(sp.iconId) ?? resolveDofusAssetImageUrl("spells", sp.id, sp.imageUrl) ?? SPELL_FALLBACK_ICON;
                         const description = cleanDofusText(sp.description);
                         const renderedEffects = (sp.effectDetails ?? [])
                             .map((eff, idx) => ({ eff, idx, label: cleanDofusText(eff.label) }))

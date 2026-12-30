@@ -114,3 +114,42 @@ describe("siphonAndCompressImage — priorité à l'URL réelle", () => {
         expect(fetchMock).not.toHaveBeenCalled();
     });
 });
+
+describe("siphonAndCompressImage — fileName explicite (espace d'icône des sorts)", () => {
+    it("écrit et publie sous le basename fourni (`sort_<iconId>.webp`)", async () => {
+        const fetchMock = vi.fn().mockResolvedValue(imageResponse());
+        vi.stubGlobal("fetch", fetchMock);
+
+        const res = await siphonAndCompressImage(
+            "https://api.dofusdb.fr/img/spells/sort_15561.png",
+            "spells",
+            15561,
+            false,
+            { fileName: "sort_15561.webp" }
+        );
+
+        expect(res.success).toBe(true);
+        expect(res.localUrl).toBe("/uploads/assets-dofus/spells/sort_15561.webp");
+        expect(mockExistsSync).toHaveBeenCalledWith(expect.stringMatching(/[\\/]spells[\\/]sort_15561\.webp$/));
+        expect(String(mockSharpToFile.mock.calls[0][0])).toMatch(/[\\/]spells[\\/]sort_15561\.webp$/);
+    });
+
+    it("refuse un fileName avec séparateur de chemin, traversée ou mauvaise extension", async () => {
+        const fetchMock = vi.fn();
+        vi.stubGlobal("fetch", fetchMock);
+
+        for (const fileName of ["../evil.webp", "sub/sort_1.webp", "sub\\sort_1.webp", "sort_1.png", ".webp"]) {
+            const res = await siphonAndCompressImage(
+                "https://api.dofusdb.fr/img/spells/sort_15561.png",
+                "spells",
+                15561,
+                false,
+                { fileName }
+            );
+            expect(res.success, fileName).toBe(false);
+            expect(res.error, fileName).toBeTruthy();
+        }
+        expect(fetchMock).not.toHaveBeenCalled();
+        expect(mockSharpToFile).not.toHaveBeenCalled();
+    });
+});

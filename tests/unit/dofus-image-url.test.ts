@@ -77,18 +77,31 @@ describe("resolveDofusAssetImageUrl / internalDofusDbImageUrl — zéro hotlink 
     // DofusDB depuis l'onglet « Sorts » de la modale de build.
     const SPELL_DB_URL = "https://api.dofusdb.fr/img/spells/sort_12160.png";
 
-    it("réécrit une icône de sort DofusDB vers le proxy interne (siphon disque)", () => {
+    it("réécrit une icône de sort DofusDB vers le proxy interne dans l'espace d'ICÔNE", () => {
         expect(resolveDofusAssetImageUrl("spells", 12160, SPELL_DB_URL)).toBe(
-            `/api/assets-dofus/spells/12160?url=${encodeURIComponent(SPELL_DB_URL)}`
+            "/api/assets-dofus/spells/sort_12160"
         );
     });
 
-    it("privilégie l'id fourni (clé du cache disque) sur l'id d'icône de l'URL", () => {
-        // L'id du sort (ex. 4) ≠ l'id d'icône (12160) : le siphon enregistre
-        // `spells/{idDuSort}.webp` → c'est cet id qui doit servir de clé de chemin.
-        const url = resolveDofusAssetImageUrl("spells", 4, SPELL_DB_URL);
-        expect(url).toContain("/api/assets-dofus/spells/4?url=");
-        expect(url).toContain(encodeURIComponent(SPELL_DB_URL));
+    it("privilégie l'espace d'icône de l'URL amont (`sort_<iconId>`) sur l'id du sort fourni", () => {
+        // 🔑 Le pack F7 / cache n'alimente que `spells/sort_<iconId>.webp` : l'id du sort ne doit
+        // jamais fabriquer `/spells/<idSort>` (qui servirait l'icône d'un autre sort).
+        // Non-régression mesurée : « Jardinage » = sort 6267, iconId 15561.
+        expect(
+            resolveDofusAssetImageUrl(
+                "spells",
+                6267,
+                "https://api.dofusdb.fr/img/spells/sort_15561.png"
+            )
+        ).toBe("/api/assets-dofus/spells/sort_15561");
+        expect(resolveDofusAssetImageUrl("spells", 4, SPELL_DB_URL)).toBe(
+            "/api/assets-dofus/spells/sort_12160"
+        );
+        // Une URL DofusDB de sort SANS préfixe `sort_` reste dans l'espace d'entité (id explicite).
+        const nonIconUrl = "https://api.dofusdb.fr/img/spells/4.png";
+        expect(resolveDofusAssetImageUrl("spells", 4, nonIconUrl)).toBe(
+            `/api/assets-dofus/spells/4?url=${encodeURIComponent(nonIconUrl)}`
+        );
     });
 
     it("retombe sur l'id extrait de l'URL quand l'appelant n'en fournit aucun", () => {
@@ -114,6 +127,10 @@ describe("resolveDofusAssetImageUrl / internalDofusDbImageUrl — zéro hotlink 
         expect(resolveDofusAssetImageUrl("spells", 12, "https://evil.example.com/img/spells/12.png")).toBe(
             "/api/assets-dofus/spells/12"
         );
+        // Un hôte hors DofusDB ne peut pas déclencher l'espace d'icône : l'id explicite reste seul.
+        expect(
+            resolveDofusAssetImageUrl("spells", 6267, "https://evil.example.com/img/spells/sort_15561.png")
+        ).toBe("/api/assets-dofus/spells/6267");
         expect(resolveDofusAssetImageUrl("monsters", 12, "https://evildofusdb.fr/img/monsters/12.png")).toBe(
             "/api/assets-dofus/monsters/12"
         );
@@ -134,6 +151,7 @@ describe("resolveDofusAssetImageUrl / internalDofusDbImageUrl — zéro hotlink 
     it("laisse une URL (interne) sans paramètre inutile", () => {
         expect(resolveDofusAssetImageUrl("items", "9143")).toBe("/api/assets-dofus/items/9143");
         expect(resolveDofusAssetImageUrl("monsters", 1234, null)).toBe("/api/assets-dofus/monsters/1234");
+        expect(resolveDofusAssetImageUrl("spells", 4)).toBe("/api/assets-dofus/spells/4");
     });
 });
 
@@ -257,6 +275,14 @@ describe("resolveSpellIconUrl — espace d'icône d'un sort (`sort_<iconId>`)", 
         expect(normalizeDofusAssetStoredUrl("spells", "/uploads/assets-dofus/spells/6267.webp")).toBe(
             "/api/assets-dofus/spells/6267"
         );
+        // Cohérence URL absolue DofusDB : `sort_<iconId>` prime aussi sur l'id d'entité fourni.
+        expect(
+            normalizeDofusAssetStoredUrl(
+                "spells",
+                "https://api.dofusdb.fr/img/spells/sort_15561.png",
+                6267
+            )
+        ).toBe("/api/assets-dofus/spells/sort_15561");
     });
 });
 

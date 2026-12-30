@@ -133,7 +133,16 @@ export interface SiphonAndCompressOptions {
      * une URL autoritative).
      */
     allowGuessedPath?: boolean;
+    /**
+     * Nom de fichier explicite dans le dossier du type (ex. `sort_15561.webp` pour l'espace
+     * d'icône d'un sort). **Basename `.webp` strictement validé** (`/^[a-z0-9_-]+\.webp$/i`,
+     * aucun séparateur de chemin) ; utilisé pour le fichier écrit et `localPublicUrl`.
+     */
+    fileName?: string;
 }
+
+/** Nom de fichier d'asset explicite accepté : basename `.webp` sans séparateur ni traversée. */
+const ASSET_FILE_NAME_RE = /^[a-z0-9_-]+\.webp$/i;
 
 /**
  * Télécharge une image distante, la compresse en WebP (85% qualité, lossless optionnel)
@@ -158,7 +167,10 @@ export async function siphonAndCompressImage(
     }
     const cleanId = Math.floor(Math.abs(parsedId));
 
-    const filename = `${cleanId}.webp`;
+    if (opts.fileName !== undefined && !ASSET_FILE_NAME_RE.test(opts.fileName)) {
+        return { success: false, error: "Nom de fichier d'asset invalide" };
+    }
+    const filename = opts.fileName ?? `${cleanId}.webp`;
     const targetFilePath = path.join(ASSET_DIRS[targetType], filename);
     const localPublicUrl = `${PUBLIC_ASSET_PATHS[targetType]}/${filename}`;
 
@@ -357,11 +369,12 @@ export async function siphonAndCompressImage(
         const stat = fs.statSync(targetFilePath);
         // 🔍 Journal (dataset ASSETS_WEBP) : l'image est **nouvellement** sur disque (les fichiers
         // déjà présents sortent plus haut, sans téléchargement) ⇒ entrée « Nouveau » assumée.
+        const assetKey = opts.fileName ? filename.replace(/\.webp$/i, '') : String(cleanId);
         await recordGameDataChanges('ASSETS_WEBP', [
             {
                 entityType: 'image',
-                entityId: `${targetType}/${cleanId}`,
-                entityName: `${targetType}/${cleanId}.webp`,
+                entityId: `${targetType}/${assetKey}`,
+                entityName: `${targetType}/${filename}`,
                 changeType: 'NEW',
             },
         ]);

@@ -9,6 +9,7 @@ import {
     ArrowLeft,
     CheckCircle2,
     Globe2,
+    HelpCircle,
     Loader2,
     LogOut,
     MapPin,
@@ -19,6 +20,9 @@ import {
 } from "lucide-react";
 import { hasKnownGameCoords } from "@/lib/worldmap-tiles";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
+import { MiniGameHeader } from "@/components/games/shell/MiniGameHeader";
+import { MiniGameTutorial } from "@/components/games/tutorial/MiniGameTutorial";
+import { useMiniGameTutorial } from "@/components/games/tutorial/useMiniGameTutorial";
 import {
     startPublicGuesserRound,
     submitPublicGuesserGuess,
@@ -169,6 +173,12 @@ export function PublicGuesserClient() {
     useEffect(() => {
         roundRef.current = currentRound;
     }, [currentRound]);
+
+    const tutorial = useMiniGameTutorial({
+        gameId: "guesser",
+        viewerKey: "guest",
+        canAutoOpen: phase === "ready",
+    });
 
     // Données de la carte (mêmes fichiers que la carte publique / map-viewer).
     useEffect(() => {
@@ -587,7 +597,7 @@ export function PublicGuesserClient() {
             data-da="wakfu"
             data-block="emeraude"
             data-reduced-motion={reduceMotion ? "true" : "false"}
-            className="da-portal da-map-page da-worldmap-landing da-guesser-landing"
+            className="da-portal da-map-page da-worldmap-landing da-guesser-landing da-mg-page-public"
         >
             <p className="sr-only" role="status" aria-live="polite">
                 {liveMessage}
@@ -595,23 +605,17 @@ export function PublicGuesserClient() {
 
             <section className="da-worldmap-section" aria-labelledby="guesser-titre">
                 <div className="da-worldmap-shell">
-                    <div className="da-guesser-head">
-                        <div className="da-worldmap-hero">
-                            <p className="da-worldmap-kicker">Sigil-Guesser · Solo sans compte</p>
-                            <h1 id="guesser-titre" className="da-worldmap-title">
-                                Devinez la carte du Monde des Douze
-                            </h1>
-                            <p className="da-worldmap-lead">
-                                Deux modes solo sans compte : Normal (cinq manches de trente secondes
-                                sur le Monde des Douze) ou Spécial (cinq manches de dix secondes,
-                                la cible peut se cacher sur n'importe quel monde — le bon monde est
-                                affiché directement). Observe la tuile HD, place ta position sur la
-                                carte interactive et découvre la distance et le score calculés côté
-                                serveur. Aucune donnée enregistrée.
-                            </p>
-                        </div>
-
-                        {(phase === "loading" || phase === "playing" || phase === "result") && (
+                    <MiniGameHeader
+                        className="da-guesser-head"
+                        icon={<Target className="h-6 w-6" aria-hidden="true" />}
+                        iconClassName="da-guesser-head-icon"
+                        kicker="Sigil-Guesser · Solo sans compte"
+                        headingId="guesser-titre"
+                        title="Devinez la carte du Monde des Douze"
+                        titleClassName="da-worldmap-title"
+                        subtitle="Deux modes solo sans compte : Normal (cinq manches de trente secondes sur le Monde des Douze) ou Spécial (cinq manches de dix secondes, la cible peut se cacher sur n'importe quel monde — le bon monde est affiché directement). Observe la tuile HD, place ta position sur la carte interactive et découvre la distance et le score calculés côté serveur. Aucune donnée enregistrée."
+                        subtitleClassName="da-worldmap-lead"
+                        actions={
                             <div className="da-guesser-head-actions">
                                 {(phase === "playing" || phase === "result") && (
                                     <div className="da-guesser-status">
@@ -649,16 +653,27 @@ export function PublicGuesserClient() {
                                 )}
                                 <button
                                     type="button"
-                                    className="da-map-cta da-guesser-quit"
-                                    onClick={handleQuitGame}
-                                    title="Quitter la partie et revenir au choix de mode"
+                                    className="da-map-cta da-guesser-help"
+                                    onClick={tutorial.openTutorial}
+                                    title="Ouvrir le tutoriel Sigil-Guesser"
                                 >
-                                    <LogOut className="h-4 w-4" aria-hidden="true" />
-                                    Quitter la partie
+                                    <HelpCircle className="h-4 w-4" aria-hidden="true" />
+                                    Comment jouer ?
                                 </button>
+                                {(phase === "loading" || phase === "playing" || phase === "result") && (
+                                    <button
+                                        type="button"
+                                        className="da-map-cta da-guesser-quit"
+                                        onClick={handleQuitGame}
+                                        title="Quitter la partie et revenir au choix de mode"
+                                    >
+                                        <LogOut className="h-4 w-4" aria-hidden="true" />
+                                        Quitter la partie
+                                    </button>
+                                )}
                             </div>
-                        )}
-                    </div>
+                        }
+                    />
 
                     {phase === "ready" && (
                         <div className="da-guesser-ready mt-4">
@@ -1191,6 +1206,13 @@ export function PublicGuesserClient() {
                     </p>
                 </div>
             </section>
+            <MiniGameTutorial
+                gameId="guesser"
+                open={tutorial.open}
+                onClose={tutorial.closeTutorial}
+                viewerKey="guest"
+                block="emeraude"
+            />
         </div>
     );
 }

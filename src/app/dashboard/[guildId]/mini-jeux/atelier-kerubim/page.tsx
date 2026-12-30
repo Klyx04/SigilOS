@@ -5,6 +5,7 @@ import { getUserContext } from "@/server/actions/user-actions";
 import { isModuleEnabled } from "@/server/actions/module-actions";
 import AtelierKerubimGame from "@/components/atelier/AtelierKerubimGame";
 import { MiniGamesImmersive } from "@/components/games/mini-games-immersive";
+import { MiniGamePageShell } from "@/components/games/shell/MiniGamePageShell";
 import { sanitizeRoomParam } from "@/lib/mini-game-room-link";
 
 type Props = {
@@ -28,10 +29,7 @@ export default async function AtelierKerubimPage({ params, searchParams }: Props
 
     return (
         <MiniGamesImmersive>
-            <div
-                id="atelier-kerubim-page"
-                className="flex h-[calc(100dvh-6rem)] min-h-0 w-full flex-col overflow-hidden rounded-xl border border-border bg-background sm:h-[calc(100dvh-7rem)] lg:h-[calc(100dvh-8rem)]"
-            >
+            <MiniGamePageShell id="atelier-kerubim-page" block="ocre">
                 <AtelierKerubimGame
                     guildId={guildId}
                     userId={session.user.id}
@@ -39,7 +37,7 @@ export default async function AtelierKerubimPage({ params, searchParams }: Props
                     userAvatar={user.image ?? undefined}
                     initialRoomId={initialRoomId ?? undefined}
                 />
-            </div>
+            </MiniGamePageShell>
         </MiniGamesImmersive>
     );
 }

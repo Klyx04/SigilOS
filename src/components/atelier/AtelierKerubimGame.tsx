@@ -8,6 +8,7 @@ import {
     Clock,
     Crown,
     Hammer,
+    HelpCircle,
     Loader2,
     LogOut,
     Package,
@@ -21,6 +22,15 @@ import { buildWsUrl } from "@/lib/socket-utils";
 import { MemberAvatar } from "@/components/shared/member-avatar";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { cn } from "@/lib/utils";
+import { MiniGameShell } from "@/components/games/shell/MiniGameShell";
+import { MiniGameHeader } from "@/components/games/shell/MiniGameHeader";
+import {
+    MiniGameButton,
+    MiniGameChip,
+    MiniGamePanel,
+} from "@/components/games/shell/MiniGamePrimitives";
+import { MiniGameTutorial } from "@/components/games/tutorial/MiniGameTutorial";
+import { useMiniGameTutorial } from "@/components/games/tutorial/useMiniGameTutorial";
 
 type AtelierPhase = "LOBBY" | "PLAYING" | "ROUND_END" | "FINISHED";
 
@@ -153,7 +163,7 @@ function ItemIcon({
 
     if (!src || failed) {
         return (
-            <span className={cn("da-atelier-icon-fallback", className)} role="img" aria-label={alt}>
+            <span className={cn("da-mg-icon-fallback", className)} role="img" aria-label={alt}>
                 <Package className="h-1/2 w-1/2" aria-hidden="true" />
             </span>
         );
@@ -267,6 +277,11 @@ export default function AtelierKerubimGame({
         [sync, userId],
     );
     const isHost = Boolean(sync?.hostUserId && sync.hostUserId === userId);
+    const tutorial = useMiniGameTutorial({
+        gameId: "atelier",
+        viewerKey: userId,
+        canAutoOpen: phase === null || phase === "LOBBY",
+    });
     const activePlayers = useMemo(
         () => (sync ? sync.players.filter((player) => player.isConnected) : []),
         [sync],
@@ -376,94 +391,100 @@ export default function AtelierKerubimGame({
     }
 
     const renderHeader = () => (
-        <header className="da-atelier-header flex flex-wrap items-center justify-between gap-2">
-            <div className="flex min-w-0 items-center gap-2">
-                <Hammer className="h-5 w-5 shrink-0" aria-hidden="true" />
-                <h1 className="da-title text-lg md:text-xl">L&apos;Atelier de Kerubim</h1>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-                {sync ? (
-                    <span className="da-atelier-chip">
-                        <Users className="h-3.5 w-3.5" aria-hidden="true" />
-                        {activePlayers.length}/{8}
-                    </span>
-                ) : null}
-                {phase === "PLAYING" || phase === "ROUND_END" ? (
-                    <span className="da-atelier-chip da-mono" data-low={remainingSeconds <= 5 ? "true" : "false"}>
-                        <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-                        {remainingSeconds}s
-                    </span>
-                ) : null}
-                <Link
-                    href={`/dashboard/${guildId}/mini-jeux`}
-                    className="da-atelier-btn da-atelier-btn-ghost"
-                    onClick={() => socketRef.current?.emit("atelier:room:leave")}
-                >
-                    <LogOut className="h-4 w-4" aria-hidden="true" />
-                    Quitter
-                </Link>
-            </div>
-        </header>
+        <MiniGameHeader
+            className="da-atelier-header"
+            icon={<Hammer className="h-5 w-5" aria-hidden="true" />}
+            kicker="La recette mystère"
+            title="L'Atelier de Kerubim"
+            subtitle="Reconstituez la recette légendaire en retrouvant l'ingrédient masqué."
+            actions={
+                <>
+                    {sync ? (
+                        <MiniGameChip>
+                            <Users className="h-3.5 w-3.5" aria-hidden="true" />
+                            {activePlayers.length}/8
+                        </MiniGameChip>
+                    ) : null}
+                    {phase === "PLAYING" || phase === "ROUND_END" ? (
+                        <MiniGameChip tone={remainingSeconds <= 5 ? "warn" : undefined}>
+                            <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+                            {remainingSeconds}s
+                        </MiniGameChip>
+                    ) : null}
+                    <MiniGameButton
+                        variant="ghost"
+                        onClick={tutorial.openTutorial}
+                        aria-label="Aide et tutoriel"
+                    >
+                        <HelpCircle className="h-4 w-4" aria-hidden="true" />
+                        Comment jouer ?
+                    </MiniGameButton>
+                    <Link
+                        href={`/dashboard/${guildId}/mini-jeux`}
+                        className="da-minijeux-btn"
+                        data-variant="ghost"
+                        onClick={() => socketRef.current?.emit("atelier:room:leave")}
+                    >
+                        <LogOut className="h-4 w-4" aria-hidden="true" />
+                        Quitter
+                    </Link>
+                </>
+            }
+        />
     );
 
     const renderRoomBrowser = () => (
-        <section className="da-atelier-panel da-atelier-browser">
-            <div className="flex flex-col gap-1">
-                <p className="da-atelier-eyebrow">Salons</p>
-                <h2 className="da-title text-xl md:text-2xl">Choisir un établi</h2>
-                <p className="da-atelier-muted">
+        <MiniGamePanel className="da-atelier-browser">
+            <div className="da-mg-section-head">
+                <MiniGameChip tone="acc">Salons</MiniGameChip>
+                <h2 className="da-minijeux-title text-xl md:text-2xl">Choisir un établi</h2>
+                <p className="da-mg-muted">
                     Jouez en solo pour vous entraîner, ou retrouvez votre guilde dans le salon commun.
                 </p>
             </div>
             <div className="flex flex-wrap gap-2">
-                <button
-                    type="button"
-                    className="da-atelier-btn"
+                <MiniGameButton
+                    variant="main"
                     disabled={!connected}
                     onClick={() => joinRoom(defaultRoomId(guildId))}
                 >
                     <Play className="h-4 w-4" aria-hidden="true" />
                     Rejoindre le salon de la guilde
-                </button>
-                <button
-                    type="button"
-                    className="da-atelier-btn da-atelier-btn-ghost"
+                </MiniGameButton>
+                <MiniGameButton
+                    variant="ghost"
                     disabled={!connected}
                     onClick={() => joinRoom(randomRoomId())}
                 >
                     <Hammer className="h-4 w-4" aria-hidden="true" />
                     Créer un salon privé
-                </button>
+                </MiniGameButton>
             </div>
             {!connected ? (
-                <p className="da-atelier-wait">
+                <p className="da-mg-wait" role="status">
                     <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
                     Connexion au serveur de jeu…
                 </p>
             ) : null}
             {rooms.length > 0 ? (
-                <ul className="da-atelier-room-list">
+                <ul className="da-mg-room-list">
                     {rooms.map((room) => (
-                        <li key={room.roomId} className="da-atelier-room-row">
+                        <li key={room.roomId} className="da-mg-room-row">
                             <div className="min-w-0">
-                                <p className="da-atelier-room-name">{room.roomId}</p>
-                                <p className="da-atelier-meta">
+                                <p className="da-mg-room-name">{room.roomId}</p>
+                                <p className="da-mg-meta">
                                     Hôte {room.hostName} · {room.playerCount}/{room.maxPlayers} joueurs ·{" "}
                                     {room.maxRounds} manches · {room.timePerRound}s
                                 </p>
                             </div>
-                            <button
-                                type="button"
-                                className="da-atelier-btn da-atelier-btn-ghost"
-                                onClick={() => joinRoom(room.roomId)}
-                            >
+                            <MiniGameButton variant="ghost" onClick={() => joinRoom(room.roomId)}>
                                 Rejoindre
-                            </button>
+                            </MiniGameButton>
                         </li>
                     ))}
                 </ul>
             ) : null}
-        </section>
+        </MiniGamePanel>
     );
 
     const renderLobby = (state: SyncState) => {
@@ -473,45 +494,47 @@ export default function AtelierKerubimGame({
             activePlayers.every((player) => player.userId === state.hostUserId || player.isReady);
 
         return (
-            <section className="da-atelier-lobby grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-                <div className="da-atelier-panel">
-                    <p className="da-atelier-eyebrow">Établi partagé</p>
-                    <h2 className="da-title text-xl md:text-2xl">{state.roomId}</h2>
-                    <p className="da-atelier-muted">
-                        {activePlayers.length === 1
-                            ? "Vous êtes seul : lancez la partie en solo pour vous entraîner."
-                            : "Tous les joueurs doivent être prêts avant de lancer la partie."}
-                    </p>
-                    <ul className="da-atelier-players">
+            <section className="da-mg-lobby grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+                <MiniGamePanel>
+                    <div className="da-mg-section-head">
+                        <p className="da-minijeux-kicker">Établi partagé</p>
+                        <h2 className="da-minijeux-title text-xl md:text-2xl">{state.roomId}</h2>
+                        <p className="da-mg-muted">
+                            {activePlayers.length === 1
+                                ? "Vous êtes seul : lancez la partie en solo pour vous entraîner."
+                                : "Tous les joueurs doivent être prêts avant de lancer la partie."}
+                        </p>
+                    </div>
+                    <ul className="da-mg-players">
                         {state.players.map((player) => (
-                            <li key={player.userId} className="da-atelier-player">
-                                <span className="da-atelier-avatar">
+                            <li key={player.userId} className="da-mg-player">
+                                <span className="da-mg-avatar">
                                     <MemberAvatar src={player.userAvatar} name={player.userName} />
                                 </span>
-                                <span className="da-atelier-player-name">
+                                <span className="da-mg-player-name">
                                     {player.userName}
                                     {player.userId === state.hostUserId ? (
                                         <Crown className="h-3.5 w-3.5" aria-label="Hôte" />
                                     ) : null}
                                 </span>
-                                <span
-                                    className="da-atelier-ready"
-                                    data-ready={player.isReady ? "true" : "false"}
-                                >
+                                <MiniGameChip tone={player.isReady ? "ok" : undefined}>
                                     {player.isReady ? "Prêt" : "En attente"}
-                                </span>
+                                </MiniGameChip>
                             </li>
                         ))}
                     </ul>
-                </div>
+                </MiniGamePanel>
 
-                <div className="da-atelier-panel">
-                    <p className="da-atelier-eyebrow">Réglages</p>
+                <MiniGamePanel>
+                    <div className="da-mg-section-head">
+                        <p className="da-minijeux-kicker">Réglages</p>
+                    </div>
                     {isHost ? (
-                        <div className="da-atelier-settings">
-                            <label className="da-atelier-field">
+                        <div className="da-mg-settings">
+                            <label className="da-mg-field">
                                 <span>Manches</span>
                                 <select
+                                    className="da-mg-select"
                                     value={state.maxRounds}
                                     onChange={(event) =>
                                         socketRef.current?.emit("atelier:room:settings", {
@@ -526,9 +549,10 @@ export default function AtelierKerubimGame({
                                     ))}
                                 </select>
                             </label>
-                            <label className="da-atelier-field">
+                            <label className="da-mg-field">
                                 <span>Temps par manche</span>
                                 <select
+                                    className="da-mg-select"
                                     value={state.timePerRound}
                                     onChange={(event) =>
                                         socketRef.current?.emit("atelier:room:settings", {
@@ -545,7 +569,7 @@ export default function AtelierKerubimGame({
                             </label>
                         </div>
                     ) : (
-                        <p className="da-atelier-muted">
+                        <p className="da-mg-muted">
                             {state.maxRounds} manches · {state.timePerRound} secondes par manche.
                             L&apos;hôte peut ajuster ces réglages.
                         </p>
@@ -553,22 +577,17 @@ export default function AtelierKerubimGame({
 
                     <div className="flex flex-wrap items-center gap-2">
                         {isHost ? (
-                            <button
-                                type="button"
-                                className="da-atelier-btn"
+                            <MiniGameButton
+                                variant="main"
                                 disabled={!canStart}
                                 onClick={() => socketRef.current?.emit("atelier:game:start")}
                             >
                                 <Play className="h-4 w-4" aria-hidden="true" />
                                 Lancer la partie
-                            </button>
+                            </MiniGameButton>
                         ) : (
-                            <button
-                                type="button"
-                                className={cn(
-                                    "da-atelier-btn",
-                                    me?.isReady && "da-atelier-btn-ghost",
-                                )}
+                            <MiniGameButton
+                                variant={me?.isReady ? "ghost" : "main"}
                                 onClick={() => socketRef.current?.emit("atelier:toggle-ready")}
                             >
                                 {me?.isReady ? (
@@ -577,13 +596,13 @@ export default function AtelierKerubimGame({
                                     <Check className="h-4 w-4" aria-hidden="true" />
                                 )}
                                 {me?.isReady ? "Annuler prêt" : "Je suis prêt"}
-                            </button>
+                            </MiniGameButton>
                         )}
                     </div>
                     {isHost && !canStart ? (
-                        <p className="da-atelier-help">Tous les joueurs doivent être prêts.</p>
+                        <p className="da-mg-help">Tous les joueurs doivent être prêts.</p>
                     ) : null}
-                </div>
+                </MiniGamePanel>
             </section>
         );
     };
@@ -592,18 +611,20 @@ export default function AtelierKerubimGame({
         const round = state.round;
         if (!round) return null;
         return (
-            <section className="da-atelier-play grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
-                <div className="da-atelier-panel">
-                    <p className="da-atelier-eyebrow">Objet à fabriquer</p>
-                    <div className="da-atelier-item-card">
+            <section className="da-mg-play grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+                <MiniGamePanel>
+                    <div className="da-mg-section-head">
+                        <p className="da-minijeux-kicker">Objet à fabriquer</p>
+                    </div>
+                    <div className="da-mg-item-card">
                         <ItemIcon
                             src={round.resultIconUrl}
                             alt={round.resultName}
-                            className="da-atelier-item-icon"
+                            className="da-mg-item-icon"
                         />
                         <div className="min-w-0">
-                            <h2 className="da-atelier-item-name">{round.resultName}</h2>
-                            <p className="da-atelier-meta">
+                            <h2 className="da-mg-item-name">{round.resultName}</h2>
+                            <p className="da-mg-meta">
                                 Niveau {round.level}
                                 {round.jobName ? ` · ${round.jobName}` : ""}
                                 {round.resultTypeName ? ` · ${round.resultTypeName}` : ""}
@@ -611,56 +632,59 @@ export default function AtelierKerubimGame({
                         </div>
                     </div>
 
-                    <p className="da-atelier-eyebrow">Recette mystère</p>
-                    <ul className="da-atelier-recipe">
+                    <div className="da-mg-section-head">
+                        <p className="da-minijeux-kicker">Recette mystère</p>
+                    </div>
+                    <ul className="da-mg-recipe">
                         {round.ingredients.map((ingredient, index) => (
                             <li
                                 key={index}
                                 className={cn(
-                                    "da-atelier-recipe-item",
-                                    isHiddenIngredient(ingredient) && "da-atelier-recipe-hidden",
+                                    "da-mg-recipe-item",
+                                    isHiddenIngredient(ingredient) && "da-mg-recipe-hidden",
                                 )}
                             >
                                 {isHiddenIngredient(ingredient) ? (
                                     <>
-                                        <span className="da-atelier-question" aria-label="Ingrédient mystère">
+                                        <span
+                                            className="da-mg-question"
+                                            aria-label="Ingrédient mystère"
+                                        >
                                             ?
                                         </span>
-                                        <span className="da-atelier-ing-name">Ingrédient mystère</span>
+                                        <span className="da-mg-ing-name">Ingrédient mystère</span>
                                     </>
                                 ) : (
                                     <>
                                         <ItemIcon
                                             src={ingredient.iconUrl}
                                             alt={ingredient.name}
-                                            className="da-atelier-ing-icon"
+                                            className="da-mg-ing-icon"
                                         />
-                                        <span className="da-atelier-ing-name">{ingredient.name}</span>
+                                        <span className="da-mg-ing-name">{ingredient.name}</span>
                                         {ingredient.quantity > 1 ? (
-                                            <span className="da-atelier-qty">×{ingredient.quantity}</span>
+                                            <span className="da-mg-qty">×{ingredient.quantity}</span>
                                         ) : null}
                                     </>
                                 )}
                             </li>
                         ))}
                     </ul>
-                </div>
+                </MiniGamePanel>
 
-                <div className="da-atelier-panel">
-                    <p className="da-atelier-eyebrow">
-                        Manche {round.round}/{round.totalRounds} · Quel est l&apos;ingrédient masqué ?
+                <MiniGamePanel>
+                    <p className="da-minijeux-kicker">
+                        Manche {round.round}/{round.totalRounds} · Quel est l&apos;ingrédient
+                        masqué ?
                     </p>
-                    <div className="da-atelier-options grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+                    <div className="da-mg-options">
                         {round.options.map((iconUrl, index) => {
                             const selected = selectedOption === index;
                             return (
                                 <button
                                     key={`${iconUrl}-${index}`}
                                     type="button"
-                                    className={cn(
-                                        "da-atelier-option",
-                                        selected && "is-selected",
-                                    )}
+                                    className={cn("da-mg-option", selected && "is-selected")}
                                     disabled={answeredNow}
                                     aria-label={`Proposition ${index + 1}`}
                                     aria-pressed={selected}
@@ -669,9 +693,9 @@ export default function AtelierKerubimGame({
                                     <ItemIcon
                                         src={iconUrl}
                                         alt=""
-                                        className="da-atelier-option-icon"
+                                        className="da-mg-option-icon"
                                     />
-                                    <span className="da-atelier-option-key" aria-hidden="true">
+                                    <span className="da-mg-option-key" aria-hidden="true">
                                         {index + 1}
                                     </span>
                                 </button>
@@ -680,33 +704,31 @@ export default function AtelierKerubimGame({
                     </div>
 
                     {answeredNow ? (
-                        <p className="da-atelier-wait">
+                        <p className="da-mg-wait" role="status">
                             <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
                             Réponse envoyée — attendez la fin du chrono.
                         </p>
                     ) : (
-                        <p className="da-atelier-help">
+                        <p className="da-mg-help">
                             Cliquez une icône, ou appuyez sur 1 à 5 puis Entrée.
                         </p>
                     )}
 
-                    <ul className="da-atelier-progress">
+                    <ul className="da-mg-progress">
                         {state.players.map((player) => (
-                            <li
-                                key={player.userId}
-                                className="da-atelier-chip"
-                                data-answered={player.hasAnswered ? "true" : "false"}
-                            >
-                                {player.hasAnswered ? (
-                                    <Check className="h-3 w-3" aria-hidden="true" />
-                                ) : (
-                                    <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
-                                )}
-                                {player.userId === userId ? "Vous" : player.userName}
+                            <li key={player.userId}>
+                                <MiniGameChip tone={player.hasAnswered ? "ok" : undefined}>
+                                    {player.hasAnswered ? (
+                                        <Check className="h-3 w-3" aria-hidden="true" />
+                                    ) : (
+                                        <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
+                                    )}
+                                    {player.userId === userId ? "Vous" : player.userName}
+                                </MiniGameChip>
                             </li>
                         ))}
                     </ul>
-                </div>
+                </MiniGamePanel>
             </section>
         );
     };
@@ -719,13 +741,13 @@ export default function AtelierKerubimGame({
         const leaderboard = [...reveal.results].sort((a, b) => b.points - a.points);
 
         return (
-            <section className="da-atelier-reveal grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-                <div className="da-atelier-panel">
-                    <p className="da-atelier-eyebrow">
+            <section className="da-mg-reveal grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+                <MiniGamePanel>
+                    <p className="da-minijeux-kicker">
                         Manche {reveal.round}/{reveal.totalRounds} terminée
                     </p>
                     <div
-                        className="da-atelier-verdict"
+                        className="da-mg-verdict"
                         data-correct={myResult?.correct ? "true" : "false"}
                     >
                         {myResult?.correct ? (
@@ -734,56 +756,56 @@ export default function AtelierKerubimGame({
                             <X className="h-5 w-5" aria-hidden="true" />
                         )}
                         <div className="min-w-0">
-                            <p className="da-atelier-verdict-title">
+                            <p className="da-mg-verdict-title">
                                 {myResult?.correct
                                     ? `Bonne réponse ! +${myResult.points} pts`
                                     : myResult
                                       ? "Raté !"
                                       : "Manche terminée"}
                             </p>
-                            <p className="da-atelier-meta">
+                            <p className="da-mg-meta">
                                 La bonne réponse était{" "}
-                                <strong className="da-atelier-strong">{reveal.correctName}</strong>.
+                                <strong className="da-minijeux-ink">{reveal.correctName}</strong>.
                             </p>
                         </div>
                     </div>
 
-                    <div className="da-atelier-item-card">
+                    <div className="da-mg-item-card">
                         <ItemIcon
                             src={reveal.correctIconUrl}
                             alt={reveal.correctName}
-                            className="da-atelier-item-icon"
+                            className="da-mg-item-icon"
                         />
                         <div className="min-w-0">
-                            <h3 className="da-atelier-item-name">{reveal.recipe.resultName}</h3>
-                            <p className="da-atelier-meta">
+                            <h3 className="da-mg-item-name">{reveal.recipe.resultName}</h3>
+                            <p className="da-mg-meta">
                                 Niveau {reveal.recipe.level}
                                 {reveal.recipe.jobName ? ` · ${reveal.recipe.jobName}` : ""}
                             </p>
                         </div>
                     </div>
 
-                    <p className="da-atelier-eyebrow">Recette complète</p>
-                    <ul className="da-atelier-recipe da-atelier-recipe-full">
+                    <p className="da-minijeux-kicker">Recette complète</p>
+                    <ul className="da-mg-recipe">
                         {reveal.recipe.ingredients.map((ingredient, index) => (
-                            <li key={index} className="da-atelier-recipe-item">
+                            <li key={index} className="da-mg-recipe-item">
                                 <ItemIcon
                                     src={ingredient.iconUrl}
                                     alt={ingredient.name}
-                                    className="da-atelier-ing-icon"
+                                    className="da-mg-ing-icon"
                                 />
-                                <span className="da-atelier-ing-name">{ingredient.name}</span>
+                                <span className="da-mg-ing-name">{ingredient.name}</span>
                                 {ingredient.quantity > 1 ? (
-                                    <span className="da-atelier-qty">×{ingredient.quantity}</span>
+                                    <span className="da-mg-qty">×{ingredient.quantity}</span>
                                 ) : null}
                             </li>
                         ))}
                     </ul>
-                </div>
+                </MiniGamePanel>
 
-                <div className="da-atelier-panel">
-                    <p className="da-atelier-eyebrow">Propositions</p>
-                    <div className="da-atelier-options grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+                <MiniGamePanel>
+                    <p className="da-minijeux-kicker">Propositions</p>
+                    <div className="da-mg-options">
                         {reveal.options.map((option, index) => {
                             const isCorrect = index === reveal.correctIndex;
                             const isWrongPick = index === chosenIndex && !isCorrect;
@@ -791,7 +813,7 @@ export default function AtelierKerubimGame({
                                 <div
                                     key={`${option.iconUrl}-${index}`}
                                     className={cn(
-                                        "da-atelier-option is-static",
+                                        "da-mg-option is-static",
                                         isCorrect && "is-correct",
                                         isWrongPick && "is-wrong",
                                     )}
@@ -800,32 +822,32 @@ export default function AtelierKerubimGame({
                                     <ItemIcon
                                         src={option.iconUrl}
                                         alt={option.name}
-                                        className="da-atelier-option-icon"
+                                        className="da-mg-option-icon"
                                     />
-                                    <span className="da-atelier-option-name">{option.name}</span>
+                                    <span className="da-mg-option-name">{option.name}</span>
                                 </div>
                             );
                         })}
                     </div>
 
-                    <p className="da-atelier-eyebrow">Scores de la manche</p>
-                    <ol className="da-atelier-leaderboard">
+                    <p className="da-minijeux-kicker">Scores de la manche</p>
+                    <ol className="da-mg-leaderboard">
                         {leaderboard.map((entry) => (
-                            <li key={entry.userId} className="da-atelier-leaderboard-row">
-                                <span className="da-atelier-player-name">
+                            <li key={entry.userId} className="da-mg-leader-row">
+                                <span className="da-mg-player-name">
                                     {entry.userId === userId ? "Vous" : entry.userName}
                                 </span>
-                                <span className="da-atelier-score da-mono">
+                                <span className="da-mg-score">
                                     {entry.correct ? `+${entry.points}` : "+0"}
                                 </span>
                             </li>
                         ))}
                     </ol>
-                    <p className="da-atelier-wait">
+                    <p className="da-mg-wait">
                         <Clock className="h-4 w-4" aria-hidden="true" />
                         Manche suivante dans {remainingSeconds}s
                     </p>
-                </div>
+                </MiniGamePanel>
             </section>
         );
     };
@@ -834,100 +856,109 @@ export default function AtelierKerubimGame({
         const leaderboard = state.leaderboard ?? [];
         const winner = leaderboard[0];
         return (
-            <section className="da-atelier-panel da-atelier-finished">
+            <MiniGamePanel className="da-mg-finished">
                 <div className="flex items-center gap-2">
                     <Trophy className="h-6 w-6" aria-hidden="true" />
-                    <h2 className="da-title text-2xl md:text-3xl">Partie terminée</h2>
+                    <h2 className="da-minijeux-title text-2xl md:text-3xl">Partie terminée</h2>
                 </div>
                 {winner ? (
-                    <p className="da-atelier-muted">
-                        Victoire de <strong className="da-atelier-strong">{winner.userName}</strong> avec{" "}
+                    <p className="da-mg-muted">
+                        Victoire de{" "}
+                        <strong className="da-minijeux-ink">{winner.userName}</strong> avec{" "}
                         <span className="da-mono">{winner.score}</span> points.
                     </p>
                 ) : null}
-                <ol className="da-atelier-leaderboard da-atelier-leaderboard-full">
+                <ol className="da-mg-leaderboard">
                     {leaderboard.map((entry) => (
                         <li
                             key={entry.userId}
-                            className="da-atelier-leaderboard-row"
+                            className="da-mg-leader-row"
                             data-me={entry.userId === userId ? "true" : "false"}
                         >
-                            <span className="da-atelier-rank da-mono">{entry.rank}</span>
-                            <span className="da-atelier-avatar">
+                            <span className="da-mg-rank">{entry.rank}</span>
+                            <span className="da-mg-avatar">
                                 <MemberAvatar src={entry.userAvatar} name={entry.userName} />
                             </span>
-                            <span className="da-atelier-player-name">
-                                {entry.userId === userId ? `${entry.userName} (vous)` : entry.userName}
+                            <span className="da-mg-player-name">
+                                {entry.userId === userId
+                                    ? `${entry.userName} (vous)`
+                                    : entry.userName}
                             </span>
-                            <span className="da-atelier-score da-mono">{entry.score} pts</span>
+                            <span className="da-mg-score">{entry.score} pts</span>
                         </li>
                     ))}
                 </ol>
                 <div className="flex flex-wrap items-center gap-2">
                     {isHost ? (
-                        <button
-                            type="button"
-                            className="da-atelier-btn"
+                        <MiniGameButton
+                            variant="main"
                             onClick={() => socketRef.current?.emit("atelier:restart")}
                         >
                             <RotateCcw className="h-4 w-4" aria-hidden="true" />
                             Rejouer
-                        </button>
+                        </MiniGameButton>
                     ) : (
-                        <p className="da-atelier-wait">
+                        <p className="da-mg-wait">
                             <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
                             En attente de l&apos;hôte pour rejouer…
                         </p>
                     )}
-                    <button
-                        type="button"
-                        className="da-atelier-btn da-atelier-btn-ghost"
-                        onClick={handleLeave}
-                    >
+                    <MiniGameButton variant="ghost" onClick={handleLeave}>
                         <LogOut className="h-4 w-4" aria-hidden="true" />
                         Quitter le salon
-                    </button>
+                    </MiniGameButton>
                 </div>
-            </section>
+            </MiniGamePanel>
         );
     };
 
     return (
-        <div
-            data-da="wakfu"
-            data-block="ocre"
-            data-reduced={reduceMotion ? "true" : "false"}
-            className="da-atelier-root flex min-h-0 flex-1 flex-col overflow-hidden"
-        >
-            {renderHeader()}
-            {error ? (
-                <p className="da-atelier-error" role="alert">
-                    {error}
+        <>
+            <MiniGameShell
+                block="ocre"
+                quality={reduceMotion ? "low" : "high"}
+                data-reduced={reduceMotion ? "true" : "false"}
+                className="da-atelier-root flex min-h-0 flex-1 flex-col overflow-hidden"
+            >
+                {renderHeader()}
+                {error ? (
+                    <p className="da-mg-error" role="alert">
+                        {error}
+                    </p>
+                ) : null}
+                {phase === "PLAYING" ? (
+                    <div className="da-mg-seve-wrap" aria-hidden="true">
+                        <div
+                            className="da-mg-seve"
+                            data-low={remainingSeconds <= 5 ? "true" : "false"}
+                            style={{ width: `${seepPercent}%` }}
+                        />
+                    </div>
+                ) : null}
+                <main className="da-mg-content">
+                    {!sync
+                        ? renderRoomBrowser()
+                        : phase === "LOBBY"
+                          ? renderLobby(sync)
+                          : phase === "PLAYING"
+                            ? renderPlaying(sync)
+                            : phase === "ROUND_END"
+                              ? renderReveal(sync)
+                              : renderFinished(sync)}
+                </main>
+                <p className="sr-only" role="status" aria-live="polite">
+                    {liveMessage}
                 </p>
-            ) : null}
-            {phase === "PLAYING" ? (
-                <div className="da-atelier-seve-wrap" aria-hidden="true">
-                    <div
-                        className="da-atelier-seve"
-                        data-low={remainingSeconds <= 5 ? "true" : "false"}
-                        style={{ width: `${seepPercent}%` }}
-                    />
-                </div>
-            ) : null}
-            <main className="da-atelier-main flex min-h-0 flex-1 flex-col overflow-y-auto">
-                {!sync
-                    ? renderRoomBrowser()
-                    : phase === "LOBBY"
-                      ? renderLobby(sync)
-                      : phase === "PLAYING"
-                        ? renderPlaying(sync)
-                        : phase === "ROUND_END"
-                          ? renderReveal(sync)
-                          : renderFinished(sync)}
-            </main>
-            <p className="sr-only" role="status" aria-live="polite">
-                {liveMessage}
-            </p>
-        </div>
+            </MiniGameShell>
+            {tutorial.open && (
+                <MiniGameTutorial
+                    gameId="atelier"
+                    open
+                    onClose={tutorial.closeTutorial}
+                    viewerKey={userId}
+                    block="ocre"
+                />
+            )}
+        </>
     );
 }

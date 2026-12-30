@@ -82,10 +82,17 @@ describe("mini-jeux — Bomb : game feel sobre et modales accessibles", () => {
         expect(bomb).toContain("Vie Bonus");
     });
 
-    it("les modales maison portent role=dialog, aria-modal et Échap", () => {
+    it("les modales partagées portent role=dialog, aria-modal, Échap et aria-labelledby", () => {
+        // La modale maison locale a rejoint le socle partagé MiniGameDialog/useModalFocus.
+        const dialog = codeOnly(read("src/components/games/shell/MiniGameDialog.tsx"));
+        const focus = codeOnly(read("src/components/games/shell/useModalFocus.ts"));
+        expect(dialog).toContain('role="dialog"');
+        expect(dialog).toContain('aria-modal="true"');
+        expect(dialog).toContain("aria-labelledby");
+        expect(focus).toContain('event.key === "Escape"');
+        expect(bomb).toContain("<MiniGameDialog");
         expect(bomb).toContain('role="dialog"');
         expect(bomb).toContain('aria-modal="true"');
-        expect(bomb).toContain('event.key === "Escape"');
         expect(bomb).toContain("aria-labelledby");
     });
 
@@ -123,6 +130,8 @@ describe("mini-jeux — Bomb : game feel sobre et modales accessibles", () => {
 
 describe("mini-jeux — Arène des Sigils : registre Gouache sans dette visuelle", () => {
     const ARENA = "src/components/worldmap/interactive-map-v2.tsx";
+    const REGISTRY = "src/lib/games/arena-registry.ts";
+    const CARD = "src/components/games/arena/ArenaGameCard.tsx";
     const raw = read(ARENA);
     const start = raw.indexOf("{/* --- GAMES TAB --- */}");
     const end = raw.indexOf("{/* --- ACTIVE SESSION LOBBY --- */}");
@@ -133,15 +142,23 @@ describe("mini-jeux — Arène des Sigils : registre Gouache sans dette visuelle
         expect(end).toBeGreaterThan(start);
         expect(arena).toContain('data-da="wakfu"');
         expect(arena).toContain("da-minijeux-arena-root");
-        expect(arena).toContain("da-minijeux-arena-card");
-        expect(arena).toContain("/mini-jeux/atelier-kerubim");
-        expect(arena).toContain("Atelier de Kerubim");
-        expect(arena).not.toMatch(HEX_COLOR);
-        expect(arena).not.toMatch(PALETTE_TAILWIND);
-        expect(arena).not.toMatch(
-            /bg-gradient|backdrop-blur|whileHover|animate-(?:pulse|bounce)|rounded-full|shadow-(?:sm|md|lg|xl|2xl)\b/,
-        );
-        expect(arena).not.toMatch(EMOJI_ICON);
+        expect(arena).toContain("ARENA_GAMES");
+        expect(arena).toContain("ArenaGameCard");
+        const registry = codeOnly(read(REGISTRY));
+        expect(registry).toContain("/mini-jeux/atelier-kerubim");
+        expect(registry).toContain("Atelier de Kerubim");
+        const card = codeOnly(read(CARD));
+        expect(card).toContain("da-minijeux-arena-card");
+        expect(card).toContain("ARENA_HELP_LABEL");
+        expect(registry).toContain("Comment jouer ?");
+        for (const source of [arena, registry, card]) {
+            expect(source).not.toMatch(HEX_COLOR);
+            expect(source).not.toMatch(PALETTE_TAILWIND);
+            expect(source).not.toMatch(
+                /bg-gradient|backdrop-blur|whileHover|animate-(?:pulse|bounce)|rounded-full|shadow-(?:sm|md|lg|xl|2xl)\b/,
+            );
+            expect(source).not.toMatch(EMOJI_ICON);
+        }
     });
 
     it("la feuille Gouache porte le bloc .da-minijeux-arena-* tokené, sans flou ni rayon > 12 px", () => {

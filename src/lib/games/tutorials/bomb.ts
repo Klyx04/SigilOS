@@ -1,0 +1,65 @@
+import type { TutorialDeck } from "./types";
+
+export const bombTutorial: TutorialDeck = {
+    gameId: "bomb",
+    version: 1,
+    estimatedSeconds: 55,
+    kicker: "Sigil-Bomb",
+    title: "Comment jouer à Sigil-Bomb ?",
+    subtitle: "La bombe circule, la syllabe impose le rythme.",
+    steps: [
+        {
+            id: "principe",
+            kind: "narrative",
+            title: "Le Principe",
+            body: "Une syllabe s'affiche au centre de la table. À ton tour, trouve un mot valide qui la contient et envoie-le avant que la mèche n'atteigne zéro. Chaque mot trouvé transmet la bombe au joueur suivant.",
+            tip: "Le dictionnaire Dofus est le mode par défaut : mobs, objets et lieux du Monde des Douze.",
+            scene: "bomb-syllable",
+        },
+        {
+            id: "demo-mot",
+            kind: "interactive",
+            title: "Trouve la syllabe",
+            body: "La syllabe imposée est « LA ». Clique sur le mot qui la contient pour voir comment le jeu valide ta réponse.",
+            tip: "Un mot trop court ou absent du dictionnaire choisi est refusé.",
+            scene: "bomb-word",
+            demo: {
+                kind: "bomb-syllable",
+                syllable: "LA",
+                options: ["LARVE", "BOUFTOU", "TOFU"],
+            },
+        },
+        {
+            id: "meche",
+            kind: "narrative",
+            title: "La mèche se transmet",
+            body: "Quand tu valides, la bombe file vers le joueur suivant avec le temps restant sur la mèche. Réponds vite : le score de rapidité dépend du temps restant, et le compteur transmis conserve ce qu'il reste.",
+            tip: "Un plancher de mèche (2 s par défaut) évite les transmissions impossibles.",
+            scene: "bomb-fuse",
+        },
+        {
+            id: "vies",
+            kind: "tip",
+            title: "Vies, série et alphabet",
+            body: "Tu disposes de 3 vies par défaut : une explosion en coûte une et remet ta série à zéro. Enchaîne les mots justes pour faire monter la série, et utilise les 26 lettres de l'alphabet pour débloquer une Vie Bonus.",
+            tip: "La difficulté des syllabes monte par paliers Facile, Normal puis Expert au fil des échanges.",
+            scene: "bomb-lives",
+        },
+        {
+            id: "mort-subite",
+            kind: "tip",
+            title: "Mort subite et réglages",
+            body: "L'hôte peut régler les vies, le temps par tour, le dictionnaire (Dofus strict, mixte ou français) et activer la mort subite : après un nombre d'échanges défini, le temps maximal de la mèche est réduit de 30 %.",
+            tip: "Mort subite : 12 s devient 8 s, le rythme s'accélère vite.",
+            scene: "bomb-sudden",
+        },
+        {
+            id: "salons",
+            kind: "tip",
+            title: "Solo, salons et Panthéon",
+            body: "Crée un salon, partage le code à ta guilde ou entraîne-toi en solo contre le robot Crâ-Mée. Seules les parties à plusieurs comptent pour le Panthéon : le solo reste un terrain d'entraînement.",
+            tip: "Tu peux revoir ce tutoriel à tout moment avec le bouton « Comment jouer ? ».",
+            scene: "bomb-lobby",
+        },
+    ],
+};

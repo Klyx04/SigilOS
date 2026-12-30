@@ -112,10 +112,10 @@ describe("describeMemberTrial — lisible sans ouvrir la fiche", () => {
         ).toBe("Essai · 0 j (fin 22/11/2026)");
     });
 
-    it("sans échéance → aucun état inventé", () => {
+    it("sans échéance → hors essai (aucun état inventé, une annulation n'affiche plus un essai)", () => {
         expect(describeMemberTrial(base)).toEqual({
             tone: "undated",
-            label: "Essai — sans échéance",
+            label: "Hors essai",
             endsAtLabel: null,
         });
     });

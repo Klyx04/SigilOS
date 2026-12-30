@@ -848,7 +848,22 @@ export async function setMemberTrialState(
             previousEndsAt = profile.trialEndsAt;
             displayName = profile.pseudoDofus || profile.discordNickname || "Membre";
 
-            await db.userProfile.update({ where: { id: profile.id }, data });
+            if (cancelled) {
+                if (profile.trialValidated) {
+                    return { success: false, error: "Essai déjà validé : impossible de l'annuler" };
+                }
+                // Garde d'état dans le WHERE : une validation concurrente (autre onglet) ne
+                // doit jamais être rétrogradée par une annulation.
+                const updated = await db.userProfile.updateMany({
+                    where: { id: profile.id, guildId: guild.id, trialValidated: false },
+                    data,
+                });
+                if (updated.count === 0) {
+                    return { success: false, error: "Essai déjà validé : impossible de l'annuler" };
+                }
+            } else {
+                await db.userProfile.update({ where: { id: profile.id }, data });
+            }
 
             await createAuditLog({
                 guildId,
@@ -870,14 +885,33 @@ export async function setMemberTrialState(
             // L'ancienne échéance doit être lue AVANT l'upsert : `update` l'écraserait.
             const existingEntry = await db.memberRegistryEntry.findUnique({
                 where: { guildId_discordId: { guildId: guild.id, discordId: target.discordId } },
-                select: { trialEndsAt: true },
+                select: { id: true, pseudoDofus: true, trialValidated: true, trialEndsAt: true },
             });
             previousEndsAt = existingEntry?.trialEndsAt ?? null;
-            const entry = await db.memberRegistryEntry.upsert({
-                where: { guildId_discordId: { guildId: guild.id, discordId: target.discordId } },
-                create: { guildId: guild.id, discordId: target.discordId, ...data },
-                update: data,
-            });
+            let entry: { id: string; pseudoDofus: string | null };
+            if (cancelled) {
+                if (!existingEntry) {
+                    return { success: false, error: "Aucun essai à annuler pour ce membre" };
+                }
+                if (existingEntry.trialValidated) {
+                    return { success: false, error: "Essai déjà validé : impossible de l'annuler" };
+                }
+                // Garde d'état dans le WHERE (même course qu'un profil dashboard).
+                const updated = await db.memberRegistryEntry.updateMany({
+                    where: { id: existingEntry.id, guildId: guild.id, trialValidated: false },
+                    data,
+                });
+                if (updated.count === 0) {
+                    return { success: false, error: "Essai déjà validé : impossible de l'annuler" };
+                }
+                entry = existingEntry;
+            } else {
+                entry = await db.memberRegistryEntry.upsert({
+                    where: { guildId_discordId: { guildId: guild.id, discordId: target.discordId } },
+                    create: { guildId: guild.id, discordId: target.discordId, ...data },
+                    update: data,
+                });
+            }
             displayName = entry.pseudoDofus || target.discordId;
 
             await createAuditLog({
@@ -944,7 +978,7 @@ export async function setMemberTrialState(
             && isTrialExtension({
                 previousEndsAt: previousDate,
                 nextEndsAt: nextDate,
-                validated: validated.data.validated || cancelled,
+                validated: validated.data.validated,
             })
         ) {
             const staffPing = buildStaffMentionsPing(guild.rolesMapping);

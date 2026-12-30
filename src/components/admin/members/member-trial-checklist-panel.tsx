@@ -1,23 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useState, useTransition } from "react";
-import { CalendarPlus, CalendarX, CheckCircle2, Circle, Loader2, Plus, Save, Sparkles } from "lucide-react";
+import { CalendarPlus, CheckCircle2, Circle, Loader2, Plus, Save, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { FilterDropdown } from "@/components/ui/filter-dropdown";
-import {
-    AlertDialog,
-    AlertDialogAction,
-    AlertDialogCancel,
-    AlertDialogContent,
-    AlertDialogDescription,
-    AlertDialogFooter,
-    AlertDialogHeader,
-    AlertDialogTitle,
-    AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
+import { CancelTrialButton } from "./cancel-trial-button";
 import {
     assignTrialChecklist,
     getMemberTrialChecklist,
@@ -37,6 +27,7 @@ export function MemberTrialChecklistPanel({
     onValidateTrial,
     onExtendTrial,
     onCancelTrial,
+    cancelPending,
 }: {
     guildId: string;
     subject: { profileId?: string | null; discordId?: string | null };
@@ -46,6 +37,7 @@ export function MemberTrialChecklistPanel({
     onValidateTrial?: () => void;
     onExtendTrial?: (days: number) => void;
     onCancelTrial?: () => void;
+    cancelPending?: boolean;
 }) {
     const [loading, setLoading] = useState(true);
     const [checklist, setChecklist] = useState<MemberTrialChecklistView | null>(null);
@@ -259,35 +251,11 @@ export function MemberTrialChecklistPanel({
                             </>
                         )}
                         {onCancelTrial && !trialValidated && !checklist.validatedAt && (
-                            <AlertDialog>
-                                <AlertDialogTrigger asChild>
-                                    <Button
-                                        size="sm"
-                                        variant="outline"
-                                        className="gap-1.5"
-                                        title="Annuler l'essai (membre en stand-by, non recruté)"
-                                    >
-                                        <CalendarX className="h-3.5 w-3.5" aria-hidden="true" />
-                                        Annuler l&apos;essai
-                                    </Button>
-                                </AlertDialogTrigger>
-                                <AlertDialogContent>
-                                    <AlertDialogHeader>
-                                        <AlertDialogTitle>Annuler l&apos;essai de {displayName} ?</AlertDialogTitle>
-                                        <AlertDialogDescription asChild>
-                                            <ul className="list-disc space-y-1 pl-4 text-left text-xs">
-                                                <li>l&apos;échéance d&apos;essai est <strong>effacée</strong> : plus d&apos;alerte J-3 ni de fin d&apos;essai ;</li>
-                                                <li>le <strong>rôle d&apos;essai Discord</strong> est retiré s&apos;il est configuré ;</li>
-                                                <li>le membre reste dans le registre — aucune date n&apos;est reprogrammée.</li>
-                                            </ul>
-                                        </AlertDialogDescription>
-                                    </AlertDialogHeader>
-                                    <AlertDialogFooter>
-                                        <AlertDialogCancel>Retour</AlertDialogCancel>
-                                        <AlertDialogAction onClick={onCancelTrial}>Oui, annuler l&apos;essai</AlertDialogAction>
-                                    </AlertDialogFooter>
-                                </AlertDialogContent>
-                            </AlertDialog>
+                            <CancelTrialButton
+                                displayName={displayName}
+                                onConfirm={onCancelTrial}
+                                disabled={cancelPending}
+                            />
                         )}
                     </div>
                 )}

@@ -6,7 +6,6 @@ import {
     ArchiveRestore,
     Ban,
     CalendarClock,
-    CalendarX,
     CheckCircle2,
     Crown,
     Pencil,
@@ -97,6 +96,7 @@ import { MemberDiscordActivity } from "./member-discord-activity";
 import { MemberRaidPresence } from "./member-raid-presence";
 import { RecruiterPicker } from "./recruiter-picker";
 import { MemberMulesEditor } from "./member-mules-editor";
+import { CancelTrialButton } from "./cancel-trial-button";
 import { MemberTrialChecklistPanel } from "./member-trial-checklist-panel";
 import { MemberWelcomeDialog } from "./member-welcome-dialog";
 import { MemberStatsPanel } from "./member-stats-panel";
@@ -508,7 +508,7 @@ export function MemberDetailDialog({
      * d'essai — plus d'alerte J-3 / fin d'essai, sans avoir à reprogrammer une date.
      */
     function handleCancelTrial() {
-        if (!row || !current.trial || current.trial.validated) return;
+        if (!row || !current.trial?.endsAt || current.trial.validated) return;
         run(() => cancelMemberTrial(guildId, subject), "Essai annulé");
     }
 
@@ -900,8 +900,11 @@ export function MemberDetailDialog({
                                     : undefined
                             }
                             onCancelTrial={
-                                canEdit && current.trial && !current.trial.validated ? handleCancelTrial : undefined
+                                canEdit && current.trial?.endsAt && !current.trial.validated
+                                    ? handleCancelTrial
+                                    : undefined
                             }
+                            cancelPending={isPending}
                         />
                     ) : detailTab === "discord" ? (
                         <div className="space-y-6">
@@ -1058,37 +1061,11 @@ export function MemberDetailDialog({
                                             <RotateCcw className="h-3.5 w-3.5" />
                                             Reprogrammer
                                         </Button>
-                                        <AlertDialog>
-                                            <AlertDialogTrigger asChild>
-                                                <Button
-                                                    size="sm"
-                                                    variant="outline"
-                                                    disabled={isPending || !current.trial || current.trial.validated === true}
-                                                    title="Annuler l'essai (membre en stand-by, non recruté)"
-                                                >
-                                                    <CalendarX className="h-3.5 w-3.5" />
-                                                    Annuler l&apos;essai
-                                                </Button>
-                                            </AlertDialogTrigger>
-                                            <AlertDialogContent>
-                                                <AlertDialogHeader>
-                                                    <AlertDialogTitle>Annuler l&apos;essai de {current.displayName} ?</AlertDialogTitle>
-                                                    <AlertDialogDescription asChild>
-                                                        <ul className="list-disc space-y-1 pl-4 text-left text-xs">
-                                                            <li>l&apos;échéance d&apos;essai est <strong>effacée</strong> : plus d&apos;alerte J-3 ni de fin d&apos;essai ;</li>
-                                                            <li>le <strong>rôle d&apos;essai Discord</strong> est retiré s&apos;il est configuré ;</li>
-                                                            <li>le membre reste dans le registre — aucune date n&apos;est reprogrammée.</li>
-                                                        </ul>
-                                                    </AlertDialogDescription>
-                                                </AlertDialogHeader>
-                                                <AlertDialogFooter>
-                                                    <AlertDialogCancel>Retour</AlertDialogCancel>
-                                                    <AlertDialogAction onClick={handleCancelTrial} disabled={isPending}>
-                                                        Oui, annuler l&apos;essai
-                                                    </AlertDialogAction>
-                                                </AlertDialogFooter>
-                                            </AlertDialogContent>
-                                        </AlertDialog>
+                                        <CancelTrialButton
+                                            displayName={current.displayName}
+                                            onConfirm={handleCancelTrial}
+                                            disabled={isPending || !current.trial?.endsAt || current.trial.validated === true}
+                                        />
                                     </div>
 
                                     {current.status === "ACTIVE" && (

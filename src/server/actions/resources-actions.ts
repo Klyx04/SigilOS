@@ -105,11 +105,34 @@ export interface AlmanaxItem {
 
 // ─── Almanax (7 prochains jours) ─────────────────────────────────────────────
 
-export async function getUpcomingAlmanax(locale: string = "fr"): Promise<AlmanaxItem[]> {
-    const lang = locale === "en" ? "en" : "fr";
-    const url = `https://api.dofusdu.de/dofus3/v1/${lang}/almanax?timezone=Europe/Paris&range%5Bsize%5D=30`;
+/**
+ * Borne d'un appel externe Almanax. Direct et repli partent en parallèle : le pire cas
+ * (source muette + proxy muet) est donc borné à ~2 s, jamais 4 s + 4 s.
+ */
+const ALMANAX_TIMEOUT_MS = 2_000;
+/** Cache mémoire court positif (les données changent 1×/jour, l'ISR/`next.revalidate` fait 6 h). */
+const ALMANAX_CACHE_TTL_MS = 5 * 60 * 1000;
+/** Cache négatif court : une panne amont ne martèle pas l'API à chaque visite. */
+const ALMANAX_NEGATIVE_TTL_MS = 60 * 1000;
+/** fr + en (+ marge) : cache borné, jamais une croissance non maîtrisée. */
+const ALMANAX_CACHE_MAX_ENTRIES = 4;
 
-    // 1. Direct fetch — délai propre à la tentative pour laisser sa chance au repli.
+const almanaxCache = new Map<string, { items: AlmanaxItem[]; expiresAt: number }>();
+/** Single-flight : deux requêtes concurrentes sur la même langue partagent un seul appel amont. */
+const almanaxInFlight = new Map<string, Promise<AlmanaxItem[]>>();
+
+function storeAlmanaxCache(lang: string, items: AlmanaxItem[]): void {
+    if (!almanaxCache.has(lang) && almanaxCache.size >= ALMANAX_CACHE_MAX_ENTRIES) {
+        const oldest = almanaxCache.keys().next().value;
+        if (oldest !== undefined) almanaxCache.delete(oldest);
+    }
+    almanaxCache.set(lang, {
+        items,
+        expiresAt: Date.now() + (items.length > 0 ? ALMANAX_CACHE_TTL_MS : ALMANAX_NEGATIVE_TTL_MS),
+    });
+}
+
+async function fetchAlmanaxDirect(url: string): Promise<AlmanaxItem[] | null> {
     try {
         const res = await fetch(url, {
             headers: {
@@ -117,26 +140,29 @@ export async function getUpcomingAlmanax(locale: string = "fr"): Promise<Almanax
                 "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36"
             },
             next: { revalidate: 3600 * 6 }, // Cache 6h
-            signal: AbortSignal.timeout(4_000),
+            signal: AbortSignal.timeout(ALMANAX_TIMEOUT_MS),
         });
         if (res.ok) {
             const data = await res.json();
             if (Array.isArray(data)) return data as AlmanaxItem[];
             logger.warn("Direct fetch for Almanax returned non-array data");
+            // Comportement historique : une réponse 200 non-tableau vaut liste vide (sans repli).
             return [];
         }
         logger.warn("Direct fetch for Almanax failed", { status: res.status });
     } catch (e: unknown) {
         logger.warn("Direct fetch for Almanax error", { error: (e as Error).message });
     }
+    return null;
+}
 
-    // 2. Proxy Fallback (AllOrigins)
+async function fetchAlmanaxProxy(url: string): Promise<AlmanaxItem[] | null> {
     const proxyUrl = `https://api.allorigins.win/get?url=${encodeURIComponent(url)}`;
     try {
         const pRes = await fetch(proxyUrl, {
             headers: { "User-Agent": "SigilOS/1.0" },
             next: { revalidate: 3600 * 6 },
-            signal: AbortSignal.timeout(4_000),
+            signal: AbortSignal.timeout(ALMANAX_TIMEOUT_MS),
         });
 
         if (pRes.ok) {
@@ -150,8 +176,36 @@ export async function getUpcomingAlmanax(locale: string = "fr"): Promise<Almanax
     } catch (e: unknown) {
         logger.warn("Proxy fetch for Almanax error", { error: (e as Error).message });
     }
+    return null;
+}
 
-    return [];
+async function fetchAlmanax(lang: "fr" | "en"): Promise<AlmanaxItem[]> {
+    const url = `https://api.dofusdu.de/dofus3/v1/${lang}/almanax?timezone=Europe/Paris&range%5Bsize%5D=30`;
+    // Direct prioritaire, repli lancé en parallèle (promesse toujours résolue : erreurs avalées).
+    const directPromise = fetchAlmanaxDirect(url);
+    const proxyPromise = fetchAlmanaxProxy(url);
+    const direct = await directPromise;
+    if (direct) return direct;
+    return (await proxyPromise) ?? [];
+}
+
+export async function getUpcomingAlmanax(locale: string = "fr"): Promise<AlmanaxItem[]> {
+    const lang = locale === "en" ? "en" : "fr";
+    const cached = almanaxCache.get(lang);
+    if (cached && cached.expiresAt > Date.now()) return cached.items;
+    const inFlight = almanaxInFlight.get(lang);
+    if (inFlight) return inFlight;
+
+    const request = fetchAlmanax(lang)
+        .then((items) => {
+            storeAlmanaxCache(lang, items);
+            return items;
+        })
+        .finally(() => {
+            almanaxInFlight.delete(lang);
+        });
+    almanaxInFlight.set(lang, request);
+    return request;
 }
 
 // ─── Resources Management ───────────────────────────────────────────────────

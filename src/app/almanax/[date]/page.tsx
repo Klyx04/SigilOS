@@ -1,4 +1,5 @@
 import { getUpcomingAlmanax, type AlmanaxItem } from "@/server/actions/resources-actions";
+import { cache } from "react";
 import { getAppBaseUrl } from "@/lib/utils";
 import { isServableAlmanaxDay } from "@/lib/seo";
 import { Metadata } from "next";
@@ -14,6 +15,9 @@ import { Coins, Gift, ArrowRight } from "lucide-react";
 import { getServerI18n } from "@/lib/i18n/server";
 
 export const revalidate = 3600; // Cache ISR 1h
+
+/** Déduplication par requête entre `generateMetadata` et la page (même liste Almanax). */
+const loadUpcomingAlmanax = cache((locale: string) => getUpcomingAlmanax(locale));
 
 function parseDate(raw: string): Date | null {
     const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(raw);
@@ -53,7 +57,7 @@ export async function generateMetadata({
     if (!isServableAlmanaxDay(date)) return {};
 
     const { t, locale } = await getServerI18n();
-    const almanaxList = await getUpcomingAlmanax(locale);
+    const almanaxList = await loadUpcomingAlmanax(locale);
     const item = almanaxList.find((a) => a.date.slice(0, 10) === date) as AlmanaxItem | undefined;
     const baseUrl = getAppBaseUrl();
     const label = formatDate(parsed, locale);
@@ -102,7 +106,7 @@ export default async function AlmanaxDatePage({
     const { getUserContext } = await import("@/server/actions/user-actions");
     const userContext = await getUserContext();
 
-    const almanaxList = await getUpcomingAlmanax(locale);
+    const almanaxList = await loadUpcomingAlmanax(locale);
     const item = almanaxList.find((a) => a.date.slice(0, 10) === date) as AlmanaxItem | undefined;
 
     const headersList = await headers();

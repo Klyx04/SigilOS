@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { cache } from "react";
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import type { Metadata } from "next";
@@ -45,10 +46,17 @@ import { clampSerpDescription, composeSerpTitle } from "@/lib/seo";
  */
 type PageProps = { params: Promise<{ slug: string }> };
 
-async function loadFiche(slug: string) {
+/**
+ * Dédupliqué **par requête** (React `cache`) : `generateMetadata` et la page résolvent la même
+ * fiche — une seule lecture `MonsterStat`/bestiaire local, une seule résolution `officialSegment`.
+ * Pas de cache mémoire supplémentaire au-delà : `unity-bestiary` est déjà un singleton et le
+ * catalogue client a déjà son cache TTL 5 min invalidable ; une fiche `MonsterStat` peut changer
+ * à chaque passe E, on ne veut pas la figer ici.
+ */
+const loadFiche = cache(async (slug: string) => {
     const res = await getMonsterFicheBySegment(slug).catch(() => null);
     return res?.success && res.data ? res.data : null;
-}
+});
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
     const { slug } = await params;

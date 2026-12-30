@@ -139,7 +139,7 @@ restent utilisées par le Rush : **ne pas les dropper** dans le lot de nettoyage
 | Ivoire | 43 | 10 | 33 manquantes |
 | Dom de Pin | 77 | 20 | 61 manquantes |
 | Cauchemar | 43 | 8 | 35 manquantes |
-| Ocre | 15 | 1 | 14 manquantes (page redirigée vers `/quete-ocre`) |
+| Ocre | 15 | 1 | 14 manquantes (suivi dans `/profile?tab=ocre`) |
 | Émeraude | 21 | 9 | 12 manquantes |
 | Argenté | 37 | 57 | **plus d'entrées que l'officiel** : doublons/legacy à ne pas compter dans le % ISO |
 
@@ -413,8 +413,9 @@ bonne quête, le bon bloc est ouvert, le personnage actif est conservé.
 
 **Cas spéciaux assumés :**
 
-- **Ocre** : la page reste redirigée vers `/quete-ocre` (module dédié Metamob). La fiche DofusDex
-  n'affiche pas de doublon ; le lien depuis la grille reste.
+- **Ocre** : le suivi personnel (registre Metamob, progression, échanges) vit dans l'onglet
+  « Quête Ocre » du profil (`/profile?tab=ocre`). La fiche DofusDex n'affiche pas de doublon ; le
+  lien depuis la grille reste.
 - **Dolmanax** : le tracker `PAGES:X` reste ; la trame officielle est affichée à côté, sans compter
   le tracker dans le % ISO.
 - **Dokille** : le tracker `KROKILLES:[...]` reste ; la trame officielle est affichée à côté.

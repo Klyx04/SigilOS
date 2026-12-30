@@ -9,6 +9,7 @@ import {
     MessageCircle,
     Sparkles,
     Star,
+    ArrowLeft,
 } from "lucide-react";
 import { AVAILABLE_ACTIVITIES, ACTIVITY_ASSETS, FOUNDER_CROWN_ASSET } from "@/lib/presentation-constants";
 import { getDofusServerImage } from "@/lib/dofus-assets";
@@ -78,11 +79,19 @@ export function GuildPublicView({ guild, foundedYear, isMember, user }: Props) {
         <div className="registre min-h-screen bg-background text-foreground font-sans flex flex-col">
             <PublicHeader
                 activePage="annuaire"
-                backHref="/guilds"
-                backLabel="Annuaire"
                 isMember={isMember}
                 user={user}
             />
+
+            <div className="reg-shell pt-6">
+                <Link
+                    href="/guilds"
+                    className="reg-link-quiet inline-flex items-center gap-1.5 text-sm"
+                >
+                    <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                    Annuaire
+                </Link>
+            </div>
 
             {/* Statut de membre — une ligne, pas une carte en verre. */}
             {isMember && (

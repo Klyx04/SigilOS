@@ -1,7 +1,6 @@
 "use client";
 
-import { useState, useEffect, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { useState } from "react";
 import Link from "next/link";
 import {
     BarChart3,
@@ -11,30 +10,14 @@ import {
     TrendingUp,
     Clock,
     CheckCircle,
-    Mic2,
     LayoutGrid,
     ListFilter,
     ChevronRight,
     History,
-    Info,
-    AlertTriangle
 } from "lucide-react";
-import {
-    Dialog,
-    DialogContent,
-    DialogHeader,
-    DialogTitle,
-    DialogDescription,
-    DialogFooter,
-} from "@/components/ui/dialog";
 import { PollCard } from "./poll-card";
 import { POLL_CATEGORY_OPTIONS } from "./poll-category-tiles";
 import { cn } from "@/lib/utils";
-import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
-import { getMicroStatus, acquirePollCreatorRole, releasePollCreatorRole } from "@/server/actions/poll-actions";
-import { useMicroStatusPolling } from "@/hooks/use-micro-status-polling";
-import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
 
 interface PollListProps {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -101,86 +84,12 @@ function sortPolls(polls: any[], sort: SortKey) {
     });
 }
 
-const CountdownTimer = ({ expiresAt }: { expiresAt: string }) => {
-    const [timeLeft, setTimeLeft] = useState("");
-
-    useEffect(() => {
-        const updateTimer = () => {
-            const now = new Date();
-            const end = new Date(expiresAt);
-            const diff = end.getTime() - now.getTime();
-
-            if (diff <= 0) {
-                setTimeLeft("Expiré");
-                return;
-            }
-
-            const mins = Math.floor(diff / (1000 * 60));
-            const secs = Math.floor((diff % (1000 * 60)) / 1000);
-            setTimeLeft(`${mins}:${secs.toString().padStart(2, "0")}`);
-        };
-
-        updateTimer();
-        const interval = setInterval(updateTimer, 1000);
-        return () => clearInterval(interval);
-    }, [expiresAt]);
-
-    return <span>{timeLeft}</span>;
-};
-
 export function PollList({ polls, guildId, initialStatus = "ACTIVE" }: PollListProps) {
     const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>("ALL");
     const [statusFilter, setStatusFilter] = useState<StatusFilter>(initialStatus);
     const [showFilters, setShowFilters] = useState(false);
     const [sortKey, setSortKey] = useState<SortKey>("most_active");
     const [showSort, setShowSort] = useState(false);
-    const [isPending, startTransition] = useTransition();
-    const [showPimConfirm, setShowPimConfirm] = useState(false);
-    const router = useRouter();
-    const [microStatus, setMicroStatus] = useState<{
-        holder: { id: string; name: string; image?: string } | null;
-        expiresAt?: string;
-        isMicroHolder: boolean;
-        isSuperAdmin?: boolean;
-    } | null>(null);
-
-    const refreshMicroStatus = async () => {
-        const res = await getMicroStatus(guildId);
-        if (res.success && res.data) {
-            setMicroStatus(res.data);
-        }
-    };
-
-    // Un seul composant poll le micro (30 s, onglet visible uniquement) ; le
-    // créateur se rafraîchit à l'ouverture de sa modale et après action.
-    useMicroStatusPolling(guildId, refreshMicroStatus);
-
-    const handleAcquireMicroStatus = async () => {
-        startTransition(async () => {
-            const res = await acquirePollCreatorRole(guildId);
-            if (res.success) {
-                toast.success("Micro récupéré !");
-                refreshMicroStatus();
-                router.refresh();
-            } else {
-                toast.error(res.error || "Erreur lors de l'acquisition");
-            }
-        });
-    };
-
-    const handleReleaseMicro = async () => {
-        startTransition(async () => {
-            const res = await releasePollCreatorRole(guildId);
-            if (res.success) {
-                toast.success("Micro relâché !");
-                refreshMicroStatus();
-                router.refresh();
-            } else {
-                toast.error(res.error || "Erreur lors de la libération");
-            }
-        });
-    };
-
     const filtered = polls.filter((p: any) => {
         if (categoryFilter !== "ALL" && p.category !== categoryFilter) return false;
         if (statusFilter !== "ALL" && p.status !== statusFilter) return false;
@@ -211,145 +120,6 @@ export function PollList({ polls, guildId, initialStatus = "ACTIVE" }: PollListP
 
     return (
         <div className="space-y-8">
-            {/* Micro Status Bar */}
-            {/* PERF : fond opaque, pas de backdrop-blur (recalculé à chaque frame de scroll) */}
-            <div className="da-sondages-panel relative overflow-hidden rounded-lg border border-border bg-surface p-4 sm:p-6" data-tour="sondages-micro">
-                <div className="relative z-10 flex flex-col sm:flex-row items-center justify-between gap-6">
-                    <div className="flex items-center gap-5 min-w-0">
-                        <div className="relative flex-shrink-0">
-                            <div className="da-sondages-icon w-14 h-14 rounded-lg">
-                                <Mic2 className="w-7 h-7" />
-                            </div>
-                            {microStatus?.holder && (
-                                <div className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-info border-2 border-border" />
-                            )}
-                        </div>
-                        <div className="space-y-1 min-w-0">
-                            <h4 className="text-xl font-semibold uppercase tracking-tight text-foreground flex flex-wrap items-center gap-2">
-                                Droit de Parole
-                                {!microStatus?.holder && (
-                                    <span className="inline-flex items-center rounded-lg border border-success/30 bg-success/10 px-2 py-0.5 text-caption font-semibold text-success">
-                                        Libre
-                                    </span>
-                                )}
-                            </h4>
-                            <p className="text-sm text-muted-foreground font-medium">
-                                {microStatus?.holder
-                                    ? <span>Actuellement tenu par <span className="text-info font-semibold underline underline-offset-4 decoration-info/30 break-words">{microStatus.holder.name}</span></span>
-                                    : "Personne n'a le micro. Prenez-le pour lancer un sondage."
-                                }
-                            </p>
-                        </div>
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-4">
-                        {microStatus?.expiresAt && (
-                            <div className="flex items-center gap-3 bg-surface px-4 py-3 rounded-lg border border-border shrink-0">
-                                <Clock className="w-4 h-4 text-info" />
-                                <div className="text-right flex items-center gap-4">
-                                    <div>
-                                        <p className="text-caption font-semibold uppercase tracking-wide text-muted-foreground leading-none mb-1">Temps restant</p>
-                                        <p className="text-sm font-semibold tabular-nums text-foreground leading-none">
-                                            <CountdownTimer expiresAt={microStatus.expiresAt} />
-                                        </p>
-                                    </div>
-                                    {microStatus.isMicroHolder && (
-                                        <Button
-                                            onClick={handleReleaseMicro}
-                                            variant="ghost"
-                                            size="sm"
-                                            className="da-sondages-btn-danger h-8 px-3 rounded-lg text-caption font-semibold uppercase tracking-tight border border-danger/20 transition-colors"
-                                        >
-                                            Relâcher
-                                        </Button>
-                                    )}
-                                </div>
-                            </div>
-                        )}
-
-                        {(!microStatus?.holder || microStatus?.isSuperAdmin) && !microStatus?.isMicroHolder && (
-                            <>
-                                <Button
-                                    onClick={() => setShowPimConfirm(true)}
-                                    disabled={isPending}
-                                    className={cn(
-                                        "da-sondages-btn-main h-12 px-8 rounded-lg font-semibold uppercase tracking-wide text-xs transition-colors shrink-0",
-                                        microStatus?.holder
-                                            ? "bg-warning hover:bg-warning text-warning-foreground"
-                                            : "bg-info hover:bg-info text-info-foreground",
-                                        "active:translate-y-0.5"
-                                    )}
-                                >
-                                    {isPending ? "..." : microStatus?.holder ? "Reprendre le Micro" : "Prendre le Micro"}
-                                </Button>
-
-                                {/* PIM Confirmation Dialog */}
-                                <Dialog open={showPimConfirm} onOpenChange={setShowPimConfirm}>
-                                    <DialogContent
-                                        {...DA_DASHBOARD_SCOPE}
-                                        overlayClassName="da-modal-scrim"
-                                        className="da-modal da-portal max-w-sm"
-                                    >
-                                        <DialogHeader>
-                                            <DialogTitle className="da-modal-title flex items-center gap-2 text-info">
-                                                <Mic2 className="w-5 h-5" />
-                                                Prendre le Droit de Parole
-                                            </DialogTitle>
-                                            <DialogDescription className="da-modal-sub">
-                                                Informations sur le rôle PIM
-                                            </DialogDescription>
-                                        </DialogHeader>
-                                        <div className="space-y-4 py-2">
-                                            <div className="flex gap-3 p-3 rounded-lg bg-info/5 border border-info/20">
-                                                <Info className="w-4 h-4 text-info mt-0.5 shrink-0" />
-                                                <p className="text-sm text-foreground">
-                                                    Tu vas acquérir le rôle <span className="font-semibold text-info">Créateur de Sondages</span> pendant <span className="font-semibold text-foreground">1 heure</span>. Pendant ce temps, toi seul peux créer des sondages.
-                                                </p>
-                                            </div>
-                                            <ul className="space-y-2 text-sm text-muted-foreground">
-                                                <li className="flex items-start gap-2">
-                                                    <span className="text-info mt-0.5">•</span>
-                                                    <span>Chaque catégorie de sondage a un <span className="text-foreground font-medium">cooldown de 7 jours</span> entre deux sondages.</span>
-                                                </li>
-                                                <li className="flex items-start gap-2">
-                                                    <span className="text-info mt-0.5">•</span>
-                                                    <span>Tu peux <span className="text-foreground font-medium">relâcher le micro</span> à tout moment si tu n'en as plus besoin.</span>
-                                                </li>
-                                                <li className="flex items-start gap-2">
-                                                    <span className="text-info mt-0.5">•</span>
-                                                    <span>Le rôle expire <span className="text-foreground font-medium">automatiquement</span> après 1h.</span>
-                                                </li>
-                                            </ul>
-                                            <div className="flex gap-3 p-3 rounded-lg bg-warning/5 border border-warning/20">
-                                                <AlertTriangle className="w-4 h-4 text-warning mt-0.5 shrink-0" />
-                                                <p className="text-xs text-muted-foreground">
-                                                    Les sondages publiés sont <span className="text-warning font-medium">visibles de toute la guilde</span> et peuvent être envoyés sur Discord. Réfléchis bien avant de publier.
-                                                </p>
-                                            </div>
-                                        </div>
-                                        <DialogFooter className="gap-2">
-                                            <Button variant="ghost" className="text-muted-foreground hover:text-foreground" onClick={() => setShowPimConfirm(false)}>
-                                                Annuler
-                                            </Button>
-                                            <Button
-                                                className="bg-info hover:bg-info text-info-foreground font-semibold"
-                                                disabled={isPending}
-                                                onClick={() => {
-                                                    setShowPimConfirm(false);
-                                                    handleAcquireMicroStatus();
-                                                }}
-                                            >
-                                                {isPending ? "..." : "Prendre le Micro"}
-                                            </Button>
-                                        </DialogFooter>
-                                    </DialogContent>
-                                </Dialog>
-                            </>
-                        )}
-                    </div>
-                </div>
-            </div>
-
             {/* Stats + controls */}
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3" data-tour="sondages-status">
                 <div className="flex items-center gap-3 flex-wrap">

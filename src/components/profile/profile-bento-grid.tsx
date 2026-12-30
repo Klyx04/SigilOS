@@ -6,7 +6,6 @@ import { useSearchParams } from "next/navigation";
 import { HeroHeader } from "./hero-header";
 import { ClassDisplay } from "./class-display";
 import { VacationMode } from "./vacation-mode";
-import { MetamobLink } from "./metamob-link";
 import { AlignmentSection } from "./alignment-section";
 import { LegendaryPetToggle } from "./legendary-pet-toggle";
 
@@ -37,19 +36,25 @@ const ProfileServicesTab = dynamic(() => import("./profile-services-tab").then((
     ssr: false,
     loading: TAB_LOADING,
 });
+const ProfileOcreTab = dynamic(() => import("./profile-ocre-tab").then((m) => m.ProfileOcreTab), {
+    ssr: false,
+    loading: TAB_LOADING,
+});
 const SkinLibrary = dynamic(() => import("./skin-library").then((m) => m.SkinLibrary), { ssr: false, loading: TAB_LOADING });
 const LegendaryCrafting = dynamic(() => import("./legendary-crafting").then((m) => m.LegendaryCrafting), {
     ssr: false,
     loading: TAB_LOADING,
 });
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { updateUserProfile, updateAvailability, updateVacationMode, updateForgemagieStatus, updateAltPseudos } from "@/server/actions/profile-actions";
+import { updateUserProfile, updateAvailability, updateVacationMode, deleteProfileAbsence, updateForgemagieStatus, updateAltPseudos } from "@/server/actions/profile-actions";
 import { toast } from "sonner";
-import { UserCircle, LayoutDashboard, Settings, ChevronLeft, ChevronRight, Palette } from "lucide-react";
+import { UserCircle, LayoutDashboard, Settings, ChevronLeft, ChevronRight, Palette, Crown } from "lucide-react";
 import { DofusUiIcon, type DofusUiIconName } from "@/components/shared/dofus-ui-icon";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import type { AvailabilityMap, ForgemagieStatusId, GlobalAvailability } from "@/lib/dofus-assets";
+import type { GlobalAvailabilityV2 } from "@/lib/planning-availability";
+import type { AbsenceView, VacationSavePayload } from "@/components/profile/vacation-mode";
 import { metierIds, type MetierEntry } from "@/lib/metiers";
 import { useTour } from "@/components/tour/tour-provider";
 import {
@@ -88,6 +93,7 @@ interface ProfileBentoGridProps {
         vacationEnd?: Date | null;
         vacationNotify?: boolean;
         vacationReason?: string | null;
+        absences?: AbsenceView[];
         metamobPseudo?: string | null;
         metamobVerified?: boolean;
         metamobLastSync?: Date | null;
@@ -144,7 +150,6 @@ interface ProfileBentoGridProps {
     readOnly?: boolean;
     isAdmin?: boolean;
     permissions?: {
-        canViewOcre?: boolean;
         canViewSonges?: boolean;
         canViewLadder?: boolean;
         canSyncLadder?: boolean;
@@ -160,6 +165,10 @@ interface ProfileBentoGridProps {
     isSuperAdmin?: boolean;
     hasAbsenceChannel?: boolean;
     initialTab?: string;
+    /** Recherche initiale transmise à l'onglet Quête Ocre (`?tab=ocre&search=…`). */
+    initialOcreSearch?: string;
+    /** Salon Discord configuré pour les notifications d'échanges Ocre. */
+    hasOcreChannel?: boolean;
     /** Module Disponibilités : masque l'onglet Planning (planning perso) quand inactif / sans RBAC. */
     canViewPlanning?: boolean;
 }
@@ -180,8 +189,10 @@ export function ProfileBentoGrid({
     welcomeBadgeName,
     isSuperAdmin = false,
     hasAbsenceChannel = false,
-    canViewPlanning = true,
     initialTab: initialTabProp,
+    initialOcreSearch,
+    hasOcreChannel = false,
+    canViewPlanning = true,
 }: ProfileBentoGridProps) {
     const [localProfile, setLocalProfile] = useState(profile);
     const [mounted, setMounted] = useState(false);
@@ -290,7 +301,6 @@ export function ProfileBentoGrid({
 
     // Default permissions to true if not provided (internal consistency)
     const { 
-        canViewOcre = true, 
         canViewSonges = true, 
         canViewLadder = true, 
         canSyncLadder = false,
@@ -326,7 +336,8 @@ export function ProfileBentoGrid({
         planning: readOnly && (
             (!localProfile.availability || Object.keys(localProfile.availability).length === 0) &&
             !localProfile.vacationStart &&
-            !localProfile.vacationEnd
+            !localProfile.vacationEnd &&
+            (localProfile.absences?.length ?? 0) === 0
         ),
         metamob: readOnly && !localProfile.metamobPseudo,
         alignment: readOnly && (!localProfile.alignment || localProfile.alignment === "neutre") && !localProfile.alignmentOrder,
@@ -417,11 +428,12 @@ export function ProfileBentoGrid({
         }
     };
 
-    const handleAvailabilitySave = async (availability: GlobalAvailability) => {
+    const handleAvailabilitySave = async (availability: GlobalAvailabilityV2) => {
         const previous = localProfile.availability;
         setLocalProfile(prev => ({ ...prev, availability: availability as any }));
         const res = await updateAvailability({ guildId, availability, targetUserId });
         if (res.success) {
+            setLocalProfile(prev => ({ ...prev, availability: availability as any }));
             toast.success("Disponibilités mises à jour");
         } else {
             setLocalProfile(prev => ({ ...prev, availability: previous as any }));
@@ -430,26 +442,54 @@ export function ProfileBentoGrid({
         }
     };
 
-    const handleVacationSave = async (data: { start: Date | null; end: Date | null; notify: boolean; noEndDate: boolean; reason: string | null }) => {
-        setLocalProfile(prev => ({
-            ...prev,
-            vacationStart: data.start,
-            vacationEnd: data.noEndDate ? null : data.end,
-            vacationNotify: data.notify,
-            vacationReason: data.reason,
-        }));
+    const handleVacationSave = async (data: VacationSavePayload) => {
         const res = await updateVacationMode({
             guildId,
+            absenceId: data.absenceId,
             vacationStart: data.start?.toISOString() ?? null,
             vacationEnd: data.noEndDate ? null : (data.end?.toISOString() ?? null),
             vacationNotify: data.notify,
             vacationReason: data.reason ?? null,
+            absenceVisibility: data.visibility ?? "GUILD",
+            mode: data.mode,
             targetUserId
         });
         if (res.success) {
-            toast.success("Mode vacances mis à jour");
+            if (res.data) {
+                setLocalProfile(prev => ({
+                    ...prev,
+                    absences: res.data!.absences,
+                    vacationStart: res.data!.vacationStart ? new Date(res.data!.vacationStart) : null,
+                    vacationEnd: res.data!.vacationEnd ? new Date(res.data!.vacationEnd) : null,
+                    vacationReason: res.data!.vacationReason,
+                    vacationNotify: data.notify,
+                }));
+            }
+            toast.success("Absence mise à jour");
         } else {
-            toast.error(res.error || "Erreur");
+            const message = res.error || "Erreur";
+            toast.error(message);
+            throw new Error(message);
+        }
+    };
+
+    const handleVacationDelete = async (absenceId: string) => {
+        const res = await deleteProfileAbsence({ guildId, absenceId, targetUserId });
+        if (res.success) {
+            if (res.data) {
+                setLocalProfile(prev => ({
+                    ...prev,
+                    absences: res.data!.absences,
+                    vacationStart: res.data!.vacationStart ? new Date(res.data!.vacationStart) : null,
+                    vacationEnd: res.data!.vacationEnd ? new Date(res.data!.vacationEnd) : null,
+                    vacationReason: res.data!.vacationReason,
+                }));
+            }
+            toast.success("Absence supprimée");
+        } else {
+            const message = res.error || "Erreur";
+            toast.error(message);
+            throw new Error(message);
         }
     };
 
@@ -579,6 +619,7 @@ export function ProfileBentoGrid({
                                 equipement: { iconType: "dofus", dofusIcon: "dungeon" },
                                 skins: { iconType: "lucide", LucideIcon: Palette },
                                 dofusdex: { iconType: "dofus", dofusIcon: "quest" },
+                                ocre: { iconType: "lucide", LucideIcon: Crown },
                                 personnages: { iconType: "dofus", dofusIcon: "player" },
                                 planning: { iconType: "dofus", dofusIcon: "calendar" },
                                 reglages: { iconType: "lucide", LucideIcon: Settings },
@@ -650,19 +691,6 @@ export function ProfileBentoGrid({
                                 guildId={guildId}
                             />
                         </div>
-
-                        {/* Metamob */}
-                        {canViewOcre && !isEmpty.metamob && (
-                            <MetamobLink
-                                guildId={guildId}
-                                metamobPseudo={profile.metamobPseudo}
-                                metamobVerified={profile.metamobVerified}
-                                metamobLastSync={profile.metamobLastSync}
-                                readOnly={!canEdit}
-                                isAdmin={isAdmin}
-                                targetUserId={targetUserId}
-                            />
-                        )}
 
                         {/* Alignment & Order */}
                         {!isEmpty.alignment && (
@@ -749,6 +777,22 @@ export function ProfileBentoGrid({
                                 }}
                             />
                         </div>
+                    )}
+                </TabsContent>
+
+                {/* QUÊTE OCRE (registre Metamob + progression + échanges) */}
+                <TabsContent value="ocre" className="da-profil-tabpanel min-h-[60vh]">
+                    {visitedTabs.has("ocre") && (
+                        <ProfileOcreTab
+                            guildId={guildId}
+                            readOnly={!canEdit}
+                            isAdmin={isAdmin}
+                            metamobPseudo={profile.metamobPseudo}
+                            metamobVerified={profile.metamobVerified}
+                            metamobLastSync={profile.metamobLastSync}
+                            hasOcreChannel={hasOcreChannel}
+                            initialSearch={initialOcreSearch}
+                        />
                     )}
                 </TabsContent>
 
@@ -850,6 +894,7 @@ export function ProfileBentoGrid({
                                         readOnly={!canEdit}
                                         vacationStart={localProfile.vacationStart}
                                         vacationEnd={localProfile.vacationEnd}
+                                        absences={localProfile.absences ?? []}
                                     />
                                 </div>
                                 <div>
@@ -858,7 +903,9 @@ export function ProfileBentoGrid({
                                         vacationEnd={localProfile.vacationEnd}
                                         vacationNotify={localProfile.vacationNotify}
                                         vacationReason={localProfile.vacationReason}
+                                        absences={localProfile.absences ?? []}
                                         onSave={handleVacationSave}
+                                        onDelete={handleVacationDelete}
                                         readOnly={!canEdit}
                                         guildId={guildId}
                                         pseudo={displayName}

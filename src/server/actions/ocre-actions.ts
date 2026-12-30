@@ -18,6 +18,7 @@ import { getDisplayName, getGameDisplayName } from "@/lib/display-name";
 import {
     getUserProfile,
     getQuestDetails,
+    getPublicQuestDetailsAll,
     getQuestTemplates,
     getQuestTemplateMonsters,
     getPrivateQuestDetails,
@@ -146,7 +147,7 @@ export interface ExchangePartner {
 // -----------------------------------------------------------------------------
 
 const LinkAccountSchema = z.object({
-    guildId: z.string().min(1),
+    guildId: z.string().min(1).max(100),
     // Pseudo optionnel : si absent, résolu via GET /v1/me depuis la clé (zéro erreur de casse).
     pseudo: z.string()
         .min(2, "Le pseudo doit contenir au moins 2 caractères")
@@ -154,35 +155,64 @@ const LinkAccountSchema = z.object({
         .regex(/^[a-zA-Z0-9_-]+$/, "Le pseudo ne peut contenir que des lettres, chiffres, tirets et underscores")
         .optional()
         .or(z.literal("")),
+    // Doc officielle : une clé API est **opaque** (aucun format 64-hex imposé).
+    // On ne borne que longueur et absence d'espaces ; la clé ne sort que dans
+    // l'en-tête Authorization: Bearer.
     apiKey: z.string()
-        .length(64, "La clé API V2 doit contenir exactement 64 caractères")
-        .regex(/^[a-f0-9]+$/, "La clé API doit être une chaîne hexadécimale (chiffres et lettres de a à f)")
+        .trim()
+        .min(8, "Clé API trop courte")
+        .max(200, "Clé API trop longue")
+        .regex(/^\S+$/, "La clé API ne doit contenir aucun espace")
         .optional(),
     force: z.boolean().optional(),
-    targetUserId: z.string().optional(),
+    targetUserId: z.string().min(1).max(100).optional(),
 });
 
 const UnlinkAccountSchema = z.object({
-    guildId: z.string().min(1),
-    targetUserId: z.string().optional(),
+    guildId: z.string().min(1).max(100),
+    targetUserId: z.string().min(1).max(100).optional(),
 });
 
+/**
+ * Déchiffre une clé Metamob stockée. Une clé indéchiffrable (changement
+ * d'ENCRYPTION_KEY, donnée corrompue) est ignorée plutôt que d'envoyer le
+ * ciphertext à l'API ou de faire échouer toute la requête.
+ */
+function decryptStoredKey(stored?: string | null): string | undefined {
+    if (!stored) return undefined;
+    try {
+        return decrypt(stored) || undefined;
+    } catch {
+        return undefined;
+    }
+}
+
+/** Accès personnel Ocre : session authentifiée + membre actif de la guilde (fail-closed). */
+async function isGuildMemberContext(guildId: string): Promise<boolean> {
+    const ctx = await getUserContext(guildId);
+    return !!(ctx.isAuthenticated && ctx.isMember);
+}
+
+/** Bornes communes des identifiants guild/target (entrées Zod). */
+const GuildIdSchema = z.string().min(1).max(100);
+const TargetUserIdSchema = z.string().min(1).max(100).optional();
+
 const GetProgressSchema = z.object({
-    guildId: z.string().min(1),
+    guildId: z.string().min(1).max(100),
 });
 
 const FindPartnersSchema = z.object({
-    guildId: z.string().min(1),
+    guildId: z.string().min(1).max(100),
     direction: z.enum(["they_have", "they_want", "both"]).optional(),
 });
 
 const GetProfileMatchingSchema = z.object({
-    guildId: z.string().min(1),
-    targetProfileId: z.string().min(1),
+    guildId: z.string().min(1).max(100),
+    targetProfileId: z.string().min(1).max(100),
 });
 
 const FindMonsterOwnersSchema = z.object({
-    guildId: z.string().min(1),
+    guildId: z.string().min(1).max(100),
     monsterId: z.number().int().positive(),
 });
 
@@ -216,12 +246,12 @@ const OcreQuestSettingsInputSchema = z.object({
 });
 
 const UpdateSettingsSchema = z.object({
-    guildId: z.string().min(1),
+    guildId: z.string().min(1).max(100),
     settings: OcreQuestSettingsInputSchema,
 });
 
 const UpdateTradeParamsSchema = z.object({
-    guildId: z.string().min(1),
+    guildId: z.string().min(1).max(100),
     monsterId: z.number().int().positive(),
     params: z.object({
         trade_offer: z.number().int().min(0).max(99).nullable().optional(),
@@ -230,7 +260,7 @@ const UpdateTradeParamsSchema = z.object({
 });
 
 const BulkUpdateQuantitiesSchema = z.object({
-    guildId: z.string().min(1),
+    guildId: z.string().min(1).max(100),
     monsters: z.array(z.object({
         monster_id: z.number().int().positive(),
         quantity: z.number().int().min(0).max(99),
@@ -275,6 +305,11 @@ export async function linkOcreAccount(
         const apiKey = parsed.data.apiKey?.trim();
         let pseudo = parsed.data.pseudo?.trim();
 
+        // Accès personnel : membre actif de la guilde uniquement.
+        if (!(await isGuildMemberContext(guildId))) {
+            return { success: false, error: "Accès non autorisé" };
+        }
+
         // Lot A — liaison clé-seule : pseudo résolu via GET /v1/me (casse canonique,
         // zéro erreur de frappe). Fail-closed : /me en échec = clé invalide.
         if (!pseudo) {
@@ -293,7 +328,7 @@ export async function linkOcreAccount(
 
         // DB / RBAC Check
         const user = await getUserContext(guildId);
-        if (!user.isAuthenticated) return { success: false, error: "Unauthorized" };
+        if (!user.isAuthenticated || !user.isMember) return { success: false, error: "Accès non autorisé" };
 
         const effectiveUserId = (user.isSuperAdmin && targetUserId) ? targetUserId : session.user.id;
 
@@ -448,7 +483,7 @@ export async function linkOcreAccount(
             } else if (normalizedMetamobChar !== userPseudoDofus) {
                 // If the user provided an API key, we trust ownership but log the discrepancy
                 if (apiKey) {
-                    logger.warn(`[linkOcreAccount] Character name mismatch for user ${effectiveUserId}: Metamob="${metamobCharName}", Dofus="${profile.pseudoDofus}". Linking anyway because API key was provided.`);
+                    logger.warn(`[linkOcreAccount] Character name mismatch: Metamob="${metamobCharName}", Dofus="${profile.pseudoDofus}". Linking anyway because API key was provided.`);
                 } else {
                     return {
                         success: false,
@@ -473,7 +508,7 @@ export async function linkOcreAccount(
         });
 
         revalidatePath(`/dashboard/${guildId}/profile`);
-        revalidatePath(`/dashboard/${guildId}/quete-ocre`);
+        revalidatePath(`/dashboard/${guildId}/profile`);
 
         // Force clear Redis progress cache
         await invalidateCache(`ocre:progress:${guildId}:${effectiveUserId}`);
@@ -495,9 +530,9 @@ export async function linkOcreAccount(
                 case "RATE_LIMIT":
                     return { success: false, error: "Limite Metamob atteinte. Réessayez plus tard." };
                 case "API_KEY_MISSING":
-                    return { success: false, error: "Module Quête Ocre non configuré. Contactez un administrateur." };
+                    return { success: false, error: "Liaison Metamob indisponible : clé API requise." };
                 case "API_KEY_INVALID":
-                    return { success: false, error: "Clé API Metamob expirée. Contactez un administrateur." };
+                    return { success: false, error: "Clé API Metamob invalide ou expirée." };
                 case "NOT_FOUND":
                     return { success: false, error: "Compte Metamob introuvable ou profil privé." };
             }
@@ -525,9 +560,15 @@ export async function unlinkOcreAccount(
         }
         const { guildId, targetUserId } = parsed.data;
 
+        // Rate limit (mutation du profil)
+        const rateCheck = await rateLimit(`ocre:unlink:${session.user.id}`, 5, 60_000);
+        if (!rateCheck.success) {
+            return { success: false, error: "Trop de tentatives. Réessayez dans quelques minutes." };
+        }
+
         // DB / RBAC Check
         const user = await getUserContext(guildId);
-        if (!user.isAuthenticated) return { success: false, error: "Unauthorized" };
+        if (!user.isAuthenticated || !user.isMember) return { success: false, error: "Accès non autorisé" };
 
         const effectiveUserId = (user.isSuperAdmin && targetUserId) ? targetUserId : session.user.id;
 
@@ -557,11 +598,11 @@ export async function unlinkOcreAccount(
                 metamobServerId: null,
                 metamobVerified: false,
                 metamobLastSync: null,
+                metamobApiKey: null,
             },
         });
 
         revalidatePath(`/dashboard/${guildId}/profile`);
-        revalidatePath(`/dashboard/${guildId}/quete-ocre`);
 
         return { success: true };
     } catch (error) {
@@ -585,8 +626,9 @@ export async function getMyOcreProgress(
         const rateCheck = await rateLimit(`ocre:progress:${userId}`, 30, 60_000);
         if (!rateCheck.success) return { success: false, error: "Trop de requêtes." };
 
-        const guard = await checkGuildPermission(session, guildId, PERMISSIONS.COMMUNITY_ACCESS);
-        if (!guard.allowed) return { success: false, error: "Accès non autorisé" };
+        // Accès personnel : tout membre actif de la guilde (le module Ocre n'existe plus,
+        // la fonctionnalité vit dans le profil). Fail-closed.
+        if (!(await isGuildMemberContext(guildId))) return { success: false, error: "Accès non autorisé" };
 
         // Use Prisma ORM — $queryRawUnsafe is forbidden by project rules
         const profile = await db.userProfile.findFirst({
@@ -610,7 +652,7 @@ export async function getMyOcreProgress(
         const cacheKey = `ocre:progress:${guildId}:${userId}`;
         const finalResult = await withCache(cacheKey, 120, async () => {
             try {
-                const effectiveApiKey = profile.metamobApiKey ? decrypt(profile.metamobApiKey as string) : undefined;
+                const effectiveApiKey = decryptStoredKey(profile.metamobApiKey);
                 let questSlug = profile.metamobQuestSlug;
 
                 if (!questSlug) {
@@ -892,9 +934,8 @@ export async function findOcreExchangePartners(
             return { success: false, error: "Trop de requêtes. Réessayez plus tard." };
         }
 
-        // Permission check
-        const guard = await checkGuildPermission(session, guildId, PERMISSIONS.COMMUNITY_ACCESS);
-        if (!guard.allowed) {
+        // Accès personnel : membre actif de la guilde (fail-closed).
+        if (!(await isGuildMemberContext(guildId))) {
             return { success: false, error: "Accès non autorisé" };
         }
 
@@ -981,30 +1022,38 @@ export async function findMonsterOwnersAction(
         if (!parsed.success) return { success: false, error: "Données invalides" };
         const { guildId, monsterId } = parsed.data;
 
-        const guard = await checkGuildPermission(session, guildId, PERMISSIONS.COMMUNITY_ACCESS);
-        if (!guard.allowed) return { success: false, error: "Accès non autorisé" };
+        // Rate limit (lecture de plusieurs comptes Metamob)
+        const rateCheck = await rateLimit(`ocre:owners:${session.user.id}`, 20, 60_000);
+        if (!rateCheck.success) return { success: false, error: "Trop de requêtes. Réessayez plus tard." };
 
-        const guildApiKey = undefined; // Deprecated guild key
+        if (!(await isGuildMemberContext(guildId))) return { success: false, error: "Accès non autorisé" };
 
-        // Get guild members with linked Metamob
-        const members = await db.userProfile.findMany({
-            where: {
-                guild: { discordGuildId: guildId },
-                status: "ACTIVE",
-                metamobVerified: true,
-                metamobPseudo: { not: null },
-                userId: { not: session.user.id },
-            },
-            select: {
-                id: true,
-                pseudoDofus: true,
-                discordNickname: true,
-                metamobPseudo: true,
-                metamobQuestSlug: true,
-                metamobApiKey: true,
-                user: { select: { id: true, name: true, image: true } },
-            },
-        });
+        // Get guild members with linked Metamob + current user's key as auth fallback
+        const [me, members] = await Promise.all([
+            db.userProfile.findFirst({
+                where: { userId: session.user.id, guild: { discordGuildId: guildId }, status: "ACTIVE" },
+                select: { metamobApiKey: true },
+            }),
+            db.userProfile.findMany({
+                where: {
+                    guild: { discordGuildId: guildId },
+                    status: "ACTIVE",
+                    metamobVerified: true,
+                    metamobPseudo: { not: null },
+                    userId: { not: session.user.id },
+                },
+                select: {
+                    id: true,
+                    pseudoDofus: true,
+                    discordNickname: true,
+                    metamobPseudo: true,
+                    metamobQuestSlug: true,
+                    metamobApiKey: true,
+                    user: { select: { id: true, name: true, image: true } },
+                },
+            }),
+        ]);
+        const fallbackKey = decryptStoredKey(me?.metamobApiKey);
 
         if (members.length === 0) return { success: true, data: [] };
 
@@ -1016,11 +1065,15 @@ export async function findMonsterOwnersAction(
             await Promise.all(batch.map(async (member: any) => {
                 if (!member.metamobPseudo || !member.metamobQuestSlug) return;
                 try {
-                    const effectiveKey = member.metamobApiKey || undefined;
-                    const details = await getQuestDetails(member.metamobPseudo, member.metamobQuestSlug, {
-                        guildApiKey: effectiveKey,
-                        limit: 1000 // Get all
-                    });
+                    const ownerKey = decryptStoredKey(member.metamobApiKey);
+                    // Clé propriétaire → accès privé complet ; sinon lecture publique avec
+                    // la clé du demandeur (l'API exige une clé sur toutes les routes).
+                    const details = ownerKey
+                        ? await getSelfQuestDetails(member.metamobPseudo, member.metamobQuestSlug, ownerKey, { limit: 200 })
+                        : await getPublicQuestDetailsAll(member.metamobPseudo, member.metamobQuestSlug, {
+                            guildApiKey: fallbackKey,
+                            limit: 200,
+                        });
 
                     const pq = details.parallel_quests || 1;
 
@@ -1028,22 +1081,6 @@ export async function findMonsterOwnersAction(
                     // The key issue was that the old code used `m.id === monsterId` but the API can return
                     // different ID fields (monster_id vs monster.id vs m.id). We need to resolve the canonical ID.
                     for (const m of details.monsters) {
-                        // Resolve the real monster ID: prefer monster_id, fallback to monster?.id, then m.id
-                        let resolvedId = (m as any).monster_id ?? (m as any).monster?.id ?? m.id;
-
-                        // If the resolved ID doesn't match, try matching by name as fallback
-                        // (same pattern as getMyOcreProgress for stability when IDs shift between endpoints)
-                        if (resolvedId !== monsterId) {
-                            const nameKey = m.name?.fr?.toLowerCase().trim();
-                            if (nameKey) {
-                                // We can't fully reproduce the skeleton-ID fallback without also
-                                // fetching the quest template, but for the direct owner search,
-                                // the monster_id resolution is already the critical fix.
-                                // If name matching is needed, we'd need the template — skip for now.
-                            }
-                            continue; // No need to check other names, resolvedId is the canonical ID
-                        }
-
                         // Filter out normal monsters (only archis/bosses/guardians matter for Ocre)
                         const typeName = m.type?.name?.fr?.toLowerCase() || "";
                         if (!typeName.includes("archimonstre") && !typeName.includes("gardien") && !typeName.includes("boss")) {
@@ -1052,6 +1089,8 @@ export async function findMonsterOwnersAction(
 
                         // Use normalizeQuestMonster to determine state (same as getMyOcreProgress does)
                         const normalized = normalizeQuestMonster(m, pq);
+                        const resolvedId = normalized.id;
+                        if (resolvedId !== monsterId) continue;
 
                         // Only include if they have this as a doublon (surplus to trade)
                         if (normalized.state !== "DOUBLON") continue;
@@ -1124,8 +1163,10 @@ export async function getProfileMatchingArchis(
         if (!parsed.success) return { success: false, error: "Données invalides" };
         const { guildId, targetProfileId } = parsed.data;
 
-        const guard = await checkGuildPermission(session, guildId, PERMISSIONS.COMMUNITY_ACCESS);
-        if (!guard.allowed) return { success: false, error: "Accès non autorisé" };
+        const rateCheck = await rateLimit(`ocre:profilematch:${session.user.id}`, 20, 60_000);
+        if (!rateCheck.success) return { success: false, error: "Trop de requêtes. Réessayez plus tard." };
+
+        if (!(await isGuildMemberContext(guildId))) return { success: false, error: "Accès non autorisé" };
 
         // 1. Get Me and Target (scoped to this guild to prevent cross-guild probing)
         const [me, target] = await Promise.all([
@@ -1143,8 +1184,9 @@ export async function getProfileMatchingArchis(
 
         if (!me?.metamobPseudo || !me.metamobVerified) return { success: false, error: "Votre compte Metamob n'est pas lié" };
         if (!target?.metamobPseudo || !target.metamobVerified) return { success: false, error: "Le membre n'a pas lié Metamob" };
+        if (!target.metamobQuestSlug) return { success: false, error: "Le membre n'a pas de quête Ocre liée" };
 
-        const guildApiKey = undefined;
+        const fallbackKey = decryptStoredKey(me.metamobApiKey);
 
         // 2. Get My Progress (to know what I need)
         const myProgress = await getMyOcreProgress(guildId);
@@ -1158,13 +1200,20 @@ export async function getProfileMatchingArchis(
 
         // 3. Get Target Quest Details (to know what they have in surplus)
         // FORCE "status: all" to get everything (even if user didn't mark as "Offer")
-        // Short cache (5min) to capture recent changes from Metamob
-        const targetQuest = await getQuestDetails(target.metamobPseudo, target.metamobQuestSlug || "moisson-eternelle", {
-            guildApiKey,
-            limit: 1000,
-            status: "all",
-            revalidate: 300
-        });
+        // Pagination complète (au-delà de 200 monstres) + clé propriétaire si disponible.
+        const targetKey = decryptStoredKey(target.metamobApiKey);
+        const targetQuest = targetKey
+            ? await getSelfQuestDetails(target.metamobPseudo, target.metamobQuestSlug, targetKey, {
+                status: "all",
+                revalidate: 300,
+                limit: 200,
+            })
+            : await getPublicQuestDetailsAll(target.metamobPseudo, target.metamobQuestSlug, {
+                guildApiKey: fallbackKey,
+                status: "all",
+                revalidate: 300,
+                limit: 200,
+            });
 
         const matches: ProfileMatchData['matches'] = [];
         const pq = targetQuest.parallel_quests || 1;
@@ -1241,32 +1290,41 @@ export async function getGuildExchangeMap(
             return { success: false, error: "Non authentifié" };
         }
 
-        // Permission check
-        const guard = await checkGuildPermission(session, guildId, PERMISSIONS.COMMUNITY_ACCESS);
-        if (!guard.allowed) {
-            return { success: true, data: { availableExchanges: {}, totalMonstersAvailable: 0 } };
+        // Rate limit (agrégat coûteux : plusieurs comptes Metamob)
+        const rateCheck = await rateLimit(`ocre:map:${session.user.id}`, 10, 60_000);
+        if (!rateCheck.success) return { success: false, error: "Trop de requêtes. Réessayez plus tard." };
+
+        // Accès personnel : membre actif de la guilde (fail-closed).
+        if (!(await isGuildMemberContext(guildId))) {
+            return { success: false, error: "Accès non autorisé" };
         }
 
-        // Get all guild members with linked Metamob (except current user)
-        const members = await db.userProfile.findMany({
-            where: {
-                guild: { discordGuildId: guildId },
-                status: "ACTIVE",
-                metamobVerified: true,
-                metamobPseudo: { not: null },
-                metamobQuestSlug: { not: null },
-                userId: { not: session.user.id },
-            },
-            select: {
-                metamobPseudo: true,
-                metamobQuestSlug: true,
-                metamobApiKey: true, // Important for private profiles
-            },
-        });
+        // Get all guild members with linked Metamob (except current user) + clé du demandeur
+        const [me, members] = await Promise.all([
+            db.userProfile.findFirst({
+                where: { userId: session.user.id, guild: { discordGuildId: guildId }, status: "ACTIVE" },
+                select: { metamobApiKey: true },
+            }),
+            db.userProfile.findMany({
+                where: {
+                    guild: { discordGuildId: guildId },
+                    status: "ACTIVE",
+                    metamobVerified: true,
+                    metamobPseudo: { not: null },
+                    metamobQuestSlug: { not: null },
+                    userId: { not: session.user.id },
+                },
+                select: {
+                    metamobPseudo: true,
+                    metamobQuestSlug: true,
+                    metamobApiKey: true, // Important for private profiles
+                },
+            }),
+        ]);
+        const fallbackKey = decryptStoredKey(me?.metamobApiKey);
 
-        // Build map by fetching each member's doublons
+        // Build map by fetching each member's doublons (pagination complète, clés déchiffrées)
         const availableExchanges: Record<number, number> = {};
-        const guildApiKey = undefined;
 
         // Parallel fetch with limit
         const batchSize = 4; // Lower concurrency for heavier "all" queries
@@ -1276,57 +1334,30 @@ export async function getGuildExchangeMap(
                 if (!member.metamobPseudo || !member.metamobQuestSlug) return;
 
                 try {
-                    const effectiveKey = member.metamobApiKey || guildApiKey;
+                    const ownerKey = decryptStoredKey(member.metamobApiKey);
+                    const details = ownerKey
+                        ? await getSelfQuestDetails(member.metamobPseudo, member.metamobQuestSlug, ownerKey, {
+                            status: "all",
+                            revalidate: 300,
+                            limit: 200,
+                        })
+                        : await getPublicQuestDetailsAll(member.metamobPseudo, member.metamobQuestSlug, {
+                            guildApiKey: fallbackKey,
+                            status: "all",
+                            revalidate: 300,
+                            limit: 200,
+                        });
 
-                    // Fetch first page to get total and parallel quests
-                    // Short cache (5min) for the map to stay relatively fresh vs external updates
-                    const firstPage = await getQuestDetails(
-                        member.metamobPseudo,
-                        member.metamobQuestSlug,
-                        { guildApiKey: effectiveKey, status: "all", limit: 200, revalidate: 300 }
-                    );
-
-                    const pq = firstPage.parallel_quests || 1;
-                    const allMonsters = [...firstPage.monsters];
-
-                    // Process first page
-                    for (const monster of allMonsters) {
-                        // [SigilOS V3] Filter out normal monsters
-                        const typeName = monster.type?.name?.fr?.toLowerCase() || "";
-                        if (!typeName.includes("archimonstre") && !typeName.includes("gardien") && !typeName.includes("boss")) {
-                            continue;
-                        }
-
-                        const owned = monster.owned ?? 0;
-                        if (owned > pq) {
-                            availableExchanges[monster.id] = (availableExchanges[monster.id] || 0) + 1;
+                    const pq = details.parallel_quests || 1;
+                    for (const monster of details.monsters) {
+                        // [SigilOS V3] Filter out normal monsters ; normalisation partagée
+                        // (gère owned/quantity/offer selon l'endpoint public ou privé).
+                        const normalized = normalizeQuestMonster(monster, pq);
+                        if (normalized.type === "monstre") continue;
+                        if (normalized.state === "DOUBLON") {
+                            availableExchanges[normalized.id] = (availableExchanges[normalized.id] || 0) + 1;
                         }
                     }
-
-                    // Process remaining pages
-                    let offset = 200;
-                    while (offset < firstPage.pagination.total) {
-                        const nextPage = await getQuestDetails(
-                            member.metamobPseudo,
-                            member.metamobQuestSlug,
-                            { guildApiKey: effectiveKey, status: "all", limit: 200, offset, revalidate: 300 }
-                        );
-
-                        for (const monster of nextPage.monsters) {
-                            // [SigilOS V3] Filter out normal monsters
-                            const typeName = monster.type?.name?.fr?.toLowerCase() || "";
-                            if (!typeName.includes("archimonstre") && !typeName.includes("gardien") && !typeName.includes("boss")) {
-                                continue;
-                            }
-
-                            const owned = monster.owned ?? 0;
-                            if (owned > pq) {
-                                availableExchanges[monster.id] = (availableExchanges[monster.id] || 0) + 1;
-                            }
-                        }
-                        offset += 200;
-                    }
-
                 } catch {
                     // Skip errors
                 }
@@ -1372,6 +1403,9 @@ export async function getGuildKralamoureEvents(
         if (!session?.user?.id) {
             return { success: false, error: "Non authentifié" };
         }
+        if (!(await isGuildMemberContext(guildId))) {
+            return { success: false, error: "Accès non autorisé" };
+        }
 
         // PRIORITY 1: Current user's personal key & server
         const currentUser = await db.userProfile.findFirst({
@@ -1399,9 +1433,10 @@ export async function getGuildKralamoureEvents(
             },
         });
 
+        // Les clés sont stockées chiffrées : ne jamais envoyer le ciphertext en Bearer.
         const guildApiKey =
-            currentUser?.metamobApiKey ||
-            memberWithServer?.metamobApiKey ||
+            decryptStoredKey(currentUser?.metamobApiKey) ||
+            decryptStoredKey(memberWithServer?.metamobApiKey) ||
             undefined;
 
         const serverId = currentUser?.metamobServerId || guildDefaultServerId || memberWithServer?.metamobServerId || undefined;
@@ -1417,7 +1452,7 @@ export async function getGuildKralamoureEvents(
         // configuration UTILISATEUR (ou un incident fournisseur), pas une panne du produit —
         // le widget retombe volontairement sur une liste vide (l. suivantes). En `error`, ce
         // cas créait une Issue Sentry **par profil privé** (mesure du 18/10/2026 :
-        // `JAVASCRIPT-NEXTJS-1P`, `POST …/quete-ocre`, « Accès refusé : Ce compte Metamob est
+        // `JAVASCRIPT-NEXTJS-1P`, `POST …/profil`, « Accès refusé : Ce compte Metamob est
         // privé. »). Donc `warn` : tracé dans `docker logs`, hors Sentry.
         logger.warn("[getGuildKralamoureEvents] Metamob refusé ou indisponible", error);
 
@@ -1447,12 +1482,10 @@ export async function getOcreZones(
             return { success: false, error: "Non authentifié" };
         }
 
-        // Permission check
-        const guard = await checkGuildPermission(session, guildId, PERMISSIONS.COMMUNITY_ACCESS);
-        if (!guard.allowed) return { success: true, data: [] }; // Silent fail for common data
+        // Accès personnel : membre actif de la guilde (fail-closed).
+        if (!(await isGuildMemberContext(guildId))) return { success: false, error: "Accès non autorisé" };
 
-        const guildApiKey = undefined;
-        const zones = await getZones({ guildApiKey });
+        const zones = await getZones();
 
         return { success: true, data: zones };
     } catch (error) {
@@ -1483,6 +1516,9 @@ export async function refreshOcreCache(
         if (!rateCheck.success) {
             return { success: false, error: "Trop de rafraîchissements. Patientez une minute." };
         }
+        if (!(await isGuildMemberContext(guildId))) {
+            return { success: false, error: "Accès non autorisé" };
+        }
 
         const profile = await db.userProfile.findFirst({
             where: {
@@ -1502,8 +1538,8 @@ export async function refreshOcreCache(
             return { success: false, error: "Aucun compte Metamob lié" };
         }
 
-        // Use User Key
-        const guildApiKey = profile.metamobApiKey || undefined;
+        // Use User Key (déchiffrée)
+        const guildApiKey = decryptStoredKey(profile.metamobApiKey);
 
         // Clear cache for this user first
         clearCache(profile.metamobPseudo.toLowerCase());
@@ -1568,7 +1604,7 @@ export async function refreshOcreCache(
         }
 
         revalidateTag(`metamob-user-${profile.metamobPseudo.toLowerCase()}`, "max");
-        revalidatePath(`/dashboard/${guildId}/quete-ocre`);
+        revalidatePath(`/dashboard/${guildId}/profile`);
 
         return {
             success: true,
@@ -1592,7 +1628,7 @@ export async function forceRefreshOcre(
     try {
         // DB / RBAC Check
         const user = await getUserContext(guildId);
-        if (!user.isAuthenticated) return { success: false, error: "Unauthorized" };
+        if (!user.isAuthenticated || !user.isMember) return { success: false, error: "Accès non autorisé" };
 
         const effectiveUserId = (user.isSuperAdmin && targetUserId) ? targetUserId : user.id!;
 
@@ -1625,7 +1661,7 @@ export async function forceRefreshOcre(
 
         // 2. Fetch fresh data from Metamob API to verify it works (and detect quest changes)
         // We force skipCache: true
-        const effectiveKey = profile.metamobApiKey;
+        const effectiveKey = decryptStoredKey(profile.metamobApiKey);
 
         let questUpdated = false;
 
@@ -1664,7 +1700,7 @@ export async function forceRefreshOcre(
         // Invalidate specific user tag so that getQuestDetails returns fresh data immediately
         // @ts-ignore
         revalidateTag(`metamob-user-${profile.metamobPseudo.toLowerCase()}`);
-        revalidatePath(`/dashboard/${guildId}/quete-ocre`, "page");
+        revalidatePath(`/dashboard/${guildId}/profile`, "page");
 
         // Force clear Redis progress cache
         await invalidateCache(`ocre:progress:${guildId}:${effectiveUserId}`);
@@ -1686,9 +1722,18 @@ export async function getAvailableOcreQuests(guildId: string, targetUserId?: str
         const session = await auth();
         if (!session?.user?.id) return { success: false, error: "Non authentifié" };
 
+        const guildParsed = GuildIdSchema.safeParse(guildId);
+        if (!guildParsed.success) return { success: false, error: "Données invalides" };
+        const targetParsed = TargetUserIdSchema.safeParse(targetUserId);
+        if (!targetParsed.success) return { success: false, error: "Données invalides" };
+
+        // Rate limit (appel externe Metamob)
+        const rateCheck = await rateLimit(`ocre:quests:${session.user.id}`, 10, 60_000);
+        if (!rateCheck.success) return { success: false, error: "Trop de requêtes. Réessayez plus tard." };
+
         // DB / RBAC Check
         const user = await getUserContext(guildId);
-        if (!user.isAuthenticated) return { success: false, error: "Unauthorized" };
+        if (!user.isAuthenticated || !user.isMember) return { success: false, error: "Accès non autorisé" };
 
         const effectiveUserId = (user.isSuperAdmin && targetUserId) ? targetUserId : session.user.id;
 
@@ -1702,7 +1747,7 @@ export async function getAvailableOcreQuests(guildId: string, targetUserId?: str
 
         if (!profile?.metamobPseudo) return { success: false, error: "Compte non lié" };
 
-        const effectiveKey = profile.metamobApiKey || undefined;
+        const effectiveKey = decryptStoredKey(profile.metamobApiKey);
 
         // Always skip cache to get latest list (privées incluses via sa clé)
         const quests = await listSelfQuests(profile.metamobPseudo, effectiveKey, { skipCache: true });
@@ -1714,14 +1759,27 @@ export async function getAvailableOcreQuests(guildId: string, targetUserId?: str
     }
 }
 
+const SwitchQuestSchema = z.object({
+    guildId: GuildIdSchema,
+    questSlug: z.string().min(1).max(100).regex(/^[a-zA-Z0-9_-]+$/, "Quête invalide"),
+    targetUserId: TargetUserIdSchema,
+});
+
 export async function switchOcreQuest(guildId: string, questSlug: string, targetUserId?: string): Promise<ActionResponse> {
     try {
         const session = await auth();
         if (!session?.user?.id) return { success: false, error: "Non authentifié" };
 
+        const parsedSwitch = SwitchQuestSchema.safeParse({ guildId, questSlug, targetUserId });
+        if (!parsedSwitch.success) return { success: false, error: "Données invalides" };
+
+        // Rate limit (mutation du profil + appel externe)
+        const rateCheck = await rateLimit(`ocre:switch:${session.user.id}`, 10, 60_000);
+        if (!rateCheck.success) return { success: false, error: "Trop de requêtes. Réessayez plus tard." };
+
         // DB / RBAC Check
         const user = await getUserContext(guildId);
-        if (!user.isAuthenticated) return { success: false, error: "Unauthorized" };
+        if (!user.isAuthenticated || !user.isMember) return { success: false, error: "Accès non autorisé" };
 
         const effectiveUserId = (user.isSuperAdmin && targetUserId) ? targetUserId : session.user.id;
 
@@ -1737,7 +1795,7 @@ export async function switchOcreQuest(guildId: string, questSlug: string, target
         if (!member) return { success: false, error: "Profil introuvable" };
         if (!member.metamobPseudo) return { success: false, error: "Compte Metamob non lié" };
 
-        const effectiveKey = member.metamobApiKey || undefined;
+        const effectiveKey = decryptStoredKey(member.metamobApiKey);
 
         // Verify the quest exists and belongs to user (privées incluses via sa clé)
         const quests = await listSelfQuests(member.metamobPseudo, effectiveKey, { skipCache: true });
@@ -1756,7 +1814,7 @@ export async function switchOcreQuest(guildId: string, questSlug: string, target
         });
 
         // Revalidate
-        revalidatePath(`/dashboard/${guildId}/quete-ocre`, "page");
+        revalidatePath(`/dashboard/${guildId}/profile`, "page");
         revalidatePath(`/dashboard/${guildId}/profile`, "page");
 
         // Force clear Redis progress cache
@@ -1771,8 +1829,8 @@ export async function switchOcreQuest(guildId: string, questSlug: string, target
 }
 
 const AdminForceUnlinkSchema = z.object({
-    guildId: z.string().min(1),
-    targetPseudo: z.string().min(1),
+    guildId: z.string().min(1).max(100),
+    targetPseudo: z.string().min(1).max(60),
 });
 
 /**
@@ -1817,6 +1875,7 @@ export async function adminForceUnlink(
                 metamobServerId: null,
                 metamobVerified: false,
                 metamobLastSync: null,
+                metamobApiKey: null,
             }
         });
 
@@ -1848,12 +1907,16 @@ export async function searchMetamobPseudos(
         const guard = await checkGuildPermission(session, guildId, PERMISSIONS.SYSTEM_CONFIG);
         if (!guard.allowed) return { success: false, error: "Accès refusé" };
 
-        if (query.length < 2) return { success: true, data: [] };
+        const rateCheck = await rateLimit(`ocre:admin-search:${session.user.id}`, 30, 60_000);
+        if (!rateCheck.success) return { success: false, error: "Trop de requêtes. Réessayez plus tard." };
+
+        const q = typeof query === "string" ? query.trim().slice(0, 50) : "";
+        if (q.length < 2) return { success: true, data: [] };
 
         const profiles = await db.userProfile.findMany({
             where: {
                 guild: { discordGuildId: guildId },
-                metamobPseudo: { contains: query, mode: "insensitive" },
+                metamobPseudo: { contains: q, mode: "insensitive" },
                 status: "ACTIVE"
             },
             select: { metamobPseudo: true },
@@ -1876,16 +1939,16 @@ export async function searchMetamobPseudos(
 // =============================================================================
 
 const CreateTradeSchema = z.object({
-    guildId: z.string(),
-    targetProfileId: z.string(),
-    monsterId: z.number(),
-    monsterName: z.string().optional(),
-    monsterImage: z.string().optional(),
-    monsterStep: z.number().optional(),
-    offeredMonsterId: z.number().optional(),
-    offeredMonsterName: z.string().optional(),
-    offeredMonsterImage: z.string().optional(),
-    offeredMonsterStep: z.number().optional(),
+    guildId: z.string().min(1).max(100),
+    targetProfileId: z.string().min(1).max(100),
+    monsterId: z.number().int().positive(),
+    monsterName: z.string().max(120).optional(),
+    monsterImage: z.string().max(500).optional(),
+    monsterStep: z.number().int().min(1).max(50).optional(),
+    offeredMonsterId: z.number().int().positive().optional(),
+    offeredMonsterName: z.string().max(120).optional(),
+    offeredMonsterImage: z.string().max(500).optional(),
+    offeredMonsterStep: z.number().int().min(1).max(50).optional(),
     message: z.string().max(500).optional(),
     sendDiscordPing: z.boolean().optional(),
 });
@@ -1916,6 +1979,7 @@ export async function createTradeRequest(
 
         const rateCheck = await rateLimit(`ocre:trade:create:${session.user.id}`, 10, 60_000);
         if (!rateCheck.success) return { success: false, error: "Veuillez patienter avant de faire une nouvelle demande." };
+        if (!(await isGuildMemberContext(guildId))) return { success: false, error: "Accès non autorisé" };
 
         const guildConfig = await (db.guildConfig as any).findUnique({
             where: { discordGuildId: guildId },
@@ -2000,7 +2064,7 @@ export async function createTradeRequest(
                     type: "OCRE_TRADE_REQUEST",
                     title: "Demande d'Échange Ocre",
                     message: `${getDisplayName(requesterProfile)} souhaite vous échanger ${clientMonsterName || "un monstre"}${trocMsg} !`,
-                    link: `/dashboard/${guildId}/quete-ocre`,
+                    link: `/dashboard/${guildId}/profile?tab=ocre`,
                 }
             });
         }
@@ -2034,13 +2098,13 @@ export async function createTradeRequest(
                         embedTitle: `🤝 Proposition d'Échange — ${monsterName}`,
                         embedColor: 0x10b981,
                         embedThumbnail: monsterImageUrl,
-                        embedUrl: `${publicUrl}/dashboard/${guildId}/quete-ocre`,
+                        embedUrl: `${publicUrl}/dashboard/${guildId}/profile?tab=ocre`,
                         fields: [
                             { name: "Demandeur", value: requesterName, inline: true },
                             { name: "Recherché", value: `${monsterName}${stepText}`, inline: true },
                             { name: "Proposé en contrepartie", value: offeredText, inline: false },
                             ...(message ? [{ name: "Message", value: `*${message}*`, inline: false }] : []),
-                            { name: "Répondre", value: `[Ouvrir le Dashboard](${publicUrl}/dashboard/${guildId}/quete-ocre)`, inline: false },
+                            { name: "Répondre", value: `[Ouvrir le Dashboard](${publicUrl}/dashboard/${guildId}/profile?tab=ocre)`, inline: false },
                         ]
                     }
                 );
@@ -2049,7 +2113,7 @@ export async function createTradeRequest(
             }
         }
 
-        revalidatePath(`/dashboard/${guildId}/quete-ocre`);
+        revalidatePath(`/dashboard/${guildId}/profile`);
         
         // Trigger live update via socket for responsiveness
         try {
@@ -2067,8 +2131,8 @@ export async function createTradeRequest(
 }
 
 const ActionTradeSchema = z.object({
-    guildId: z.string(),
-    requestId: z.string()
+    guildId: z.string().min(1).max(100),
+    requestId: z.string().min(1).max(100)
 });
 
 export async function rejectTradeRequest(rawData: z.infer<typeof ActionTradeSchema>): Promise<ActionResponse> {
@@ -2079,6 +2143,10 @@ export async function rejectTradeRequest(rawData: z.infer<typeof ActionTradeSche
         const parsed = ActionTradeSchema.safeParse(rawData);
         if (!parsed.success) return { success: false, error: "Données invalides" };
         const { guildId, requestId } = parsed.data;
+
+        const rateCheck = await rateLimit(`ocre:trade:reject:${session.user.id}`, 30, 60_000);
+        if (!rateCheck.success) return { success: false, error: "Trop de requêtes. Réessayez plus tard." };
+        if (!(await isGuildMemberContext(guildId))) return { success: false, error: "Accès non autorisé" };
 
         const guildConfig = await db.guildConfig.findUnique({ where: { discordGuildId: guildId }, select: { id: true } });
         if (!guildConfig) return { success: false, error: "Guilde introuvable" };
@@ -2096,7 +2164,7 @@ export async function rejectTradeRequest(rawData: z.infer<typeof ActionTradeSche
             data: { status: "REJECTED" }
         });
 
-        revalidatePath(`/dashboard/${guildId}/quete-ocre`);
+        revalidatePath(`/dashboard/${guildId}/profile`);
 
         // Trigger live update via socket
         try {
@@ -2120,6 +2188,10 @@ export async function cancelTradeRequest(rawData: z.infer<typeof ActionTradeSche
         if (!parsed.success) return { success: false, error: "Données invalides" };
         const { guildId, requestId } = parsed.data;
 
+        const rateCheck = await rateLimit(`ocre:trade:cancel:${session.user.id}`, 30, 60_000);
+        if (!rateCheck.success) return { success: false, error: "Trop de requêtes. Réessayez plus tard." };
+        if (!(await isGuildMemberContext(guildId))) return { success: false, error: "Accès non autorisé" };
+
         const guildConfig = await db.guildConfig.findUnique({ where: { discordGuildId: guildId }, select: { id: true } });
         if (!guildConfig) return { success: false, error: "Guilde introuvable" };
 
@@ -2136,7 +2208,7 @@ export async function cancelTradeRequest(rawData: z.infer<typeof ActionTradeSche
             data: { status: "CANCELED" }
         });
 
-        revalidatePath(`/dashboard/${guildId}/quete-ocre`);
+        revalidatePath(`/dashboard/${guildId}/profile`);
 
         // Trigger live update via socket
         try {
@@ -2159,6 +2231,10 @@ export async function acceptTradeRequest(rawData: z.infer<typeof ActionTradeSche
         const parsed = ActionTradeSchema.safeParse(rawData);
         if (!parsed.success) return { success: false, error: "Données invalides" };
         const { guildId, requestId } = parsed.data;
+
+        const rateCheck = await rateLimit(`ocre:trade:accept:${session.user.id}`, 20, 60_000);
+        if (!rateCheck.success) return { success: false, error: "Trop de requêtes. Réessayez plus tard." };
+        if (!(await isGuildMemberContext(guildId))) return { success: false, error: "Accès non autorisé" };
 
         const guildConfig = await db.guildConfig.findUnique({ where: { discordGuildId: guildId }, select: { id: true } });
         if (!guildConfig) return { success: false, error: "Guilde introuvable" };
@@ -2186,19 +2262,19 @@ export async function acceptTradeRequest(rawData: z.infer<typeof ActionTradeSche
                 type: "OCRE_TRADE_ACCEPTED",
                 title: "Échange Accepté",
                 message: `${tradeRequest.target.discordNickname || tradeRequest.target.metamobPseudo || "Un membre"} a accepté votre échange pour ${tradeRequest.monsterName || "un archimonstre"} !`,
-                link: `/dashboard/${guildId}/quete-ocre`,
+                link: `/dashboard/${guildId}/profile?tab=ocre`,
             }
         });
 
         // Metamob Auto-Update (#180 : transfert strictement unitaire et bilatéral si contrepartie)
         try {
-            const { getQuestDetails, normalizeQuestMonster, updateMonsterQuantity } = await import("@/lib/metamob-client");
+            const { getSelfQuestDetails, normalizeQuestMonster, updateMonsterQuantity } = await import("@/lib/metamob-client");
 
             const readOwned = async (pseudo: string, slug: string, apiKey: string, mId: number): Promise<number | null> => {
                 if (!pseudo || !slug || !apiKey) return null;
                 try {
-                    const details = await getQuestDetails(pseudo, slug, { guildApiKey: apiKey, limit: 500 });
-                    const m = details.monsters.find((mm) => (mm as any).id === mId);
+                    const details = await getSelfQuestDetails(pseudo, slug, apiKey, { limit: 200 });
+                    const m = details.monsters.find((mm) => normalizeQuestMonster(mm, details.parallel_quests).id === mId);
                     if (!m) return null;
                     return normalizeQuestMonster(m, details.parallel_quests).owned;
                 } catch {
@@ -2206,8 +2282,8 @@ export async function acceptTradeRequest(rawData: z.infer<typeof ActionTradeSche
                 }
             };
 
-            const reqKey = tradeRequest.requester.metamobApiKey ? decrypt(tradeRequest.requester.metamobApiKey as string) || "" : "";
-            const tgtKey = tradeRequest.target.metamobApiKey ? decrypt(tradeRequest.target.metamobApiKey as string) || "" : "";
+            const reqKey = decryptStoredKey(tradeRequest.requester.metamobApiKey) || "";
+            const tgtKey = decryptStoredKey(tradeRequest.target.metamobApiKey) || "";
 
             // 1. Monstre demandé (tradeRequest.monsterId) :
             // Target donne (-1, borné à 0), Requester reçoit (+1)
@@ -2272,7 +2348,7 @@ export async function acceptTradeRequest(rawData: z.infer<typeof ActionTradeSche
             logger.error("[acceptTradeRequest] Auto-sync to Metamob failed:", syncError);
         }
 
-        revalidatePath(`/dashboard/${guildId}/quete-ocre`);
+        revalidatePath(`/dashboard/${guildId}/profile`);
 
         // Trigger live update via socket
         try {
@@ -2290,6 +2366,12 @@ export async function acceptTradeRequest(rawData: z.infer<typeof ActionTradeSche
 /**
  * Direct single monster quantity update in Metamob
  */
+const MonsterQuantityActionSchema = z.object({
+    guildId: z.string().min(1).max(100),
+    monsterId: z.number().int().positive(),
+    quantity: z.number().int().min(0).max(99),
+});
+
 export async function updateUserMonsterQuantityAction(rawData: {
     guildId: string;
     monsterId: number;
@@ -2299,16 +2381,20 @@ export async function updateUserMonsterQuantityAction(rawData: {
         const session = await auth();
         if (!session?.user?.id) return { success: false, error: "Non authentifié" };
 
-        const { guildId, monsterId, quantity } = rawData;
-        if (
-            typeof monsterId !== "number" ||
-            typeof quantity !== "number" ||
-            !Number.isInteger(quantity) ||
-            quantity < 0 ||
-            quantity > 99
-        ) {
-            return { success: false, error: "Quantité invalide (0 à 99)" };
+        const parsedQuantity = MonsterQuantityActionSchema.safeParse(rawData);
+        if (!parsedQuantity.success) {
+            // Message dédié pour la borne de quantité (testé par metamob-bornes).
+            if (
+                typeof rawData?.quantity !== "number" ||
+                !Number.isInteger(rawData.quantity) ||
+                rawData.quantity < 0 ||
+                rawData.quantity > 99
+            ) {
+                return { success: false, error: "Quantité invalide (0 à 99)" };
+            }
+            return { success: false, error: "Données invalides" };
         }
+        const { guildId, monsterId, quantity } = parsedQuantity.data;
 
         // [RateLimit] Chaque pas part en PATCH vers Metamob : on borne les rafales
         // (l'overlay valide/dévalide en direct). Fail-closed : au-delà, on refuse ET on
@@ -2323,6 +2409,7 @@ export async function updateUserMonsterQuantityAction(rawData: {
                 retryAfterMs: Math.min(60_000, Math.max(1_000, rateCheck.reset - Date.now())),
             };
         }
+        if (!(await isGuildMemberContext(guildId))) return { success: false, error: "Accès non autorisé" };
 
         const profile = await db.userProfile.findFirst({
             where: { userId: session.user.id, guild: { discordGuildId: guildId }, status: "ACTIVE" },
@@ -2334,7 +2421,7 @@ export async function updateUserMonsterQuantityAction(rawData: {
         }
 
         const { updateMonsterQuantity } = await import("@/lib/metamob-client");
-        const effectiveApiKey = decrypt(profile.metamobApiKey as string) || "";
+        const effectiveApiKey = decryptStoredKey(profile.metamobApiKey) || "";
         
         await updateMonsterQuantity(
             profile.metamobPseudo as string,
@@ -2345,7 +2432,7 @@ export async function updateUserMonsterQuantityAction(rawData: {
         );
 
         await invalidateCache(`ocre:progress:${guildId}:${session.user.id}`);
-        revalidatePath(`/dashboard/${guildId}/quete-ocre`);
+        revalidatePath(`/dashboard/${guildId}/profile`);
         revalidatePath(`/dashboard/${guildId}/quetes-dofus`);
 
         return { success: true, data: { quantity } };
@@ -2385,6 +2472,12 @@ export async function getTradeAvailableDuplicatesAction(guildId: string): Promis
         const session = await auth();
         if (!session?.user?.id) return { success: false, error: "Non authentifié" };
 
+        const guildParsed = GuildIdSchema.safeParse(guildId);
+        if (!guildParsed.success) return { success: false, error: "Données invalides" };
+        const rateCheck = await rateLimit(`ocre:duplicates:${session.user.id}`, 20, 60_000);
+        if (!rateCheck.success) return { success: false, error: "Trop de requêtes. Réessayez plus tard." };
+        if (!(await isGuildMemberContext(guildId))) return { success: false, error: "Accès non autorisé" };
+
         const profile = await db.userProfile.findFirst({
             where: { userId: session.user.id, guild: { discordGuildId: guildId }, status: "ACTIVE" },
             select: { metamobApiKey: true, metamobQuestSlug: true, metamobPseudo: true }
@@ -2394,10 +2487,10 @@ export async function getTradeAvailableDuplicatesAction(guildId: string): Promis
             return { success: true, data: [] };
         }
 
-        const effectiveApiKey = profile.metamobApiKey ? (decrypt(profile.metamobApiKey as string) || undefined) : undefined;
-        // Résolveur self : public d'abord, repli privé (quête privée invisible à l'ancienne route).
+        const effectiveApiKey = decryptStoredKey(profile.metamobApiKey);
+        // Résolveur self paginé : public d'abord, repli privé (quête privée invisible à l'ancienne route).
         const { getSelfQuestDetails, normalizeQuestMonster } = await import("@/lib/metamob-client");
-        const details = await getSelfQuestDetails(profile.metamobPseudo, profile.metamobQuestSlug, effectiveApiKey, { limit: 500 });
+        const details = await getSelfQuestDetails(profile.metamobPseudo, profile.metamobQuestSlug, effectiveApiKey, { limit: 200 });
 
         const duplicates = details.monsters
             .map(m => normalizeQuestMonster(m, details.parallel_quests))
@@ -2504,6 +2597,10 @@ export async function getPendingTradeRequests(guildId: string): Promise<ActionRe
     try {
         const session = await auth();
         if (!session?.user?.id) return { success: false, error: "Non authentifié" };
+
+        const guildParsed = GuildIdSchema.safeParse(guildId);
+        if (!guildParsed.success) return { success: false, error: "Données invalides" };
+        if (!(await isGuildMemberContext(guildId))) return { success: false, error: "Accès non autorisé" };
 
         const guildConfig = await db.guildConfig.findUnique({ where: { discordGuildId: guildId }, select: { id: true } });
         if (!guildConfig) return { success: false, error: "Guilde introuvable" };
@@ -2686,6 +2783,10 @@ export async function updateOcreSettingsAction(
         if (!parsed.success) return { success: false, error: "Données invalides" };
         const { guildId, settings } = parsed.data;
 
+        const rateCheck = await rateLimit(`ocre:settings:${session.user.id}`, 20, 60_000);
+        if (!rateCheck.success) return { success: false, error: "Trop de requêtes. Réessayez plus tard." };
+        if (!(await isGuildMemberContext(guildId))) return { success: false, error: "Accès non autorisé" };
+
         const profile = await db.userProfile.findFirst({
             where: { userId: session.user.id, guild: { discordGuildId: guildId }, status: "ACTIVE" },
             select: { id: true, metamobApiKey: true, metamobQuestSlug: true }
@@ -2695,12 +2796,12 @@ export async function updateOcreSettingsAction(
             return { success: false, error: "Compte Metamob non lié ou clé API manquante" };
         }
 
-        const effectiveApiKey = decrypt(profile.metamobApiKey as string) || "";
+        const effectiveApiKey = decryptStoredKey(profile.metamobApiKey) || "";
         const result = await updateQuestSettings(profile.metamobQuestSlug as string, settings, { guildApiKey: effectiveApiKey });
 
         // Invalidate local caches to reflect changes (especially parallel_quests)
         await invalidateCache(`ocre:progress:${guildId}:${session.user.id}`);
-        revalidatePath(`/dashboard/${guildId}/quete-ocre`);
+        revalidatePath(`/dashboard/${guildId}/profile`);
 
         return { success: true, data: result };
     } catch (error: any) {
@@ -2723,6 +2824,10 @@ export async function updateMonsterTradeParamsAction(
         if (!parsed.success) return { success: false, error: "Données invalides" };
         const { guildId, monsterId, params } = parsed.data;
 
+        const rateCheck = await rateLimit(`ocre:tradeparams:${session.user.id}`, 20, 60_000);
+        if (!rateCheck.success) return { success: false, error: "Trop de requêtes. Réessayez plus tard." };
+        if (!(await isGuildMemberContext(guildId))) return { success: false, error: "Accès non autorisé" };
+
         const profile = await db.userProfile.findFirst({
             where: { userId: session.user.id, guild: { discordGuildId: guildId }, status: "ACTIVE" },
             select: { metamobApiKey: true, metamobQuestSlug: true }
@@ -2732,7 +2837,7 @@ export async function updateMonsterTradeParamsAction(
             return { success: false, error: "Compte non lié" };
         }
 
-        const effectiveApiKey = decrypt(profile.metamobApiKey as string) || "";
+        const effectiveApiKey = decryptStoredKey(profile.metamobApiKey) || "";
         await updateMonsterTradeParams(profile.metamobQuestSlug as string, monsterId, params, { guildApiKey: effectiveApiKey });
 
         // Partial cache invalidation is hard, so we just clear progress
@@ -2759,6 +2864,10 @@ export async function bulkUpdateMonsterQuantitiesAction(
         if (!parsed.success) return { success: false, error: "Données invalides" };
         const { guildId, monsters } = parsed.data;
 
+        const rateCheck = await rateLimit(`ocre:bulk:${session.user.id}`, 10, 60_000);
+        if (!rateCheck.success) return { success: false, error: "Trop de requêtes. Réessayez plus tard." };
+        if (!(await isGuildMemberContext(guildId))) return { success: false, error: "Accès non autorisé" };
+
         const profile = await db.userProfile.findFirst({
             where: { userId: session.user.id, guild: { discordGuildId: guildId }, status: "ACTIVE" },
             select: { metamobApiKey: true, metamobQuestSlug: true }
@@ -2768,12 +2877,12 @@ export async function bulkUpdateMonsterQuantitiesAction(
             return { success: false, error: "Compte non lié" };
         }
 
-        const effectiveApiKey = decrypt(profile.metamobApiKey as string) || "";
+        const effectiveApiKey = decryptStoredKey(profile.metamobApiKey) || "";
         await bulkUpdateMonsters(profile.metamobQuestSlug as string, monsters, { guildApiKey: effectiveApiKey });
 
         // Clear progress cache
         await invalidateCache(`ocre:progress:${guildId}:${session.user.id}`);
-        revalidatePath(`/dashboard/${guildId}/quete-ocre`);
+        revalidatePath(`/dashboard/${guildId}/profile`);
 
         return { success: true };
     } catch (error: any) {
@@ -2787,8 +2896,10 @@ export async function bulkUpdateMonsterQuantitiesAction(
  */
 export async function getOcrePublicConfig(guildId: string) {
     try {
+        const parsedGuild = GuildIdSchema.safeParse(guildId);
+        if (!parsedGuild.success) return { success: false, error: "Données invalides" };
         const ctx = await getUserContext(guildId);
-        if (!ctx.isAuthenticated) return { success: false, error: "Non autorisé" };
+        if (!ctx.isAuthenticated || !ctx.isMember) return { success: false, error: "Non autorisé" };
 
         const config = await db.guildConfig.findUnique({
             where: { discordGuildId: guildId },
@@ -2831,8 +2942,11 @@ export async function getGuildMetamobDirectory(
         const session = await auth();
         if (!session?.user?.id) return { success: false, error: "Non authentifié" };
 
-        const guard = await checkGuildPermission(session, guildId, PERMISSIONS.COMMUNITY_ACCESS);
-        if (!guard.allowed) return { success: false, error: "Accès non autorisé" };
+        const guildParsed = GuildIdSchema.safeParse(guildId);
+        if (!guildParsed.success) return { success: false, error: "Données invalides" };
+        const rateCheck = await rateLimit(`ocre:directory:${session.user.id}`, 20, 60_000);
+        if (!rateCheck.success) return { success: false, error: "Trop de requêtes. Réessayez plus tard." };
+        if (!(await isGuildMemberContext(guildId))) return { success: false, error: "Accès non autorisé" };
 
         const members = await db.userProfile.findMany({
             where: {
@@ -2930,7 +3044,7 @@ export interface TradeThread {
 }
 
 const GetTradeThreadsSchema = z.object({
-    guildId: z.string().min(1),
+    guildId: z.string().min(1).max(100),
     filter: z.enum(["all", "incoming", "outgoing", "suggested"]).optional(),
     limit: z.number().int().min(1).max(20).optional(),
 });
@@ -2982,7 +3096,7 @@ export async function getTradeThreads(rawData: z.infer<typeof GetTradeThreadsSch
         const { guildId, filter = "all", limit = 20 } = parsed.data;
 
         const ctx = await getUserContext(guildId);
-        if (!ctx.isAuthenticated) return { success: false, error: "Unauthorized" };
+        if (!ctx.isAuthenticated || !ctx.isMember) return { success: false, error: "Accès non autorisé" };
 
         const profile = await db.userProfile.findFirst({
             where: { userId: session.user.id, guild: { discordGuildId: guildId }, status: "ACTIVE" },
@@ -2992,8 +3106,8 @@ export async function getTradeThreads(rawData: z.infer<typeof GetTradeThreadsSch
 
         const threads: TradeThread[] = [];
         const myPseudo = profile.metamobPseudo?.toLowerCase() ?? null;
-        const hasKey = !!profile.metamobApiKey;
-        const apiKey = hasKey ? (decrypt(profile.metamobApiKey as string) || "") : "";
+        const apiKey = decryptStoredKey(profile.metamobApiKey) || "";
+        const hasKey = !!apiKey;
 
         // ── 1. Requêtes internes (temps réel via socket existant) ──
         try {
@@ -3122,7 +3236,7 @@ export async function getTradeThreads(rawData: z.infer<typeof GetTradeThreadsSch
 }
 
 const GetThreadDetailsSchema = z.object({
-    guildId: z.string().min(1),
+    guildId: z.string().min(1).max(100),
     threadId: z.string().min(1).max(120),
 });
 
@@ -3137,7 +3251,7 @@ export async function getTradeThreadDetails(rawData: z.infer<typeof GetThreadDet
         const { guildId, threadId } = parsed.data;
 
         const ctx = await getUserContext(guildId);
-        if (!ctx.isAuthenticated) return { success: false, error: "Unauthorized" };
+        if (!ctx.isAuthenticated || !ctx.isMember) return { success: false, error: "Accès non autorisé" };
 
         // ── Thread interne : resolu via la liste (même mapping, fail-closed) ──
         if (threadId.startsWith("int:")) {
@@ -3156,7 +3270,7 @@ export async function getTradeThreadDetails(rawData: z.infer<typeof GetThreadDet
             where: { userId: session.user.id, guild: { discordGuildId: guildId }, status: "ACTIVE" },
             select: { metamobPseudo: true, metamobApiKey: true },
         });
-        const apiKey = profile?.metamobApiKey ? (decrypt(profile.metamobApiKey as string) || "") : "";
+        const apiKey = profile?.metamobApiKey ? (decryptStoredKey(profile.metamobApiKey) || "") : "";
         if (!apiKey) return { success: false, error: "Compte Metamob non lié" };
         const myPseudo = (profile?.metamobPseudo || "").toLowerCase();
 
@@ -3216,7 +3330,7 @@ export async function getTradeThreadDetails(rawData: z.infer<typeof GetThreadDet
 }
 
 const IgnoreThreadSchema = z.object({
-    guildId: z.string().min(1),
+    guildId: z.string().min(1).max(100),
     threadId: z.string().min(1).max(120),
 });
 
@@ -3230,7 +3344,7 @@ export async function ignoreMetamobThread(rawData: z.infer<typeof IgnoreThreadSc
         const { guildId, threadId } = parsed.data;
         if (!threadId.startsWith("mm:")) return { success: false, error: "Thread inconnu" };
         const ctx = await getUserContext(guildId);
-        if (!ctx.isAuthenticated) return { success: false, error: "Unauthorized" };
+        if (!ctx.isAuthenticated || !ctx.isMember) return { success: false, error: "Accès non autorisé" };
         try {
             const { redis } = await import("@/lib/redis");
             await redis.sadd(`ocre:ignored-mm:${session.user.id}`, threadId.slice(3).toLowerCase());

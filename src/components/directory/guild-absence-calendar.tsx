@@ -28,6 +28,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import {
     computeBestSlots,
     computeMemberWeekState,
+    findAbsenceOnDate,
     getWeekKey,
     matchesMemberFilter,
     planningMemberName,
@@ -71,6 +72,8 @@ type PlanningRow = {
     member: PlanningMemberLike;
     week: MemberWeekState;
     name: string;
+    /** Motif d'absence par jour (absences multiples, null si privé/non renseigné). */
+    absenceReasons: Partial<Record<DayOfWeek, string | null>>;
 };
 
 const MemberIdentity = memo(function MemberIdentity({
@@ -119,16 +122,23 @@ const SlotCell = memo(function SlotCell({
 }: {
     vacation: boolean;
     slots: readonly TimeSlot[];
+    /** Motif d'absence du jour (déjà filtré côté serveur si `PRIVATE`). */
     vacationReason: string | null;
 }) {
     if (vacation) {
+        const label = vacationReason ? `En congés : ${vacationReason}` : "En congés";
         return (
             <div
                 className="da-planning-absence flex h-full min-h-[44px] w-full flex-col items-center justify-center gap-0.5 px-1"
-                title={vacationReason ? `En congés : ${vacationReason}` : "En congés"}
+                role="img"
+                aria-label={label}
+                title={label}
             >
                 <Plane className="h-3.5 w-3.5" aria-hidden="true" />
                 <span className="text-[10px] font-semibold">Absent</span>
+                {vacationReason && (
+                    <span className="max-w-full truncate text-[9px] text-muted-foreground">{vacationReason}</span>
+                )}
             </div>
         );
     }
@@ -153,6 +163,8 @@ const SlotCell = memo(function SlotCell({
                     <div
                         key={slot}
                         title={`${info.label} (${info.hours})`}
+                        aria-label={`${info.label} (${info.hours})`}
+                        role="img"
                         className={cn(
                             "da-planning-slot da-planning-slot-chip flex items-center justify-center gap-1 px-1 py-0.5",
                             info.tone,
@@ -178,7 +190,6 @@ const DesktopRow = memo(function DesktopRow({
     highlighted: boolean;
     todayDays: ReadonlySet<DayOfWeek>;
 }) {
-    const vacationReason = row.member.vacationReason ?? null;
     return (
         <div
             className={cn(
@@ -199,7 +210,11 @@ const DesktopRow = memo(function DesktopRow({
                             todayDays.has(day) && "da-planning-daycell--today",
                         )}
                     >
-                        <SlotCell vacation={dayState.vacation} slots={dayState.slots} vacationReason={vacationReason} />
+                        <SlotCell
+                            vacation={dayState.vacation}
+                            slots={dayState.slots}
+                            vacationReason={row.absenceReasons[day] ?? null}
+                        />
                     </div>
                 );
             })}
@@ -256,7 +271,22 @@ export function GuildAbsenceCalendar({ members, guildId, highlightProfileId }: G
         return today.getDate() === date.getDate() && today.getMonth() === date.getMonth() && today.getFullYear() === date.getFullYear();
     };
 
-    const { rows, total, vacationCount, availableCount, summaries, bestSlots } = useMemo(() => {
+    const todayDay = useMemo<DayOfWeek | null>(() => {
+        const today = new Date();
+        for (const day of DAYS_OF_WEEK) {
+            const date = weekDates[day];
+            if (
+                today.getDate() === date.getDate() &&
+                today.getMonth() === date.getMonth() &&
+                today.getFullYear() === date.getFullYear()
+            ) {
+                return day;
+            }
+        }
+        return null;
+    }, [weekDates]);
+
+    const { rows, total, vacationCount, availableCount, todayCount, tonightCount, summaries, bestSlots } = useMemo(() => {
         const term = search.trim().toLowerCase();
         const matched = preparedMembers.filter((entry) => {
             if (!term) return true;
@@ -265,13 +295,23 @@ export function GuildAbsenceCalendar({ members, guildId, highlightProfileId }: G
             return haystack.includes(term);
         });
 
-        const enriched: PlanningRow[] = matched.map((entry) => ({
-            member: entry.member,
-            week: computeMemberWeekState(entry, weekDates, currentWeekKey),
-            name: planningMemberName(entry.member).toLowerCase(),
-        }));
+        const enriched: PlanningRow[] = matched.map((entry) => {
+            const absenceReasons: Partial<Record<DayOfWeek, string | null>> = {};
+            for (const day of DAYS_OF_WEEK) {
+                absenceReasons[day] = findAbsenceOnDate(entry, weekDates[day])?.reason ?? null;
+            }
+            return {
+                member: entry.member,
+                week: computeMemberWeekState(entry, weekDates, currentWeekKey),
+                name: planningMemberName(entry.member).toLowerCase(),
+                absenceReasons,
+            };
+        });
 
-        const filtered = enriched.filter((row) => matchesMemberFilter(row.week, memberFilter));
+        const context = todayDay ? { day: todayDay } : undefined;
+        const effectiveFilter: MemberFilter =
+            (memberFilter === "TODAY" || memberFilter === "TONIGHT") && !todayDay ? "ALL" : memberFilter;
+        const filtered = enriched.filter((row) => matchesMemberFilter(row.week, effectiveFilter, context));
 
         filtered.sort((a, b) => {
             if (a.week.hasVacation !== b.week.hasVacation) return a.week.hasVacation ? -1 : 1;
@@ -285,10 +325,12 @@ export function GuildAbsenceCalendar({ members, guildId, highlightProfileId }: G
             total: enriched.length,
             vacationCount: enriched.filter((row) => row.week.hasVacation).length,
             availableCount: enriched.filter((row) => row.week.hasSlots).length,
+            todayCount: enriched.filter((row) => matchesMemberFilter(row.week, "TODAY", context)).length,
+            tonightCount: enriched.filter((row) => matchesMemberFilter(row.week, "TONIGHT", context)).length,
             summaries: daySummaries,
             bestSlots: computeBestSlots(filtered.map((row) => row.week), 3),
         };
-    }, [preparedMembers, search, memberFilter, weekDates, currentWeekKey]);
+    }, [preparedMembers, search, memberFilter, weekDates, currentWeekKey, todayDay]);
 
     const visibleRows = rows.slice(0, visibleCount);
     const remaining = rows.length - visibleRows.length;
@@ -421,7 +463,13 @@ export function GuildAbsenceCalendar({ members, guildId, highlightProfileId }: G
                             { key: "ALL", label: "Tous", count: total },
                             { key: "AVAILABLE", label: "Dispos cette semaine", count: availableCount },
                             { key: "VACATION", label: "En congés", count: vacationCount },
-                        ] as const).map((item) => (
+                            ...(todayDay
+                                ? [
+                                    { key: "TODAY", label: "Dispo aujourd'hui", count: todayCount },
+                                    { key: "TONIGHT", label: "Dispo ce soir", count: tonightCount },
+                                ]
+                                : []),
+                        ] as ReadonlyArray<{ key: MemberFilter; label: string; count: number }>).map((item) => (
                             <button
                                 key={item.key}
                                 type="button"
@@ -521,7 +569,7 @@ export function GuildAbsenceCalendar({ members, guildId, highlightProfileId }: G
                                     <SlotCell
                                         vacation={dayState.vacation}
                                         slots={dayState.slots}
-                                        vacationReason={member.vacationReason ?? null}
+                                        vacationReason={row.absenceReasons[mobileDay] ?? null}
                                     />
                                 </div>
                             </div>

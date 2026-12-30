@@ -24,19 +24,19 @@ import {
 const BENTO = "src/components/profile/profile-bento-grid.tsx";
 const TOUR = "src/components/tour/tour-provider.tsx";
 
-/** Sections encore affichées, groupe par groupe (douze). `activity` est retirée (cf. plus bas). */
+/** Sections encore affichées, groupe par groupe (treize). `activity` est retirée (cf. plus bas). */
 const SECTIONS = [
     "overview", "intro", "achievements",
     "combat", "skins",
-    "dofus",
+    "dofus", "metamob",
     "mules", "metiers", "artisanat",
     "planning", "services",
     "settings",
 ] as const;
 
 describe("profil — la table des onglets", () => {
-    it("porte exactement huit groupes et les douze sections affichées, sans doublon", () => {
-        expect(PROFILE_TABS).toHaveLength(8);
+    it("porte exactement neuf groupes et les treize sections affichées, sans doublon", () => {
+        expect(PROFILE_TABS).toHaveLength(9);
         const sections = PROFILE_TABS.flatMap((tab) => [...tab.members]);
         expect(sections.slice().sort()).toEqual([...SECTIONS].sort());
         expect(new Set(sections).size).toBe(sections.length);
@@ -64,6 +64,7 @@ describe("profil — résolution d'un onglet venu de l'extérieur", () => {
             overview: "synthese", intro: "presentation", achievements: "synthese",
             combat: "equipement", skins: "skins",
             dofus: "dofusdex",
+            metamob: "ocre",
             mules: "personnages", metiers: "personnages", artisanat: "personnages",
             planning: "planning", services: "planning",
             settings: "reglages",
@@ -76,6 +77,12 @@ describe("profil — résolution d'un onglet venu de l'extérieur", () => {
     it("une section retirée garde une destination (activity → synthese)", () => {
         expect(RETIRED_SECTIONS.activity).toBe("synthese");
         expect(resolveProfileTab("activity")).toBe("synthese");
+    });
+
+    it("l'ancien onglet Quête Ocre / registre Metamob atterrit sur ocre", () => {
+        expect(RETIRED_SECTIONS["quete-ocre"]).toBe("ocre");
+        expect(resolveProfileTab("quete-ocre")).toBe("ocre");
+        expect(resolveProfileTab("metamob")).toBe("ocre");
     });
 
     it("une clé inconnue ou absente retombe sur Synthèse (jamais un onglet fantôme)", () => {

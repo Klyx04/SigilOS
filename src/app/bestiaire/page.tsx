@@ -11,7 +11,9 @@ import { getBestiaryHub } from "@/server/actions/game-data-actions";
 import { getUserContext } from "@/server/actions/user-actions";
 import { getServerI18n } from "@/lib/i18n/server";
 import { getAppBaseUrl } from "@/lib/utils";
+import { buildBestiaryIndexGroups } from "@/lib/bestiary-index";
 import { BestiaryHubClient } from "./_components/bestiary-hub-client";
+import { BestiaryFamilyIcon } from "./_components/bestiary-family-icon";
 import { PublicBestiaryDirectory } from "@/components/public/PublicBestiaryDirectory";
 import { PublicEncyclopedieHero } from "@/components/public/PublicEncyclopedieHero";
 import { DaWakfuFilters } from "@/components/da/DaWakfuFilters";
@@ -112,6 +114,17 @@ export default async function BestiaryHubPage() {
         noResults: fr ? "Aucun monstre trouvé" : "No monster found",
     };
 
+    const indexLabels = {
+        subtitle: t.bossPage.bestiaryHub.indexSubtitle,
+        alphabet: t.bossPage.bestiaryHub.indexAlphabet,
+        jumpToLetter: t.bossPage.bestiaryHub.indexJumpToLetter,
+        families: t.bossPage.bestiaryHub.indexFamilies,
+        sheets: t.bossPage.bestiaryHub.indexSheets,
+    };
+    // Tri alphabétique + regroupement par lettre : toutes les familles et toutes les fiches
+    // indexables restent dans le DOM serveur (aucune pagination, aucun lien caché).
+    const documentedIndex = buildBestiaryIndexGroups(laterIndexableFamilies, labels.otherFamily);
+
     return (
         <div
             data-da="wakfu"
@@ -170,33 +183,80 @@ export default async function BestiaryHubPage() {
 
                 {laterIndexableFamilies.length > 0 && (
                     <section aria-labelledby="bestiaire-index-documente" className="mt-10 border-t border-border pt-6">
-                        <h2 id="bestiaire-index-documente" className="text-base font-bold text-foreground">
-                            {fr ? "Toutes les fiches documentées" : "All documented sheets"}
-                        </h2>
-                        <p className="mt-1 text-xs text-muted-foreground">
-                            {fr
-                                ? "Index complet des fiches indexables, par famille (sans contenu caché)."
-                                : "Complete index of indexable sheets, by family (no hidden content)."}
-                        </p>
-                        <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                            {laterIndexableFamilies.map((family) => (
-                                <div key={family.raceId} className="rounded-xl border border-border bg-surface/30 p-4">
-                                    <h3 className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
-                                        {family.name ?? labels.otherFamily}
-                                    </h3>
-                                    <ul className="mt-2 flex flex-wrap gap-x-3 gap-y-1.5">
-                                        {family.monsters.map((monster) => (
-                                            <li key={monster.slug}>
-                                                <Link
-                                                    href={`/bestiaire/${monster.slug}`}
-                                                    className="text-xs text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
-                                                >
-                                                    {monster.name}
-                                                </Link>
+                        <div className="flex flex-wrap items-end justify-between gap-2">
+                            <div className="min-w-0">
+                                <h2 id="bestiaire-index-documente" className="text-base font-bold text-foreground">
+                                    {fr ? "Toutes les fiches documentées" : "All documented sheets"}
+                                </h2>
+                                <p className="mt-1 text-xs text-muted-foreground">{indexLabels.subtitle}</p>
+                            </div>
+                            <p className="font-mono text-[11px] text-muted-foreground">
+                                {indexLabels.families.replace("{count}", String(documentedIndex.familyCount))}
+                                <span className="mx-1.5 opacity-40">·</span>
+                                {indexLabels.sheets.replace("{count}", String(documentedIndex.monsterCount))}
+                            </p>
+                        </div>
+
+                        <nav aria-label={indexLabels.alphabet} className="da-public-index-letters mt-3 flex flex-wrap gap-1">
+                            {documentedIndex.groups.map((group) => (
+                                <a
+                                    key={group.letter}
+                                    href={`#${group.id}`}
+                                    aria-label={indexLabels.jumpToLetter.replace("{letter}", group.letter)}
+                                    className="da-public-index-letter-link inline-flex h-8 w-8 items-center justify-center rounded border border-border bg-surface/40 font-mono text-[11px] font-semibold text-muted-foreground transition-colors hover:border-border-strong hover:text-foreground"
+                                >
+                                    {group.letter}
+                                </a>
+                            ))}
+                        </nav>
+
+                        <div className="mt-4 space-y-3">
+                            {documentedIndex.groups.map((group) => (
+                                <section key={group.letter} id={group.id} aria-labelledby={`${group.id}-titre`} className="scroll-mt-28">
+                                    <div className="flex items-center gap-2">
+                                        <h3
+                                            id={`${group.id}-titre`}
+                                            className="da-public-index-letter-title inline-flex h-6 w-6 items-center justify-center rounded border border-border bg-surface/50 font-mono text-xs font-bold text-foreground"
+                                        >
+                                            {group.letter}
+                                        </h3>
+                                        <span className="font-mono text-[10px] text-muted-foreground">
+                                            {indexLabels.sheets.replace("{count}", String(group.monsterCount))}
+                                        </span>
+                                    </div>
+                                    <ul className="mt-1.5 grid grid-cols-1 gap-1.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                                        {group.families.map((family) => (
+                                            <li key={family.raceId} className="da-public-card da-public-index-family min-w-0 p-2">
+                                                <div className="flex items-center gap-1.5">
+                                                    <BestiaryFamilyIcon
+                                                        src={family.spriteUrl}
+                                                        className="da-public-index-family-icon h-7 w-7 shrink-0 object-contain"
+                                                    />
+                                                    <span className="min-w-0 flex-1">
+                                                        <span className="block break-words text-[11px] font-semibold leading-tight text-foreground">
+                                                            {family.name}
+                                                        </span>
+                                                        <span className="block font-mono text-[9px] leading-tight text-muted-foreground">
+                                                            {labels.familyFiches.replace("{count}", String(family.monsters.length))}
+                                                        </span>
+                                                    </span>
+                                                </div>
+                                                <ul className="mt-1 flex flex-wrap gap-1">
+                                                    {family.monsters.map((monster) => (
+                                                        <li key={monster.slug} className="min-w-0 max-w-full">
+                                                            <Link
+                                                                href={`/bestiaire/${monster.slug}`}
+                                                                className="da-public-index-chip inline-block max-w-full break-words rounded border border-border/80 bg-background/40 px-1.5 py-0.5 text-[11px] font-medium leading-tight text-muted-foreground transition-colors hover:border-border-strong hover:text-foreground"
+                                                            >
+                                                                {monster.name}
+                                                            </Link>
+                                                        </li>
+                                                    ))}
+                                                </ul>
                                             </li>
                                         ))}
                                     </ul>
-                                </div>
+                                </section>
                             ))}
                         </div>
                     </section>

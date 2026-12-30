@@ -8,8 +8,7 @@ import { MapViewer } from "@/components/worldmap/map-viewer";
 import { getGeoguesserLadder } from "@/server/actions/geoguesser-actions";
 import { getMiniGamesStatus } from "@/server/actions/god-mini-games-actions";
 import { MiniGamesImmersive } from "@/components/games/mini-games-immersive";
-import { Hammer, Trophy } from "lucide-react";
-import Link from "next/link";
+import { Trophy } from "lucide-react";
 import { ModuleTourReplayButton } from "@/components/tour/module-tour-replay-button";
 import { sanitizeRoomParam } from "@/lib/mini-game-room-link";
 
@@ -42,27 +41,21 @@ export default async function MiniJeuxPage({ params, searchParams }: Props) {
 
     return (
         <MiniGamesImmersive>
-        <div id="mini-games-page" className="w-full h-[calc(100vh-80px)] bg-background flex flex-col shadow-2xl overflow-hidden animate-in fade-in duration-300 rounded-xl border border-border">
-            <div className="worldmap-header flex-shrink-0 px-3 md:px-5 py-2 border-b border-border bg-black/20 backdrop-blur-md" data-tour="minijeu-header">
+        <div id="mini-games-page" className="flex h-[calc(100dvh-6rem)] min-h-0 w-full flex-col overflow-hidden rounded-xl border border-border bg-background animate-in fade-in duration-300 sm:h-[calc(100dvh-7rem)] lg:h-[calc(100dvh-8rem)]">
+            <div className="worldmap-header flex-shrink-0 border-b border-border bg-surface px-3 py-2 md:px-5" data-tour="minijeu-header">
                 <UnifiedModuleHeader
                     title="Mini-Jeux"
-                    description="Sigil-Guesser & Sigil-Bomb : Défiez vos alliés !"
+                    description="Sigil-Guesser, Sigil-Bomb & L'Atelier de Kerubim : Défiez vos alliés !"
                     icon={Trophy}
                     backHref={`/dashboard/${guildId}`}
                     middleContent={<div id="sigil-geoguesser-header-hud" className="w-full flex justify-center" />}
                     actions={
                         <div id="sigil-geoguesser-header-actions" className="flex flex-wrap items-center gap-3">
-                            <Link
-                                href={`/dashboard/${guildId}/mini-jeux/atelier-kerubim`}
-                                className="inline-flex items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2 text-caption font-semibold text-foreground transition-colors hover:border-border-strong"
-                            >
-                                <Hammer className="h-4 w-4" aria-hidden="true" />
-                                L&apos;Atelier de Kerubim
-                            </Link>
                             <ModuleTourReplayButton phase="minijeu" />
                         </div>
                     }
                     compact={true}
+                    gouache={true}
                     className="mb-0"
                 />
             </div>

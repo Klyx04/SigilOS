@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { Card, CardContent } from "@/components/ui/card";
 
 import { Button } from "@/components/ui/button";
@@ -16,6 +17,7 @@ import { formatDistanceToNow } from "date-fns";
 import { fr } from "date-fns/locale";
 import { cn } from "@/lib/utils";
 import type { UserQuest } from "@/lib/metamob-client";
+import { buildOcrePlan, toOcrePanelData } from "@/lib/ocre-soul-stones";
 import { OcreSettingsModal } from "../ocre/ocre-settings-modal";
 import {
     DropdownMenu,
@@ -35,6 +37,8 @@ interface MetamobLinkProps {
     isAdmin?: boolean;
     targetUserId?: string;
     progressData?: OcreProgressData;
+    /** Notifie l'onglet parent (ex. rechargement de la progression après liaison/déliaison). */
+    onChanged?: () => void;
 }
 
 export function MetamobLink({
@@ -46,7 +50,9 @@ export function MetamobLink({
     isAdmin = false,
     targetUserId,
     progressData,
+    onChanged,
 }: MetamobLinkProps) {
+    const router = useRouter();
     const [isLinked, setIsLinked] = useState(Boolean(metamobPseudo && metamobVerified));
     const [currentPseudo, setCurrentPseudo] = useState(metamobPseudo || "");
     const [inputPseudo, setInputPseudo] = useState("");
@@ -102,6 +108,8 @@ export function MetamobLink({
             setForceLink(false);
             const serverInfo = result.data.serverName ? ` (${result.data.serverName})` : "";
             toast.success(`Compte Metamob "${result.data.pseudo}" lié${serverInfo} !`);
+            router.refresh();
+            onChanged?.();
         } else {
             setLinkError(result.error || "Erreur lors de la liaison du compte");
             // Detect if it's an ownership error and user is admin
@@ -123,6 +131,8 @@ export function MetamobLink({
             setCurrentPseudo("");
             setShowUnlinkDialog(false);
             toast.success("Compte Metamob délié");
+            router.refresh();
+            onChanged?.();
         } else {
             toast.error(result.error || "Erreur lors de la suppression");
         }
@@ -137,6 +147,8 @@ export function MetamobLink({
 
         if (result.success) {
             toast.success("Données Metamob actualisées");
+            router.refresh();
+            onChanged?.();
         } else {
             toast.error(result.error || "Erreur lors du rafraîchissement");
         }
@@ -163,7 +175,8 @@ export function MetamobLink({
         if (result.success) {
             toast.success("Quête active mise à jour !");
             setShowSwitchDialog(false);
-            // Refresh page to show new data? Client side navigation sufficient?
+            router.refresh();
+            onChanged?.();
         } else {
             toast.error(result.error || "Impossible de changer de quête");
         }
@@ -252,9 +265,15 @@ export function MetamobLink({
                         {isLinked && <div className="absolute -bottom-1 -right-1 bg-surface rounded-full border border-border p-0.5"><CheckCircle2 className="w-3.5 h-3.5 text-success" /></div>}
                     </div>
                     <div className="flex-1 space-y-1.5">
-                        <div className="flex items-baseline gap-2">
+                        <div className="flex flex-wrap items-baseline gap-2">
                             <span className="text-xs font-medium text-muted-foreground uppercase tracking-widest shrink-0">Pseudo</span>
                             <span className="text-lg font-semibold text-warning">{isLinked ? currentPseudo : "Non relié"}</span>
+                            {isLinked && (
+                                <span className="inline-flex items-center gap-1 text-[11px] font-medium text-success">
+                                    <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                                    Vérifié
+                                </span>
+                            )}
                         </div>
                         <div className="flex items-baseline gap-2">
                             <span className="text-xs font-medium text-muted-foreground uppercase tracking-widest shrink-0">Statut</span>
@@ -266,6 +285,34 @@ export function MetamobLink({
                         </div>
                     </div>
                 </div>
+
+                {isLinked && progressData && (() => {
+                    const plan = buildOcrePlan(toOcrePanelData(progressData));
+                    return (
+                        <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                            <div className="da-profil-subcard p-2.5">
+                                <div className="text-[11px] font-medium text-muted-foreground">Progression</div>
+                                <div className="text-sm font-semibold tabular-nums text-foreground">{progressData.stats.progressPercent}%</div>
+                            </div>
+                            <div className="da-profil-subcard p-2.5">
+                                <div className="text-[11px] font-medium text-muted-foreground">Archimonstres</div>
+                                <div className="text-sm font-semibold tabular-nums text-foreground">
+                                    {progressData.stats.archis.gathered}/{progressData.stats.archis.total}
+                                </div>
+                            </div>
+                            <div className="da-profil-subcard p-2.5">
+                                <div className="text-[11px] font-medium text-muted-foreground">Gardiens</div>
+                                <div className="text-sm font-semibold tabular-nums text-foreground">
+                                    {progressData.stats.bosses.gathered}/{progressData.stats.bosses.total}
+                                </div>
+                            </div>
+                            <div className="da-profil-subcard p-2.5">
+                                <div className="text-[11px] font-medium text-muted-foreground">Pierres d&apos;âme</div>
+                                <div className="text-sm font-semibold tabular-nums text-warning">×{plan.stoneTotal}</div>
+                            </div>
+                        </div>
+                    );
+                })()}
             </div>
 
             <Dialog open={showSwitchDialog} onOpenChange={setShowSwitchDialog}>
@@ -342,7 +389,7 @@ export function MetamobLink({
                                         Où trouver ma clé API ? <ExternalLink className="h-3 w-3" />
                                     </a>
                                 </div>
-                                <Input type="password" placeholder="64 caractères..." value={inputApiKey} onChange={(e) => setInputApiKey(e.target.value)} className="h-12 bg-surface/50 border-border" />
+                                <Input type="password" placeholder="Votre clé API Metamob" value={inputApiKey} onChange={(e) => setInputApiKey(e.target.value)} className="h-12 bg-surface/50 border-border" />
                                 <p className="text-xs text-muted-foreground leading-relaxed">
                                     Votre clé API est requise pour synchroniser automatiquement vos archimonstres et vos quêtes. Elle est disponible dans l'onglet <strong>API</strong> des paramètres de votre compte Metamob.fr.
                                 </p>

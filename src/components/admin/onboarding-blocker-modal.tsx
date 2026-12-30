@@ -74,13 +74,6 @@ const SUGGESTED_MODULES: Array<{
         recommended: true,
     },
     {
-        key: "ocre",
-        label: "Quête Ocre & Archis",
-        description: "Synchronisation Metamob, suivi des captures et alertes Kralamoure.",
-        dofusAsset: MODULE_DOFUS_ASSETS.ocre || "dofus_ocre.png",
-        recommended: true,
-    },
-    {
         key: "services",
         label: "Services & Métiers",
         description: "Artisans certifiés, commandes d'équipements et livre d'or de guilde.",
@@ -131,7 +124,6 @@ export function OnboardingBlockerModal({
     const [selectedModules, setSelectedModules] = useState<Record<string, boolean>>({
         missions: true,
         songes: true,
-        ocre: true,
     });
 
     const createAccessRole = () => {

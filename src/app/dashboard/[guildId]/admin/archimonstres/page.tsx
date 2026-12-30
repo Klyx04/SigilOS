@@ -34,7 +34,7 @@ export default async function ArchimonstresAdminPage({
                 gouache
                 sceneSrc="/assets/landing/dofusdex-sanctuaire.webp"
                 backHref={`/dashboard/${guildId}/admin/settings`}
-                actions={<ModuleHelpActions docSlug="quete-ocre" docTitle="Gestion Archimonstres & Ocre" tourPhase="ocre" />}
+                actions={<ModuleHelpActions docSlug="quete-ocre" docTitle="Gestion Archimonstres & Ocre" />}
             />
 
             {/* Divider */}

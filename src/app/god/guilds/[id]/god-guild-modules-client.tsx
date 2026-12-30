@@ -10,7 +10,7 @@ import type { GuildModulesState, ModuleKey } from "@/lib/module-types";
 import { GodCard, GodSectionHeader, GodBadge } from "../../ui";
 
 const ORDER: ModuleKey[] = [
-    "missions", "songes", "ocre", "ladder", "donjons", "quests", "worldmap",
+    "missions", "songes", "ladder", "donjons", "quests", "worldmap",
     "resources", "services", "marche", "calendar", "polls", "minigames", "succes",
     "encyclopedie", "defis",
     "gallery", "roster", "profile", "presentation", "docs",
@@ -25,7 +25,6 @@ const ORDER: ModuleKey[] = [
 const MODULE_ASSETS: Partial<Record<ModuleKey, string>> = {
     missions: "/assets/nav/quests.png",
     songes: "/assets/nav/infinite.png",
-    ocre: "/assets/nav/archimonster.png",
     ladder: "/assets/nav/trophy.png",
     donjons: "/assets/nav/boss.png",
     quests: "/assets/nav/sylvestre-white.png",

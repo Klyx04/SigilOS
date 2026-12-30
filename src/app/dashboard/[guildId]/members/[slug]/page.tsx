@@ -166,6 +166,8 @@ export default async function MemberProfilePage({
                     vacationStart: profile.vacationStart ? new Date(profile.vacationStart) : null,
                     vacationEnd: profile.vacationEnd ? new Date(profile.vacationEnd) : null,
                     vacationNotify: profile.vacationNotify || false,
+                    vacationReason: profile.vacationReason || null,
+                    absences: Array.isArray(profile.absences) ? profile.absences : [],
                     altPseudos: (profile.altPseudos as string[]) || [],
                     metamobPseudo: profile.metamobPseudo,
                     metamobVerified: profile.metamobVerified,
@@ -200,7 +202,6 @@ export default async function MemberProfilePage({
                 isSuperAdmin={viewerContext.isSuperAdmin}
                 isAdmin={profile.discordInfo?.isAdmin || false}
                 permissions={{
-                    canViewOcre: viewerContext.canViewOcre,
                     canViewSonges: viewerContext.canViewSonges,
                     canViewLadder: viewerContext.canViewLadder,
                     canManualSyncLadder: viewerContext.canManualSyncLadder,
@@ -210,7 +211,7 @@ export default async function MemberProfilePage({
             />
             )}
 
-            {viewerContext.canViewOcre && vue !== "essai" && (
+            {viewerContext.isMember && vue !== "essai" && (
                 <ArchiMatchingWidget
                     guildId={guildId}
                     profileId={profile.id}

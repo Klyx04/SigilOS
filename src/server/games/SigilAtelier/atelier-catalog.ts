@@ -2,10 +2,11 @@
  * L'Atelier de Kerubim — catalogue serveur en cache process.
  *
  * Source : `GameItem` (recettes `hasRecipe: true`, non dépréciées) + lignes des
- * ingrédients pour résoudre nom/icône locale. Aucun hotlink externe : les icônes
- * passent par `resolveLocalItemIconUrl` (WebP local versionné ou pictogramme du
- * dépôt). Les recettes sans au moins 3 ingrédients à icône locale résoluble sont
- * écartées. En cas de DB vide/indisponible, on renvoie un catalogue vide sans lever.
+ * ingrédients pour résoudre nom/icône locale. Aucun hotlink externe : on sert le
+ * WebP local versionné quand il existe, sinon la route locale `/api/assets-dofus/items/{id}`
+ * (cache disque + placeholder neutre, jamais de 404). Une icône locale absente
+ * n'écarte jamais une recette ou un ingrédient valide. En cas de DB vide/indisponible,
+ * on renvoie un catalogue vide sans lever.
  */
 
 import { db } from "@/lib/prisma";
@@ -119,12 +120,28 @@ export function parseStoredRecipe(recipe: unknown): ParsedStoredRecipe {
     };
 }
 
+/**
+ * Icône d'objet pour l'Atelier : WebP statique local s'il existe, sinon la route
+ * API locale des assets Dofus (auto-réparatrice sur le volume, jamais 404).
+ * Exporté pour les tests de non-régression.
+ */
+export function resolveAtelierItemIconUrl(
+    ankamaId: number,
+    updatedAt: Date | string | null | undefined,
+    hasLocalIcon?: LocalIconPredicate,
+): string {
+    if (!Number.isInteger(ankamaId) || ankamaId <= 0) return FALLBACK_ITEM_ICON_URL;
+    const resolved = resolveLocalItemIconUrl(ankamaId, updatedAt ?? null, hasLocalIcon);
+    if (resolved && resolved !== FALLBACK_ITEM_ICON_URL) return resolved;
+    return `/api/assets-dofus/items/${ankamaId}`;
+}
+
 function iconFor(
     ankamaId: number,
     updatedAt: Date | string | null | undefined,
     hasLocalIcon?: LocalIconPredicate,
 ): string {
-    return resolveLocalItemIconUrl(ankamaId, updatedAt ?? null, hasLocalIcon);
+    return resolveAtelierItemIconUrl(ankamaId, updatedAt, hasLocalIcon);
 }
 
 /**
@@ -171,8 +188,9 @@ export function buildAtelierCatalog(
             const name = meta?.name || entry.name;
             if (!name) continue;
             const iconUrl = iconFor(entry.id, meta?.updatedAt ?? null, hasLocalIcon);
-            // Seuls les ingrédients dont l'icône locale est réellement résolue comptent.
-            if (!iconUrl || iconUrl === FALLBACK_ITEM_ICON_URL) continue;
+            // Une icône absente ne doit jamais écarter un ingrédient valide : on garde
+            // le repli local fiable (WebP, route API ou pictogramme du dépôt).
+            if (!iconUrl) continue;
             ingredients.push({
                 id: entry.id,
                 name,
@@ -213,7 +231,7 @@ export function buildAtelierCatalog(
                 });
             }
         }
-        if (!poolById.has(row.ankamaId) && resultIconUrl !== FALLBACK_ITEM_ICON_URL) {
+        if (!poolById.has(row.ankamaId)) {
             poolById.set(row.ankamaId, {
                 id: row.ankamaId,
                 name: resultName,
@@ -288,7 +306,7 @@ export async function loadAtelierCatalog(): Promise<AtelierCatalog> {
 
             if (catalog.recipes.length === 0) {
                 negativeUntil = Date.now() + NEGATIVE_TTL_MS;
-                logger.warn("[Atelier] Catalogue de recettes vide ou icônes locales absentes");
+                logger.warn("[Atelier] Catalogue de recettes vide");
                 return EMPTY_CATALOG;
             }
             cache = { value: catalog, expiresAt: Date.now() + CACHE_TTL_MS };

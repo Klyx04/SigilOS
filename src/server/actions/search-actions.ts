@@ -82,7 +82,7 @@ export async function globalSearch(query: string, guildId: string): Promise<Sear
         { title: "Missions hebdomadaires", href: `/dashboard/${guildId}/missions`, perm: ctx.canViewMissions, keywords: ["mission", "hebdo", "quete"] },
         { title: "Ladder", href: `/dashboard/${guildId}/ladder`, perm: ctx.canViewLadder, keywords: ["classement", "score", "succes", "top"] },
         { title: "Songes", href: `/dashboard/${guildId}/songes`, perm: ctx.canViewSonges, keywords: ["songe", "etage", "reve"] },
-        { title: "Quête Ocre", href: `/dashboard/${guildId}/quete-ocre`, perm: ctx.canViewOcre, keywords: ["ocre", "archi", "monstre", "ame"] },
+        { title: "Quête Ocre", href: `/dashboard/${guildId}/profile?tab=ocre`, perm: ctx.canViewProfile, keywords: ["ocre", "archi", "monstre", "ame"] },
         { title: "Donjons & Quêtes", href: `/dashboard/${guildId}/donjons-et-quetes`, perm: ctx.canViewMissions, keywords: ["donjon", "dj", "boss"] },
         { title: "Profil", href: `/dashboard/${guildId}/profile`, perm: ctx.canViewProfile, keywords: ["profil", "perso", "compte", "absence"] },
         { title: "Annuaire des membres", href: `/dashboard/${guildId}/members`, perm: ctx.canViewRoster, keywords: ["annuaire", "membre", "joueur", "roster"] },
@@ -205,7 +205,7 @@ export async function globalSearch(query: string, guildId: string): Promise<Sear
                  title: m.name,
                  subtitle: `Quête Ocre — ${m.type === "ARCHIMONSTRE" ? "Archimonstre" : m.type === "BOSS" ? "Gardien de Donjon" : "Monstre"}`,
                  type: "GAME_DATA",
-                 href: `/dashboard/${guildId}/quete-ocre?search=${encodeURIComponent(m.name)}`,
+                 href: `/dashboard/${guildId}/profile?tab=ocre&search=${encodeURIComponent(m.name)}`,
              });
         });
     }

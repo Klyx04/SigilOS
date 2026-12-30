@@ -6,7 +6,7 @@ import dynamic from 'next/dynamic';
 import {
     Map as MapIcon, Loader2, Target, Eye, EyeOff, Trophy,
     Clock, ZoomIn, Compass, ChevronDown, ChevronLeft, ChevronRight, Plus, Minus, Users, Trash2, X, CheckCircle2, Copy,
-    Crown, Play, Palette, Smartphone, HelpCircle, LogOut, RotateCcw, Flag, Rocket, Bomb, Lock, Shield, Mic, Zap, MapPin, FileText, Pickaxe
+    Crown, Play, Palette, Smartphone, HelpCircle, LogOut, RotateCcw, Flag, Rocket, Bomb, Lock, Shield, Mic, Zap, MapPin, FileText, Pickaxe, Hammer
 } from 'lucide-react';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { MemberAvatar } from '@/components/shared/member-avatar';
@@ -2973,371 +2973,348 @@ export default function InteractiveMapV2({
 
                 {/* --- GAMES TAB --- */}
                 {activeTab === 'games' && !activeSession && gamePhase === 'idle' && (
-                    <div className="absolute inset-0 bg-background/95  z-[500] overflow-y-auto pt-8 md:pt-12 pb-20 scrollbar-hide">
-                        {/* Background Decorative Elements */}
-                        <div className="absolute top-0 left-0 w-full h-64 bg-gradient-to-b from-success/5 to-transparent pointer-events-none" />
-                        <div className="absolute top-1/4 -left-20 w-80 h-80 bg-success/10 rounded-full  pointer-events-none" />
-                        <div className="absolute top-1/2 -right-20 w-80 h-80 bg-info/10 rounded-full  pointer-events-none" />
-
-                        <motion.div
-                            initial={{ opacity: 0, y: 20 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            className="p-4 md:p-6 lg:p-8 max-w-[1600px] mx-auto space-y-6 lg:space-y-10 relative"
-                        >
-                            <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 md:ml-10">
-                                <div className="flex flex-col gap-1.5">
-                                    <h2 className="text-foreground font-bold text-2xl md:text-3xl lg:text-4xl uppercase  tracking-tighter flex items-center gap-3 lg:gap-4 leading-tight">
-                                        <div className="w-6 lg:w-8 h-1 bg-gradient-to-r from-info to-transparent rounded-full shrink-0" />
-                                        L'Arène des Sigils
-                                    </h2>
-                                    <p className="text-muted-foreground text-caption md:text-xs font-medium uppercase tracking-wide leading-relaxed max-w-2xl">
+                    <div data-da="wakfu" data-block="ocre" className="da-minijeux-arena-root">
+                        <div className="da-minijeux-arena-inner">
+                            <header className="da-minijeux-arena-head">
+                                <div className="min-w-0">
+                                    <p className="da-minijeux-arena-kicker">Registre des épreuves</p>
+                                    <h2 className="da-title text-2xl md:text-3xl lg:text-4xl">L&apos;Arène des Sigils</h2>
+                                    <p className="da-minijeux-arena-lead">
                                         Défiez vos alliés dans des épreuves légendaires.
                                     </p>
                                 </div>
 
-                                {/* Games Sub-Tabs Selector */}
-                                <div className="flex p-1.5 bg-surface border border-border rounded-lg md:min-w-[340px]  ">
+                                <div className="da-minijeux-arena-tabs" aria-label="Sections de l'Arène">
                                     <button
+                                        type="button"
+                                        aria-pressed={gamesSubTab === 'arena'}
+                                        data-active={gamesSubTab === 'arena' ? 'true' : 'false'}
                                         onClick={() => setGamesSubTab('arena')}
-                                        className={cn(
-                                            "flex-1 px-6 py-3 rounded-xl text-caption font-bold uppercase  tracking-wide transition-all gap-2 flex items-center justify-center",
-                                            gamesSubTab === 'arena' 
-                                                ? "bg-success text-success-foreground  " 
-                                                : "text-foreground/70 hover:text-foreground hover:bg-elevated"
-                                        )}
+                                        className="da-minijeux-arena-tab"
                                     >
-                                        <Rocket size={14} className={cn("transition-transform", gamesSubTab === 'arena' && "animate-bounce-subtle")} />
-                                        Jeux & Salons
+                                        <Rocket size={14} aria-hidden="true" />
+                                        Jeux &amp; Salons
                                     </button>
                                     <button
+                                        type="button"
+                                        aria-pressed={gamesSubTab === 'ladder'}
+                                        data-active={gamesSubTab === 'ladder' ? 'true' : 'false'}
                                         onClick={() => setGamesSubTab('ladder')}
-                                        className={cn(
-                                            "flex-1 px-6 py-3 rounded-xl text-caption font-bold uppercase  tracking-wide transition-all gap-2 flex items-center justify-center",
-                                            gamesSubTab === 'ladder' 
-                                                ? "bg-warning text-warning-foreground  " 
-                                                : "text-foreground/70 hover:text-foreground hover:bg-elevated"
-                                        )}
+                                        className="da-minijeux-arena-tab"
                                     >
-                                        <Trophy size={14} className={cn("transition-transform", gamesSubTab === 'ladder' && "animate-bounce-subtle")} />
+                                        <Trophy size={14} aria-hidden="true" />
                                         Panthéon
                                     </button>
                                 </div>
-                            </div>
+                            </header>
 
                             {gamesSubTab === 'arena' ? (
                                 <>
-                                    {/* --- LOBBIES SECTION (MOVED TO TOP FOR UI/UX) --- */}
-                                    <div className="md:ml-10">
-                                <div className="flex items-center gap-4 mb-4 lg:mb-6">
-                                    <div className="w-2 h-2 rounded-full bg-success animate-pulse" />
-                                    <h4 className="text-muted-foreground font-bold uppercase text-xs tracking-[0.2em]">Salons en attente de joueurs</h4>
-                                    <div className="flex-1 h-px bg-border" />
-                                </div>
-
-                                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 lg:gap-4 max-h-[400px] overflow-y-auto pr-2 custom-scrollbar">
-                                    {(availableSessions.length === 0 && bombRooms.length === 0) ? (
-                                        <div className="col-span-full h-16 lg:h-20 flex items-center justify-center border border-dashed border-border rounded-lg bg-surface/60 text-muted-foreground  font-bold uppercase text-caption tracking-[0.2em] text-center px-4">
-                                            Aucun salon actif • Créez le vôtre pour commencer
+                                    <section className="da-minijeux-arena-section" aria-label="Salons en attente de joueurs">
+                                        <div className="da-minijeux-arena-section-head">
+                                            <h3 className="da-minijeux-arena-section-title">Salons en attente de joueurs</h3>
+                                            <div className="da-minijeux-arena-section-rule" aria-hidden="true" />
                                         </div>
-                                    ) : (
-                                        <>
-                                            {availableSessions.map(room => (
-                                                <div key={room.id} className="p-4 bg-surface border border-success/10 rounded-xl flex items-center justify-between group/lobby hover:bg-success/5 transition-all">
-                                                    <div className="flex flex-col min-w-0 pr-2">
-                                                        <span className="text-foreground font-bold text-xs uppercase  truncate">{room.hostName}</span>
-                                                        <span className="text-success/40 text-caption font-bold uppercase mt-0.5 whitespace-nowrap">Guesser • {room.playerCount}/8</span>
-                                                    </div>
-                                                    <div className="flex items-center gap-2">
-                                                        {room.state === 'IN_PROGRESS' || room.state === 'COUNTDOWN' ? (
-                                                             <div className="px-3 lg:px-4 py-1.5 lg:py-2 rounded-lg bg-success/10 border border-success/20 text-success/50 font-bold uppercase text-caption cursor-not-allowed ">
-                                                                 En cours
-                                                             </div>
-                                                         ) : room.state === 'RESULT' || room.state === 'FINISHED' ? (
-                                                             <div className="px-3 lg:px-4 py-1.5 lg:py-2 rounded-lg bg-warning/10 border border-warning/20 text-warning/50 font-bold uppercase text-caption cursor-not-allowed ">
-                                                                 Fini
-                                                             </div>
-                                                         ) : (
-                                                            <button 
-                                                                onClick={() => handleJoinRoom(room)} 
-                                                                disabled={joiningId === room.id}
-                                                                className="px-3 lg:px-4 py-1.5 lg:py-2 rounded-lg bg-success text-success-foreground font-bold uppercase text-caption   opacity-90 hover:opacity-100 transition-all disabled:opacity-50"
-                                                            >
-                                                                {joiningId === room.id ? <Loader2 className="w-3 h-3 animate-spin" /> : "Rejoindre"}
-                                                            </button>
-                                                        )}
-                                                        <button 
-                                                            onClick={() => handleJoinRoom(room, true)} 
-                                                            disabled={joiningId === room.id}
-                                                            className="px-2 lg:px-3 py-1.5 lg:py-2 rounded-lg bg-surface text-foreground/80 hover:bg-elevated hover:text-foreground font-bold uppercase text-caption transition-all"
-                                                        >
-                                                            Regarder
-                                                        </button>
-                                                    </div>
+                                        <div className="da-minijeux-arena-rooms">
+                                            {(availableSessions.length === 0 && bombRooms.length === 0) ? (
+                                                <div className="da-minijeux-arena-empty">
+                                                    Aucun salon actif • Créez le vôtre pour commencer
                                                 </div>
-                                            ))}
-                                            {bombRooms.map(room => (
-                                                <div key={room.roomId} className="p-4 bg-surface border border-danger/10 rounded-xl flex items-center justify-between group/lobby hover:bg-danger/5 transition-all">
-                                                    <div className="flex flex-col min-w-0 pr-2">
-                                                        <span className="text-foreground font-bold text-xs uppercase  truncate">{room.roomId}</span>
-                                                        <span className="text-danger/40 text-caption font-bold uppercase mt-0.5 whitespace-nowrap">Bomb • {room.playerCount}/8</span>
-                                                    </div>
-                                                    <div className="flex items-center gap-2">
-                                                        {room.state !== 'LOBBY' ? (
-                                                            <div className="px-3 lg:px-4 py-1.5 lg:py-2 rounded-lg bg-danger/10 border border-danger/20 text-danger/50 font-bold uppercase text-caption cursor-not-allowed ">
-                                                                Lancé
+                                            ) : (
+                                                <>
+                                                    {availableSessions.map(room => (
+                                                        <div key={room.id} className="da-minijeux-arena-room">
+                                                            <div className="min-w-0">
+                                                                <span className="da-minijeux-arena-room-name">{room.hostName}</span>
+                                                                <span className="da-minijeux-arena-room-meta">Guesser • {room.playerCount}/8</span>
                                                             </div>
-                                                        ) : (
-                                                            <a href={`/dashboard/${guildId}/mini-jeux/sigil-bomb?room=${room.roomId}`} className="px-3 lg:px-4 py-1.5 lg:py-2 rounded-lg bg-danger text-danger-foreground font-bold uppercase text-caption   opacity-90 hover:opacity-100 transition-all text-center">Rejoindre</a>
-                                                        )}
-                                                        <a href={`/dashboard/${guildId}/mini-jeux/sigil-bomb?room=${room.roomId}&spectate=true`} className="px-2 lg:px-3 py-1.5 lg:py-2 rounded-lg bg-surface text-foreground/80 hover:bg-elevated hover:text-foreground font-bold uppercase text-caption transition-all text-center">Regarder</a>
-                                                    </div>
-                                                </div>
-                                            ))}
-                                        </>
-                                    )}
-                                </div>
-                            </div>
-
-                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-5xl mx-auto w-full items-stretch mt-4">
-
-                                    {/* Geoguesser Card */}
-                                    <motion.div
-                                        whileHover={getGameStatus('guesser').isEnabled ? { y: -3 } : {}}
-                                        className={cn(
-                                            "group relative bg-surface/90  border rounded-lg p-6 md:p-8 flex flex-col transition-all  overflow-hidden h-full",
-                                            getGameStatus('guesser').isEnabled 
-                                                ? "hover:border-success/50 hover:bg-surface border-border" 
-                                                : "border-danger/20 grayscale opacity-70"
-                                        )}
-                                    >
-                                        <div className="absolute top-0 right-0 w-36 h-36 bg-success/5 rounded-full  group-hover:bg-success/10 transition-all duration-300" />
-
-                                        <div className="relative z-10 flex flex-col h-full justify-between">
-                                            <div>
-                                                <div className="flex items-start justify-between mb-6">
-                                                    <div className="w-14 h-14 md:w-16 md:h-16 rounded-xl bg-success/10 flex items-center justify-center border border-success/20 group- transition-all duration-300">
-                                                        <Target className="text-success w-7 h-7 md:w-8 md:h-8" strokeWidth={2.2} />
-                                                    </div>
-                                                    <div className="px-3 py-1 rounded-lg bg-success/10 border border-success/20 text-success text-caption font-extrabold uppercase tracking-wider">
-                                                        {getGameStatus('guesser').isEnabled ? 'EXPLORATION' : 'MAINTENANCE'}
-                                                    </div>
-                                                </div>
-
-                                                <h3 className="text-foreground font-bold text-2xl md:text-3xl uppercase tracking-tight mb-1 group-hover:text-success transition-colors">Sigil-Guesser</h3>
-                                                <div className="mb-4">
-                                                    <span className="text-success/70 text-xs font-bold uppercase tracking-wider">"Où suis-je ? Le Zaap est cassé !"</span>
-                                                </div>
-                                                <p className="text-muted-foreground text-xs md:text-sm font-medium leading-relaxed mb-6">
-                                                    {getGameStatus('guesser').isEnabled 
-                                                        ? "Un mystérieux incident de Zaap vous a projeté dans l'inconnu. Saurez-vous identifier ce fragment du Monde des Douze pour retrouver votre chemin ?"
-                                                        : getGameStatus('guesser').message}
-                                                </p>
-                                            </div>
-
-                                            <div className="space-y-3 mt-auto">
-                                                {getGameStatus('guesser').isEnabled ? (
-                                                    <>
-                                                        <button
-                                                            onClick={handleCreateRoom}
-                                                            disabled={isCreating || joiningId !== null}
-                                                            className="w-full py-3.5 rounded-xl bg-success hover:bg-success text-success-foreground font-bold uppercase text-xs tracking-wider   transition-all flex items-center justify-center gap-2 disabled:opacity-50 active:scale-95"
-                                                        >
-                                                            {isCreating ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Plus size={16} /> Créer un Salon</>}
-                                                        </button>
-                                                        <button
-                                                            onClick={handleSoloMode}
-                                                            className="w-full py-3.5 rounded-xl bg-elevated text-foreground font-bold uppercase text-xs tracking-wider border border-border hover:bg-elevated hover:text-foreground transition-all flex items-center justify-center gap-2 active:scale-95"
-                                                        >
-                                                            <Compass size={16} /> Jouer Solo
-                                                        </button>
-                                                    </>
-                                                ) : (
-                                                    <div className="w-full py-3.5 rounded-xl bg-danger/10 border border-danger/30 text-danger text-center text-xs font-bold uppercase tracking-wider">
-                                                        Indisponible
-                                                    </div>
-                                                )}
-                                            </div>
+                                                            <div className="da-minijeux-arena-room-actions">
+                                                                {room.state === 'IN_PROGRESS' || room.state === 'COUNTDOWN' ? (
+                                                                    <span className="da-minijeux-arena-room-state">En cours</span>
+                                                                ) : room.state === 'RESULT' || room.state === 'FINISHED' ? (
+                                                                    <span className="da-minijeux-arena-room-state">Fini</span>
+                                                                ) : (
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={() => handleJoinRoom(room)}
+                                                                        disabled={joiningId === room.id}
+                                                                        className="da-minijeux-arena-btn"
+                                                                        data-size="sm"
+                                                                    >
+                                                                        {joiningId === room.id ? <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" /> : "Rejoindre"}
+                                                                    </button>
+                                                                )}
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => handleJoinRoom(room, true)}
+                                                                    disabled={joiningId === room.id}
+                                                                    className="da-minijeux-arena-btn"
+                                                                    data-variant="ghost"
+                                                                    data-size="sm"
+                                                                >
+                                                                    Regarder
+                                                                </button>
+                                                            </div>
+                                                        </div>
+                                                    ))}
+                                                    {bombRooms.map(room => (
+                                                        <div key={room.roomId} className="da-minijeux-arena-room">
+                                                            <div className="min-w-0">
+                                                                <span className="da-minijeux-arena-room-name">{room.roomId}</span>
+                                                                <span className="da-minijeux-arena-room-meta">Bomb • {room.playerCount}/8</span>
+                                                            </div>
+                                                            <div className="da-minijeux-arena-room-actions">
+                                                                {room.state !== 'LOBBY' ? (
+                                                                    <span className="da-minijeux-arena-room-state">Lancé</span>
+                                                                ) : (
+                                                                    <a
+                                                                        href={`/dashboard/${guildId}/mini-jeux/sigil-bomb?room=${room.roomId}`}
+                                                                        className="da-minijeux-arena-btn"
+                                                                        data-size="sm"
+                                                                    >
+                                                                        Rejoindre
+                                                                    </a>
+                                                                )}
+                                                                <a
+                                                                    href={`/dashboard/${guildId}/mini-jeux/sigil-bomb?room=${room.roomId}&spectate=true`}
+                                                                    className="da-minijeux-arena-btn"
+                                                                    data-variant="ghost"
+                                                                    data-size="sm"
+                                                                >
+                                                                    Regarder
+                                                                </a>
+                                                            </div>
+                                                        </div>
+                                                    ))}
+                                                </>
+                                            )}
                                         </div>
-                                    </motion.div>
+                                    </section>
 
-                                    {/* Sigil-Bomb Card */}
-                                    <motion.div
-                                        whileHover={getGameStatus('bomb').isEnabled ? { y: -3 } : {}}
-                                        className={cn(
-                                            "group relative bg-surface/90  border rounded-lg p-6 md:p-8 flex flex-col transition-all  overflow-hidden h-full",
-                                            getGameStatus('bomb').isEnabled 
-                                                ? "hover:border-danger/50 hover:bg-surface border-border" 
-                                                : "border-danger/20 grayscale opacity-70"
-                                        )}
-                                    >
-                                        <div className="absolute top-0 right-0 w-36 h-36 bg-danger/5 rounded-full  group-hover:bg-danger/10 transition-all duration-300" />
-                                        
-                                        <div className="relative z-10 flex flex-col h-full justify-between">
-                                            <div>
-                                                <div className="flex items-start justify-between mb-6">
-                                                    <div className="w-14 h-14 md:w-16 md:h-16 rounded-xl bg-danger/10 flex items-center justify-center border border-danger/20 group- transition-all duration-300">
-                                                        <Bomb className="text-danger w-7 h-7 md:w-8 md:h-8" />
-                                                    </div>
-                                                    <div className="px-3 py-1 rounded-lg bg-danger/10 border border-danger/20 text-danger text-caption font-extrabold uppercase tracking-wider">
-                                                        {getGameStatus('bomb').isEnabled ? 'ACTION' : 'MAINTENANCE'}
-                                                    </div>
+                                    <section className="da-minijeux-arena-section" aria-label="Jeux disponibles">
+                                        <div className="da-minijeux-arena-cards">
+                                            {/* Sigil-Guesser */}
+                                            <article
+                                                className="da-minijeux-arena-card"
+                                                data-disabled={getGameStatus('guesser').isEnabled ? 'false' : 'true'}
+                                            >
+                                                <div className="da-minijeux-arena-card-head">
+                                                    <span className="da-minijeux-arena-card-icon">
+                                                        <Target size={26} strokeWidth={2} aria-hidden="true" />
+                                                    </span>
+                                                    <span className="da-minijeux-arena-badge">
+                                                        {getGameStatus('guesser').isEnabled ? 'Exploration' : 'Maintenance'}
+                                                    </span>
                                                 </div>
-
-                                                <h3 className="text-foreground font-bold text-2xl md:text-3xl uppercase tracking-tight mb-1 group-hover:text-danger transition-colors">Sigil-Bomb</h3>
-                                                <div className="mb-4">
-                                                    <span className="text-danger/70 text-xs font-bold uppercase tracking-wider">"L'art explosif des Roublards"</span>
+                                                <div className="da-minijeux-arena-card-body">
+                                                    <h3 className="da-title da-minijeux-arena-card-title text-2xl">Sigil-Guesser</h3>
+                                                    <p className="da-minijeux-arena-tagline">« Où suis-je ? Le Zaap est cassé ! »</p>
+                                                    <p className="da-minijeux-arena-desc">
+                                                        {getGameStatus('guesser').isEnabled
+                                                            ? "Un mystérieux incident de Zaap vous a projeté dans l'inconnu. Saurez-vous identifier ce fragment du Monde des Douze pour retrouver votre chemin ?"
+                                                            : getGameStatus('guesser').message}
+                                                    </p>
                                                 </div>
-                                                <p className="text-muted-foreground text-xs md:text-sm font-medium leading-relaxed mb-6">
-                                                    {getGameStatus('bomb').isEnabled 
-                                                        ? "Trouvez les mots imposés par la Reine avant que sa bombe n'explose. Un duel de vocabulaire explosif dans la Dimension Sram !"
-                                                        : getGameStatus('bomb').message}
-                                                </p>
-                                            </div>
+                                                <div className="da-minijeux-arena-actions">
+                                                    {getGameStatus('guesser').isEnabled ? (
+                                                        <>
+                                                            <button
+                                                                type="button"
+                                                                onClick={handleCreateRoom}
+                                                                disabled={isCreating || joiningId !== null}
+                                                                className="da-minijeux-arena-btn"
+                                                            >
+                                                                {isCreating ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Plus size={16} aria-hidden="true" />}
+                                                                Créer un Salon
+                                                            </button>
+                                                            <button
+                                                                type="button"
+                                                                onClick={handleSoloMode}
+                                                                className="da-minijeux-arena-btn"
+                                                                data-variant="ghost"
+                                                            >
+                                                                <Compass size={16} aria-hidden="true" />
+                                                                Jouer Solo
+                                                            </button>
+                                                        </>
+                                                    ) : (
+                                                        <div className="da-minijeux-arena-unavailable">Indisponible</div>
+                                                    )}
+                                                </div>
+                                            </article>
 
-                                            <div className="space-y-3 mt-auto">
-                                                {getGameStatus('bomb').isEnabled ? (
-                                                    <a 
-                                                        href={`/dashboard/${guildId}/mini-jeux/sigil-bomb`}
-                                                        className="w-full py-3.5 rounded-xl bg-danger hover:bg-danger text-danger-foreground font-bold uppercase text-xs tracking-wider   transition-all flex items-center justify-center gap-2 text-center active:scale-95"
-                                                    >
-                                                        <Plus size={16} /> Créer un Salon
-                                                    </a>
-                                                ) : (
-                                                    <div className="w-full py-3.5 rounded-xl bg-danger/10 border border-danger/30 text-danger text-center text-xs font-bold uppercase tracking-wider">
-                                                        Indisponible
-                                                    </div>
-                                                )}
-                                            </div>
+                                            {/* Sigil-Bomb */}
+                                            <article
+                                                className="da-minijeux-arena-card"
+                                                data-disabled={getGameStatus('bomb').isEnabled ? 'false' : 'true'}
+                                            >
+                                                <div className="da-minijeux-arena-card-head">
+                                                    <span className="da-minijeux-arena-card-icon">
+                                                        <Bomb size={26} strokeWidth={2} aria-hidden="true" />
+                                                    </span>
+                                                    <span className="da-minijeux-arena-badge">
+                                                        {getGameStatus('bomb').isEnabled ? 'Action' : 'Maintenance'}
+                                                    </span>
+                                                </div>
+                                                <div className="da-minijeux-arena-card-body">
+                                                    <h3 className="da-title da-minijeux-arena-card-title text-2xl">Sigil-Bomb</h3>
+                                                    <p className="da-minijeux-arena-tagline">« L&apos;art explosif des Roublards »</p>
+                                                    <p className="da-minijeux-arena-desc">
+                                                        {getGameStatus('bomb').isEnabled
+                                                            ? "Trouvez les mots imposés par la Reine avant que sa bombe n'explose. Un duel de vocabulaire explosif dans la Dimension Sram !"
+                                                            : getGameStatus('bomb').message}
+                                                    </p>
+                                                </div>
+                                                <div className="da-minijeux-arena-actions">
+                                                    {getGameStatus('bomb').isEnabled ? (
+                                                        <a
+                                                            href={`/dashboard/${guildId}/mini-jeux/sigil-bomb`}
+                                                            className="da-minijeux-arena-btn"
+                                                        >
+                                                            <Plus size={16} aria-hidden="true" />
+                                                            Créer un Salon
+                                                        </a>
+                                                    ) : (
+                                                        <div className="da-minijeux-arena-unavailable">Indisponible</div>
+                                                    )}
+                                                </div>
+                                            </article>
+
+                                            {/* L'Atelier de Kerubim */}
+                                            <article
+                                                className="da-minijeux-arena-card"
+                                                data-disabled={getGameStatus('atelier').isEnabled ? 'false' : 'true'}
+                                            >
+                                                <div className="da-minijeux-arena-card-head">
+                                                    <span className="da-minijeux-arena-card-icon">
+                                                        <Hammer size={26} strokeWidth={2} aria-hidden="true" />
+                                                    </span>
+                                                    <span className="da-minijeux-arena-badge">
+                                                        {getGameStatus('atelier').isEnabled ? 'Artisanat' : 'Maintenance'}
+                                                    </span>
+                                                </div>
+                                                <div className="da-minijeux-arena-card-body">
+                                                    <h3 className="da-title da-minijeux-arena-card-title text-2xl">L&apos;Atelier de Kerubim</h3>
+                                                    <p className="da-minijeux-arena-tagline">« La recette mystère de Kerubim »</p>
+                                                    <p className="da-minijeux-arena-desc">
+                                                        {getGameStatus('atelier').isEnabled
+                                                            ? "Reconstituez une recette légendaire en retrouvant l'ingrédient masqué. Un défi d'observation et de mémoire pour toute la guilde."
+                                                            : getGameStatus('atelier').message}
+                                                    </p>
+                                                </div>
+                                                <div className="da-minijeux-arena-actions">
+                                                    {getGameStatus('atelier').isEnabled ? (
+                                                        <a
+                                                            href={`/dashboard/${guildId}/mini-jeux/atelier-kerubim`}
+                                                            className="da-minijeux-arena-btn"
+                                                        >
+                                                            <Hammer size={16} aria-hidden="true" />
+                                                            Ouvrir l&apos;Atelier
+                                                        </a>
+                                                    ) : (
+                                                        <div className="da-minijeux-arena-unavailable">Indisponible</div>
+                                                    )}
+                                                </div>
+                                            </article>
                                         </div>
-                                    </motion.div>
-
-                                    </div>
+                                    </section>
                                 </>
                             ) : (
-                                <motion.div
-                                    initial={{ opacity: 0, scale: 0.98 }}
-                                    animate={{ opacity: 1, scale: 1 }}
-                                    className="md:ml-10 bg-background  border border-border rounded-lg p-8 flex flex-col  relative overflow-hidden min-h-[600px]"
-                                >
-                                    <div className="absolute top-0 right-0 w-64 h-64 bg-warning/5 rounded-full  pointer-events-none" />
-
-                                    <div className="flex flex-col md:flex-row items-center justify-between gap-6 mb-10 pb-10 border-b border-border">
-                                        <div className="flex flex-col">
-                                            <h3 className="text-foreground font-bold text-3xl md:text-4xl uppercase  tracking-tighter mb-2">L'Élite des Sigils</h3>
-                                            <div className="px-4 py-1.5 rounded-full bg-warning/10 border border-warning/20 flex items-center justify-center gap-2 self-start">
-                                                <Trophy size={14} className="text-warning" />
-                                                <span className="text-warning text-caption font-bold uppercase tracking-wide">Hall of Fame</span>
+                                <section className="da-minijeux-arena-section da-minijeux-arena-panel" aria-label="Panthéon">
+                                    <div className="da-minijeux-arena-ladder-head">
+                                        <div>
+                                            <p className="da-minijeux-arena-kicker">Hall of Fame</p>
+                                            <h3 className="da-title text-2xl md:text-3xl">L&apos;Élite des Sigils</h3>
+                                        </div>
+                                        <div className="da-minijeux-arena-ladder-filters">
+                                            <div className="da-minijeux-arena-tabs" aria-label="Jeu du classement">
+                                                <button
+                                                    type="button"
+                                                    aria-pressed={ladderGame === 'guesser'}
+                                                    data-active={ladderGame === 'guesser' ? 'true' : 'false'}
+                                                    onClick={() => setLadderGame('guesser')}
+                                                    className="da-minijeux-arena-tab"
+                                                >
+                                                    <Target size={14} aria-hidden="true" />
+                                                    Guesser
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    aria-pressed={ladderGame === 'bomb'}
+                                                    data-active={ladderGame === 'bomb' ? 'true' : 'false'}
+                                                    onClick={() => setLadderGame('bomb')}
+                                                    className="da-minijeux-arena-tab"
+                                                >
+                                                    <Bomb size={14} aria-hidden="true" />
+                                                    Bomb
+                                                </button>
                                             </div>
-                                        </div>
-
-                                        <div className="flex gap-2 p-1.5 bg-background/40 rounded-lg border border-border">
-                                            <button
-                                                onClick={() => setLadderGame('guesser')}
-                                                className={cn(
-                                                    "px-6 py-2.5 rounded-xl text-xs font-bold uppercase  transition-all flex items-center gap-2",
-                                                    ladderGame === 'guesser' 
-                                                        ? "bg-success text-success-foreground  " 
-                                                        : "text-muted-foreground hover:text-foreground"
-                                                )}
-                                            >
-                                                <Target size={14} />
-                                                Guesser
-                                            </button>
-                                            <button
-                                                onClick={() => setLadderGame('bomb')}
-                                                className={cn(
-                                                    "px-6 py-2.5 rounded-xl text-xs font-bold uppercase  transition-all flex items-center gap-2",
-                                                    ladderGame === 'bomb' 
-                                                        ? "bg-danger text-danger-foreground  " 
-                                                        : "text-muted-foreground hover:text-foreground"
-                                                )}
-                                            >
-                                                <Bomb size={14} />
-                                                Bomb
-                                            </button>
-                                        </div>
-
-                                        <div className="flex gap-2 p-1.5 bg-background/40 rounded-lg border border-border">
-                                            <button
-                                                onClick={() => setLadderType('all_time')}
-                                                className={cn(
-                                                    "px-6 py-2.5 rounded-xl text-caption font-bold uppercase transition-all",
-                                                    ladderType === 'all_time' ? 'bg-elevated text-foreground' : 'text-muted-foreground hover:text-foreground'
-                                                )}
-                                            >
-                                                Général
-                                            </button>
-                                            <button
-                                                onClick={() => setLadderType('month')}
-                                                className={cn(
-                                                    "px-6 py-2.5 rounded-xl text-caption font-bold uppercase transition-all",
-                                                    ladderType === 'month' ? 'bg-elevated text-foreground' : 'text-muted-foreground hover:text-foreground'
-                                                )}
-                                            >
-                                                Mensuel
-                                            </button>
+                                            <div className="da-minijeux-arena-tabs" aria-label="Période du classement">
+                                                <button
+                                                    type="button"
+                                                    aria-pressed={ladderType === 'all_time'}
+                                                    data-active={ladderType === 'all_time' ? 'true' : 'false'}
+                                                    onClick={() => setLadderType('all_time')}
+                                                    className="da-minijeux-arena-tab"
+                                                >
+                                                    Général
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    aria-pressed={ladderType === 'month'}
+                                                    data-active={ladderType === 'month' ? 'true' : 'false'}
+                                                    onClick={() => setLadderType('month')}
+                                                    className="da-minijeux-arena-tab"
+                                                >
+                                                    Mensuel
+                                                </button>
+                                            </div>
                                         </div>
                                     </div>
 
-                                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 lg:gap-6 overflow-y-auto pr-2 custom-scrollbar flex-1 pb-10">
-                                         {isLoadingLadder ? (
-                                            <div className="col-span-full h-64 flex flex-col items-center justify-center text-muted-foreground font-bold uppercase text-sm animate-pulse gap-4">
-                                                <div className="w-12 h-12 border-4 border-warning/20 border-t-warning rounded-full animate-spin" />
-                                                Chargement du Panthéon...
+                                    <div className="da-minijeux-arena-ladder">
+                                        {isLoadingLadder ? (
+                                            <div className="da-minijeux-arena-ladder-empty">
+                                                <Loader2 className="h-8 w-8 animate-spin" aria-hidden="true" />
+                                                <p className="da-minijeux-arena-kicker">Chargement du Panthéon...</p>
                                             </div>
                                         ) : ladder.length > 0 ? (
                                             ladder.map((entry, index) => (
-                                                <motion.div 
-                                                    initial={{ opacity: 0, y: 10 }}
-                                                    animate={{ opacity: 1, y: 0 }}
-                                                    transition={{ delay: index * 0.05 }}
-                                                    key={entry.userId || entry.id} 
-                                                    className={cn(
-                                                        "p-6 rounded-lg flex items-center justify-between group transition-all relative overflow-hidden",
-                                                        index === 0 
-                                                            ? "bg-gradient-to-br from-warning/20 to-transparent border border-warning/30 " 
-                                                            : "bg-surface border border-border hover:bg-surface hover:border-border"
-                                                    )}
+                                                <div
+                                                    key={entry.userId || entry.id}
+                                                    className="da-minijeux-arena-ladder-row"
+                                                    data-first={index === 0 ? 'true' : 'false'}
                                                 >
-                                                    <div className="flex items-center gap-5 min-w-0 pr-2">
-                                                        <div className={cn(
-                                                            "w-12 h-12 rounded-lg flex items-center justify-center font-bold text-lg  shrink-0",
-                                                            index === 0 ? "bg-warning text-warning-foreground  " :
-                                                            index === 1 ? "bg-surface text-foreground" :
-                                                            index === 2 ? "bg-warning text-warning-foreground  " :
-                                                            "text-muted-foreground bg-surface border border-border"
-                                                        )}>
-                                                            {index === 0 ? <img src="/assets/dofus/game-icons/crown.png" alt="1er" className="w-5 h-5 object-contain" /> : index + 1}
-                                                        </div>
-                                                        <div className="flex flex-col min-w-0">
-                                                            <div className="flex items-center gap-2">
-                                                                <span className="text-foreground font-bold text-sm uppercase  truncate">{entry.userName}</span>
-                                                                {index < 3 && <div className="w-1.5 h-1.5 rounded-full bg-warning animate-pulse shrink-0" />}
-                                                            </div>
-                                                            <span className="text-muted-foreground text-caption font-bold uppercase tracking-[0.2em]">{ladderGame === 'guesser' ? 'Explorateur' : 'Artificier'}</span>
+                                                    <div className="flex min-w-0 items-center gap-3">
+                                                        <span className="da-minijeux-arena-rank">
+                                                            {index === 0 ? (
+                                                                <img src="/assets/dofus/game-icons/crown.png" alt="1er" loading="lazy" decoding="async" />
+                                                            ) : (
+                                                                index + 1
+                                                            )}
+                                                        </span>
+                                                        <div className="min-w-0">
+                                                            <span className="da-minijeux-arena-ladder-name">{entry.userName}</span>
+                                                            <span className="da-minijeux-arena-ladder-sub">
+                                                                {ladderGame === 'guesser' ? 'Explorateur' : 'Artificier'}
+                                                            </span>
                                                         </div>
                                                     </div>
-                                                    <div className="text-right shrink-0">
-                                                        <div className={cn(
-                                                            "font-bold text-lg  whitespace-nowrap",
-                                                            index === 0 ? "text-warning" : "text-muted-foreground"
-                                                        )}>
-                                                            {entry.bestScore || 0} 
-                                                            <span className="text-caption ml-1.5 opacity-40 not-italic">pts</span>
-                                                        </div>
-                                                    </div>
-                                                </motion.div>
+                                                    <span className="da-minijeux-arena-ladder-score">
+                                                        {entry.bestScore || 0} pts
+                                                    </span>
+                                                </div>
                                             ))
                                         ) : (
-                                            <div className="col-span-full h-64 flex flex-col items-center justify-center text-foreground/5 font-bold uppercase text-sm  text-center p-10 gap-4">
-                                                <Trophy size={48} className="opacity-10" />
-                                                Le Panthéon est encore vide...
+                                            <div className="da-minijeux-arena-ladder-empty">
+                                                <Trophy size={36} aria-hidden="true" />
+                                                <p className="da-minijeux-arena-kicker">Le Panthéon est encore vide...</p>
                                             </div>
                                         )}
                                     </div>
-                                </motion.div>
+                                </section>
                             )}
-                        </motion.div>
+                        </div>
                     </div>
                 )}
 

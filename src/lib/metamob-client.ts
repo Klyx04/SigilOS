@@ -190,6 +190,7 @@ const QuestDetailsSchema = z.object({
 
 const MatchMonsterSchema = z.object({
     id: z.number(),
+    official_id: z.number().nullable().optional(),
     name: LocalizedNameSchema,
     available: z.number(),
     needed: z.number(),
@@ -296,11 +297,16 @@ const ConversationCursorSchema = z.object({
     next_before_id: z.number().nullable().optional(),
 });
 
+// Doc officielle (30/12/2026) : `creator` et les `username` (participants/messages)
+// peuvent être `null` (compte banni, bloqué ou supprimé définitivement). On accepte
+// `null` et on normalise en chaîne vide pour ne pas casser les consommateurs existants.
+const NullableUsernameSchema = z.string().nullable().transform((v) => v ?? "");
+
 const KralamoureEventSchema = z.object({
     id: z.number(),
     event_datetime: z.string(),
     description: z.string().nullable().optional(),
-    creator: z.string(),
+    creator: NullableUsernameSchema,
     participants_count: z.number().optional(),
     character_count: z.number().optional(),
     messages_count: z.number().optional(),
@@ -308,14 +314,14 @@ const KralamoureEventSchema = z.object({
 });
 
 const KralamoureParticipantSchema = z.object({
-    username: z.string(),
+    username: NullableUsernameSchema,
     character_count: z.number(),
 });
 
 const KralamoureEventDetailsSchema = KralamoureEventSchema.extend({
     participants: z.array(KralamoureParticipantSchema).optional(),
     messages: z.array(z.object({
-        username: z.string(),
+        username: NullableUsernameSchema,
         content: z.string(),
         created_at: z.string(),
     })).optional(),
@@ -694,13 +700,14 @@ async function fetchApi<T>(
 async function fetchPaginatedApi<T>(
     endpoint: string,
     itemSchema: z.ZodSchema<T>,
-    options: FetchOptions & { limit?: number; offset?: number } = {}
+    options: FetchOptions & { limit?: number; offset?: number; maxLimit?: number } = {}
 ): Promise<{ data: T[]; pagination: z.infer<typeof PaginationSchema> }> {
     const apiKey = options.guildApiKey;
     const params = new URLSearchParams();
 
-    // Official doc says limit max is 200
-    const finalLimit = Math.min(options.limit || 50, 200);
+    // Doc officielle : limite max 200 selon la route (50 pour matches/conversations).
+    const maxLimit = Math.min(Math.max(1, options.maxLimit ?? 200), 200);
+    const finalLimit = Math.min(Math.max(1, options.limit || 50), maxLimit);
     params.set("limit", finalLimit.toString());
     if (options.offset) params.set("offset", options.offset.toString());
     const fullEndpoint = `${endpoint}${endpoint.includes("?") ? "&" : "?"}${params}`;
@@ -845,7 +852,9 @@ export async function getUserQuests(username: string, options?: FetchOptions): P
 
 export async function getQuestDetails(username: string, slug: string, options?: FetchOptions & { status?: string; offset?: number; limit?: number; skipCache?: boolean }): Promise<QuestDetails> {
     const params = new URLSearchParams();
-    if (options?.status) params.set("status", options.status);
+    // Doc officielle : `status` accepte `wanted` / `offered` (défaut = tout).
+    // « all » n'est pas une valeur documentée : on l'omet pour garder le défaut.
+    if (options?.status && options.status !== "all") params.set("status", options.status);
     if (options?.limit) params.set("limit", options.limit.toString());
     if (options?.offset) params.set("offset", options.offset.toString());
     const query = params.toString() ? `?${params}` : '';
@@ -935,6 +944,8 @@ export async function getQuestMatches(
         MatchPartnerSchema,
         {
             ...options,
+            // Doc officielle : `limit` max **50** sur cette route (défaut 20).
+            maxLimit: 50,
             // `limit` / `offset` sont ajoutés par `fetchPaginatedApi` : ne pas les remettre ici.
             tags: [`metamob-quest-matches-${slug}`],
         }
@@ -1022,6 +1033,20 @@ export async function getOwnQuestMonsters(
 }
 
 /**
+ * GET /v1/quests/{slug} — réglages complets de SA quête (privé, clé perso).
+ * Doc 21/12/2026 : expose `show_trades`, `trade_mode`, seuils et `type_filters`.
+ */
+export async function getOwnQuestSettings(apiKey: string, slug: string): Promise<QuestSettings> {
+    if (!apiKey) throw new MetamobApiError("UNAUTHORIZED", "Une clé API personnelle est requise.");
+    if (!isSafeMetamobQuestSlug(slug)) throw new MetamobApiError("API_ERROR", "Identifiant de quête invalide.");
+    return fetchApi(`/v1/quests/${encodeURIComponent(slug)}`, QuestSettingsSchema, {
+        guildApiKey: apiKey,
+        revalidate: 0,
+        tags: [`metamob-own-quest-${slug}`],
+    });
+}
+
+/**
  * Détecte une quête Ocre parmi une liste (slug OU modèle).
  * Le slug seul ne suffit pas : Metamob slugifie le NOM PERSONNALISÉ
  * (ex. « Draconiros ») — d'où le repli sur le template (ids 1/2 ou >200 monstres,
@@ -1065,6 +1090,45 @@ export async function listSelfQuests(
 }
 
 /**
+ * GET public `/v1/users/{username}/quests/{slug}` paginé sur **toutes** les pages
+ * (limit max 200 côté API). Ne fait AUCUN repli privé : réservé à la lecture d'un
+ * autre membre (la clé fournie sert d'authentification, pas de clé propriétaire).
+ */
+export async function getPublicQuestDetailsAll(
+    pseudo: string,
+    slug: string,
+    options?: { limit?: number; status?: string } & FetchOptions
+): Promise<QuestDetails> {
+    const limit = Math.min(200, Math.max(1, options?.limit ?? 200));
+    const first = await getQuestDetails(pseudo, slug, {
+        ...options,
+        guildApiKey: options?.guildApiKey ?? undefined,
+        limit,
+        offset: 0,
+    });
+    const monsters = [...first.monsters];
+    let total = first.pagination?.total ?? monsters.length;
+    let offset = monsters.length;
+    while (monsters.length < total && first.monsters.length > 0 && offset < 5000) {
+        const page = await getQuestDetails(pseudo, slug, {
+            ...options,
+            guildApiKey: options?.guildApiKey ?? undefined,
+            limit,
+            offset,
+        });
+        if (page.monsters.length === 0) break;
+        monsters.push(...page.monsters);
+        offset += page.monsters.length;
+        total = Math.max(total, page.pagination?.total ?? total);
+    }
+    return {
+        ...first,
+        monsters,
+        pagination: { total: Math.max(total, monsters.length), limit, offset: 0 },
+    };
+}
+
+/**
  * Détails de SA quête : chemin historique (public) d'abord — rapide, éprouvé —
  * puis repli privé (liste own + monstres own) si 404.
  * Reconstruit un QuestDetails standard (mêmes consommateurs en aval).
@@ -1073,22 +1137,29 @@ export async function getSelfQuestDetails(
     pseudo: string,
     slug: string,
     apiKey?: string | null,
-    options?: { limit?: number } & FetchOptions
+    options?: { limit?: number; status?: string } & FetchOptions
 ): Promise<QuestDetails> {
+    // Doc officielle : `limit` max 200 sur /users/{username}/quests/{slug}.
+    // Une quête Ocre dépasse 200 cibles : on pagine TOUTES les pages (sinon les
+    // monstres au-delà de la première page étaient comptés « possédés » à tort).
+    const limit = Math.min(200, Math.max(1, options?.limit ?? 200));
     try {
-        return await getQuestDetails(pseudo, slug, { ...options, guildApiKey: apiKey ?? undefined });
+        return await getPublicQuestDetailsAll(pseudo, slug, {
+            ...options,
+            guildApiKey: apiKey ?? undefined,
+            limit,
+        });
     } catch (e) {
         if (!(e instanceof MetamobApiError) || e.code !== "NOT_FOUND") throw e;
     }
 
     // Repli privé : retrouver la quête (slug exact, sinon heuristique Ocre),
-    // puis paginer ses monstres via la route privée.
+    // puis paginer ses monstres via la route privée et relire ses réglages.
     if (!apiKey) throw new MetamobApiError("NOT_FOUND", "Ressource introuvable");
     const own = await getOwnQuests(apiKey);
     const quest = own.find((q) => q.slug === slug) ?? own.find(matchesOcreQuest) ?? own[0];
     if (!quest) throw new MetamobApiError("NOT_FOUND", "Ressource introuvable");
 
-    const limit = options?.limit ?? 200;
     const first = await getOwnQuestMonsters(apiKey, quest.slug, { limit });
     let monsters = [...first.monsters];
     const total = first.pagination.total;
@@ -1098,11 +1169,22 @@ export async function getSelfQuestDetails(
         monsters = [...monsters, ...page.monsters];
     }
 
+    let settings: QuestSettings | undefined;
+    try {
+        settings = await getOwnQuestSettings(apiKey, quest.slug);
+    } catch {
+        // Réglages best-effort : la progression reste servie même si l'endpoint échoue.
+    }
+
     return {
         slug: quest.slug,
-        character_name: quest.character_name,
-        current_step: quest.current_step,
-        parallel_quests: quest.parallel_quests,
+        character_name: settings?.character_name ?? quest.character_name,
+        current_step: settings?.current_step ?? quest.current_step,
+        parallel_quests: settings?.parallel_quests ?? quest.parallel_quests,
+        show_trades: settings?.show_trades ?? quest.show_trades,
+        trade_mode: settings?.trade_mode,
+        trade_offer_threshold: settings?.trade_offer_threshold,
+        trade_want_threshold: settings?.trade_want_threshold,
         server: quest.server,
         quest_template: quest.quest_template,
         monsters,
@@ -1131,13 +1213,16 @@ export async function getConversations(
 ): Promise<{ conversations: Conversation[]; pagination: z.infer<typeof PaginationSchema> }> {
     const params = new URLSearchParams();
     if (options?.status) params.set("status", options.status);
-    if (options?.limit) params.set("limit", Math.min(options.limit, 50).toString());
-    if (options?.offset) params.set("offset", options.offset.toString());
     const qs = params.toString() ? `?${params}` : "";
     const result = await fetchPaginatedApi(`/v1/conversations${qs}`, ConversationSchema, {
         guildApiKey: apiKey,
         revalidate: 0,
         tags: [`metamob-conversations`],
+        // Doc officielle : limit max 50 sur les conversations ; `limit`/`offset`
+        // sont ajoutés par `fetchPaginatedApi` (jamais de doublon dans la query).
+        maxLimit: 50,
+        limit: options?.limit,
+        offset: options?.offset,
     });
     return { conversations: result.data, pagination: result.pagination };
 }
@@ -1524,11 +1609,9 @@ export function normalizeQuestMonster(monster: QuestMonster, parallelQuests: num
 export async function verifyMetamobUser(username: string, options?: FetchOptions): Promise<{ pseudo: string; serveur: string | null; serverId: number | null; questSlug: string | null; characterName: string | null } | null> {
     try {
         const profile = await getUserProfile(username, options);
-        const ocreQuest = profile.quests?.find(q =>
-            q.quest_template.id === 1 || // Unity
-            q.quest_template.id === 2 || // Retro
-            (q.quest_template.monster_count ?? 0) > 200
-        );
+        // Doc 11/11/2026 : `quest_template.quest_type.slug` est le moyen le plus
+        // fiable d'identifier la quête Ocre ; les heuristiques restent en repli.
+        const ocreQuest = profile.quests?.find(matchesOcreQuest);
         const targetQuest = ocreQuest || profile.quests?.[0];
 
         return {

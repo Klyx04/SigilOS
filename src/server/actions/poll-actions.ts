@@ -26,7 +26,6 @@ import {
     POLL_TITLE_MIN_LENGTH,
 } from "@/lib/polls/limits";
 import { createAuditLog } from "@/server/actions/audit-actions";
-import { getGameDisplayName } from "@/lib/display-name";
 import { sanitizeHtml, sanitizeName } from "@/lib/security";
 import { rateLimit } from "@/lib/ratelimit";
 import { computeNonVoters, type PollMember } from "@/lib/polls/participation";
@@ -270,28 +269,13 @@ async function canCreatePoll(guildId: string, userId: string): Promise<boolean> 
 
     const ctx = await getUserContext(guildId);
     if (!ctx.isAuthenticated || !ctx.isMember) return false;
-    if (ctx.isAdmin || ctx.isSuperAdmin) return true;
-
-    // Check SigilOS custom roles — le profil est celui de `userId` dans CETTE guilde.
-    const activeGrants = await db.sigilRoleGrant.findMany({
-        where: {
-            profile: {
-                userId,
-                guild: { discordGuildId: guildId },
-            },
-            role: { slug: "poll-creator" },
-            revokedAt: null,
-            OR: [
-                { expiresAt: null },
-                { expiresAt: { gt: new Date() } },
-            ],
-        },
-    });
-    return activeGrants.length > 0;
+    // Rôle permanent `polls:create` attribué par un admin dans la matrice RBAC
+    // (ou admin / super-admin) ; le module `polls` est déjà appliqué au contexte.
+    return Boolean(ctx.canCreatePolls);
 }
 
-// Alias for UI/internal use
-export async function checkUserHasPollRole(guildId: string, userId: string): Promise<boolean> {
+/** Vérification interne/UI : l'utilisateur peut-il créer (et modifier) ses sondages ? */
+export async function checkUserCanCreatePoll(guildId: string, userId: string): Promise<boolean> {
     return canCreatePoll(guildId, userId);
 }
 
@@ -786,13 +770,13 @@ export async function updatePoll(rawData: unknown): Promise<ActionResponse> {
 
         const isAdmin = ctx.isAdmin || ctx.isSuperAdmin;
 
-        // Permission check: Admin or Creator WITH active Micro
+        // Permission check: Admin or creator WITH the `polls:create` RBAC permission
         const isCreator = poll.creatorId === profile.id;
-        const hasMicro = await checkUserHasPollRole(data.guildId, session.user.id);
+        const canEdit = await checkUserCanCreatePoll(data.guildId, session.user.id);
 
         if (!isAdmin) {
-            if (!isCreator || !hasMicro) {
-                return { success: false, error: "Vous devez avoir le micro pour modifier votre sondage." };
+            if (!isCreator || !canEdit) {
+                return { success: false, error: "Vous devez avoir la permission de créer des sondages pour modifier votre sondage." };
             }
         }
 
@@ -1332,253 +1316,7 @@ export async function checkCanCreatePoll(discordGuildId: string): Promise<Action
     if (!session?.user?.id) return { success: true, data: { canCreate: false } };
 
     const ctx = await getUserContext(discordGuildId);
-    // In the PIM system, all active members can potentially create a poll 
-    // (after acquiring the role), so we show the button to all members.
-    return { success: true, data: { canCreate: ctx.isMember } };
+    // Le droit de créer un sondage est un rôle permanent `polls:create` attribué
+    // par un admin (matrice RBAC), pas un verrou temporaire « micro ».
+    return { success: true, data: { canCreate: Boolean(ctx.isAuthenticated && ctx.isMember && ctx.canCreatePolls) } };
 }
-export async function getMicroStatus(discordGuildId: string): Promise<ActionResponse<{
-    holder: { id: string; name: string; image?: string } | null;
-    expiresAt?: string;
-    isMicroHolder: boolean;
-    isAdmin: boolean;
-    isSuperAdmin: boolean;
-}>> {
-    const session = await auth();
-    if (!session?.user?.id) return { success: false, error: "Unauthorized" };
-
-    try {
-        const ctx = await getUserContext(discordGuildId);
-        const guildConfig = await db.guildConfig.findUniqueOrThrow({ where: { discordGuildId } });
-
-        const activeGrant = await (db as any).sigilRoleGrant.findFirst({
-            where: {
-                role: { guildId: guildConfig.id, slug: "poll-creator" },
-                revokedAt: null,
-                expiresAt: { gt: new Date() }
-            },
-            include: {
-                profile: {
-                    include: { user: { select: { image: true, name: true } } }
-                }
-            },
-            // Déterministe : en cas de grants historiques multiples, le plus récent gagne.
-            orderBy: [{ grantedAt: "desc" }, { id: "desc" }]
-        });
-
-        if (!activeGrant) return { success: true, data: { holder: null, isMicroHolder: false, isAdmin: ctx.isAdmin, isSuperAdmin: ctx.isSuperAdmin } };
-
-        return {
-            success: true,
-            data: {
-                holder: {
-                    id: activeGrant.profileId,
-                    name: getGameDisplayName(activeGrant.profile),
-                    image: activeGrant.profile.user.image || undefined
-                },
-                expiresAt: activeGrant.expiresAt?.toISOString(),
-                isMicroHolder: activeGrant.profile.userId === session.user.id,
-                isAdmin: ctx.isAdmin,
-                isSuperAdmin: ctx.isSuperAdmin
-            }
-        };
-    } catch (e) {
-        return { success: false, error: "Impossible de récupérer le statut du micro" };
-    }
-}
-
-export async function acquirePollCreatorRole(discordGuildId: string): Promise<ActionResponse> {
-    const session = await auth();
-    if (!session?.user?.id) return { success: false, error: "Non authentifié" };
-
-    const rateLimitResult = await rateLimit(`poll:micro:acquire:${session.user.id}:${discordGuildId}`, 10, 60_000);
-    if (!rateLimitResult.success) {
-        return { success: false, error: "Trop de demandes de micro, réessaie dans une minute." };
-    }
-
-    const ctx = await getUserContext(discordGuildId);
-    const profileId = ctx.profileId;
-    if (!profileId) return { success: false, error: "Profil introuvable" };
-
-    try {
-        const guildConfig = await db.guildConfig.findUniqueOrThrow({ where: { discordGuildId } });
-
-        // 🔒 Acquisition atomique (isolation Serializable) : la vérification du
-        // titulaire, le cooldown et l'écriture du grant ne peuvent pas s'entrelacer
-        // avec une autre acquisition concurrente.
-        const txResult = await db.$transaction(async (tx) => {
-            // Ensure role exists (upsert : deux acquisitions simultanées ne créent pas de doublon)
-            const role = await tx.sigilRole.upsert({
-                where: { guildId_slug: { guildId: guildConfig.id, slug: "poll-creator" } },
-                create: {
-                    guildId: guildConfig.id,
-                    slug: "poll-creator",
-                    label: "Créateur de Sondages",
-                    description: "Permet de créer des sondages (Micro de Guilde)",
-                    permissions: ["polls:create"],
-                    color: "#06b6d4"
-                },
-                update: {},
-            });
-
-            // Check for active holder (ordre déterministe)
-            const activeGrant = await tx.sigilRoleGrant.findFirst({
-                where: {
-                    roleId: role.id,
-                    revokedAt: null,
-                    expiresAt: { gt: new Date() }
-                },
-                include: { profile: true },
-                orderBy: [{ grantedAt: "desc" }, { id: "desc" }],
-            });
-
-            // Bypass active holder check only for SuperAdmins (GOD Mode)
-            if (!ctx.isSuperAdmin && activeGrant) {
-                if (activeGrant.profileId === profileId) {
-                    return { ok: false as const, error: "Vous avez déjà le micro" };
-                }
-                const name = activeGrant.profile.pseudoDofus || activeGrant.profile.discordNickname || "Membre";
-                return { ok: false as const, error: `Le micro est déjà pris par ${name}` };
-            }
-
-            // --- SECURITY: 24h Cooldown (SuperAdmins bypass this) ---
-            if (!ctx.isSuperAdmin) {
-                const twentyFourHoursAgo = new Date(Date.now() - 24 * 60 * 60 * 1000);
-                const recentGrant = await tx.sigilRoleGrant.findFirst({
-                    where: {
-                        roleId: role.id,
-                        profileId,
-                        grantedAt: { gt: twentyFourHoursAgo }
-                    },
-                    orderBy: [{ grantedAt: "desc" }, { id: "desc" }],
-                });
-
-                if (recentGrant) {
-                    const diff = Date.now() - new Date(recentGrant.grantedAt).getTime();
-                    const remainingMs = (24 * 60 * 60 * 1000) - diff;
-                    const remainingHours = Math.floor(remainingMs / (1000 * 60 * 60));
-                    const remainingMins = Math.floor((remainingMs % (1000 * 60 * 60)) / (1000 * 60));
-
-                    const timeStr = remainingHours > 0
-                        ? `${remainingHours}h ${remainingMins}min`
-                        : `${remainingMins}min`;
-
-                    return {
-                        ok: false as const,
-                        error: `Sécurité : Cooldown de 24h actif. Disponible dans environ ${timeStr}.`
-                    };
-                }
-            }
-            // ------------------------------
-
-            // Exclusivity: Revoke any other grants
-            await tx.sigilRoleGrant.updateMany({
-                where: { roleId: role.id, revokedAt: null },
-                data: { revokedAt: new Date() }
-            });
-
-            // Grant role for 1 hour
-            const expiresAt = new Date();
-            expiresAt.setHours(expiresAt.getHours() + 1);
-
-            await tx.sigilRoleGrant.upsert({
-                where: {
-                    roleId_profileId: {
-                        roleId: role.id,
-                        profileId
-                    }
-                },
-                create: {
-                    roleId: role.id,
-                    profileId,
-                    grantedBy: profileId,
-                    expiresAt,
-                    revokedAt: null
-                },
-                update: {
-                    grantedBy: profileId,
-                    grantedAt: new Date(),
-                    expiresAt,
-                    revokedAt: null
-                }
-            });
-
-            return { ok: true as const, roleId: role.id };
-        }, { isolationLevel: "Serializable" });
-
-        if (!txResult.ok) {
-            return { success: false, error: txResult.error };
-        }
-
-        // Audit Log
-        const actorName = ctx.name || "Membre";
-        await createAuditLog({
-            guildId: discordGuildId,
-            actorUserId: session.user.id,
-            actorName,
-            action: "POLL_CREATOR_ROLE_ACQUIRED",
-            targetType: "ROLE",
-            targetId: txResult.roleId,
-            metadata: {
-                roleSlug: "poll-creator",
-                duration: "1h",
-                reason: "Acquisition du droit de sondage"
-            },
-        });
-
-        revalidatePath(`/dashboard/${discordGuildId}/sondages`);
-        return { success: true };
-    } catch (error) {
-        logger.error("[Polls] acquirePollCreatorRole error", { error });
-        return { success: false, error: "Erreur lors de l'acquisition du rôle" };
-    }
-}
-
-export async function releasePollCreatorRole(discordGuildId: string): Promise<ActionResponse> {
-    const session = await auth();
-    if (!session?.user?.id) return { success: false, error: "Non authentifié" };
-
-    const rateLimitResult = await rateLimit(`poll:micro:release:${session.user.id}:${discordGuildId}`, 10, 60_000);
-    if (!rateLimitResult.success) {
-        return { success: false, error: "Trop de demandes, réessaie dans une minute." };
-    }
-
-    const ctx = await getUserContext(discordGuildId);
-    if (!ctx.profileId) return { success: false, error: "Profil introuvable" };
-
-    try {
-        const guildConfig = await db.guildConfig.findUniqueOrThrow({ where: { discordGuildId } });
-
-        // Revoke the active grant for this profile and role
-        // We use updateMany to be safe/simple, scoped to this profile.
-        const result = await db.sigilRoleGrant.updateMany({
-            where: {
-                profileId: ctx.profileId,
-                role: { guildId: guildConfig.id, slug: "poll-creator" },
-                revokedAt: null
-            },
-            data: { revokedAt: new Date() }
-        });
-
-        if (result.count === 0) {
-            return { success: false, error: "Vous n'avez pas le micro actuellement." };
-        }
-
-        // Audit Log
-        await createAuditLog({
-            guildId: discordGuildId,
-            actorUserId: session.user.id,
-            actorName: ctx.name || "Membre",
-            action: "POLL_CREATOR_ROLE_RELEASED" as any,
-            targetType: "ROLE",
-            targetId: "poll-creator",
-            metadata: { reason: "Libération manuelle" },
-        });
-
-        revalidatePath(`/dashboard/${discordGuildId}/sondages`);
-        return { success: true };
-    } catch (error) {
-        logger.error("[Polls] releasePollCreatorRole error", { error });
-        return { success: false, error: "Erreur lors de la libération du micro" };
-    }
-}
-

@@ -26,6 +26,8 @@ export const PERMISSIONS = {
     COMMUNITY_ACCESS: "community:access",
     COMMUNITY_MOD: "community:mod",
     AVAILABILITY_VIEW: "availability:view",
+    /** Sondages : créer / modifier ses sondages (rôle permanent attribué par un admin via la matrice RBAC). */
+    POLLS_CREATE: "polls:create",
 
     // Missions
     MISSIONS_PLAY: "missions:play",
@@ -189,6 +191,12 @@ export const PERMISSION_DETAILS: Record<PermissionId, { label: string; descripti
         module: "community",
         modules: ["Annuaire (Disponibilités)", "Profil (Planning)"]
     },
+    [PERMISSIONS.POLLS_CREATE]: {
+        label: "Créer des sondages",
+        description: "Créer, modifier et clôturer ses propres sondages de guilde (rôle permanent attribué par un admin de la matrice RBAC ; nécessite aussi « Vie de Guilde » pour accéder au module Sondages).",
+        module: "community",
+        modules: ["Sondages (création)"]
+    },
 
 
     // Missions
@@ -214,9 +222,9 @@ export const PERMISSION_DETAILS: Record<PermissionId, { label: string; descripti
     // Game
     [PERMISSIONS.GAME_VIEW]: { 
         label: "Encyclopédie de Jeu", 
-        description: "Accès global au tracker Ocre, ladders, quêtes, mini-jeux et carte interactive.", 
+        description: "Accès global aux ladders, quêtes, mini-jeux et carte interactive.",
         module: "game",
-        modules: ["Ocre", "Ladder", "Quêtes", "Worldmap", "Mini-Jeux", "Galerie Stuff"]
+        modules: ["Ladder", "Quêtes", "Worldmap", "Mini-Jeux", "Galerie Stuff"]
     },
     [PERMISSIONS.GAME_OPERATIONS]: { 
         label: "Organisateur d'Activités",
@@ -404,7 +412,7 @@ export function getPermissionsByModule(module: PermissionModule): PermissionId[]
 export const PERMISSION_GUILD_MODULES: Record<string, string[]> = {
     [PERMISSIONS.MISSIONS_PLAY]: ["missions"],
     [PERMISSIONS.MISSIONS_OFFICER]: ["missions"],
-    [PERMISSIONS.GAME_VIEW]: ["songes", "donjons", "quests", "ocre", "minigames", "worldmap", "ladder", "services"],
+    [PERMISSIONS.GAME_VIEW]: ["songes", "donjons", "quests", "minigames", "worldmap", "ladder", "services"],
     [PERMISSIONS.GAME_OPERATIONS]: ["songes", "donjons", "quests", "services"],
     [PERMISSIONS.GAME_MODERATE]: ["songes", "donjons"],
     [PERMISSIONS.SUCCESS_VIEW]: ["succes", "defis"],
@@ -413,6 +421,7 @@ export const PERMISSION_GUILD_MODULES: Record<string, string[]> = {
     [PERMISSIONS.RAID_MEMBER]: ["missions", "donjons", "calendar"],
     [PERMISSIONS.POINTS_MANAGE]: ["missions", "donjons"],
     [PERMISSIONS.COMMUNITY_ACCESS]: ["roster", "profile", "calendar"],
+    [PERMISSIONS.POLLS_CREATE]: ["polls"],
     [PERMISSIONS.COMMUNITY_MOD]: ["calendar"],
     [PERMISSIONS.AVAILABILITY_VIEW]: ["availability", "calendar"],
     [PERMISSIONS.MARKET_TRADE]: ["marche"],
@@ -458,7 +467,6 @@ export const GUILD_MODULE_LABELS: Record<string, string> = {
     calendar: "Calendrier",
     missions: "Missions",
     songes: "Songes",
-    ocre: "Quête Ocre",
     ladder: "Classement",
     services: "Services",
     donjons: "Donjons & Quêtes",

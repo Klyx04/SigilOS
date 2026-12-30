@@ -7,7 +7,7 @@ import {
     ensureCronSchedulers,
 } from "../lib/queue/cron-schedulers";
 import { db } from "../lib/prisma";
-import { getQuestDetails, normalizeQuestMonster, MetamobApiError, getSelfQuestDetails, type QuestMonster } from "../lib/metamob-client";
+import { getPublicQuestDetailsAll, getSelfQuestDetails, normalizeQuestMonster, MetamobApiError, type QuestMonster } from "../lib/metamob-client";
 import { decrypt } from "../lib/encryption";
 import { logger } from "../lib/logger";
 import { sendGlobalStatusPingCore } from "../server/status-ping-core";
@@ -108,7 +108,7 @@ async function processExchangeJob(job: Job<ExchangeJobData>) {
             metamobQuestSlug: { not: null },
             userId: { not: userId }, // Exclude self
         },
-        select: { metamobPseudo: true, metamobQuestSlug: true, metamobApiKey: true, discordNickname: true, id: true, user: { select: { id: true, name: true, image: true } } },
+        select: { metamobPseudo: true, metamobQuestSlug: true, metamobApiKey: true, discordNickname: true, pseudoDofus: true, id: true, user: { select: { id: true, name: true, image: true } } },
     });
 
     const partners: any[] = [];
@@ -123,26 +123,27 @@ async function processExchangeJob(job: Job<ExchangeJobData>) {
             if (!member.metamobPseudo || !member.metamobQuestSlug) return;
 
             try {
-                const effectiveKey = decrypt(member.metamobApiKey) || effectiveApiKey;
-                const firstPage = await getQuestDetails(
-                    member.metamobPseudo,
-                    member.metamobQuestSlug,
-                    { guildApiKey: effectiveKey, status: "all", limit: 200 }
-                );
-
-                let allMonsters = [...firstPage.monsters];
-                const pq = firstPage.parallel_quests || 1;
-                let offset = 200;
-
-                while (offset < firstPage.pagination.total) {
-                    const nextPage = await getQuestDetails(
-                        member.metamobPseudo,
-                        member.metamobQuestSlug,
-                        { guildApiKey: effectiveKey, status: "all", limit: 200, offset }
-                    );
-                    allMonsters = [...allMonsters, ...nextPage.monsters];
-                    offset += 200;
+                let memberKey: string | undefined;
+                try {
+                    memberKey = member.metamobApiKey ? (decrypt(member.metamobApiKey) || undefined) : undefined;
+                } catch {
+                    memberKey = undefined;
                 }
+                // Clé propriétaire → lecture privée complète (paginée sur toutes les pages) ;
+                // sinon lecture publique authentifiée avec la clé du demandeur.
+                const details = memberKey
+                    ? await getSelfQuestDetails(member.metamobPseudo, member.metamobQuestSlug, memberKey, {
+                        status: "all",
+                        limit: 200,
+                    })
+                    : await getPublicQuestDetailsAll(member.metamobPseudo, member.metamobQuestSlug, {
+                        guildApiKey: effectiveApiKey,
+                        status: "all",
+                        limit: 200,
+                    });
+
+                const allMonsters = details.monsters;
+                const pq = details.parallel_quests || 1;
 
                 // Calculate surplus
                 const monstersTheyHave = allMonsters
@@ -169,7 +170,7 @@ async function processExchangeJob(job: Job<ExchangeJobData>) {
 
                     partners.push({
                         username: member.metamobPseudo,
-                        characterName: member.discordNickname || member.user.name || member.metamobPseudo,
+                        characterName: member.discordNickname || member.pseudoDofus || member.user.name || member.metamobPseudo,
                         discordId: member.user.id,
                         discordAvatar: member.user.image,
                         profileId: member.id,

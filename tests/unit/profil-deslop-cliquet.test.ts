@@ -69,6 +69,7 @@ const BUDGET: Record<string, Record<Counter, number>> = {
     "src/components/profile/profile-bento-grid.tsx": { palette: 0, slop: 0, rayon: 0 },
     "src/components/profile/profile-dofus-tab.tsx": { palette: 0, slop: 0, rayon: 0 },
     "src/components/profile/profile-essai-nav.tsx": { palette: 0, slop: 0, rayon: 0 },
+    "src/components/profile/profile-ocre-tab.tsx": { palette: 0, slop: 0, rayon: 0 },
     "src/components/profile/profile-services-tab.tsx": { palette: 0, slop: 0, rayon: 0 },
     "src/components/profile/profile-tour-replay-button.tsx": { palette: 0, slop: 0, rayon: 0 },
     "src/components/profile/skin-library.tsx": { palette: 0, slop: 0, rayon: 0 },

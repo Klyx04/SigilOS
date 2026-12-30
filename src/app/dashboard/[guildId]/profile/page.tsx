@@ -128,6 +128,8 @@ export default async function ProfilePage({ params, searchParams }: {
                         vacationStart: profile.vacationStart ? new Date(profile.vacationStart) : null,
                         vacationEnd: profile.vacationEnd ? new Date(profile.vacationEnd) : null,
                         vacationNotify: profile.vacationNotify || false,
+                        vacationReason: profile.vacationReason || null,
+                        absences: Array.isArray(profile.absences) ? profile.absences : [],
                         metamobPseudo: profile.metamobPseudo,
                         metamobVerified: profile.metamobVerified,
                         metamobLastSync: profile.metamobLastSync ? new Date(profile.metamobLastSync) : null,

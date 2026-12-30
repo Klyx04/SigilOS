@@ -166,6 +166,8 @@ export default async function MemberProfilePage({
                     vacationStart: profile.vacationStart ? new Date(profile.vacationStart) : null,
                     vacationEnd: profile.vacationEnd ? new Date(profile.vacationEnd) : null,
                     vacationNotify: profile.vacationNotify || false,
+                    vacationReason: profile.vacationReason || null,
+                    absences: Array.isArray(profile.absences) ? profile.absences : [],
                     altPseudos: (profile.altPseudos as string[]) || [],
                     metamobPseudo: profile.metamobPseudo,
                     metamobVerified: profile.metamobVerified,

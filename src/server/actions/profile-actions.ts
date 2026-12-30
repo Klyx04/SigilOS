@@ -39,7 +39,15 @@ import { resolveDofusImageUrl } from "@/lib/dofus-image-url";
 import { PREFERRED_ACTIVITY_IDS } from "@/lib/profile-activities";
 import { metierIds } from "@/lib/metiers";
 import { postChannelMessage } from "@/server/discord";
-import { availabilityInputSchema, getWeekKey, isVacationRangeValid } from "@/lib/planning-availability";
+import {
+    availabilityInputSchema,
+    canAddProfileAbsence,
+    getWeekKey,
+    isAbsenceDateWithinBounds,
+    isVacationRangeValid,
+    migrateAvailabilityToV2,
+    pickRepresentativeAbsence,
+} from "@/lib/planning-availability";
 
 
 /**
@@ -100,12 +108,16 @@ const UpdateAvailabilitySchema = z.object({
 });
 
 const UpdateVacationSchema = z.object({
-    guildId: z.string(),
+    guildId: z.string().trim().min(1).max(80),
+    absenceId: z.string().trim().min(1).max(64).optional(),
     vacationStart: z.string().datetime().nullable().optional(),
     vacationEnd: z.string().datetime().nullable().optional(),
     vacationNotify: z.boolean().optional(),
     vacationReason: z.string().max(100, "Motif trop long").nullable().optional(),
-    targetUserId: z.string().optional(),
+    absenceVisibility: z.enum(["GUILD", "PRIVATE"]).optional(),
+    /** `add` force la création (UI multi-absences) ; absent = comportement historique. */
+    mode: z.enum(["add", "replace"]).optional(),
+    targetUserId: z.string().trim().min(1).max(64).optional(),
 }).superRefine((data, ctx) => {
     // Fin null autorisée (absence ouverte) ; sinon fin >= début obligatoire.
     if (!isVacationRangeValid(data.vacationStart ?? null, data.vacationEnd ?? null)) {
@@ -115,6 +127,33 @@ const UpdateVacationSchema = z.object({
             message: "La date de fin doit être postérieure ou égale à la date de début",
         });
     }
+    if (data.vacationStart && !isAbsenceDateWithinBounds(data.vacationStart)) {
+        ctx.addIssue({
+            code: "custom",
+            path: ["vacationStart"],
+            message: "Date de début hors bornes",
+        });
+    }
+    if (data.vacationEnd && !isAbsenceDateWithinBounds(data.vacationEnd)) {
+        ctx.addIssue({
+            code: "custom",
+            path: ["vacationEnd"],
+            message: "Date de fin hors bornes",
+        });
+    }
+    if (data.absenceId && !data.vacationStart) {
+        ctx.addIssue({
+            code: "custom",
+            path: ["vacationStart"],
+            message: "La date de début est requise pour modifier une absence",
+        });
+    }
+});
+
+const DeleteAbsenceSchema = z.object({
+    guildId: z.string().trim().min(1).max(80),
+    absenceId: z.string().trim().min(1).max(64),
+    targetUserId: z.string().trim().min(1).max(64).optional(),
 });
 
 const UpdateForgemagieSchema = z.object({
@@ -323,6 +362,9 @@ export async function getUserProfile(guildId: string): Promise<ActionResponse<an
                 skins: {
                     orderBy: { createdAt: "desc" }
                 },
+                absences: {
+                    orderBy: { startDate: "desc" }
+                },
                 roleGrants: {
                     where: {
                         revokedAt: null,
@@ -357,6 +399,24 @@ export async function getUserProfile(guildId: string): Promise<ActionResponse<an
             orderBy: { createdAt: "desc" }
         });
 
+        const serializedAbsences = profile.absences.map((absence) => ({
+            id: absence.id,
+            startDate: absence.startDate.toISOString(),
+            endDate: absence.endDate ? absence.endDate.toISOString() : null,
+            reason: absence.reason ?? null,
+            visibility: absence.visibility,
+        }));
+        // Repli avant backfill : le congé historique reste visible/éditable même sans ligne ProfileAbsence.
+        if (serializedAbsences.length === 0 && profile.vacationStart) {
+            serializedAbsences.push({
+                id: `legacy_${profile.id}`,
+                startDate: profile.vacationStart.toISOString(),
+                endDate: profile.vacationEnd ? profile.vacationEnd.toISOString() : null,
+                reason: profile.vacationReason ?? null,
+                visibility: "GUILD",
+            });
+        }
+
         return {
             success: true,
             data: {
@@ -367,6 +427,7 @@ export async function getUserProfile(guildId: string): Promise<ActionResponse<an
                 vacationStart: profile.vacationStart?.toISOString() || null,
                 vacationEnd: profile.vacationEnd?.toISOString() || null,
                 vacationReason: profile.vacationReason || null,
+                absences: serializedAbsences,
                 hasSeenWelcome: profile.hasSeenWelcome,
                 introduction: profile.introduction,
                 objectifs: profile.objectifs || null,
@@ -568,6 +629,9 @@ export async function getMemberProfile(guildId: string, profileId: string): Prom
             },
             include: {
                 legendaryCrafts: true,
+                absences: {
+                    orderBy: { startDate: "desc" }
+                },
                 user: {
                     include: {
                         accounts: {
@@ -686,6 +750,14 @@ export async function getMemberProfile(guildId: string, profileId: string): Prom
                 vacationStart: profile.vacationStart?.toISOString() || null,
                 vacationEnd: profile.vacationEnd?.toISOString() || null,
                 vacationReason: profile.vacationReason || null,
+                absences: profile.absences.map((absence) => ({
+                    id: absence.id,
+                    startDate: absence.startDate.toISOString(),
+                    endDate: absence.endDate ? absence.endDate.toISOString() : null,
+                    // Un motif privé n'est jamais exposé à un autre membre.
+                    reason: absence.visibility === "PRIVATE" ? null : (absence.reason ?? null),
+                    visibility: absence.visibility,
+                })),
                 user: { id: profile.user.id, name: getDisplayName(profile), image: profile.user.image },
                 introduction: profile.introduction,
                 objectifs: profile.objectifs || null,
@@ -1005,21 +1077,19 @@ export async function updateAvailability(rawData: z.infer<typeof UpdateAvailabil
         if (!user.isAuthenticated) return { success: false, error: "Unauthorized" };
         if (!user.isMember) return { success: false, error: "Forbidden: Member access required" };
 
-        const effectiveUserId = (user.isSuperAdmin && targetUserId) ? targetUserId : session.user.id;
-        const isOwner = effectiveUserId === session.user.id;
-        const isGod = user.isSuperAdmin;
-
-        if (!isOwner && !isGod) {
-            logger.warn(`[Security] Unauthorized availability update attempt by ${session.user.id} on ${effectiveUserId} (God: ${isGod})`);
+        const targetsOther = !!targetUserId && targetUserId !== session.user.id;
+        if (targetsOther && !user.isSuperAdmin) {
+            logger.warn(`[Security] Unauthorized availability update attempt by ${session.user.id} (God: false)`);
             return { success: false, error: "Vous n'avez pas la permission de modifier ces disponibilités." };
         }
+        const effectiveUserId = targetsOther ? (targetUserId as string) : session.user.id;
 
         await db.userProfile.update({
             where: {
                 userId_guildId: { userId: effectiveUserId, guildId: guildConfig.id }
             },
             data: { 
-                availability: availability as any,
+                availability: migrateAvailabilityToV2(availability) as any,
                 userUpdatedAt: new Date()
             }
         });
@@ -1054,13 +1124,21 @@ export async function dismissAvailabilityReminder(guildId: string): Promise<Acti
         if (!currentProfile) return { success: false, error: "Profil introuvable" };
 
         const weekKey = getWeekKey(new Date());
-        const existing = (currentProfile.availability as Record<string, any>) || {};
+        const rawExisting = currentProfile.availability;
+        const existing = (rawExisting && typeof rawExisting === "object" && !Array.isArray(rawExisting)
+            ? rawExisting as Record<string, any>
+            : {});
+        // Un ancien format plat (`{ lundi: [...] }`) est enveloppé dans `template`
+        // pour ne pas perdre les disponibilités en ajoutant `dismissedWeek`.
+        const base = existing.version === 2 || "template" in existing || "weeks" in existing
+            ? existing
+            : { template: existing };
 
         await db.userProfile.update({
             where: { userId_guildId: { userId: session.user.id, guildId: guildConfig.id } },
             data: {
                 availability: {
-                    ...existing,
+                    ...base,
                     dismissedWeek: weekKey,
                     dismissedAt: new Date().toISOString()
                 }
@@ -1074,13 +1152,86 @@ export async function dismissAvailabilityReminder(guildId: string): Promise<Acti
     }
 }
 
-export async function updateVacationMode(rawData: z.infer<typeof UpdateVacationSchema>): Promise<ActionResponse> {
+type SerializedAbsence = {
+    id: string;
+    startDate: string;
+    endDate: string | null;
+    reason: string | null;
+    visibility: string;
+};
+
+type AbsenceSyncData = {
+    absences: SerializedAbsence[];
+    vacationStart: string | null;
+    vacationEnd: string | null;
+    vacationReason: string | null;
+};
+
+function serializeProfileAbsence(absence: {
+    id: string;
+    startDate: Date;
+    endDate: Date | null;
+    reason: string | null;
+    visibility: string;
+}): SerializedAbsence {
+    return {
+        id: absence.id,
+        startDate: absence.startDate.toISOString(),
+        endDate: absence.endDate ? absence.endDate.toISOString() : null,
+        reason: absence.reason ?? null,
+        visibility: absence.visibility,
+    };
+}
+
+/**
+ * Recopie l'absence représentative dans les colonnes historiques
+ * `UserProfile.vacation*` (compatibilité Rush/agenda/accueil/annuaire).
+ */
+async function syncLegacyVacationColumns(
+    profileId: string,
+    guildId: string,
+    options?: { notify?: boolean; fallbackReason?: string | null },
+): Promise<AbsenceSyncData> {
+    const absences = await db.profileAbsence.findMany({
+        where: { profileId, guildId },
+        orderBy: { startDate: "asc" },
+    });
+    const representative = pickRepresentativeAbsence(absences);
+    await db.userProfile.update({
+        where: { id: profileId },
+        data: {
+            vacationStart: representative ? representative.startDate : null,
+            vacationEnd: representative ? representative.endDate : null,
+            vacationReason: representative ? representative.reason : null,
+            ...(options?.notify !== undefined ? { vacationNotify: options.notify } : {}),
+            userUpdatedAt: new Date(),
+        },
+    });
+    return {
+        absences: absences.map(serializeProfileAbsence),
+        vacationStart: representative ? representative.startDate.toISOString() : null,
+        vacationEnd: representative?.endDate ? representative.endDate.toISOString() : null,
+        vacationReason: representative ? representative.reason : null,
+    };
+}
+
+export async function updateVacationMode(rawData: z.infer<typeof UpdateVacationSchema>): Promise<ActionResponse<AbsenceSyncData>> {
     const session = await auth();
     if (!session?.user?.id) return { success: false, error: "Unauthorized" };
 
     const validation = UpdateVacationSchema.safeParse(rawData);
     if (!validation.success) return { success: false, error: "Données invalides" };
-    const { guildId, vacationStart, vacationEnd, vacationNotify, vacationReason, targetUserId } = validation.data;
+    const {
+        guildId,
+        absenceId,
+        vacationStart,
+        vacationEnd,
+        vacationNotify,
+        vacationReason,
+        absenceVisibility,
+        mode,
+        targetUserId,
+    } = validation.data;
 
     const limiter = await rateLimit(`vacation:${session.user.id}`, 20, 60 * 1000);
     if (!limiter.success) {
@@ -1100,25 +1251,82 @@ export async function updateVacationMode(rawData: z.infer<typeof UpdateVacationS
         if (!user.isMember) return { success: false, error: "Forbidden: Member access required" };
 
         const canEditOthers = user.canEditVacation || user.isSuperAdmin;
-        const effectiveUserId = (canEditOthers && targetUserId) ? targetUserId : session.user.id;
-        const isOwner = effectiveUserId === session.user.id;
-
-        if (!isOwner && !canEditOthers) {
-            logger.warn(`[Security] Unauthorized vacation update attempt by ${session.user.id} on ${effectiveUserId} (CanEditOthers: ${canEditOthers})`);
+        const targetsOther = !!targetUserId && targetUserId !== session.user.id;
+        if (targetsOther && !canEditOthers) {
+            logger.warn(`[Security] Unauthorized vacation update attempt by ${session.user.id} (CanEditOthers: false)`);
             return { success: false, error: "Vous n'avez pas la permission de modifier ce mode absence." };
         }
+        const effectiveUserId = targetsOther ? (targetUserId as string) : session.user.id;
 
-        await db.userProfile.update({
-            where: {
-                userId_guildId: { userId: effectiveUserId, guildId: guildConfig.id }
-            },
-            data: {
-                vacationStart: vacationStart ? new Date(vacationStart) : null,
-                vacationEnd: vacationEnd ? new Date(vacationEnd) : null,
-                vacationNotify: vacationNotify ?? false,
-                vacationReason: vacationReason ?? null,
-                userUpdatedAt: new Date()
+        const profile = await db.userProfile.findUnique({
+            where: { userId_guildId: { userId: effectiveUserId, guildId: guildConfig.id } },
+            select: { id: true, guildId: true, absences: { select: { id: true, visibility: true } } },
+        });
+        if (!profile || profile.guildId !== guildConfig.id) {
+            return { success: false, error: "Profil introuvable" };
+        }
+
+        if (absenceId) {
+            // Modification ciblée : l'absence doit appartenir au profil ET à la guilde.
+            const target = await db.profileAbsence.findFirst({
+                where: { id: absenceId, profileId: profile.id, guildId: guildConfig.id },
+                select: { id: true, visibility: true },
+            });
+            if (!target) return { success: false, error: "Absence introuvable" };
+            await db.profileAbsence.update({
+                where: { id: target.id },
+                data: {
+                    startDate: new Date(vacationStart as string),
+                    endDate: vacationEnd ? new Date(vacationEnd) : null,
+                    reason: vacationReason ?? null,
+                    visibility: absenceVisibility ?? target.visibility ?? "GUILD",
+                },
+            });
+        } else if (!vacationStart) {
+            // Effacement legacy : aucune absence restante + colonnes vidées.
+            await db.profileAbsence.deleteMany({
+                where: { profileId: profile.id, guildId: guildConfig.id },
+            });
+        } else if (mode === "add" || profile.absences.length > 1) {
+            if (!canAddProfileAbsence(profile.absences.length)) {
+                return { success: false, error: "Nombre maximal d'absences atteint" };
             }
+            await db.profileAbsence.create({
+                data: {
+                    profileId: profile.id,
+                    guildId: guildConfig.id,
+                    startDate: new Date(vacationStart),
+                    endDate: vacationEnd ? new Date(vacationEnd) : null,
+                    reason: vacationReason ?? null,
+                    visibility: absenceVisibility ?? "GUILD",
+                },
+            });
+        } else if (profile.absences.length === 0) {
+            await db.profileAbsence.create({
+                data: {
+                    profileId: profile.id,
+                    guildId: guildConfig.id,
+                    startDate: new Date(vacationStart),
+                    endDate: vacationEnd ? new Date(vacationEnd) : null,
+                    reason: vacationReason ?? null,
+                    visibility: absenceVisibility ?? "GUILD",
+                },
+            });
+        } else {
+            // Un seul congé existant (éditeur historique) : mis à jour au lieu d'être dupliqué.
+            await db.profileAbsence.update({
+                where: { id: profile.absences[0].id },
+                data: {
+                    startDate: new Date(vacationStart),
+                    endDate: vacationEnd ? new Date(vacationEnd) : null,
+                    reason: vacationReason ?? null,
+                    visibility: absenceVisibility ?? profile.absences[0].visibility ?? "GUILD",
+                },
+            });
+        }
+
+        const data = await syncLegacyVacationColumns(profile.id, guildConfig.id, {
+            notify: vacationNotify ?? false,
         });
 
         // 🛡️ CRITICAL: Invalidate Server-side memory cache
@@ -1127,9 +1335,69 @@ export async function updateVacationMode(rawData: z.infer<typeof UpdateVacationS
 
         revalidatePath(`/dashboard/${guildId}/profile`);
         revalidatePath(`/dashboard/${guildId}/planning`);
-        return { success: true };
+        return { success: true, data };
     } catch (error) {
         logger.error("Update Vacation Error", { error });
+        return { success: false, error: "Erreur serveur" };
+    }
+}
+
+export async function deleteProfileAbsence(rawData: z.infer<typeof DeleteAbsenceSchema>): Promise<ActionResponse<AbsenceSyncData>> {
+    const session = await auth();
+    if (!session?.user?.id) return { success: false, error: "Unauthorized" };
+
+    const validation = DeleteAbsenceSchema.safeParse(rawData);
+    if (!validation.success) return { success: false, error: "Données invalides" };
+    const { guildId, absenceId, targetUserId } = validation.data;
+
+    const limiter = await rateLimit(`vacation:${session.user.id}`, 20, 60 * 1000);
+    if (!limiter.success) {
+        return { success: false, error: "Trop de requêtes. Veuillez patienter un instant." };
+    }
+
+    try {
+        const guildConfig = await db.guildConfig.findUnique({
+            where: { discordGuildId: guildId },
+            select: { id: true },
+        });
+        if (!guildConfig) return { success: false, error: "Guilde introuvable" };
+
+        const user = await getUserContext(guildId);
+        if (!user.isAuthenticated) return { success: false, error: "Unauthorized" };
+        if (!user.isMember) return { success: false, error: "Forbidden: Member access required" };
+
+        const canEditOthers = user.canEditVacation || user.isSuperAdmin;
+        const targetsOther = !!targetUserId && targetUserId !== session.user.id;
+        if (targetsOther && !canEditOthers) {
+            logger.warn(`[Security] Unauthorized absence delete attempt by ${session.user.id} (CanEditOthers: false)`);
+            return { success: false, error: "Vous n'avez pas la permission de modifier ce mode absence." };
+        }
+        const effectiveUserId = targetsOther ? (targetUserId as string) : session.user.id;
+
+        const profile = await db.userProfile.findUnique({
+            where: { userId_guildId: { userId: effectiveUserId, guildId: guildConfig.id } },
+            select: { id: true, guildId: true },
+        });
+        if (!profile || profile.guildId !== guildConfig.id) {
+            return { success: false, error: "Profil introuvable" };
+        }
+
+        // Isolation : suppression conditionnée par profil + guilde (garde d'état dans le WHERE).
+        const deleted = await db.profileAbsence.deleteMany({
+            where: { id: absenceId, profileId: profile.id, guildId: guildConfig.id },
+        });
+        if (deleted.count === 0) return { success: false, error: "Absence introuvable" };
+
+        const data = await syncLegacyVacationColumns(profile.id, guildConfig.id);
+
+        const { invalidateUserContextCache } = await import("./user-actions");
+        await invalidateUserContextCache(effectiveUserId, guildConfig.id, guildId);
+
+        revalidatePath(`/dashboard/${guildId}/profile`);
+        revalidatePath(`/dashboard/${guildId}/planning`);
+        return { success: true, data };
+    } catch (error) {
+        logger.error("Delete Profile Absence Error", { error });
         return { success: false, error: "Erreur serveur" };
     }
 }

@@ -6,6 +6,7 @@ import { raceWithDeadline } from "@/lib/discord/deadline";
 import { rateLimit } from "@/lib/ratelimit";
 import { getAppBaseUrl } from "@/lib/utils";
 import { DOFUS_CLASSES, DOFUS_JOBS, DAYS_OF_WEEK } from "@/lib/dofus-assets";
+import { buildAvailabilityIndex, getAvailabilitySlotsForDate } from "@/lib/planning-availability";
 import { PREFERRED_ACTIVITIES } from "@/lib/profile-activities";
 import { normSearch, parseAlmanaxDateInput, frenchLongDate } from "@/lib/slash-command-helpers";
 import {
@@ -4148,23 +4149,10 @@ export async function POST(request: NextRequest) {
                 // Planning de la semaine
                 const formatPlanning = (availability: any): string => {
                     if (!availability || typeof availability !== "object") return "pas renseigné";
-                    const isLegacy = Object.keys(availability).some((k) => DAYS_OF_WEEK.includes(k as any));
-                    const template = isLegacy ? availability : (availability.template || {});
-
+                    const index = buildAvailabilityIndex(availability);
                     const now = new Date();
-                    const target = new Date(now.valueOf());
-                    const dayNr = (now.getDay() + 6) % 7;
-                    target.setDate(target.getDate() - dayNr + 3);
-                    const firstThursday = target.valueOf();
-                    target.setMonth(0, 1);
-                    if (target.getDay() !== 4) {
-                        target.setMonth(0, 1 + ((4 - target.getDay()) + 7) % 7);
-                    }
-                    const weekNum = 1 + Math.ceil((firstThursday - target.valueOf()) / 604800000);
-                    const currentWeekKey = `${now.getFullYear()}-W${weekNum}`;
-
-                    const weekData = (!isLegacy && availability.weeks) ? availability.weeks[currentWeekKey] : null;
-                    const effective = weekData || template;
+                    const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+                    monday.setDate(monday.getDate() - ((now.getDay() + 6) % 7));
 
                     const DAY_NAMES: Record<string, string> = {
                         lundi: "Lun",
@@ -4183,13 +4171,15 @@ export async function POST(request: NextRequest) {
                     };
 
                     const lines: string[] = [];
-                    for (const day of DAYS_OF_WEEK) {
-                        const slots = effective[day];
-                        if (Array.isArray(slots) && slots.length > 0) {
-                            const dayLabel = DAY_NAMES[day] || day;
-                            const slotLabels = slots.map((s: string) => SLOT_NAMES[s] || s).join(", ");
-                            lines.push(`• **${dayLabel} :** ${slotLabels}`);
-                        }
+                    for (let idx = 0; idx < DAYS_OF_WEEK.length; idx += 1) {
+                        const day = DAYS_OF_WEEK[idx];
+                        const date = new Date(monday);
+                        date.setDate(monday.getDate() + idx);
+                        const slots = getAvailabilitySlotsForDate(index, day, date);
+                        if (slots.length === 0) continue;
+                        const dayLabel = DAY_NAMES[day] || day;
+                        const slotLabels = slots.map((slot) => SLOT_NAMES[slot] || slot).join(", ");
+                        lines.push(`• **${dayLabel} :** ${slotLabels}`);
                     }
 
                     return lines.length > 0 ? lines.join("\n") : "pas renseigné";

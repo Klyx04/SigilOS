@@ -43,13 +43,15 @@ const LegendaryCrafting = dynamic(() => import("./legendary-crafting").then((m) 
     loading: TAB_LOADING,
 });
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { updateUserProfile, updateAvailability, updateVacationMode, updateForgemagieStatus, updateAltPseudos } from "@/server/actions/profile-actions";
+import { updateUserProfile, updateAvailability, updateVacationMode, deleteProfileAbsence, updateForgemagieStatus, updateAltPseudos } from "@/server/actions/profile-actions";
 import { toast } from "sonner";
 import { UserCircle, LayoutDashboard, Settings, ChevronLeft, ChevronRight, Palette } from "lucide-react";
 import { DofusUiIcon, type DofusUiIconName } from "@/components/shared/dofus-ui-icon";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import type { AvailabilityMap, ForgemagieStatusId, GlobalAvailability } from "@/lib/dofus-assets";
+import type { GlobalAvailabilityV2 } from "@/lib/planning-availability";
+import type { AbsenceView, VacationSavePayload } from "@/components/profile/vacation-mode";
 import { metierIds, type MetierEntry } from "@/lib/metiers";
 import { useTour } from "@/components/tour/tour-provider";
 import {
@@ -88,6 +90,7 @@ interface ProfileBentoGridProps {
         vacationEnd?: Date | null;
         vacationNotify?: boolean;
         vacationReason?: string | null;
+        absences?: AbsenceView[];
         metamobPseudo?: string | null;
         metamobVerified?: boolean;
         metamobLastSync?: Date | null;
@@ -326,7 +329,8 @@ export function ProfileBentoGrid({
         planning: readOnly && (
             (!localProfile.availability || Object.keys(localProfile.availability).length === 0) &&
             !localProfile.vacationStart &&
-            !localProfile.vacationEnd
+            !localProfile.vacationEnd &&
+            (localProfile.absences?.length ?? 0) === 0
         ),
         metamob: readOnly && !localProfile.metamobPseudo,
         alignment: readOnly && (!localProfile.alignment || localProfile.alignment === "neutre") && !localProfile.alignmentOrder,
@@ -417,11 +421,12 @@ export function ProfileBentoGrid({
         }
     };
 
-    const handleAvailabilitySave = async (availability: GlobalAvailability) => {
+    const handleAvailabilitySave = async (availability: GlobalAvailabilityV2) => {
         const previous = localProfile.availability;
         setLocalProfile(prev => ({ ...prev, availability: availability as any }));
         const res = await updateAvailability({ guildId, availability, targetUserId });
         if (res.success) {
+            setLocalProfile(prev => ({ ...prev, availability: availability as any }));
             toast.success("Disponibilités mises à jour");
         } else {
             setLocalProfile(prev => ({ ...prev, availability: previous as any }));
@@ -430,26 +435,54 @@ export function ProfileBentoGrid({
         }
     };
 
-    const handleVacationSave = async (data: { start: Date | null; end: Date | null; notify: boolean; noEndDate: boolean; reason: string | null }) => {
-        setLocalProfile(prev => ({
-            ...prev,
-            vacationStart: data.start,
-            vacationEnd: data.noEndDate ? null : data.end,
-            vacationNotify: data.notify,
-            vacationReason: data.reason,
-        }));
+    const handleVacationSave = async (data: VacationSavePayload) => {
         const res = await updateVacationMode({
             guildId,
+            absenceId: data.absenceId,
             vacationStart: data.start?.toISOString() ?? null,
             vacationEnd: data.noEndDate ? null : (data.end?.toISOString() ?? null),
             vacationNotify: data.notify,
             vacationReason: data.reason ?? null,
+            absenceVisibility: data.visibility ?? "GUILD",
+            mode: data.mode,
             targetUserId
         });
         if (res.success) {
-            toast.success("Mode vacances mis à jour");
+            if (res.data) {
+                setLocalProfile(prev => ({
+                    ...prev,
+                    absences: res.data!.absences,
+                    vacationStart: res.data!.vacationStart ? new Date(res.data!.vacationStart) : null,
+                    vacationEnd: res.data!.vacationEnd ? new Date(res.data!.vacationEnd) : null,
+                    vacationReason: res.data!.vacationReason,
+                    vacationNotify: data.notify,
+                }));
+            }
+            toast.success("Absence mise à jour");
         } else {
-            toast.error(res.error || "Erreur");
+            const message = res.error || "Erreur";
+            toast.error(message);
+            throw new Error(message);
+        }
+    };
+
+    const handleVacationDelete = async (absenceId: string) => {
+        const res = await deleteProfileAbsence({ guildId, absenceId, targetUserId });
+        if (res.success) {
+            if (res.data) {
+                setLocalProfile(prev => ({
+                    ...prev,
+                    absences: res.data!.absences,
+                    vacationStart: res.data!.vacationStart ? new Date(res.data!.vacationStart) : null,
+                    vacationEnd: res.data!.vacationEnd ? new Date(res.data!.vacationEnd) : null,
+                    vacationReason: res.data!.vacationReason,
+                }));
+            }
+            toast.success("Absence supprimée");
+        } else {
+            const message = res.error || "Erreur";
+            toast.error(message);
+            throw new Error(message);
         }
     };
 
@@ -850,6 +883,7 @@ export function ProfileBentoGrid({
                                         readOnly={!canEdit}
                                         vacationStart={localProfile.vacationStart}
                                         vacationEnd={localProfile.vacationEnd}
+                                        absences={localProfile.absences ?? []}
                                     />
                                 </div>
                                 <div>
@@ -858,7 +892,9 @@ export function ProfileBentoGrid({
                                         vacationEnd={localProfile.vacationEnd}
                                         vacationNotify={localProfile.vacationNotify}
                                         vacationReason={localProfile.vacationReason}
+                                        absences={localProfile.absences ?? []}
                                         onSave={handleVacationSave}
+                                        onDelete={handleVacationDelete}
                                         readOnly={!canEdit}
                                         guildId={guildId}
                                         pseudo={displayName}

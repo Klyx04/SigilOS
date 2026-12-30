@@ -40,7 +40,14 @@ export interface SkullKingManagerOptions {
     roomOptions?: Partial<
         Pick<
             SkullKingRoomOptions,
-            "rng" | "botDelayMs" | "now" | "trickPauseMs" | "timings" | "disconnectGraceMs" | "tempo"
+            | "rng"
+            | "botDelayMs"
+            | "now"
+            | "trickPauseMs"
+            | "bidRevealPauseMs"
+            | "timings"
+            | "disconnectGraceMs"
+            | "tempo"
         >
     >;
 }

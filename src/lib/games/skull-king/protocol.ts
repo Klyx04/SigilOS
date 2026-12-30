@@ -102,6 +102,8 @@ export interface SkullKingTimerMessage {
     deadlineAt: number;
     /** Siège concerné (tour de carte / pouvoir), sinon null. */
     seat: number | null;
+    /** Durée totale de la phase (ms) : sert à l'anneau de chrono. */
+    durationMs?: number;
     /** Pour kind "card" : réserve restante du joueur actif (ms, informative). */
     reserveMs?: number;
 }

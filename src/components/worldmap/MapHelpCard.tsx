@@ -9,7 +9,6 @@ import {
     Trophy,
     HelpCircle,
     ChevronRight,
-    ArrowUpRight,
 } from 'lucide-react';
 import { MapOverlayHeader } from './map-overlay-panel';
 
@@ -101,32 +100,6 @@ export function MapHelpCard({ onClose }: MapHelpCardProps) {
                             ))}
                         </div>
 
-                        <div className="da-map-footer">
-                            <div className="flex min-w-0 items-center gap-3">
-                                <span className="da-map-thumb-fallback">
-                                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                                    <img src="/assets/icons/dofusdb.png" alt="" className="h-5 w-5 object-contain" />
-                                </span>
-                                <div className="min-w-0 space-y-0.5">
-                                    <div className="flex flex-wrap items-center gap-2">
-                                        <span className="da-map-row-title">Données Cartographiques &amp; Jeu</span>
-                                        <span className="da-map-badge" data-tone="acc">DofusDB</span>
-                                    </div>
-                                    <p className="da-map-hint">
-                                        Données géographiques, monstres et objets issues de DofusDB. Utilisation soumise à la LPNC-IA 1.0.
-                                    </p>
-                                </div>
-                            </div>
-                            <a
-                                href="https://dofusdb.fr/"
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="da-map-cta shrink-0"
-                            >
-                                Visiter DofusDB
-                                <ArrowUpRight size={13} aria-hidden="true" />
-                            </a>
-                        </div>
                     </div>
                 </motion.div>
             )}

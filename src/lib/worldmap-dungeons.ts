@@ -64,6 +64,59 @@ export function stripAdventureSuffix(value: unknown): string {
     return parseDungeonName(value).baseName;
 }
 
+/**
+ * Une « Expédition - … » n'est pas un donjon de la carte : les 60 partagent un même
+ * hall intérieur (`entranceMapId` 239611914, sous-zone « Village d'Amakna » dans
+ * `worldmap.json`), donc elles ne doivent jamais apparaître comme donjons d'une zone.
+ */
+export function isExpeditionDungeonName(value: unknown): boolean {
+    const normalized = rawName(value)
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase();
+    return normalized.includes("expedition");
+}
+
+export interface DungeonLocationEntry {
+    id: number;
+    name: string;
+    level: number;
+}
+
+/**
+ * Index `sous-zone → donjons` depuis `worldmap.json` : la carte d'entrée d'un donjon
+ * porte sa sous-zone réelle (aucune recherche par nom), expéditions exclues.
+ */
+export function indexDungeonsBySubArea(
+    maps: readonly { id?: number | null; subAreaId?: number | null }[],
+    dungeons: readonly WorldmapDungeonEntry[],
+): Map<number, DungeonLocationEntry[]> {
+    const bySubAreaId = new Map<number, DungeonLocationEntry[]>();
+    const subAreaByMapId = new Map<number, number>();
+    for (const m of maps ?? []) {
+        const mapId = Math.floor(Number(m?.id) || 0);
+        const subAreaId = Math.floor(Number(m?.subAreaId) || 0);
+        if (mapId > 0 && subAreaId > 0) subAreaByMapId.set(mapId, subAreaId);
+    }
+    for (const dungeon of dungeons ?? []) {
+        const name = rawName(dungeon?.name);
+        if (!name || isExpeditionDungeonName(name)) continue;
+        const id = Math.floor(Number(dungeon?.id) || 0);
+        if (id <= 0) continue;
+        const entrance = Math.floor(Number(dungeon?.entranceMapId ?? dungeon?.mapId) || 0);
+        const subAreaId = subAreaByMapId.get(entrance);
+        if (!subAreaId) continue;
+        const list = bySubAreaId.get(subAreaId) ?? [];
+        list.push({
+            id,
+            name,
+            level: Math.floor(Number(dungeon?.optimalPlayerLevel) || 0),
+        });
+        bySubAreaId.set(subAreaId, list);
+    }
+    return bySubAreaId;
+}
+
 export interface DungeonVariant {
     mode: DungeonMode;
     /** Toutes les entrées worldmap fusionnées pour cette variante (ids triés). */
@@ -181,7 +234,7 @@ export function buildDungeonMarkers(
         const id = Math.floor(Number(dungeon?.id) || 0);
         if (id <= 0) continue;
         const name = rawName(dungeon.name);
-        if (name.toLowerCase().includes("expédition") || name.toLowerCase().includes("expedition")) continue;
+        if (isExpeditionDungeonName(name)) continue;
 
         const entrance = Math.floor(Number(dungeon.mapId || dungeon.entranceMapId) || 0);
         if (!entrance) continue;

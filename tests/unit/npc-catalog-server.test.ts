@@ -35,6 +35,7 @@ vi.mock("@/lib/logger", () => ({
 }));
 
 import {
+    enrichRushSequencesNpc,
     getClientNpcEntry,
     getClientNpcQuests,
     getClientNpcShops,
@@ -152,6 +153,18 @@ describe("loadNpcCatalog — snapshot client", () => {
             await resolveQuestNpcLocal({ steps: [{ objectives: [{ text: "Aller voir {npc,7123}" }] }] }),
         ).toBeNull();
         expect(await resolveQuestNpcLocal({ steps: [] })).toBeNull();
+
+        const sequences = [
+            { questDbIds: [18], activityTags: [] as unknown[] },
+            { questDbIds: [], activityTags: [{ type: "npc", name: "Mériana" }] as unknown[] },
+        ];
+        await enrichRushSequencesNpc(sequences);
+        expect(sequences[0].activityTags).toEqual([
+            { type: "npc", name: "Wogew l'hewmite", npcId: 196 },
+        ]);
+        expect(sequences[1].activityTags).toEqual([
+            { type: "npc", name: "Mériana", npcId: 2205 },
+        ]);
         expect(mockSnapshotFindMany).toHaveBeenCalledTimes(1);
         expect(mockSnapshotFindMany.mock.calls[0][0].where).toEqual({
             status: "COMPLETE",

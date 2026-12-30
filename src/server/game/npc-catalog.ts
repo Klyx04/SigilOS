@@ -20,6 +20,7 @@ import { clientSnapshotDatasetPath } from "@/server/game-data-snapshot-storage";
 import { npcIdFromQuestContent } from "@/lib/npc-name";
 import {
     buildNpcCatalog,
+    enrichRushActivityTags,
     getNpcCatalogEntry as getNpcEntryFromIndex,
     getNpcQuests as getNpcQuestsFromIndex,
     getNpcShops as getNpcShopsFromIndex,
@@ -238,4 +239,23 @@ export async function getClientNpcShops(npcId: number): Promise<NpcShopSummary[]
 export async function getClientNpcsBySubarea(subareaId: number): Promise<number[]> {
     const catalog = await loadNpcCatalog();
     return getNpcsBySubareaFromIndex(catalog, subareaId);
+}
+
+/**
+ * Enrichit en lecture les séquences Rush (guide en base) avec le PNJ local : le guide
+ * actuel ne porte pas de `npcId` dans ses tags ; le donneur vient des quêtes liées.
+ * Aucune écriture DB : les surfaces (dashboard/public/overlay) consomment la vue enrichie.
+ */
+export async function enrichRushSequencesNpc(
+    sequences: Array<{ activityTags?: unknown; questDbIds?: unknown }>,
+): Promise<void> {
+    if (!Array.isArray(sequences) || sequences.length === 0) return;
+    const catalog = await loadNpcCatalog();
+    for (const sequence of sequences) {
+        sequence.activityTags = enrichRushActivityTags(
+            catalog,
+            sequence.activityTags,
+            sequence.questDbIds,
+        );
+    }
 }

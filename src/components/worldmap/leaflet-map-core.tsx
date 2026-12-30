@@ -64,6 +64,30 @@ function getDungeonIcon(isOcre: boolean, dCount: number): L.DivIcon {
     return icon;
 }
 
+// Cache d'icônes PNJ : un marqueur par tuile (badge + nombre de PNJ de la tuile).
+const npcIconCache = new Map<string, L.DivIcon>();
+function getNpcMarkerIcon(count: number): L.DivIcon {
+    const safeCount = Number.isFinite(count) && count > 0 ? Math.trunc(count) : 1;
+    const key = safeCount > 99 ? '99+' : String(safeCount);
+    let icon = npcIconCache.get(key);
+    if (!icon) {
+        icon = new L.DivIcon({
+            html: `
+            <div class="da-map-npc-marker">
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                    <path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm0 2c-4.2 0-7.5 2.2-7.5 5v1.5h15V19c0-2.8-3.3-5-7.5-5Z" />
+                </svg>
+                ${safeCount > 1 ? `<div class="da-map-npc-count">${key}</div>` : ''}
+            </div>`,
+            className: 'npc-icon-marker',
+            iconSize: [26, 26],
+            iconAnchor: [13, 13]
+        });
+        npcIconCache.set(key, icon);
+    }
+    return icon;
+}
+
 /** Jetons Gouache lus sur le conteneur Leaflet (le canvas ne connaît pas le CSS). */
 function readLeafletTokens(map: L.Map) {
     const style = getComputedStyle(map.getContainer());
@@ -1473,6 +1497,9 @@ interface LeafletMapCoreProps {
     completedHarvestSteps?: Set<number>;
     onToggleHarvestStep?: (stepIdx: number) => void;
     showPassages?: boolean;
+    /** Calque PNJ : marqueurs compacts par tuile (voir `@/lib/worldmap-npcs`). */
+    npcMarkers?: any[];
+    onSelectNpcTile?: (marker: any) => void;
     onOpenZoneDetails?: (pos?: { x: number; y: number; mapId?: number; subAreaId?: number }) => void;
     isOverlay?: boolean;
     /**
@@ -1494,7 +1521,7 @@ export default function LeafletMapCore(props: LeafletMapCoreProps) {
         autoCopyTravel = false, initialZoom: initialZoomProp, zoneHighlight, showGameOverlays = false,
         pinnedSubareaId = null, highlightMarker = null,
         zaaps, showZaaps, selectedHarvestResources, activeCircuit, completedHarvestSteps, onToggleHarvestStep,
-        showPassages = false, onOpenZoneDetails, isOverlay = false, hiddenZoneLabels = []
+        showPassages = false, npcMarkers, onSelectNpcTile, onOpenZoneDetails, isOverlay = false, hiddenZoneLabels = []
     } = props;
 
     if (!activeWorld) return null;
@@ -1897,6 +1924,29 @@ export default function LeafletMapCore(props: LeafletMapCoreProps) {
                                                     ? group.dungeons[0].name
                                                     : group.dungeons[0].name?.fr || 'Donjon';
                                             })()}
+                                    </div>
+                                </Tooltip>
+                            )}
+                        </Marker>
+                    );
+                })}
+
+                {/* 6bis. PNJ markers (calque PNJ, uniquement si pas mini-map) */}
+                {!isMiniMap && npcMarkers && npcMarkers.map((marker: any) => {
+                    const px = activeWorld.origineX + marker.x * activeWorld.mapWidth + activeWorld.mapWidth / 2;
+                    const py = activeWorld.origineY + marker.y * activeWorld.mapHeight + activeWorld.mapHeight / 2;
+                    return (
+                        <Marker
+                            key={`npc-${marker.key}`}
+                            position={[-py, px]}
+                            icon={getNpcMarkerIcon(marker.count)}
+                            interactive={interactive}
+                            {...(interactive ? { eventHandlers: { click: (e: any) => { e.originalEvent.stopPropagation(); onSelectNpcTile?.(marker); } } } : {})}
+                        >
+                            {interactive && (
+                                <Tooltip direction="top" offset={[0, -10]} opacity={1} className="da-map-leaflet-tooltip">
+                                    <div className="text-info font-bold text-xs">
+                                        {marker.count > 1 ? `${marker.count} PNJ` : (marker.previewName || 'PNJ')}
                                     </div>
                                 </Tooltip>
                             )}

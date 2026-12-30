@@ -34,6 +34,7 @@ import { alignmentCountForCamp, alignmentTagCamp, isSequenceBlockedByPrereqs } f
 import { DOFUS_CLASSES } from "@/lib/dofus-assets";
 import { findNearestZaap, type ZaapEntry } from "@/lib/nearest-zaap";
 import { publishGuideEvent, parseStepKey, getCachedGuideProgress, invalidateGuideProgressCache } from "@/lib/guide-realtime";
+import { enrichRushSequencesNpc } from "@/server/game/npc-catalog";
 import { buildGuildProgressRows, buildPresenceMap, buildUniqueGuildMembers, buildMilestoneStepKeys, type GuideProgressRow, type GuideProgressMember, type GuidePresenceMap } from "@/lib/guide-progress-helpers";
 import { z } from "zod";
 import { resourceKeysForTags } from "@/lib/rush-resource-checks";
@@ -323,6 +324,7 @@ export async function getPublicGuideDetail(slug: string) {
     }
   }
 
+  await enrichRushSequencesNpc(guide.milestones.flatMap((ms) => ms.sequences as Array<{ activityTags?: unknown; questDbIds?: unknown }>));
   return { success: true, guide: normalizeGuideConstraints(guide) };
 }
 
@@ -428,6 +430,7 @@ export async function getOptimizedGuideDetail(slug: string, guildId: string, alt
     }
   }
 
+  await enrichRushSequencesNpc(guide.milestones.flatMap((ms) => ms.sequences as Array<{ activityTags?: unknown; questDbIds?: unknown }>));
   return { success: true, guide: normalizeGuideConstraints(guide), resolvedProfileId: profileId };
 }
 

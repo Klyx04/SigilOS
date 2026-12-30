@@ -54,6 +54,8 @@ export type DofusFicheEntry = {
     isOptional: boolean;
     isDungeon: boolean;
     isNpc: boolean;
+    /** Identifiant client du PNJ (étapes `npc` du DofusDex), `null` hors PNJ. */
+    npcId: number | null;
     /** Prérequis « autre Dofus » (type 4 du DofusDex client). */
     isDofusLink: boolean;
     dofusTargetId: number | null;
@@ -561,6 +563,7 @@ export function buildDofusFicheChains(
                         isOptional: !!entry.isOptional,
                         isDungeon: !!entry.isDungeon,
                         isNpc,
+                        npcId: isNpc && typeof entry.dofusdbId === "number" ? entry.dofusdbId : null,
                         isDofusLink,
                         dofusTargetId: isDofusLink && typeof entry.dofusdbId === "number" ? entry.dofusdbId : null,
                         dofusTargetSlug,

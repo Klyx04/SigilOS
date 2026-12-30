@@ -429,6 +429,8 @@ describe("DofusDex ISO — fiche, drapeaux et arbre", () => {
         ]);
         expect(quest.iconUrl).toBe("/assets/dofus/quests/type-principale.webp");
         expect(npc.isNpc).toBe(true);
+        expect(npc.npcId).toBe(914);
+        expect(quest.npcId).toBeNull();
         expect(npc.dofusdbUrl).toBeNull();
     });
 

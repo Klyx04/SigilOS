@@ -9,7 +9,7 @@ const { findFirst, authMock, getUserContextMock } = vi.hoisted(() => ({
 }));
 vi.mock("@/lib/prisma", () => ({
     db: {
-        userProfile: { findFirst },
+        userProfile: { findFirst, findMany: vi.fn() },
         geoguesserRank: { findMany: vi.fn() },
         geoguesserScore: { groupBy: vi.fn() },
         bombRank: { findMany: vi.fn() },

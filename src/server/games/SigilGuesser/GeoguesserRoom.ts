@@ -218,36 +218,64 @@ export class GeoguesserRoom {
         this.syncState();
     }
 
-    public removePlayer(socketId: string) {
+    public async removePlayer(socketId: string) {
         const index = this.players.findIndex(p => p.id === socketId);
-        if (index !== -1) {
-            const player = this.players[index];
-            logger.info(`[GeoRoom:${this.id}] ➖ Déconnexion de ${player.userName}`);
-            
-            this.emitToAll("geoguesser:player:left", {
-                userName: player.userName,
-                userId: player.userId
-            });
+        if (index === -1) return;
 
-            if (this.state === "LOBBY") {
-                this.players.splice(index, 1);
-            } else {
-                player.isConnected = false;
-            }
+        const player = this.players[index];
+        const wasLobby = this.state === "LOBBY";
+        logger.info(`[GeoRoom:${this.id}] ➖ Déconnexion de ${player.userName}`);
 
-            if (this.hostId === player.userId) {
-                const nextHost = this.players.find(p => p.isConnected && !p.isSpectator);
-                this.hostId = nextHost ? nextHost.userId : null;
-                logger.info(`[GeoRoom:${this.id}] 👑 Nouvel hôte: ${this.hostId}`);
-            }
+        this.emitToAll("geoguesser:player:left", {
+            userName: player.userName,
+            userId: player.userId
+        });
 
-            if (this.state === "IN_PROGRESS") {
-                // Check if the remaining players have all guessed, allowing the round to end early.
-                this.checkRoundEndConditions();
-            }
-
-            this.syncState();
+        if (wasLobby) {
+            this.players.splice(index, 1);
+        } else {
+            player.isConnected = false;
         }
+
+        const previousHostId = this.hostId;
+        if (this.hostId === player.userId) {
+            const nextHost = this.players.find(p => p.isConnected && !p.isSpectator);
+            this.hostId = nextHost ? nextHost.userId : null;
+            logger.info(`[GeoRoom:${this.id}] 👑 Nouvel hôte: ${this.hostId}`);
+        }
+
+        // Salon de guilde : nettoie la ligne participante en LOBBY, transfère
+        // l'hôte en base s'il reste un joueur, ou supprime la session vide.
+        if (this.scope === "guild") {
+            try {
+                if (wasLobby) {
+                    await db.geoguesserSessionPlayer.deleteMany({
+                        where: { sessionId: this.id, userId: player.userId },
+                    });
+                }
+                if (wasLobby && !this.hostId) {
+                    await db.geoguesserSession.deleteMany({ where: { id: this.id } });
+                } else if (previousHostId === player.userId && this.hostId) {
+                    const nextHost = this.players.find(p => p.userId === this.hostId);
+                    await db.geoguesserSession.updateMany({
+                        where: { id: this.id, hostId: player.userId },
+                        data: {
+                            hostId: this.hostId,
+                            hostName: nextHost?.userName || "Hôte",
+                        },
+                    });
+                }
+            } catch (e) {
+                logger.error(`[GeoRoom:${this.id}] Nettoyage DB du départ échoué`, { error: e });
+            }
+        }
+
+        if (this.state === "IN_PROGRESS") {
+            // Check if the remaining players have all guessed, allowing the round to end early.
+            this.checkRoundEndConditions();
+        }
+
+        this.syncState();
     }
 
     public syncState() {
@@ -326,7 +354,14 @@ export class GeoguesserRoom {
         
         // SECURITY: Server ALWAYS selects the maps to prevent client-side target manipulation
         this.targetMapIds = WorldMapService.getInstance().getRandomMaps(this.maxRounds, this.gameMode);
-        
+        if (this.targetMapIds.length === 0) {
+            logger.warn(`[GeoRoom:${this.id}] Aucune carte disponible pour démarrer la partie`);
+            this.emitToAll("geoguesser:error", {
+                message: "Aucune carte disponible pour le moment.",
+            });
+            return;
+        }
+
         this.clearEndGameTimeout();
         this.currentRound = 0;
         this.currentMapToken = null;
@@ -392,9 +427,6 @@ export class GeoguesserRoom {
             logger.warn(`[GeoRoom:${this.id}] 🕒 Timeout reached for round ${this.currentRound}`);
             this.handleRoundFinish();
         });
-        
-        // Safety: Initial sync to make sure clients get the new timeLeft immediately
-        this.syncState();
     }
 
     public triggerNextRound(socket: Socket) {
@@ -422,22 +454,40 @@ export class GeoguesserRoom {
 
         // --- SECURITY: RECALCULATE SCORE SERVER-SIDE ---
         const currentTargetId = this.targetMapIds[this.currentRound - 1];
+        const guessX = Number(data.x);
+        const guessY = Number(data.y);
+        const guessWorldId = data.worldId ? Number(data.worldId) : 1;
         const { distance: calculatedDist, score: calculatedScore } = WorldMapService.getInstance().calculateScore(
             currentTargetId,
-            Number(data.x),
-            Number(data.y),
-            data.worldId ? Number(data.worldId) : 1
+            guessX,
+            guessY,
+            guessWorldId,
         );
+
+        // Le mapId client n'est accepté que s'il correspond réellement à la
+        // carte cliquée (mêmes coordonnées et monde) : aucun spoof d'image.
+        let verifiedMapId: number | undefined;
+        if (data.mapId) {
+            const candidate = WorldMapService.getInstance().getMap(Number(data.mapId));
+            if (
+                candidate
+                && candidate.x === guessX
+                && candidate.y === guessY
+                && candidate.worldMap === guessWorldId
+            ) {
+                verifiedMapId = candidate.id;
+            }
+        }
 
         player.hasGuessed = true;
         player.score += calculatedScore;
         player.totalDistance = (player.totalDistance ?? 0) + calculatedDist;
         player.guessesCount = (player.guessesCount ?? 0) + 1;
         player.lastGuess = {
-            x: Number(data.x),
-            y: Number(data.y),
-            worldId: data.worldId ? Number(data.worldId) : undefined,
-            mapId: data.mapId ? Number(data.mapId) : undefined,
+            x: guessX,
+            y: guessY,
+            worldId: data.worldId ? guessWorldId : undefined,
+            mapId: verifiedMapId,
             score: calculatedScore,
             distance: calculatedDist
         };
@@ -695,6 +745,7 @@ export class GeoguesserRoom {
                 onTimeout();
             }
         }, 1000);
+        this.roundTimer.unref?.();
     }
 
     private stopTimer() {
@@ -711,8 +762,8 @@ export class GeoguesserRoom {
         }
     }
 
-    public handlePlayerDisconnect(socketId: string, reason: string) {
-        this.removePlayer(socketId);
+    public async handlePlayerDisconnect(socketId: string, _reason: string) {
+        await this.removePlayer(socketId);
     }
 
     public async destroy() {

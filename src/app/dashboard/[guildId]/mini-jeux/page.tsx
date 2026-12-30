@@ -49,9 +49,9 @@ export default async function MiniJeuxPage({ params, searchParams }: Props) {
                     description="Sigil-Guesser, Sigil-Bomb & L'Atelier de Kerubim : Défiez vos alliés !"
                     icon={Trophy}
                     backHref={`/dashboard/${guildId}`}
-                    middleContent={<div id="sigil-geoguesser-header-hud" className="w-full flex justify-center" />}
+                    middleContent={<div id="sigil-geoguesser-header-hud" className="flex min-w-0 w-full justify-center" />}
                     actions={
-                        <div id="sigil-geoguesser-header-actions" className="flex flex-wrap items-center gap-3">
+                        <div id="sigil-geoguesser-header-actions" className="flex min-w-0 flex-wrap items-center gap-2">
                             <ModuleTourReplayButton phase="minijeu" />
                         </div>
                     }

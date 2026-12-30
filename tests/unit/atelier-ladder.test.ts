@@ -18,6 +18,7 @@ const h = vi.hoisted(() => ({
             createMany: vi.fn(),
             groupBy: vi.fn(),
         },
+        userProfile: { findMany: vi.fn() },
         $transaction: vi.fn(),
     },
 }));
@@ -82,6 +83,15 @@ beforeEach(() => {
     h.db.atelierRank.updateMany.mockResolvedValue({ count: 1 });
     h.db.atelierScore.createMany.mockResolvedValue({ count: 0 });
     h.db.atelierScore.groupBy.mockResolvedValue([]);
+    h.db.userProfile.findMany.mockImplementation(async ({ where }: any) => {
+        const ids: string[] = where?.userId?.in ?? [];
+        return ids.map((userId) => ({
+            userId,
+            pseudoDofus: null,
+            discordNickname: null,
+            user: { name: null, image: null },
+        }));
+    });
     h.db.$transaction.mockImplementation(async (operations: unknown[]) => operations);
 });
 
@@ -168,29 +178,99 @@ describe("Atelier — getAtelierLadder : gardes, isolation et DTO", () => {
                     { userId: "asc" },
                 ],
                 take: 10,
-                select: { userName: true, bestScore: true },
+                select: { userId: true, userName: true, bestScore: true },
+            }),
+        );
+        expect(h.db.userProfile.findMany).toHaveBeenCalledWith(
+            expect.objectContaining({
+                where: {
+                    status: "ACTIVE",
+                    userId: { in: ranks.map((rank) => rank.userId) },
+                    guild: { discordGuildId: "guild-alpha" },
+                },
             }),
         );
         expect(result).toHaveLength(10);
-        expect(result[0]).toEqual({ rank: 1, userName: "Joueur 1", bestScore: 12500 });
-        expect(result[9]).toEqual({ rank: 10, userName: "Joueur 10", bestScore: 8000 });
+        expect(result[0]).toEqual({
+            rank: 1,
+            userName: "Joueur 1",
+            userAvatar: null,
+            bestScore: 12500,
+        });
+        expect(result[9]).toEqual({
+            rank: 10,
+            userName: "Joueur 10",
+            userAvatar: null,
+            bestScore: 8000,
+        });
     });
 
-    it("ne fuit aucune identité dans le DTO (ni userId, ni snowflake, ni email, ni avatar)", async () => {
+    it("filtre les membres partis (ACTIVE de la guilde uniquement) et garde le tri", async () => {
+        h.db.atelierRank.findMany.mockResolvedValueOnce([
+            { userId: "gone-1", userName: "Parti", bestScore: 9000 },
+            { userId: "active-1", userName: "Ancien nom", bestScore: 5000 },
+            { userId: "gone-2", userName: "Parti 2", bestScore: 4000 },
+            { userId: "active-2", userName: "Bob", bestScore: 3000 },
+        ]);
+        h.db.userProfile.findMany.mockResolvedValueOnce([
+            {
+                userId: "active-1",
+                pseudoDofus: "Alice",
+                discordNickname: "Alice-Discord",
+                user: { name: "Compte", image: "https://media.example/avatars/alice.webp" },
+            },
+            {
+                userId: "active-2",
+                pseudoDofus: null,
+                discordNickname: null,
+                user: { name: "Bob actuel", image: null },
+            },
+        ]);
+
+        const result = await getAtelierLadder("guild-1", "all_time");
+        expect(result).toEqual([
+            {
+                rank: 1,
+                userName: "Alice",
+                userAvatar: "https://media.example/avatars/alice.webp",
+                bestScore: 5000,
+            },
+            { rank: 2, userName: "Bob actuel", userAvatar: null, bestScore: 3000 },
+        ]);
+        expect(JSON.stringify(result)).not.toContain("gone-1");
+        expect(JSON.stringify(result)).not.toContain("Parti");
+    });
+
+    it("ne fuit aucune identité sensible dans le DTO (ni userId, ni snowflake, ni email, ni guildId)", async () => {
         h.db.atelierRank.findMany.mockResolvedValueOnce([
             {
-                userName: "Alice",
-                bestScore: 500,
                 userId: "123456789012345678",
+                userName: "Ancien pseudo",
+                bestScore: 500,
                 userAvatar: "https://cdn.discordapp.com/avatars/123456789012345678/hash.png",
                 email: "alice@example.test",
                 guildId: "guild-1",
             },
         ]);
+        h.db.userProfile.findMany.mockResolvedValueOnce([
+            {
+                userId: "123456789012345678",
+                pseudoDofus: "Alice",
+                discordNickname: null,
+                user: { name: "Alice", image: "https://media.example/avatars/alice.webp" },
+            },
+        ]);
         const result = await getAtelierLadder("guild-1", "all_time");
-        expect(result).toEqual([{ rank: 1, userName: "Alice", bestScore: 500 }]);
+        expect(result).toEqual([
+            {
+                rank: 1,
+                userName: "Alice",
+                userAvatar: "https://media.example/avatars/alice.webp",
+                bestScore: 500,
+            },
+        ]);
         for (const entry of result) {
-            expect(Object.keys(entry).sort()).toEqual(["bestScore", "rank", "userName"]);
+            expect(Object.keys(entry).sort()).toEqual(["bestScore", "rank", "userAvatar", "userName"]);
         }
         const serialized = JSON.stringify(result);
         expect(serialized).not.toContain("123456789012345678");
@@ -200,18 +280,24 @@ describe("Atelier — getAtelierLadder : gardes, isolation et DTO", () => {
         expect(serialized).not.toContain("userId");
     });
 
-    it("mensuel : déduplique par membre, trie par score desc puis userId asc, sans fuite", async () => {
+    it("mensuel : déduplique par membre, filtre les partis, trie par score desc puis userId asc, sans fuite", async () => {
         h.db.atelierScore.groupBy.mockResolvedValueOnce([
             { userId: "u-b", userName: "Bob", _max: { score: 50 } },
             { userId: "u-a", userName: "Alice", _max: { score: 50 } },
             { userId: "u-c", userName: "Carl", _max: { score: 10 } },
             { userId: "u-a", userName: "Alice renommée", _max: { score: 20 } },
+            { userId: "u-gone", userName: "Parti", _max: { score: 999 } },
+        ]);
+        h.db.userProfile.findMany.mockResolvedValueOnce([
+            { userId: "u-a", pseudoDofus: "Alice", discordNickname: null, user: { name: null, image: null } },
+            { userId: "u-b", pseudoDofus: "Bob", discordNickname: null, user: { name: null, image: null } },
+            { userId: "u-c", pseudoDofus: "Carl", discordNickname: null, user: { name: null, image: null } },
         ]);
         const result = await getAtelierLadder("guild-1", "month");
         expect(result).toEqual([
-            { rank: 1, userName: "Alice", bestScore: 50 },
-            { rank: 2, userName: "Bob", bestScore: 50 },
-            { rank: 3, userName: "Carl", bestScore: 10 },
+            { rank: 1, userName: "Alice", userAvatar: null, bestScore: 50 },
+            { rank: 2, userName: "Bob", userAvatar: null, bestScore: 50 },
+            { rank: 3, userName: "Carl", userAvatar: null, bestScore: 10 },
         ]);
         expect(h.db.atelierScore.groupBy).toHaveBeenCalledWith(
             expect.objectContaining({
@@ -220,7 +306,7 @@ describe("Atelier — getAtelierLadder : gardes, isolation et DTO", () => {
                 _max: { score: true },
             }),
         );
-        expect(JSON.stringify(result)).not.toMatch(/u-[abc]|userId/);
+        expect(JSON.stringify(result)).not.toMatch(/u-[abc]|u-gone|userId/);
     });
 
     it("renvoie un tableau vide et journalise si la DB échoue", async () => {

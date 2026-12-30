@@ -12119,12 +12119,12 @@ html.light [data-da="wakfu"].da-sondages-header .da-title { text-shadow: none; }
 }
 
 [data-da="wakfu"] .da-minijeux-arena-ladder-row {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
-  gap: .75rem;
+  gap: .65rem;
   min-width: 0;
-  padding: .7rem .8rem;
+  padding: .65rem .75rem;
   border: 1.5px solid var(--da-line);
   border-radius: 10px 4px 10px 4px;
   background: var(--da-field);
@@ -12133,6 +12133,19 @@ html.light [data-da="wakfu"].da-sondages-header .da-title { text-shadow: none; }
 [data-da="wakfu"] .da-minijeux-arena-ladder-row[data-first="true"] {
   border-color: var(--da-acc);
   background: color-mix(in srgb, var(--da-acc) 12%, var(--da-card));
+}
+
+[data-da="wakfu"] .da-minijeux-arena-ladder-row[data-rank="1"] {
+  border-color: var(--da-amber);
+  background: var(--da-amber-soft);
+}
+
+[data-da="wakfu"] .da-minijeux-arena-ladder-row[data-rank="2"] {
+  border-color: color-mix(in srgb, var(--da-acc2) 60%, var(--da-line));
+}
+
+[data-da="wakfu"] .da-minijeux-arena-ladder-row[data-rank="3"] {
+  border-color: color-mix(in srgb, var(--da-warn) 45%, var(--da-line));
 }
 
 [data-da="wakfu"] .da-minijeux-arena-rank {
@@ -12155,10 +12168,47 @@ html.light [data-da="wakfu"].da-sondages-header .da-title { text-shadow: none; }
   border-color: var(--da-acc);
 }
 
+[data-da="wakfu"] .da-minijeux-arena-rank[data-rank="1"] {
+  border-color: var(--da-amber);
+  background: var(--da-amber-soft);
+  color: var(--da-amber-ink);
+}
+
+[data-da="wakfu"] .da-minijeux-arena-rank[data-rank="2"] {
+  border-color: var(--da-acc2);
+  color: var(--da-acc-ink);
+}
+
+[data-da="wakfu"] .da-minijeux-arena-rank[data-rank="3"] {
+  border-color: var(--da-warn);
+  color: var(--da-warn);
+}
+
 [data-da="wakfu"] .da-minijeux-arena-rank img {
   width: 1.25rem;
   height: 1.25rem;
   object-fit: contain;
+}
+
+[data-da="wakfu"] .da-minijeux-arena-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  flex-shrink: 0;
+  overflow: hidden;
+  border: 1.5px solid var(--da-line);
+  border-radius: 10px 4px 10px 4px;
+  background: var(--da-card);
+}
+
+[data-da="wakfu"] .da-minijeux-arena-avatar-fallback {
+  color: var(--da-acc-ink);
+  font-family: var(--da-font-title);
+  font-size: .8rem;
+  font-weight: 700;
+  line-height: 1;
 }
 
 [data-da="wakfu"] .da-minijeux-arena-ladder-name {
@@ -19434,6 +19484,754 @@ body:has([data-pwa-install]) .support-orb {
   [data-da="wakfu"] .da-mg-demo-option,
   [data-da="wakfu"] .da-mg-tutorial-dot {
     animation: none;
+    transition: none;
+  }
+}
+
+/* ==========================================================================
+   Mini-jeux — Sigil-Guesser interne : salon, sessions et Panthéon
+   Grammaire partagée da-minijeux-* / da-mg-* : tokens --da-* uniquement,
+   rayons <= 12 px, aucun flou, dégradé ni halo.
+   ========================================================================== */
+[data-da="wakfu"] .da-minijeux-guesser-session-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .4rem;
+  min-width: 0;
+}
+
+[data-da="wakfu"].da-minijeux-guesser-lobby-overlay,
+[data-da="wakfu"] .da-minijeux-guesser-lobby-overlay,
+[data-da="wakfu"] .da-minijeux-guesser-session-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 950;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  overflow-y: auto;
+  padding: clamp(.6rem, 2vw, 1.25rem);
+  background: color-mix(in srgb, var(--da-bg) 90%, transparent);
+}
+
+@media (min-width: 768px) {
+  [data-da="wakfu"].da-minijeux-guesser-lobby-overlay,
+  [data-da="wakfu"] .da-minijeux-guesser-lobby-overlay,
+  [data-da="wakfu"] .da-minijeux-guesser-session-overlay {
+    align-items: center;
+  }
+}
+
+[data-da="wakfu"] .da-minijeux-guesser-lobby {
+  display: flex;
+  width: min(100%, 76rem);
+  flex-direction: column;
+  gap: .9rem;
+  padding: clamp(.75rem, 2.4vw, 1.35rem);
+  border: 1.8px solid var(--da-outline);
+  border-radius: 12px 6px 12px 6px;
+  background: var(--da-card);
+  color: var(--da-ink);
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--da-outline) 55%, transparent);
+}
+
+[data-da="wakfu"] .da-minijeux-guesser-lobby-head {
+  display: flex;
+  flex-direction: column;
+  gap: .65rem;
+  min-width: 0;
+  padding-bottom: .75rem;
+  border-bottom: 1.5px solid var(--da-line);
+}
+
+@media (min-width: 900px) {
+  [data-da="wakfu"] .da-minijeux-guesser-lobby-head {
+    flex-direction: row;
+    align-items: flex-end;
+    justify-content: space-between;
+  }
+}
+
+[data-da="wakfu"] .da-minijeux-guesser-lobby-title {
+  margin: .15rem 0 0;
+  font-size: clamp(1.45rem, 4vw, 2.15rem);
+}
+
+[data-da="wakfu"] .da-minijeux-guesser-lobby-lead {
+  max-width: 62ch;
+  margin: .35rem 0 0;
+  color: var(--da-muted);
+  font: 500 12.5px/1.5 var(--da-font-text);
+}
+
+[data-da="wakfu"] .da-minijeux-guesser-lobby-head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .4rem;
+  min-width: 0;
+}
+
+[data-da="wakfu"] .da-minijeux-guesser-lobby-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: .85rem;
+  align-items: start;
+  min-width: 0;
+}
+
+@media (min-width: 960px) {
+  [data-da="wakfu"] .da-minijeux-guesser-lobby-grid {
+    grid-template-columns: minmax(0, 330px) minmax(0, 1fr);
+    gap: 1rem;
+  }
+}
+
+[data-da="wakfu"] .da-minijeux-guesser-lobby-side,
+[data-da="wakfu"] .da-minijeux-guesser-lobby-main {
+  display: flex;
+  flex-direction: column;
+  gap: .75rem;
+  min-width: 0;
+}
+
+[data-da="wakfu"] .da-minijeux-guesser-lobby-panel {
+  display: flex;
+  flex-direction: column;
+  gap: .55rem;
+  min-width: 0;
+  padding: .75rem;
+  border: 1.5px solid var(--da-line);
+  border-radius: 10px 5px 10px 5px;
+  background: color-mix(in srgb, var(--da-field) 45%, var(--da-card));
+}
+
+[data-da="wakfu"] .da-minijeux-guesser-lobby-room-code {
+  margin: 0;
+  color: var(--da-acc-ink);
+  font: 700 1rem/1.3 var(--da-font-mono);
+  letter-spacing: .05em;
+  overflow-wrap: anywhere;
+}
+
+[data-da="wakfu"] .da-minijeux-guesser-lobby-field {
+  display: flex;
+  flex-direction: column;
+  gap: .25rem;
+  min-width: 0;
+}
+
+[data-da="wakfu"] .da-minijeux-guesser-lobby-link {
+  min-height: 44px;
+  padding: 0 .6rem;
+  font-family: var(--da-font-text);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-align: left;
+  text-transform: none;
+}
+
+[data-da="wakfu"] .da-minijeux-guesser-lobby-modes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: .5rem;
+}
+
+[data-da="wakfu"] .da-minijeux-guesser-lobby-mode {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: .25rem;
+  min-width: 0;
+  min-height: 44px;
+  padding: .6rem .65rem;
+  border: 1.5px solid var(--da-line);
+  border-radius: 10px 4px 10px 4px;
+  background: var(--da-field);
+  color: var(--da-ink);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color .12s, background-color .12s;
+}
+
+[data-da="wakfu"] .da-minijeux-guesser-lobby-mode:hover:not(:disabled) {
+  border-color: var(--da-acc2);
+}
+
+[data-da="wakfu"] .da-minijeux-guesser-lobby-mode[data-selected="true"] {
+  border-color: var(--da-acc);
+  background: color-mix(in srgb, var(--da-acc) 12%, var(--da-card));
+}
+
+[data-da="wakfu"] .da-minijeux-guesser-lobby-mode:disabled {
+  opacity: .62;
+  cursor: default;
+}
+
+[data-da="wakfu"] .da-minijeux-guesser-lobby-mode:focus-visible,
+[data-da="wakfu"] .da-minijeux-guesser-lobby-round:focus-visible {
+  outline: 2px solid var(--da-acc);
+  outline-offset: 2px;
+}
+
+[data-da="wakfu"] .da-minijeux-guesser-lobby-mode-title {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  color: var(--da-ink);
+  font: 700 13px/1.2 var(--da-font-title);
+  letter-spacing: .03em;
+  text-transform: uppercase;
+}
+
+[data-da="wakfu"] .da-minijeux-guesser-lobby-mode-desc {
+  color: var(--da-muted);
+  font: 500 11.5px/1.45 var(--da-font-text);
+}
+
+[data-da="wakfu"] .da-minijeux-guesser-lobby-note {
+  margin: 0;
+  color: var(--da-muted);
+  font: 500 11.5px/1.45 var(--da-font-text);
+}
+
+[data-da="wakfu"] .da-minijeux-guesser-lobby-note strong {
+  color: var(--da-ink);
+}
+
+[data-da="wakfu"] .da-minijeux-guesser-lobby-rounds {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: .4rem;
+}
+
+[data-da="wakfu"] .da-minijeux-guesser-lobby-round {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  border: 1.5px solid var(--da-line);
+  border-radius: 8px 4px 8px 4px;
+  background: var(--da-field);
+  color: var(--da-muted);
+  font: 700 12px/1 var(--da-font-mono);
+  cursor: pointer;
+  transition: border-color .12s, background-color .12s;
+}
+
+[data-da="wakfu"] .da-minijeux-guesser-lobby-round:hover {
+  border-color: var(--da-acc2);
+}
+
+[data-da="wakfu"] .da-minijeux-guesser-lobby-round[data-selected="true"] {
+  border-color: var(--da-outline);
+  background: var(--da-acc);
+  color: var(--da-on);
+}
+
+[data-da="wakfu"] .da-minijeux-guesser-lobby-facts {
+  display: flex;
+  flex-direction: column;
+  gap: .3rem;
+  margin: 0;
+  padding-left: 1rem;
+  color: var(--da-muted);
+  font: 500 11.5px/1.45 var(--da-font-text);
+}
+
+[data-da="wakfu"] .da-minijeux-guesser-lobby-main-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+}
+
+[data-da="wakfu"] .da-minijeux-guesser-lobby-subtitle {
+  margin: .1rem 0 0;
+  font-size: clamp(1rem, 2.4vw, 1.25rem);
+}
+
+[data-da="wakfu"] .da-minijeux-guesser-lobby-players {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: .45rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 560px) {
+  [data-da="wakfu"] .da-minijeux-guesser-lobby-players {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+[data-da="wakfu"] .da-minijeux-guesser-lobby-player {
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+  min-width: 0;
+  min-height: 56px;
+  padding: .45rem .55rem;
+  border: 1.5px solid var(--da-line);
+  border-radius: 10px 5px 10px 5px;
+  background: var(--da-card);
+}
+
+[data-da="wakfu"] .da-minijeux-guesser-lobby-player[data-me="true"] {
+  border-color: var(--da-acc2);
+  background: color-mix(in srgb, var(--da-acc) 10%, var(--da-card));
+}
+
+[data-da="wakfu"] .da-minijeux-guesser-lobby-player[data-host="true"] {
+  border-color: var(--da-amber);
+}
+
+[data-da="wakfu"] .da-minijeux-guesser-lobby-player[data-empty="true"] {
+  border-style: dashed;
+  background: var(--da-field);
+  opacity: .62;
+}
+
+[data-da="wakfu"] .da-minijeux-guesser-lobby-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  flex: none;
+  overflow: hidden;
+  border: 1.5px solid var(--da-line);
+  border-radius: 10px 4px 10px 4px;
+  background: var(--da-field);
+  color: var(--da-muted);
+}
+
+[data-da="wakfu"] .da-minijeux-guesser-lobby-avatar-fallback {
+  color: var(--da-acc-ink);
+  font: 700 12px/1 var(--da-font-title);
+  text-transform: uppercase;
+}
+
+[data-da="wakfu"] .da-minijeux-guesser-lobby-player-copy {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: .1rem;
+}
+
+[data-da="wakfu"] .da-minijeux-guesser-lobby-player-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .3rem;
+  min-width: 0;
+  color: var(--da-ink);
+  font: 700 12.5px/1.25 var(--da-font-text);
+  overflow-wrap: anywhere;
+}
+
+[data-da="wakfu"] .da-minijeux-guesser-lobby-player-status {
+  display: inline-flex;
+  align-items: center;
+  gap: .25rem;
+  color: var(--da-muted);
+  font: 700 9.5px/1.3 var(--da-font-text);
+  letter-spacing: .05em;
+  text-transform: uppercase;
+}
+
+[data-da="wakfu"] .da-minijeux-guesser-lobby-player[data-host="true"] .da-minijeux-guesser-lobby-player-status {
+  color: var(--da-amber-ink);
+}
+
+[data-da="wakfu"] .da-minijeux-guesser-lobby-spectators {
+  display: flex;
+  flex-direction: column;
+  gap: .35rem;
+  padding-top: .55rem;
+  border-top: 1.5px dashed var(--da-line);
+}
+
+[data-da="wakfu"] .da-minijeux-guesser-lobby-spectator-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem .6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+[data-da="wakfu"] .da-minijeux-guesser-lobby-spectator-list li {
+  display: inline-flex;
+  align-items: center;
+  gap: .3rem;
+  color: var(--da-muted);
+  font: 600 11px/1.3 var(--da-font-text);
+}
+
+[data-da="wakfu"] .da-minijeux-guesser-lobby-spectator-avatar {
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 1px solid var(--da-line);
+  border-radius: 6px 3px 6px 3px;
+  background: var(--da-field);
+}
+
+[data-da="wakfu"] .da-minijeux-guesser-lobby-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem;
+}
+
+[data-da="wakfu"] .da-minijeux-guesser-lobby-actions .da-minijeux-btn[data-variant="ok"] {
+  flex: 1 1 14rem;
+}
+
+[data-da="wakfu"] .da-minijeux-guesser-lobby-wait {
+  margin: 0;
+  color: var(--da-acc-ink);
+  font: 700 12px/1.4 var(--da-font-text);
+}
+
+[data-da="wakfu"] .da-minijeux-guesser-lobby-confirm {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: .4rem;
+}
+
+/* ── Résultat de round, countdown, fin de partie ─────────────────────────── */
+[data-da="wakfu"] .da-minijeux-guesser-session-panel {
+  display: flex;
+  width: min(100%, 78rem);
+  flex-direction: column;
+  gap: .85rem;
+  padding: clamp(.75rem, 2.4vw, 1.5rem);
+  border: 1.8px solid var(--da-outline);
+  border-radius: 12px 6px 12px 6px;
+  background: var(--da-bg);
+  color: var(--da-ink);
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--da-outline) 55%, transparent);
+}
+
+[data-da="wakfu"] .da-minijeux-guesser-session-panel[data-narrow="true"] {
+  width: min(100%, 42rem);
+}
+
+[data-da="wakfu"] .da-minijeux-guesser-session-head {
+  display: flex;
+  flex-direction: column;
+  gap: .75rem;
+  padding-bottom: .75rem;
+  border-bottom: 1.5px solid var(--da-line);
+}
+
+@media (min-width: 768px) {
+  [data-da="wakfu"] .da-minijeux-guesser-session-head {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+}
+
+[data-da="wakfu"] .da-minijeux-guesser-session-head-copy {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  min-width: 0;
+}
+
+[data-da="wakfu"] .da-minijeux-guesser-session-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  flex: none;
+  border: 1.5px solid var(--da-amber);
+  border-radius: 10px 5px 10px 5px;
+  background: var(--da-amber-soft);
+  color: var(--da-amber-ink);
+}
+
+[data-da="wakfu"] .da-minijeux-guesser-session-title {
+  margin: .1rem 0 0;
+  color: var(--da-ink);
+  font: 700 clamp(1.3rem, 4vw, 2rem)/1 var(--da-font-title);
+  letter-spacing: .03em;
+  text-transform: uppercase;
+}
+
+[data-da="wakfu"] .da-minijeux-guesser-session-actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem;
+}
+
+[data-da="wakfu"] .da-minijeux-guesser-timer-chip {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 7rem;
+  padding: .4rem .65rem;
+  border: 1.5px solid var(--da-line);
+  border-radius: 10px 5px 10px 5px;
+  background: var(--da-field);
+}
+
+[data-da="wakfu"] .da-minijeux-guesser-timer-chip strong {
+  color: var(--da-ink);
+  font: 700 1.5rem/1 var(--da-font-title);
+  font-variant-numeric: tabular-nums;
+}
+
+[data-da="wakfu"] .da-minijeux-guesser-timer-chip[data-urgent="true"] {
+  border-color: var(--da-warn);
+  background: color-mix(in srgb, var(--da-warn) 12%, var(--da-card));
+}
+
+[data-da="wakfu"] .da-minijeux-guesser-timer-chip[data-urgent="true"] strong {
+  color: var(--da-warn);
+}
+
+[data-da="wakfu"] .da-minijeux-guesser-result-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: .85rem;
+  min-width: 0;
+}
+
+@media (min-width: 1024px) {
+  [data-da="wakfu"] .da-minijeux-guesser-result-grid {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr);
+    align-items: start;
+  }
+}
+
+[data-da="wakfu"] .da-minijeux-guesser-result-panel {
+  display: flex;
+  flex-direction: column;
+  gap: .65rem;
+  min-width: 0;
+  padding: .75rem;
+  border: 1.5px solid var(--da-line);
+  border-radius: 10px 5px 10px 5px;
+  background: color-mix(in srgb, var(--da-field) 40%, var(--da-card));
+}
+
+[data-da="wakfu"] .da-minijeux-guesser-result-cards {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: .65rem;
+}
+
+@media (min-width: 640px) {
+  [data-da="wakfu"] .da-minijeux-guesser-result-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+[data-da="wakfu"] .da-minijeux-guesser-result-card {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: .4rem;
+}
+
+[data-da="wakfu"] .da-minijeux-guesser-result-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .35rem;
+}
+
+[data-da="wakfu"] .da-minijeux-guesser-result-image {
+  position: relative;
+  display: flex;
+  min-height: 9rem;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border: 1.5px solid var(--da-line);
+  border-radius: 10px 4px 10px 4px;
+  background: var(--da-field);
+}
+
+[data-da="wakfu"] .da-minijeux-guesser-result-image[data-tone="target"] {
+  border-color: color-mix(in srgb, var(--da-warn) 45%, var(--da-line));
+}
+
+[data-da="wakfu"] .da-minijeux-guesser-result-image img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 16rem;
+  object-fit: contain;
+}
+
+[data-da="wakfu"] .da-minijeux-guesser-result-score {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .5rem;
+  padding: .6rem .7rem;
+  border: 1.5px solid var(--da-line);
+  border-radius: 10px 5px 10px 5px;
+  background: var(--da-card);
+}
+
+[data-da="wakfu"] .da-minijeux-guesser-result-score strong {
+  color: var(--da-ok);
+  font: 700 clamp(1.2rem, 3.2vw, 1.65rem)/1 var(--da-font-title);
+  font-variant-numeric: tabular-nums;
+}
+
+[data-da="wakfu"] .da-minijeux-guesser-map-panel {
+  position: relative;
+  min-height: 16rem;
+  overflow: hidden;
+  border: 1.5px solid var(--da-line);
+  border-radius: 10px 5px 10px 5px;
+  background: var(--da-field);
+}
+
+[data-da="wakfu"] .da-minijeux-guesser-leaderboard {
+  display: flex;
+  flex-direction: column;
+  gap: .35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+[data-da="wakfu"] .da-minijeux-guesser-leaderboard-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  min-width: 0;
+  padding: .45rem .55rem;
+  border: 1.5px solid var(--da-line);
+  border-radius: 8px 4px 8px 4px;
+  background: var(--da-card);
+}
+
+[data-da="wakfu"] .da-minijeux-guesser-leaderboard-row[data-me="true"] {
+  border-color: var(--da-acc2);
+  background: color-mix(in srgb, var(--da-acc) 10%, var(--da-card));
+}
+
+[data-da="wakfu"] .da-minijeux-guesser-leaderboard-row[data-rank="1"] {
+  border-color: var(--da-amber);
+  background: var(--da-amber-soft);
+}
+
+[data-da="wakfu"] .da-minijeux-guesser-leaderboard-rank {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  flex: none;
+  border: 1.5px solid var(--da-line);
+  border-radius: 6px 3px 6px 3px;
+  background: var(--da-field);
+  color: var(--da-muted);
+  font: 700 10px/1 var(--da-font-mono);
+}
+
+[data-da="wakfu"] .da-minijeux-guesser-leaderboard-name {
+  min-width: 0;
+  flex: 1;
+  color: var(--da-ink);
+  font: 700 12px/1.3 var(--da-font-text);
+  overflow-wrap: anywhere;
+}
+
+[data-da="wakfu"] .da-minijeux-guesser-leaderboard-score {
+  flex: none;
+  color: var(--da-acc-ink);
+  font: 700 12px/1 var(--da-font-mono);
+  white-space: nowrap;
+}
+
+[data-da="wakfu"] .da-minijeux-guesser-countdown-num {
+  color: var(--da-acc-ink);
+  font: 700 clamp(4.5rem, 22vw, 11rem)/1 var(--da-font-title);
+  font-variant-numeric: tabular-nums;
+}
+
+[data-da="wakfu"] .da-minijeux-guesser-notice {
+  display: flex;
+  width: min(100%, 32rem);
+  align-items: center;
+  gap: .65rem;
+  padding: .6rem .7rem;
+  border: 1.5px solid var(--da-warn);
+  border-radius: 10px 5px 10px 5px;
+  background: var(--da-card);
+  color: var(--da-ink);
+}
+
+[data-da="wakfu"] .da-minijeux-guesser-notice-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  flex: none;
+  border: 1.5px solid var(--da-warn);
+  border-radius: 8px 4px 8px 4px;
+  background: color-mix(in srgb, var(--da-warn) 12%, var(--da-card));
+  color: var(--da-warn);
+}
+
+[data-da="wakfu"] .da-minijeux-guesser-summary-stats {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: .65rem;
+}
+
+@media (min-width: 560px) {
+  [data-da="wakfu"] .da-minijeux-guesser-summary-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+[data-da="wakfu"] .da-minijeux-guesser-summary-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .2rem;
+  padding: .7rem;
+  border: 1.5px solid var(--da-line);
+  border-radius: 10px 5px 10px 5px;
+  background: var(--da-field);
+  text-align: center;
+}
+
+[data-da="wakfu"] .da-minijeux-guesser-summary-stat strong {
+  color: var(--da-ink);
+  font: 700 clamp(1.25rem, 4vw, 1.75rem)/1 var(--da-font-title);
+}
+
+[data-da="wakfu"] .da-minijeux-guesser-summary-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: .5rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-da="wakfu"] .da-minijeux-guesser-lobby-mode,
+  [data-da="wakfu"] .da-minijeux-guesser-lobby-round {
     transition: none;
   }
 }

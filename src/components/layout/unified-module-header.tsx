@@ -89,7 +89,7 @@ export function UnifiedModuleHeader({
 
             {/* 2. MAIN CONTENT LAYER */}
             <div className={cn(
-                "flex flex-col lg:flex-row lg:items-center justify-between gap-3 lg:gap-6",
+                "flex flex-col lg:flex-row lg:flex-wrap lg:items-center justify-between gap-3 lg:gap-6",
                 !compact && "lg:items-end gap-6 lg:gap-10"
             )}>
                 <div className={cn("min-w-0 flex-1", compact ? "space-y-1" : "space-y-3")}>
@@ -151,13 +151,13 @@ export function UnifiedModuleHeader({
 
                 {/* MIDDLE CONTENT - Responsive behavior */}
                 {middleContent && (
-                    <div className="flex justify-start lg:justify-center items-center py-1 lg:py-0">
+                    <div className="flex min-w-0 max-w-full justify-start lg:justify-center items-center py-1 lg:py-0">
                         {middleContent}
                     </div>
                 )}
                 
                 {/* ACTIONS - Grouped & Pushed to right on desktop */}
-                <div className="flex flex-wrap items-center gap-3 shrink-0">
+                <div className="flex min-w-0 flex-wrap items-center gap-3 shrink-0">
                     {actions}
                 </div>
             </div>

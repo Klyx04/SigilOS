@@ -7,10 +7,10 @@
  * payload pur** que la publication réelle (`buildMarketDiscordPayload`) et
  * bandeau de destination (salon texte **ou** forum).
  *
- *  Décision user du 18/09/2026 : le **choix des rôles à mentionner** (et
- * l'estimation «  X membres seront notifiés ») ne vit plus ici mais sur une
- * **étape dédiée** — `market-notify-step.tsx` (étape 5), pour que la
- * notification soit lisible et vérifiable avant de publier.
+ *  Le **choix des rôles à mentionner** (et l'estimation « X membres seront
+ * notifiés ») vit dans un bloc distinct — `market-notify-step.tsx` — rendu
+ * juste à côté de cet aperçu dans l'étape 4 unique « Publication » (wizard en
+ * 4 étapes) : la notification reste lisible et vérifiable avant de publier.
  */
 
 import { DiscordEmbedPreview, type DiscordPreviewComponentRow } from "@/components/discord/DiscordEmbedPreview";
@@ -95,10 +95,9 @@ export interface MarketPublishStepProps {
     bundleItems?: { name: string; quantity: number; priceKamas: number; iconUrl?: string | null; hasStats?: boolean }[];
     context: MarketPublishContext | null;
     /**
-     * Rôles cochés à l'**étape 5 « Notification »** (`market-notify-step.tsx`) :
-     * servent uniquement ici à afficher la mention dans l'aperçu Discord (revenu
-     * en arrière après avoir coché des rôles). La sélection elle-même vit sur
-     * l'étape dédiée — décision user du 18/09/2026.
+     * Rôles cochés dans le bloc **Notification** (`market-notify-step.tsx`) de
+     * l'étape 4 « Publication » : servent uniquement ici à afficher la mention
+     * dans l'aperçu Discord. La sélection elle-même vit dans ce bloc dédié.
      */
     selectedPingIds?: string[];
 }

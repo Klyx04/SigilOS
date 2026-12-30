@@ -238,10 +238,10 @@ describe("calendrier — officier de raid autonome", () => {
 });
 
 describe("fiche admin-permissions", () => {
-    it("documente les 28 permissions réelles", () => {
+    it("documente les 29 permissions réelles", () => {
         const doc = OFFICIAL_DOCS.find((d) => d.slug === "admin-permissions");
         expect(doc).toBeDefined();
-        expect(doc!.content).toContain("28 permissions");
+        expect(doc!.content).toContain("29 permissions");
         for (const permissionId of Object.values(PERMISSIONS)) {
             expect(doc!.content, `permission non documentée : ${permissionId}`).toContain(permissionId);
         }

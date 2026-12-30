@@ -95,6 +95,13 @@ const TOOLS = [
         icon: "/assets/nav/map.png",
     },
     {
+        id: "sigil-guesser",
+        label: "Sigil-Guesser",
+        hint: "Jeu de géolocalisation sur la carte",
+        href: "/sigil-guesser",
+        icon: "/assets/dofus/game-icons/treasure-map.png",
+    },
+    {
         id: "elevage",
         label: "Élevage Studio 3.8",
         hint: "Calculateur, Croisements & Sérénité",
@@ -220,6 +227,13 @@ export function PublicHeader({
             hint: t.tools.worldmapHint,
             href: "/carte-du-monde",
             icon: "/assets/nav/map.png",
+        },
+        {
+            id: "sigil-guesser",
+            label: t.tools.guesserTitle,
+            hint: t.tools.guesserHint,
+            href: "/sigil-guesser",
+            icon: "/assets/dofus/game-icons/treasure-map.png",
         },
         {
             id: "elevage",

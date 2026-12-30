@@ -17190,7 +17190,79 @@ body:has([data-pwa-install]) .support-orb {
 }
 
 .da-guesser-intro {
-  margin-top: 1rem;
+  margin-top: 0.75rem;
+}
+
+.da-guesser-ready {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  min-width: 0;
+}
+
+.da-guesser-mode-head {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.da-guesser-modes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.6rem;
+}
+
+@media (min-width: 640px) {
+  .da-guesser-modes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.da-guesser-mode {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.3rem;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0.75rem 0.85rem;
+  border: 1.5px solid var(--da-ln);
+  border-radius: 4px 12px 4px 12px;
+  background: var(--da-card);
+  color: var(--da-ink);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.14s, background-color 0.14s;
+}
+
+.da-guesser-mode:hover {
+  border-color: var(--da-acc2);
+}
+
+.da-guesser-mode[data-selected="true"] {
+  border-color: var(--da-acc);
+  background: color-mix(in srgb, var(--da-acc) 10%, var(--da-card));
+}
+
+.da-guesser-mode:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.da-guesser-mode-title {
+  color: var(--da-ink);
+  font: 700 15px/1.2 var(--da-font-title);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.da-guesser-mode .da-worldmap-note {
+  color: var(--da-muted);
+}
+
+.da-guesser-mode .da-worldmap-kicker {
+  color: var(--da-acc-ink);
 }
 
 .da-guesser-panel {
@@ -17238,6 +17310,7 @@ body:has([data-pwa-install]) .support-orb {
 }
 
 .da-guesser-tile-frame {
+  position: relative;
   overflow: hidden;
   border: 1.5px solid var(--da-ln);
   border-radius: 4px 12px 4px 12px;
@@ -17251,6 +17324,62 @@ body:has([data-pwa-install]) .support-orb {
   aspect-ratio: 16 / 10;
   object-fit: contain;
   background: var(--da-field);
+}
+
+.da-guesser-tile-loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  background: color-mix(in srgb, var(--da-field) 86%, transparent);
+  color: var(--da-muted);
+  font: 600 12px/1.4 var(--da-font-text);
+  pointer-events: none;
+}
+
+.da-guesser-tile-fallback {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 0.6rem;
+  min-height: 220px;
+  padding: 0.85rem;
+  background: var(--da-field);
+  color: var(--da-ink);
+}
+
+.da-guesser-tile-fallback .da-guesser-actions {
+  justify-content: flex-start;
+}
+
+.da-guesser-world-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.da-guesser-world-select {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.4rem 0.6rem;
+  border: 1.5px solid var(--da-ln);
+  border-radius: 4px 10px 4px 10px;
+  background: var(--da-field);
+  color: var(--da-ink);
+  font: 600 12px/1.4 var(--da-font-text);
+}
+
+.da-guesser-world-select:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+
+.da-guesser-world-select:focus-visible {
+  outline: 2px solid var(--da-acc);
+  outline-offset: 2px;
 }
 
 .da-guesser-timerbar {
@@ -17422,4 +17551,271 @@ body:has([data-pwa-install]) .support-orb {
   .da-guesser-landing .animate-spin {
     animation: none;
   }
+}
+
+/* ── Sigil-Guesser public — salons publics & classement séparé ─────────────── */
+
+.da-guesser-community {
+  padding-top: 0.5rem;
+}
+
+.da-guesser-community-head {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-bottom: 0.85rem;
+  min-width: 0;
+}
+
+.da-guesser-community-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.85rem;
+  align-items: start;
+  min-width: 0;
+}
+
+@media (min-width: 1024px) {
+  .da-guesser-community-grid {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.85fr);
+    gap: 1rem;
+  }
+}
+
+.da-guesser-rooms,
+.da-guesser-ladder {
+  min-width: 0;
+}
+
+.da-guesser-room-head,
+.da-guesser-ladder-head {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  min-width: 0;
+}
+
+@media (min-width: 640px) {
+  .da-guesser-ladder-head {
+    flex-direction: row;
+    align-items: flex-start;
+    justify-content: space-between;
+  }
+}
+
+.da-guesser-room-form,
+.da-guesser-room-active,
+.da-guesser-lobby,
+.da-guesser-finished {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.da-guesser-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.da-guesser-input {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0.45rem 0.6rem;
+  border: 1.5px solid var(--da-ln);
+  border-radius: 4px 10px 4px 10px;
+  background: var(--da-field);
+  color: var(--da-ink);
+  font: 600 13px/1.4 var(--da-font-text);
+}
+
+.da-guesser-input:focus-visible {
+  outline: 2px solid var(--da-acc);
+  outline-offset: 2px;
+}
+
+.da-guesser-input:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+
+.da-guesser-room-actions,
+.da-guesser-room-join,
+.da-guesser-share,
+.da-guesser-room-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+@media (min-width: 640px) {
+  .da-guesser-room-settings {
+    flex-direction: row;
+    align-items: flex-end;
+  }
+
+  .da-guesser-room-settings .da-guesser-field {
+    flex: 1 1 0;
+  }
+}
+
+.da-guesser-checkbox {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 44px;
+  color: var(--da-ink);
+  font: 600 12px/1.4 var(--da-font-text);
+}
+
+.da-guesser-checkbox input {
+  width: 1.1rem;
+  height: 1.1rem;
+  accent-color: var(--da-acc);
+}
+
+.da-guesser-checkbox span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.da-guesser-room-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 0.6rem;
+  border: 1.5px solid var(--da-ln);
+  border-radius: 4px 10px 4px 10px;
+  background: var(--da-field);
+}
+
+@media (min-width: 768px) {
+  .da-guesser-room-bar {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+}
+
+.da-guesser-room-code {
+  color: var(--da-acc-ink);
+  font: 700 14px/1.3 var(--da-font-mono);
+  letter-spacing: 0.04em;
+  overflow-wrap: anywhere;
+}
+
+.da-guesser-share {
+  flex: 1 1 auto;
+}
+
+@media (min-width: 640px) {
+  .da-guesser-share {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .da-guesser-share-input {
+    flex: 1 1 auto;
+  }
+}
+
+.da-guesser-room-players {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.da-guesser-room-player {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem 0.6rem;
+  padding: 0.45rem 0.6rem;
+  border: 1.5px solid var(--da-ln);
+  border-radius: 4px 8px 4px 8px;
+  background: var(--da-field);
+}
+
+.da-guesser-room-player-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+  color: var(--da-ink);
+  font: 700 13px/1.3 var(--da-font-text);
+  overflow-wrap: anywhere;
+}
+
+.da-guesser-ladder-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.da-guesser-ladder-row {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr) auto;
+  gap: 0.5rem;
+  align-items: center;
+  padding: 0.45rem 0.6rem;
+  border: 1.5px solid var(--da-ln);
+  border-radius: 4px 8px 4px 8px;
+  background: var(--da-field);
+}
+
+.da-guesser-ladder-rank {
+  display: inline-grid;
+  place-items: center;
+  min-height: 1.6rem;
+  border: 1.5px solid var(--da-ln);
+  border-radius: 4px 6px 4px 6px;
+  color: var(--da-acc-ink);
+  font: 700 12px/1 var(--da-font-mono);
+}
+
+.da-guesser-ladder-pseudo {
+  min-width: 0;
+  color: var(--da-ink);
+  font: 600 13px/1.3 var(--da-font-text);
+  overflow-wrap: anywhere;
+}
+
+.da-guesser-ladder-score {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: var(--da-ink);
+  font: 700 12px/1.3 var(--da-font-mono);
+  white-space: nowrap;
+}
+
+.da-guesser-ladder-me {
+  margin: 0;
+  padding: 0.5rem 0.6rem;
+  border: 1.5px solid var(--da-acc2);
+  border-radius: 4px 8px 4px 8px;
+  background: color-mix(in srgb, var(--da-acc) 10%, var(--da-card));
+  color: var(--da-ink);
+  font: 600 12px/1.5 var(--da-font-text);
+  overflow-wrap: anywhere;
+}
+
+.da-guesser-ladder-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
 }

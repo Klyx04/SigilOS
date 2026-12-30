@@ -105,12 +105,14 @@ describe("Sondages — portée DA Gouache et en-têtes", () => {
     });
 
     it("les modales et popovers Radix reçoivent la portée et les matières DA", () => {
-        for (const file of [CREATOR, LIST, DETAIL, STAFF_FORM]) {
+        for (const file of [CREATOR, DETAIL, STAFF_FORM]) {
             const code = readCode(file);
             expect(code, file).toContain("DA_DASHBOARD_SCOPE");
             expect(code, file).toContain("da-modal da-portal");
             expect(code, file).toContain("overlayClassName=\"da-modal-scrim\"");
         }
+        // La liste n'a plus de modale « micro » : aucune surface Radix à porter.
+        expect(readCode(LIST)).not.toContain("da-modal");
         for (const file of [FILTER, CREATOR]) {
             const code = readCode(file);
             expect(code, file).toContain("da-sondages-popover");

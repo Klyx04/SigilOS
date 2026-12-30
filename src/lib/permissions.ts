@@ -26,6 +26,8 @@ export const PERMISSIONS = {
     COMMUNITY_ACCESS: "community:access",
     COMMUNITY_MOD: "community:mod",
     AVAILABILITY_VIEW: "availability:view",
+    /** Sondages : créer / modifier ses sondages (rôle permanent attribué par un admin via la matrice RBAC). */
+    POLLS_CREATE: "polls:create",
 
     // Missions
     MISSIONS_PLAY: "missions:play",
@@ -188,6 +190,12 @@ export const PERMISSION_DETAILS: Record<PermissionId, { label: string; descripti
         description: "Consulter les disponibilités et absences des membres dans l'annuaire et remplir son planning perso (module Disponibilités).",
         module: "community",
         modules: ["Annuaire (Disponibilités)", "Profil (Planning)"]
+    },
+    [PERMISSIONS.POLLS_CREATE]: {
+        label: "Créer des sondages",
+        description: "Créer, modifier et clôturer ses propres sondages de guilde (rôle permanent attribué par un admin de la matrice RBAC ; nécessite aussi « Vie de Guilde » pour accéder au module Sondages).",
+        module: "community",
+        modules: ["Sondages (création)"]
     },
 
 
@@ -413,6 +421,7 @@ export const PERMISSION_GUILD_MODULES: Record<string, string[]> = {
     [PERMISSIONS.RAID_MEMBER]: ["missions", "donjons", "calendar"],
     [PERMISSIONS.POINTS_MANAGE]: ["missions", "donjons"],
     [PERMISSIONS.COMMUNITY_ACCESS]: ["roster", "profile", "calendar"],
+    [PERMISSIONS.POLLS_CREATE]: ["polls"],
     [PERMISSIONS.COMMUNITY_MOD]: ["calendar"],
     [PERMISSIONS.AVAILABILITY_VIEW]: ["availability", "calendar"],
     [PERMISSIONS.MARKET_TRADE]: ["marche"],

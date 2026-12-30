@@ -34,9 +34,26 @@ describe("Sauvegarde R2 — un succès se prouve", () => {
         expect(source).toMatch(/^set -euo pipefail$/m);
         // Le pipe est dans un `if !` : le code de sortie testé est celui de la
         // commande qui produit les octets, pas celui du compresseur.
-        expect(source).toMatch(/if ! docker exec "\$DB_CONTAINER" pg_dumpall -c --if-exists -U "\$DB_USER" \| gzip/);
+        expect(source).toMatch(/if ! docker exec "\$DB_CONTAINER" pg_dumpall --lock-wait-timeout=300000 -c --if-exists -U "\$DB_USER" \| gzip/);
         // Conteneur arrêté = échec explicite, avant même le dump.
         expect(source).toMatch(/docker inspect -f '\{\{\.State\.Running\}\}'/);
+    });
+
+    it("valide strictement TARGET_ENV et borne le verrou pg_dumpall", () => {
+        const source = backup();
+        expect(source).toMatch(/case "\$TARGET_ENV" in\s*\n\s*beta\|prod\) ;;/);
+        expect(source).toMatch(/\*\)\s*\n\s*echo "❌ Usage: \$0 \{beta\|prod\}"/);
+        expect(source).toMatch(/--lock-wait-timeout=300000/);
+    });
+
+    it("protège les fichiers locaux (umask 077, chmod 600) et nettoie le clair en trap", () => {
+        const source = backup();
+        expect(source).toMatch(/^umask 077$/m);
+        expect(source).toMatch(/chmod 600 "\$RAW_PATH"/);
+        expect(source).toMatch(/chmod 600 "\$FILENAME_ENC_PATH"/);
+        expect(source).toMatch(/trap cleanup EXIT/);
+        expect(source).toMatch(/RAW_PATH=""/);
+        expect(source).toMatch(/rm -f "\$RAW_PATH"/);
     });
 
     it("① un dump vide ou tronqué est refusé (taille, gzip, marqueur de fin)", () => {
@@ -72,8 +89,22 @@ describe("Sauvegarde R2 — un succès se prouve", () => {
         expect(source).toMatch(/aws s3api delete-object/);
         // La rétention R2 ne dépend plus de la Lifecycle Rule de Cloudflare.
         expect(source).not.toMatch(/-mtime/);
-        // Un objet hors nomenclature n est jamais supprimé par la rotation.
-        expect(source).toMatch(/month_of\[n\] = \(p\[1\] == "sigilos"\)/);
+        // Un objet hors préfixe de l'environnement n'est jamais compté ni supprimé.
+        expect(source).toMatch(/prefix = "sigilos_" env_name "_"/);
+        expect(source).toMatch(/index\(\$1, prefix\) != 1\) next/);
+        // Rotation locale filtrée par environnement : beta ne peut pas évincer prod.
+        expect(source).toMatch(/ls -1t "\$BACKUP_DIR"\/sigilos_\$\{TARGET_ENV\}_\*\.sql\.gz\.gpg/);
+    });
+
+    it("la rotation R2 ne soustrait qu'après suppression confirmée et échoue si elle échoue", () => {
+        const source = backup();
+        expect(source).toMatch(/plan_r2_rotation "\$BACKUP_KEEP_DAILY" "\$BACKUP_KEEP_MONTHLY" "\$R2_MAX_BYTES" "\$TARGET_ENV"/);
+        // Boucle sans pipe (pas de sous-shell) et compteur mis à jour seulement au succès.
+        expect(source).not.toMatch(/printf '%s\\n' "\$PLAN" \| while/);
+        expect(source).toMatch(/if aws s3api delete-object[\s\S]{0,400}?R2_PRUNED=\$\(\(R2_PRUNED \+ 1\)\)/);
+        expect(source).toMatch(/R2_TOTAL_BYTES=\$\(\(R2_TOTAL_BYTES - SIZE\)\)/);
+        expect(source).toMatch(/ROTATION_STATE="delete_failed"/);
+        expect(source).toMatch(/delete_failed[\s\S]{0,600}?exit 1/);
     });
 
     it("la phrase secrète GPG reste compatible avec les archives existantes", () => {
@@ -94,15 +125,36 @@ describe("Sauvegarde R2 — un succès se prouve", () => {
 });
 
 describe("Restauration — elle ne ment plus sur son résultat", () => {
-    it("④ la restauration tolère « does not exist » et vérifie qu'il y a des comptes", () => {
+    it("④ la restauration durcie : ON_ERROR_STOP=1, PIPESTATUS, legacy ciblé, tables critiques", () => {
         const source = restore();
-        // `ON_ERROR_STOP=0` + filtre : un dump antérieur à `--if-exists` commence
-        // par un `DROP DATABASE` qui échoue sur un cluster neuf (mesuré le 29/10).
-        expect(source).toMatch(/psql -v ON_ERROR_STOP=0/);
-        expect(source).toMatch(/grep -v 'does not exist'/);
+        // `ON_ERROR_STOP=1` : toute erreur non tolérée arrête la restauration.
+        expect(source).toMatch(/psql -v ON_ERROR_STOP=1 -U "\$DB_USER" postgres/);
+        expect(source).toMatch(/PIPE_STATUS=\("\$\{PIPESTATUS\[@\]\}"\)/);
+        // Seule l'erreur legacy `database "..." does not exist` est tolérée,
+        // jamais un `does not exist` générique.
+        expect(source).not.toMatch(/grep -v 'does not exist'/);
+        expect(source).toMatch(/LEGACY_PATTERN='\(\^\|: \)ERROR:  database "\[\^"\]\+" does not exist\$'/);
+        expect(source).toMatch(/grep -E '\(\^\|: \)\(ERROR\|FATAL\):'/);
         expect(source).toMatch(/Restauration ÉCHOUÉE/);
-        // Une base restaurée sans aucun compte n'est pas une restauration.
-        expect(source).toMatch(/select count\(\*\) from "User"/);
+        // Les dumps antérieurs à --if-exists sont normalisés en DROP DATABASE IF EXISTS.
+        expect(source).toMatch(/DROP DATABASE \(IF EXISTS \)\?\(\[\^;\]\+\);[\s\S]{0,120}DROP DATABASE IF EXISTS/);
+        // Contrôle des volumes sur plusieurs tables critiques, pas seulement User.
+        expect(source).toMatch(/CRITICAL_TABLES=\(/);
+        expect(source).toMatch(/select 'UserProfile', count\(\*\) from "UserProfile"/);
+        expect(source).toMatch(/select 'PlayerDofusProgress', count\(\*\) from "PlayerDofusProgress"/);
+        expect(source).toMatch(/REQUIRED_NON_EMPTY=\("User" "UserProfile" "GuildConfig" "GameItem" "DofusItem"\)/);
+    });
+
+    it("nettoie le dump déchiffré en trap même en échec et refuse si les apps tournent", () => {
+        const source = restore();
+        expect(source).toMatch(/trap cleanup EXIT/);
+        expect(source).toMatch(/rm -f "\$DECRYPTED_FILE"/);
+        expect(source).toMatch(/RESTORE_ALLOW_RUNNING_APPS/);
+        expect(source).toMatch(/APP_CONTAINERS=\(/);
+        expect(source).toMatch(/"sigilos-\$\{TARGET_ENV\}"/);
+        expect(source).toMatch(/"sigilos-worker-\$\{TARGET_ENV\}"/);
+        // L'ancien message promettait de conserver le dump en clair en cas d'échec.
+        expect(source).not.toMatch(/conservé pour rejouer/);
     });
 
     it("⑤ la bascule Jour J lit la source, pas la cible", () => {
@@ -139,6 +191,45 @@ describe("Répétition de restauration — aucun risque pour la prod", () => {
         expect(source).not.toMatch(/\\"type\\": \\"BACKUP\\"/);
         expect(source).toMatch(/Répétition de restauration ÉCHOUÉE/);
         expect(source).toMatch(/Répétition de restauration réussie/);
+    });
+
+    it("refuse un dernier dump R2 trop vieux (RESTORE_DRILL_MAX_AGE_HOURS, défaut 36 h)", () => {
+        const source = read("scripts/restore-drill.sh");
+        expect(source).toMatch(/RESTORE_DRILL_MAX_AGE_HOURS:-36/);
+        expect(source).toMatch(/AGE_HOURS=\$\(\( \(NOW_EPOCH - LATEST_EPOCH\) \/ 3600 \)\)/);
+        expect(source).toMatch(/AGE_HOURS" -gt "\$MAX_AGE_HOURS/);
+        expect(source).toMatch(/Dernier dump \$TARGET_ENV trop ancien/);
+    });
+
+    it("ne tolère que l'unique erreur legacy database does not exist et vérifie PIPESTATUS", () => {
+        const source = read("scripts/restore-drill.sh");
+        expect(source).not.toMatch(/grep -v 'does not exist'/);
+        expect(source).toMatch(/LEGACY_PATTERN='\(\^\|: \)ERROR:  database "\[\^"\]\+" does not exist\$'/);
+        expect(source).toMatch(/PIPE_STATUS=\("\$\{PIPESTATUS\[@\]\}"\)/);
+        expect(source).toMatch(/grep -E '\(\^\|: \)\(ERROR\|FATAL\):'/);
+    });
+
+    it("supprime le dump déchiffré même avec DRILL_KEEP=1 et notifie tout échec", () => {
+        const source = read("scripts/restore-drill.sh");
+        const cleanupBlock = source.slice(source.indexOf("cleanup() {"), source.indexOf("trap cleanup EXIT"));
+        // Le retour anticipé DRILL_KEEP=1 ne doit plus court-circuiter le nettoyage
+        // du dump déchiffré ni la notification d'échec.
+        expect(cleanupBlock).not.toMatch(/return\s*\n?\s*fi/);
+        expect(cleanupBlock).toMatch(/DRILL_KEEP[\s\S]*?else[\s\S]*?docker rm -f/);
+        expect(cleanupBlock).toMatch(/rm -f "\$DRILL_DEC"/);
+        expect(cleanupBlock).toMatch(/if \[ "\$rc" -ne 0 \]; then[\s\S]*?send_god_notif/);
+        expect(cleanupBlock).toMatch(/return "\$rc"/);
+    });
+
+    it("fait échouer la répétition sur copie vide/incohérente ou écart anormal", () => {
+        const source = read("scripts/restore-drill.sh");
+        expect(source).toMatch(/RESTORE_DRILL_MAX_GAP_PCT:-20/);
+        expect(source).toMatch(/CRITICAL_TABLES=\(/);
+        expect(source).toMatch(/select 'GuildConfig', count\(\*\) from "GuildConfig"/);
+        expect(source).toMatch(/absente ou illisible dans la copie restaurée/);
+        expect(source).toMatch(/0 restauré\(s\) alors que la source en a \$source_count/);
+        expect(source).toMatch(/écart > \$\{MAX_GAP_PCT\}%/);
+        expect(source).toMatch(/if \[ -n "\$ANOMALIES" \]; then[\s\S]{0,300}?exit 1/);
     });
 });
 

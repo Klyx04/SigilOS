@@ -23,6 +23,9 @@
 # 1. Config & Context
 # -------------------
 set -euo pipefail
+# Les dumps en clair et les archives chiffrées ne doivent jamais être lisibles
+# par d'autres utilisateurs du VPS (permissions 600/700 par défaut).
+umask 077
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(dirname "$SCRIPT_DIR")"
@@ -32,7 +35,26 @@ BACKUP_DIR="$ROOT_DIR/backups/db"
 
 # [MOD] Argument Handling (Defaults to beta since that's where everyone is)
 TARGET_ENV="${1:-beta}"
+case "$TARGET_ENV" in
+    beta|prod) ;;
+    *)
+        echo "❌ Usage: $0 {beta|prod}" >&2
+        exit 1
+        ;;
+esac
 echo "[Config] Target Environment: $TARGET_ENV"
+
+# Fichier temporaire en clair : supprimé à la sortie quoi qu'il arrive
+# (échec, interruption, succès).
+RAW_PATH=""
+cleanup() {
+    local rc=$?
+    if [ -n "${RAW_PATH:-}" ] && [ -f "$RAW_PATH" ]; then
+        rm -f "$RAW_PATH"
+    fi
+    return "$rc"
+}
+trap cleanup EXIT
 
 # 🛡️ SAFER ENV LOADING
 load_env() {
@@ -145,23 +167,31 @@ send_god_notif() {
 
 # -----------------------------------------------------------------------------
 # ④ Rotation R2 — plan pur (testable sans AWS) : lit « clé<TAB>octets<TAB>horodatage »
-# sur stdin (trié du plus ancien au plus récent) et écrit « DEL <clé> » par objet
-# à supprimer, puis « TOTAL <octets> ». Les objets hors nomenclature `sigilos_*`
-# ne sont jamais supprimés.
+# sur stdin (trié du plus ancien au plus récent). Seules les clés de
+# l'environnement cible (`sigilos_<env>_*`) entrent dans le plan et le total :
+# une rotation beta ne peut jamais supprimer ni compter un dump prod.
+# Écrit « DEL <clé> <octets> » par objet à supprimer, puis « TOTAL <octets> »
+# (total AVANT suppressions ; la taille n'est soustraite qu'après suppression
+# confirmée par l'appelant).
 # -----------------------------------------------------------------------------
 plan_r2_rotation() {
     local keep_daily="$1"
     local keep_monthly="$2"
     local max_bytes="$3"
+    local env_name="$4"
 
-    awk -v keep="$keep_daily" -v months="$keep_monthly" -v max="$max_bytes" '
+    awk -v keep="$keep_daily" -v months="$keep_monthly" -v max="$max_bytes" -v env_name="$env_name" '
+    BEGIN {
+        prefix = "sigilos_" env_name "_"
+    }
     {
+        if (index($1, prefix) != 1) next   # hors environnement : ignoré et jamais supprimé
         n++
         key[n] = $1
         size[n] = $2 + 0
         total += size[n]
         split($1, p, "_")
-        month_of[n] = (p[1] == "sigilos") ? substr(p[3], 1, 7) : ""
+        month_of[n] = substr(p[3], 1, 7)
     }
     END {
         total = total + 0
@@ -185,26 +215,27 @@ plan_r2_rotation() {
         # ① rétention par nombre : tout ce qui est hors des N derniers et hors des
         #    mois conservés part, **même sous** le plafond d octets — sinon le bucket
         #    grossit sans limite tant qu on reste sous le plafond.
+        remaining = total
         for (i = 1; i <= n; i++) {
             if (protected_[i]) continue
-            print "DEL " key[i]
-            total -= size[i]
+            print "DEL " key[i] " " size[i]
+            remaining -= size[i]
             deleted[i] = 1
         }
         # ② plafond dur : les protégés cèdent du plus ancien au plus récent,
         #    jamais le tout dernier.
-        for (i = 1; i <= n && total > max; i++) {
+        for (i = 1; i <= n && remaining > max; i++) {
             if (i == n || deleted[i]) continue
-            print "DEL " key[i]
-            total -= size[i]
+            print "DEL " key[i] " " size[i]
+            remaining -= size[i]
         }
         print "TOTAL " total
     }'
 }
 
-# Garde les `keep` fichiers locaux les plus récents (rotation bornée en nombre,
-# là où l ancienne rétention par ancienneté supprimait à l aveugle — y compris
-# la seule copie restante pendant une panne d upload).
+# Garde les `keep` fichiers locaux les plus récents de l'environnement cible
+# uniquement (rotation bornée en nombre, filtrée par préfixe : un dump beta ne
+# doit jamais évincer un dump prod, et inversement).
 prune_local() {
     local keep=$1
     local n=0
@@ -214,7 +245,7 @@ prune_local() {
         if [ "$n" -gt "$keep" ]; then
             rm -f "$f"
         fi
-    done < <(ls -1t "$BACKUP_DIR"/sigilos_*.sql.gz.gpg 2>/dev/null || true)
+    done < <(ls -1t "$BACKUP_DIR"/sigilos_${TARGET_ENV}_*.sql.gz.gpg 2>/dev/null || true)
 }
 
 # GPG Passphrase for backup encryption (Must be in .env)
@@ -225,6 +256,7 @@ if [ -z "${BACKUP_ENCRYPTION_KEY:-}" ]; then
 fi
 
 mkdir -p "$BACKUP_DIR"
+chmod 700 "$BACKUP_DIR" 2>/dev/null || true
 
 # 2. Dump & Compress
 # ------------------
@@ -243,12 +275,16 @@ fi
 # `--if-exists` est INDISPENSABLE : sans lui, `-c` émet `DROP DATABASE <base>;`
 # sans garde, et la restauration s'arrête sur un cluster neuf (« database does not
 # exist ») — mesuré le 29/10/2026, le dump du 27/10 n'était pas restaurable à froid.
-if ! docker exec "$DB_CONTAINER" pg_dumpall -c --if-exists -U "$DB_USER" | gzip -6 > "$BACKUP_DIR/$FILENAME_RAW"; then
+# `--lock-wait-timeout=300000` : sans borne, un DDL concurrent bloque le dump
+# indéfiniment et la sauvegarde nocturne ne rend jamais la main.
+RAW_PATH="$BACKUP_DIR/$FILENAME_RAW"
+if ! docker exec "$DB_CONTAINER" pg_dumpall --lock-wait-timeout=300000 -c --if-exists -U "$DB_USER" | gzip -6 > "$RAW_PATH"; then
     echo "❌ Dump failed!"
-    rm -f "$BACKUP_DIR/$FILENAME_RAW"
+    rm -f "$RAW_PATH"
     send_god_notif "[Backup] ÉCHOUÉ" "Le dump PostgreSQL ($DB_CONTAINER) a échoué." "BACKUP" "false" "{ \"step\": \"dump\", \"container\": \"$DB_CONTAINER\" }"
     exit 1
 fi
+chmod 600 "$RAW_PATH"
 
 RAW_BYTES=$(wc -c < "$BACKUP_DIR/$FILENAME_RAW" | tr -d ' ')
 RAW_KB=$((RAW_BYTES / 1024))
@@ -292,9 +328,11 @@ set -e
 
 if [ "$GPG_STATUS" -ne 0 ]; then
     echo "❌ Encryption failed!"
-    send_god_notif "[Backup] ÉCHOUÉ" "Le chiffrement GPG du backup a échoué (le dump brut .sql.gz est conservé)." "BACKUP" "false" "{ \"step\": \"encryption\", \"filename\": \"$FILENAME_RAW\" }"
+    rm -f "$FILENAME_ENC_PATH"
+    send_god_notif "[Backup] ÉCHOUÉ" "Le chiffrement GPG du backup a échoué (le dump brut temporaire a été supprimé)." "BACKUP" "false" "{ \"step\": \"encryption\", \"filename\": \"$FILENAME_RAW\" }"
     exit 1
 fi
+chmod 600 "$FILENAME_ENC_PATH"
 
 # ② Preuve de round-trip : le fichier chiffré doit restituer **exactement** les
 # octets du dump. `--list-packets` a été retiré le 29/10/2026 : sur un fichier
@@ -309,6 +347,7 @@ if [ "$DEC_BYTES" -ne "$RAW_BYTES" ]; then
 fi
 
 rm -f "$BACKUP_DIR/$FILENAME_RAW"
+RAW_PATH=""
 ENC_BYTES=$(wc -c < "$FILENAME_ENC_PATH" | tr -d ' ')
 ENC_MB=$((ENC_BYTES / 1024 / 1024))
 
@@ -351,6 +390,7 @@ prune_local "$BACKUP_LOCAL_KEEP"
 R2_TOTAL_BYTES=0
 R2_PRUNED=0
 ROTATION_STATE="ok"
+DELETE_FAILED_KEYS=""
 
 if LISTING=$(aws s3api list-objects-v2 \
         --bucket "$R2_BUCKET_NAME" \
@@ -359,22 +399,31 @@ if LISTING=$(aws s3api list-objects-v2 \
         --output text 2>&1); then
 
     if [ -n "$LISTING" ] && [ "$LISTING" != "None" ]; then
-        PLAN=$(printf '%s\n' "$LISTING" | grep -v '^None' | sort -k3,3 | plan_r2_rotation "$BACKUP_KEEP_DAILY" "$BACKUP_KEEP_MONTHLY" "$R2_MAX_BYTES" || true)
+        PLAN=$(printf '%s\n' "$LISTING" | grep -v '^None' | sort -k3,3 | plan_r2_rotation "$BACKUP_KEEP_DAILY" "$BACKUP_KEEP_MONTHLY" "$R2_MAX_BYTES" "$TARGET_ENV" || true)
         R2_TOTAL_BYTES=$(printf '%s\n' "$PLAN" | awk '/^TOTAL /{print $2}')
-        R2_PRUNED=$(printf '%s\n' "$PLAN" | grep -c '^DEL ' || true)
+        R2_TOTAL_BYTES="${R2_TOTAL_BYTES:-0}"
 
-        printf '%s\n' "$PLAN" | while IFS= read -r line; do
+        # Boucle sans pipe (pas de sous-shell) pour que les compteurs et l'état
+        # d'échec remontent au verdict. La taille n'est soustraite qu'après
+        # suppression R2 confirmée.
+        while IFS= read -r line; do
             case "$line" in
                 "DEL "*)
                     KEY="${line#DEL }"
+                    SIZE="${KEY##* }"
+                    KEY="${KEY% *}"
                     if aws s3api delete-object --bucket "$R2_BUCKET_NAME" --key "$KEY" --endpoint-url "$AWS_ENDPOINT_URL" >/dev/null 2>&1; then
                         echo "🧹 R2 rotation: deleted $KEY"
+                        R2_PRUNED=$((R2_PRUNED + 1))
+                        R2_TOTAL_BYTES=$((R2_TOTAL_BYTES - SIZE))
                     else
-                        echo "⚠️  R2 rotation: cannot delete $KEY"
+                        echo "❌ R2 rotation: échec suppression $KEY"
+                        ROTATION_STATE="delete_failed"
+                        DELETE_FAILED_KEYS="${DELETE_FAILED_KEYS:+$DELETE_FAILED_KEYS, }$KEY"
                     fi
                     ;;
             esac
-        done
+        done <<< "$PLAN"
     fi
 else
     echo "⚠️  R2 rotation skipped (list-objects failed): $LISTING"
@@ -385,7 +434,11 @@ TOTAL_MB=$(( ${R2_TOTAL_BYTES:-0} / 1024 / 1024 ))
 
 # 6. Verdict — un succès ne se déclare pas sans preuve
 # ---------------------------------------------------
-if [ "$ROTATION_STATE" != "ok" ]; then
+if [ "$ROTATION_STATE" = "delete_failed" ]; then
+    echo "❌ R2 rotation deletion failed: $DELETE_FAILED_KEYS"
+    send_god_notif "[Backup] Alerte rotation R2" "Le dump chiffré ($ENC_MB Mo) est sur R2 et vérifié, mais la suppression R2 a échoué pour : $DELETE_FAILED_KEYS. Le budget affiché inclut encore ces objets." "BACKUP" "false" "{ \"filename\": \"$FILENAME_ENC\", \"container\": \"$DB_CONTAINER\", \"bytes\": $ENC_BYTES, \"rotation\": \"delete_failed\", \"r2_total_mb\": $TOTAL_MB }"
+    exit 1
+elif [ "$ROTATION_STATE" != "ok" ]; then
     send_god_notif "[Backup] Réussi (rotation à vérifier)" "Le dump chiffré ($ENC_MB Mo) est sur R2 et vérifié. La rotation n'a pas pu être calculée — vérifier les droits du token R2 (suppression)." "BACKUP" "true" "{ \"filename\": \"$FILENAME_ENC\", \"container\": \"$DB_CONTAINER\", \"bytes\": $ENC_BYTES, \"rotation\": \"$ROTATION_STATE\" }"
 elif [ "${R2_TOTAL_BYTES:-0}" -gt "$R2_MAX_BYTES" ]; then
     echo "❌ R2 budget exceeded: ${TOTAL_MB} Mo > ${BACKUP_R2_MAX_MB} Mo"

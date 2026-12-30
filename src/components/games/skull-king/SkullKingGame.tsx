@@ -1,0 +1,980 @@
+"use client";
+
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
+import { io, type Socket } from "socket.io-client";
+import {
+    Crown,
+    HelpCircle,
+    Loader2,
+    LogOut,
+    Users,
+} from "lucide-react";
+import { buildWsUrl } from "@/lib/socket-utils";
+import { useReducedMotion } from "@/lib/use-reduced-motion";
+import {
+    DEFAULT_SKULL_KING_CONFIG,
+    type GameEvent,
+    type SkullKingConfig,
+} from "@/lib/games/skull-king";
+import {
+    getPlayableCardIdsFromView,
+    getRequiredDeclaration,
+    type CardDeclarationField,
+} from "@/lib/games/skull-king/client-playable";
+import type { PlayerView } from "@/lib/games/skull-king/view";
+import {
+    type BotLevel,
+    type SkullKingErrorPayload,
+    type SkullKingEventPayload,
+    type SkullKingPreset,
+    type SkullKingPresetId,
+    type SkullKingPrivatePayload,
+    type SkullKingRoomSummary,
+    type SkullKingStateMessage,
+} from "@/lib/games/skull-king/protocol";
+import { MiniGameShell } from "@/components/games/shell/MiniGameShell";
+import { MiniGameHeader } from "@/components/games/shell/MiniGameHeader";
+import {
+    MiniGameButton,
+    MiniGameChip,
+    MiniGamePanel,
+} from "@/components/games/shell/MiniGamePrimitives";
+import { MiniGameTutorial } from "@/components/games/tutorial/MiniGameTutorial";
+import { useMiniGameTutorial } from "@/components/games/tutorial/useMiniGameTutorial";
+import { SkullKingCardFace, safeCardLabel, safeCardName } from "./SkullKingCard";
+import { SkullKingTable, phaseLabel } from "./SkullKingTable";
+import {
+    SkullKingRoomBrowser,
+    SkullKingLobbyRoom,
+    configSummary,
+} from "./SkullKingLobby";
+import { SkullKingAbilityPrompt, type SkullKingAbilityIntent } from "./SkullKingAbilityPrompt";
+import { SkullKingGameEnd, SkullKingRoundScore } from "./SkullKingScore";
+
+function seatPlayerName(view: PlayerView, seat: number): string {
+    if (view.ghost && view.ghost.seat === seat) return "Le Fantôme de Barbe-Grise";
+    return view.players.find((player) => player.seat === seat)?.name ?? `Siège ${seat + 1}`;
+}
+
+function describeEvent(event: GameEvent, view: PlayerView | null): string {
+    const name = (seat: number | undefined) =>
+        seat === undefined || !view ? "Un joueur" : seatPlayerName(view, seat);
+    switch (event.type) {
+        case "GAME_STARTED":
+            return "La partie commence !";
+        case "ROUND_STARTED":
+            return `Manche ${event.round} : ${event.cardsDealt} carte${(event.cardsDealt ?? 0) > 1 ? "s" : ""} distribuée${(event.cardsDealt ?? 0) > 1 ? "s" : ""} à chaque joueur.`;
+        case "BIDS_REVEALED":
+            return `Les mises sont révélées : ${(event.bids ?? [])
+                .map((bid) => `${name(bid.seat)} ${bid.bid}`)
+                .join(", ")}.`;
+        case "CARD_PLAYED":
+            return `${name(event.seat)} joue ${event.cardId ? safeCardName(event.cardId) : "une carte"}.`;
+        case "TRICK_RESOLVED":
+            if (event.destroyed) return "Le Kraken détruit le pli.";
+            if (event.discarded) return "Le pli est écarté.";
+            if (event.winnerSeat !== null && event.winnerSeat !== undefined) {
+                return `Pli remporté par ${name(event.winnerSeat)}.`;
+            }
+            return "Pli résolu.";
+        case "POWER_USED":
+            return `${name(event.seat)} active un pouvoir de pirate.`;
+        case "POWER_DECLINED":
+            return `${name(event.seat)} passe son pouvoir.`;
+        case "FORCED_CARD_SET":
+            return `${name(event.targetSeat)} devra jouer une carte forcée au prochain pli.`;
+        case "PEEKED":
+            return `${name(event.seat)} consulte la pioche en privé.`;
+        case "ROUND_SCORED":
+            return `Manche ${event.round} terminée — découvre les scores.`;
+        case "GAME_ENDED":
+            return "Partie terminée.";
+        case "GAME_ABORTED":
+            return "Partie annulée.";
+        case "REMATCH_STARTED":
+            return "Nouvelle partie lancée !";
+        default:
+            return "";
+    }
+}
+
+function statusLine(view: PlayerView | null, isSpectator: boolean): string {
+    if (!view) return "";
+    if (isSpectator && view.phase !== "ROUND_SCORING" && view.phase !== "GAME_END") {
+        return `Mode spectateur — ${phaseLabel(view.phase)}.`;
+    }
+    switch (view.phase) {
+        case "BIDDING":
+            return view.self?.bidSubmitted
+                ? "Mise enregistrée — en attente des autres joueurs."
+                : "Choisis ta mise : le nombre exact de plis que tu vas remporter.";
+        case "BID_REVEAL":
+            return "Les mises sont révélées.";
+        case "TRICK_PLAY":
+            if (view.self && view.turnSeat === view.self.seat) {
+                return "C'est à toi de jouer une carte.";
+            }
+            return view.turnSeat !== null
+                ? `C'est au tour de ${seatPlayerName(view, view.turnSeat)}.`
+                : "Pli en cours.";
+        case "TRICK_RESOLVE":
+            return "Résolution du pli...";
+        case "ABILITY_PENDING":
+            return view.pendingAbility
+                ? `${seatPlayerName(view, view.pendingAbility.playerId)} doit choisir un pouvoir.`
+                : "Pouvoir en attente.";
+        case "ROUND_SCORING":
+            return `Manche ${view.round} terminée — consulte les scores.`;
+        case "GAME_END":
+            return "Partie terminée — découvre le classement.";
+        default:
+            return phaseLabel(view.phase);
+    }
+}
+
+export default function SkullKingGame({
+    guildId,
+    userId,
+    initialRoomId,
+    initialSpectate = false,
+}: {
+    guildId: string;
+    userId: string;
+    initialRoomId?: string;
+    initialSpectate?: boolean;
+}) {
+    const reducedMotion = useReducedMotion();
+    const [socket, setSocket] = useState<Socket | null>(null);
+    const [connected, setConnected] = useState(false);
+    const [state, setState] = useState<SkullKingStateMessage | null>(null);
+    const [roomList, setRoomList] = useState<SkullKingRoomSummary[]>([]);
+    const [error, setError] = useState<string | null>(null);
+    const [pending, setPending] = useState(false);
+    const [selectedCardId, setSelectedCardId] = useState<string | null>(null);
+    const [bidValue, setBidValue] = useState(0);
+    const [copied, setCopied] = useState(false);
+    const [liveMessage, setLiveMessage] = useState("");
+    const [lastEvent, setLastEvent] = useState<GameEvent | null>(null);
+    const [privateNotice, setPrivateNotice] = useState<string | null>(null);
+    const [draftConfig, setDraftConfig] = useState<SkullKingConfig>({
+        ...DEFAULT_SKULL_KING_CONFIG,
+    });
+    const [presetId, setPresetId] = useState<SkullKingPresetId | null>("classique");
+    const stateRef = useRef<SkullKingStateMessage | null>(null);
+    const actionSeqRef = useRef(0);
+    const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+    useEffect(() => {
+        stateRef.current = state;
+    }, [state]);
+
+    const tutorial = useMiniGameTutorial({
+        gameId: "skullking",
+        viewerKey: userId,
+        // Jamais pendant une partie : uniquement dans le navigateur de salons ou le lobby.
+        canAutoOpen: !initialRoomId && (!state || state.status === "LOBBY"),
+    });
+
+    useEffect(() => {
+        const s = io(buildWsUrl(), {
+            path: "/socket.io/",
+            transports: ["websocket", "polling"],
+            withCredentials: true,
+            query: { guildId },
+        });
+        setSocket(s);
+
+        s.on("connect", () => {
+            setConnected(true);
+            setPending(false);
+            const current = stateRef.current;
+            if (initialRoomId) {
+                s.emit("skullking:room:join", {
+                    roomId: initialRoomId,
+                    ...(initialSpectate ? { spectate: true } : {}),
+                });
+            } else if (current?.roomId) {
+                s.emit("skullking:room:join", {
+                    roomId: current.roomId,
+                    ...(current.lobby.you?.isSpectator ? { spectate: true } : {}),
+                });
+            } else {
+                s.emit("skullking:room:list", {});
+            }
+        });
+        s.on("disconnect", () => {
+            setConnected(false);
+            setPending(false);
+        });
+        s.on("connect_error", () => {
+            setConnected(false);
+            setPending(false);
+            setError("Connexion au serveur de jeu impossible.");
+        });
+        s.on("skullking:state", (payload: SkullKingStateMessage) => {
+            setState(payload);
+            setPending(false);
+            setError(null);
+        });
+        s.on("skullking:room:list", (list: SkullKingRoomSummary[]) => {
+            setRoomList(Array.isArray(list) ? list : []);
+            setPending(false);
+        });
+        s.on("skullking:event", (payload: SkullKingEventPayload) => {
+            if (payload?.event) setLastEvent(payload.event);
+        });
+        s.on("skullking:private", (payload: SkullKingPrivatePayload) => {
+            if (payload?.kind === "peek") {
+                setPrivateNotice(
+                    `Pioche consultée en privé : ${payload.cards.length} carte${payload.cards.length > 1 ? "s" : ""} non distribuée${payload.cards.length > 1 ? "s" : ""}.`,
+                );
+            } else if (payload?.kind === "forced") {
+                setPrivateNotice(`Carte forcée par La Tisseuse : ${safeCardName(payload.cardId)}.`);
+            }
+        });
+        s.on("skullking:error", (payload: SkullKingErrorPayload) => {
+            setPending(false);
+            if (payload?.code === "STALE_VERSION") {
+                s.emit("skullking:sync:request", {});
+                setError("La partie a évolué — resynchronisation en cours.");
+                return;
+            }
+            setError(payload?.message ?? "Action impossible pour le moment.");
+        });
+
+        return () => {
+            s.removeAllListeners();
+            s.disconnect();
+        };
+    }, [guildId, initialRoomId, initialSpectate]);
+
+    useEffect(() => {
+        return () => {
+            if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+        };
+    }, []);
+
+    const view = state?.view ?? null;
+    const lobby = state?.lobby ?? null;
+    const isLobby = state?.status === "LOBBY";
+    const isSpectator = Boolean(lobby?.you?.isSpectator);
+    const mySeat = view?.self?.seat ?? null;
+
+    useEffect(() => {
+        setSelectedCardId(null);
+    }, [view?.version]);
+
+    useEffect(() => {
+        setBidValue(0);
+    }, [view?.round, view?.cardsDealt, view?.phase]);
+
+    useEffect(() => {
+        if (!lastEvent) return;
+        const message = describeEvent(lastEvent, view);
+        if (message) setLiveMessage(message);
+    }, [lastEvent, view]);
+
+    const playableIds = useMemo(
+        () => new Set<string>(view ? getPlayableCardIdsFromView(view) : []),
+        [view],
+    );
+    const activeSeat = view ? (view.pendingAbility?.playerId ?? view.turnSeat) : null;
+    const isMyTurn = Boolean(
+        view && view.phase === "TRICK_PLAY" && mySeat !== null && view.turnSeat === mySeat,
+    );
+    const myPrompt =
+        view?.phase === "ABILITY_PENDING" &&
+        view.pendingAbility?.prompt &&
+        view.self &&
+        view.pendingAbility.playerId === view.self.seat
+            ? view.pendingAbility.prompt
+            : null;
+    const selectedCard =
+        selectedCardId && view?.self?.hand.includes(selectedCardId) ? selectedCardId : null;
+    const selectedDeclaration: CardDeclarationField | null = selectedCard
+        ? getRequiredDeclaration(selectedCard, view?.trick?.demandedSuit ?? null)
+        : null;
+    const showHand = Boolean(
+        view?.self && view.phase !== "ROUND_SCORING" && view.phase !== "GAME_END",
+    );
+    const lastWinnerTick = view ? view.round * 100 + view.roundTricks.length : 0;
+
+    const nextActionId = useCallback(() => {
+        actionSeqRef.current += 1;
+        return `sk-${Date.now().toString(36)}-${actionSeqRef.current}`;
+    }, []);
+
+    const emitWithPending = useCallback(
+        (event: string, payload: unknown) => {
+            if (!socket) {
+                setError("Connexion en cours...");
+                return false;
+            }
+            setPending(true);
+            setError(null);
+            socket.emit(event, payload);
+            return true;
+        },
+        [socket],
+    );
+
+    const handleJoin = useCallback(
+        (roomId: string, spectate = false) => {
+            emitWithPending("skullking:room:join", {
+                roomId: roomId.trim().toUpperCase(),
+                ...(spectate ? { spectate: true } : {}),
+            });
+        },
+        [emitWithPending],
+    );
+
+    const handleCreate = useCallback(() => {
+        emitWithPending("skullking:room:create", { config: draftConfig });
+    }, [draftConfig, emitWithPending]);
+
+    const handleList = useCallback(() => {
+        emitWithPending("skullking:room:list", {});
+    }, [emitWithPending]);
+
+    const handleLeave = useCallback(() => {
+        socket?.emit("skullking:room:leave", {});
+        setState(null);
+        setSelectedCardId(null);
+        setBidValue(0);
+        setPrivateNotice(null);
+        setLastEvent(null);
+        setLiveMessage("");
+        setError(null);
+        setPending(false);
+        socket?.emit("skullking:room:list", {});
+    }, [socket]);
+
+    const handleCopyCode = useCallback(() => {
+        const roomId = stateRef.current?.roomId;
+        if (!roomId) return;
+        if (typeof navigator === "undefined" || !navigator.clipboard?.writeText) {
+            setError("Copie impossible — sélectionne le code à la main.");
+            return;
+        }
+        navigator.clipboard
+            .writeText(roomId)
+            .then(() => {
+                setCopied(true);
+                if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+                copyTimerRef.current = setTimeout(() => setCopied(false), 1800);
+            })
+            .catch(() => setError("Copie impossible — sélectionne le code à la main."));
+    }, []);
+
+    const handleConfigUpdate = useCallback(
+        (partial: Partial<SkullKingConfig>) => {
+            emitWithPending("skullking:room:config", { config: partial });
+        },
+        [emitWithPending],
+    );
+
+    const handleReady = useCallback(
+        (ready: boolean) => {
+            emitWithPending("skullking:room:ready", { ready });
+        },
+        [emitWithPending],
+    );
+
+    const handleAddBot = useCallback(
+        (level: BotLevel) => {
+            emitWithPending("skullking:room:add-bot", { level });
+        },
+        [emitWithPending],
+    );
+
+    const handleRemoveBot = useCallback(
+        (botId: string) => {
+            emitWithPending("skullking:room:remove-bot", { botId });
+        },
+        [emitWithPending],
+    );
+
+    const handleStart = useCallback(() => {
+        emitWithPending("skullking:room:start", {});
+    }, [emitWithPending]);
+
+    const handleRematch = useCallback(() => {
+        emitWithPending("skullking:room:rematch", {});
+    }, [emitWithPending]);
+
+    const handleSubmitBid = useCallback(() => {
+        if (!view || pending) return;
+        if (emitWithPending("skullking:bid", {
+            value: bidValue,
+            actionId: nextActionId(),
+            expectedVersion: view.version,
+        })) {
+            // La mise reste affichée en attente de l'état serveur.
+        }
+    }, [bidValue, emitWithPending, nextActionId, pending, view]);
+
+    const handlePlayCard = useCallback(
+        (declaration?: {
+            tigress?: "pirate" | "escape";
+            zeroFourteen?: 0 | 14;
+            wildSuit?: "G" | "Y" | "B";
+        }) => {
+            if (!view || !selectedCard || pending) return;
+            const payload: Record<string, unknown> = {
+                cardId: selectedCard,
+                actionId: nextActionId(),
+                expectedVersion: view.version,
+            };
+            if (declaration?.tigress !== undefined) payload.tigress = declaration.tigress;
+            if (declaration?.zeroFourteen !== undefined) {
+                payload.zeroFourteen = declaration.zeroFourteen;
+            }
+            if (declaration?.wildSuit !== undefined) payload.wildSuit = declaration.wildSuit;
+            if (emitWithPending("skullking:play-card", payload)) {
+                setSelectedCardId(null);
+            }
+        },
+        [emitWithPending, nextActionId, pending, selectedCard, view],
+    );
+
+    const handleAbility = useCallback(
+        (intent: SkullKingAbilityIntent) => {
+            if (!view || pending) return;
+            emitWithPending("skullking:ability", {
+                ...intent,
+                actionId: nextActionId(),
+                expectedVersion: view.version,
+            });
+        },
+        [emitWithPending, nextActionId, pending, view],
+    );
+
+    const handleStance = useCallback(
+        (stance: "grapeshot" | "cannonball") => {
+            if (!view || pending) return;
+            emitWithPending("skullking:stance", {
+                stance,
+                actionId: nextActionId(),
+                expectedVersion: view.version,
+            });
+        },
+        [emitWithPending, nextActionId, pending, view],
+    );
+
+    const handleContinueRound = useCallback(() => {
+        if (!view || pending) return;
+        emitWithPending("skullking:continue-round", {
+            actionId: nextActionId(),
+            expectedVersion: view.version,
+        });
+    }, [emitWithPending, nextActionId, pending, view]);
+
+    const handlePresetSelect = useCallback((preset: SkullKingPreset) => {
+        setPresetId(preset.id);
+        setDraftConfig({ ...preset.config });
+    }, []);
+
+    const handleDraftConfigChange = useCallback((partial: Partial<SkullKingConfig>) => {
+        setPresetId(null);
+        setDraftConfig((previous) => ({ ...previous, ...partial }));
+    }, []);
+
+    const statusText = statusLine(view, isSpectator);
+
+    return (
+        <MiniGameShell
+            block="emeraude"
+            quality={reducedMotion ? "low" : "high"}
+            data-reduced={reducedMotion ? "true" : "false"}
+            className="da-sk-root flex min-h-0 flex-1 flex-col overflow-hidden"
+        >
+            <MiniGameHeader
+                icon={<Crown className="h-5 w-5" aria-hidden="true" />}
+                kicker="L'Arène des Sigils · Skull King × SigilOS"
+                title="Le Roi des Crânes"
+                subtitle="Le jeu de plis à contrat exact de la guilde : mise juste, lecture de la table et coups de théâtre."
+                actions={
+                    <>
+                        <MiniGameButton
+                            variant="ghost"
+                            onClick={tutorial.openTutorial}
+                            aria-label="Aide et tutoriel"
+                        >
+                            <HelpCircle size={15} aria-hidden="true" />
+                            Comment jouer ?
+                        </MiniGameButton>
+                        {state ? (
+                            <MiniGameButton variant="ghost" onClick={handleLeave}>
+                                <LogOut size={15} aria-hidden="true" />
+                                Quitter
+                            </MiniGameButton>
+                        ) : (
+                            <Link
+                                href={`/dashboard/${guildId}/mini-jeux`}
+                                className="da-minijeux-btn"
+                                data-variant="ghost"
+                            >
+                                <LogOut size={15} aria-hidden="true" />
+                                Retour à l&apos;Arène
+                            </Link>
+                        )}
+                    </>
+                }
+            />
+
+            {error ? (
+                <p className="da-mg-error" role="alert">
+                    {error}
+                </p>
+            ) : null}
+
+            {state && view ? (
+                <div className="da-sk-hud">
+                    <MiniGameChip tone="acc">
+                        Manche {view.round}/{view.totalRounds}
+                    </MiniGameChip>
+                    <MiniGameChip>{phaseLabel(view.phase)}</MiniGameChip>
+                    <MiniGameChip>
+                        {view.cardsDealt} carte{view.cardsDealt > 1 ? "s" : ""} en main
+                    </MiniGameChip>
+                    <MiniGameChip>
+                        <Users size={13} aria-hidden="true" />
+                        {lobby?.players.length ?? view.players.length}/
+                        {lobby?.maxPlayers ?? 8}
+                    </MiniGameChip>
+                    {lobby && lobby.spectators > 0 ? (
+                        <MiniGameChip>Spectateur{lobby.spectators > 1 ? "s" : ""} {lobby.spectators}</MiniGameChip>
+                    ) : null}
+                    {isSpectator ? <MiniGameChip tone="amber">Mode spectateur</MiniGameChip> : null}
+                    <span className="da-sk-hud-config">{configSummary(view.config)}</span>
+                </div>
+            ) : null}
+
+            {state && view ? (
+                <div className="da-sk-status-row">
+                    <p className="da-sk-status" role="status">
+                        {statusText}
+                    </p>
+                    <p className="sr-only" role="status" aria-live="polite">
+                        {liveMessage}
+                    </p>
+                </div>
+            ) : null}
+
+            <div className="da-mg-content da-sk-content">
+                {!state ? (
+                    <SkullKingRoomBrowser
+                        roomList={roomList}
+                        connected={connected}
+                        busy={pending}
+                        draftConfig={draftConfig}
+                        presetId={presetId}
+                        onPresetSelect={handlePresetSelect}
+                        onDraftConfigChange={handleDraftConfigChange}
+                        onCreate={handleCreate}
+                        onJoin={handleJoin}
+                        onList={handleList}
+                    />
+                ) : isLobby ? (
+                    <SkullKingLobbyRoom
+                        state={state}
+                        guildId={guildId}
+                        busy={pending}
+                        copied={copied}
+                        onCopyCode={handleCopyCode}
+                        onConfigUpdate={handleConfigUpdate}
+                        onReady={handleReady}
+                        onAddBot={handleAddBot}
+                        onRemoveBot={handleRemoveBot}
+                        onStart={handleStart}
+                        onLeave={handleLeave}
+                    />
+                ) : view ? (
+                    <>
+                        {isSpectator ? (
+                            <p className="da-sk-note" role="status">
+                                Tu observes cette table en spectateur : les mains restent cachées et
+                                aucune action n&apos;est possible.
+                            </p>
+                        ) : null}
+                        {privateNotice ? (
+                            <p className="da-sk-note" role="status">
+                                {privateNotice}
+                            </p>
+                        ) : null}
+
+                        <SkullKingTable
+                            view={view}
+                            lobbyPlayers={lobby?.players ?? []}
+                            activeSeat={activeSeat}
+                            lastWinnerTick={lastWinnerTick}
+                        />
+
+                        {view.phase === "BIDDING" ? (
+                            <MiniGamePanel strong className="da-sk-action-panel">
+                                <div className="da-sk-section-head">
+                                    <div>
+                                        <p className="da-sk-kicker">Annonce tes plis</p>
+                                        <h2 className="da-sk-section-title">
+                                            Combien de plis vas-tu remporter ?
+                                        </h2>
+                                    </div>
+                                    <MiniGameChip tone="amber">
+                                        {view.players.filter((player) => player.bidSubmitted).length}/
+                                        {view.players.length} mises posées
+                                    </MiniGameChip>
+                                </div>
+                                {!isSpectator && view.self && !view.self.bidSubmitted ? (
+                                    <>
+                                        <p className="da-sk-muted">
+                                            Choisis un nombre exact entre 0 et {view.cardsDealt}. Les
+                                            mises des autres joueurs restent masquées jusqu&apos;à la
+                                            révélation.
+                                        </p>
+                                        <div
+                                            className="da-sk-bid-grid"
+                                            role="group"
+                                            aria-label="Choix de la mise"
+                                        >
+                                            {Array.from({ length: view.cardsDealt + 1 }, (_, value) => (
+                                                <button
+                                                    key={value}
+                                                    type="button"
+                                                    className="da-sk-bid-btn"
+                                                    aria-pressed={bidValue === value}
+                                                    disabled={pending}
+                                                    onClick={() => setBidValue(value)}
+                                                >
+                                                    {value}
+                                                </button>
+                                            ))}
+                                        </div>
+                                        <div className="da-sk-action-row">
+                                            <MiniGameButton
+                                                variant="main"
+                                                disabled={pending}
+                                                onClick={handleSubmitBid}
+                                            >
+                                                <Loader2
+                                                    size={15}
+                                                    aria-hidden="true"
+                                                    className={pending ? "da-sk-spin" : undefined}
+                                                />
+                                                Valider la mise {bidValue}
+                                            </MiniGameButton>
+                                            {view.self.bid !== null ? (
+                                                <span className="da-sk-stat" data-tone="bid">
+                                                    Mise déjà posée : {view.self.bid}
+                                                </span>
+                                            ) : null}
+                                        </div>
+                                    </>
+                                ) : (
+                                    <p className="da-sk-muted">
+                                        {view.self?.bidSubmitted
+                                            ? `Mise enregistrée${view.self.bid !== null ? ` : ${view.self.bid}` : ""}. En attente des autres joueurs...`
+                                            : "En attente des mises des joueurs..."}
+                                    </p>
+                                )}
+                            </MiniGamePanel>
+                        ) : null}
+
+                        {view.phase === "BID_REVEAL" ? (
+                            <MiniGamePanel strong className="da-sk-action-panel">
+                                <div className="da-sk-section-head">
+                                    <div>
+                                        <p className="da-sk-kicker">Révélation des mises</p>
+                                        <h2 className="da-sk-section-title">Les contrats sont posés</h2>
+                                    </div>
+                                    <MiniGameChip tone="ok">Mises révélées</MiniGameChip>
+                                </div>
+                                {view.config.scoringMode === "rascal" &&
+                                view.config.cannonball &&
+                                !isSpectator &&
+                                view.self &&
+                                !view.self.stanceChosen ? (
+                                    <>
+                                        <p className="da-sk-muted">
+                                            Choix simultané Grapeshot / Cannonball : Grapeshot suit
+                                            le barème Rascal (moitié à un pli d&apos;écart), Cannonball
+                                            rapporte 15 points par carte mais exige une mise exacte.
+                                        </p>
+                                        <div className="da-sk-action-row">
+                                            <MiniGameButton
+                                                variant="main"
+                                                disabled={pending}
+                                                onClick={() => handleStance("grapeshot")}
+                                            >
+                                                Grapeshot (Rascal standard)
+                                            </MiniGameButton>
+                                            <MiniGameButton
+                                                variant="ghost"
+                                                disabled={pending}
+                                                onClick={() => handleStance("cannonball")}
+                                            >
+                                                Cannonball (15/carte si exact)
+                                            </MiniGameButton>
+                                        </div>
+                                    </>
+                                ) : (
+                                    <p className="da-sk-muted">
+                                        {view.config.scoringMode === "rascal" &&
+                                        view.config.cannonball
+                                            ? "En attente des choix Grapeshot / Cannonball..."
+                                            : "Les plis vont commencer..."}
+                                    </p>
+                                )}
+                            </MiniGamePanel>
+                        ) : null}
+
+                        {view.phase === "ABILITY_PENDING" ? (
+                            myPrompt ? (
+                                <SkullKingAbilityPrompt
+                                    view={view}
+                                    prompt={myPrompt}
+                                    busy={pending}
+                                    onAction={handleAbility}
+                                />
+                            ) : (
+                                <MiniGamePanel strong className="da-sk-action-panel">
+                                    <div className="da-sk-section-head">
+                                        <div>
+                                            <p className="da-sk-kicker">Pouvoir en attente</p>
+                                            <h2 className="da-sk-section-title">
+                                                {view.pendingAbility
+                                                    ? `${seatPlayerName(view, view.pendingAbility.playerId)} choisit un pouvoir`
+                                                    : "Pouvoir en attente"}
+                                            </h2>
+                                        </div>
+                                        <MiniGameChip tone="acc">{phaseLabel(view.phase)}</MiniGameChip>
+                                    </div>
+                                    <p className="da-sk-muted">
+                                        La table attend la décision du joueur concerné.
+                                    </p>
+                                </MiniGamePanel>
+                            )
+                        ) : null}
+
+                        {view.phase === "TRICK_RESOLVE" ? (
+                            <MiniGamePanel className="da-sk-action-panel">
+                                <p className="da-sk-muted">Résolution du pli en cours...</p>
+                            </MiniGamePanel>
+                        ) : null}
+
+                        {view.phase === "ROUND_SCORING" ? (
+                            <SkullKingRoundScore
+                                view={view}
+                                lobbyPlayers={lobby?.players ?? []}
+                                busy={pending}
+                                canAct={!isSpectator && Boolean(view.self)}
+                                onContinue={handleContinueRound}
+                            />
+                        ) : null}
+
+                        {view.phase === "GAME_END" ? (
+                            <SkullKingGameEnd
+                                view={view}
+                                lobbyPlayers={lobby?.players ?? []}
+                                guildId={guildId}
+                                isHost={Boolean(lobby?.you?.isHost)}
+                                isSpectator={isSpectator}
+                                busy={pending}
+                                onRematch={handleRematch}
+                                onLeave={handleLeave}
+                            />
+                        ) : null}
+
+                        {showHand && view.self ? (
+                            <MiniGamePanel className="da-sk-hand-panel">
+                                <div className="da-sk-hand-head">
+                                    <div className="da-sk-section-head">
+                                        <div>
+                                            <p className="da-sk-kicker">Ta main</p>
+                                            <h2 className="da-sk-section-title">
+                                                {view.self.hand.length} carte
+                                                {view.self.hand.length > 1 ? "s" : ""}
+                                            </h2>
+                                        </div>
+                                    </div>
+                                    <p className="da-sk-muted">
+                                        {isMyTurn
+                                            ? "Sélectionne une carte jouable puis valide ta pose (déclaration si besoin)."
+                                            : view.phase === "BIDDING"
+                                              ? "Observe ta main pour choisir une mise réaliste."
+                                              : "Les cartes jouables s'activent à ton tour."}
+                                    </p>
+                                    {view.self.forcedCard ? (
+                                        <p className="da-sk-note" role="status">
+                                            Carte forcée par La Tisseuse :{" "}
+                                            <strong>{safeCardName(view.self.forcedCard)}</strong>. Tu dois
+                                            la jouer à ce pli.
+                                        </p>
+                                    ) : null}
+                                </div>
+                                <div className="da-sk-hand" role="group" aria-label="Ta main">
+                                    {view.self.hand.map((cardId) => {
+                                        const isPlayable = isMyTurn && playableIds.has(cardId);
+                                        const isSelected = selectedCard === cardId;
+                                        const isForced = view.self?.forcedCard === cardId;
+                                        return (
+                                            <button
+                                                key={cardId}
+                                                type="button"
+                                                className="da-sk-hand-card"
+                                                data-playable={isPlayable ? "true" : "false"}
+                                                data-selected={isSelected ? "true" : undefined}
+                                                data-forced={isForced ? "true" : undefined}
+                                                aria-pressed={isSelected}
+                                                aria-label={`${safeCardLabel(cardId)}${isPlayable ? ", jouable" : isMyTurn ? ", non jouable" : ""}`}
+                                                disabled={!isPlayable || pending}
+                                                onClick={() =>
+                                                    setSelectedCardId((current) =>
+                                                        current === cardId ? null : cardId,
+                                                    )
+                                                }
+                                            >
+                                                <SkullKingCardFace cardId={cardId} size={280} />
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+
+                                {view.self.peekedCards && view.self.peekedCards.length > 0 ? (
+                                    <div className="da-sk-peek">
+                                        <h3 className="da-sk-peek-title">
+                                            Pioche consultée en privé ({view.self.peekedCards.length})
+                                        </h3>
+                                        <div className="da-sk-peek-cards">
+                                            {view.self.peekedCards.map((cardId) => (
+                                                <div key={cardId} className="da-sk-peek-card">
+                                                    <SkullKingCardFace cardId={cardId} size={280} />
+                                                    <span>{safeCardName(cardId)}</span>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+                                ) : null}
+
+                                {selectedCard && isMyTurn ? (
+                                    <div className="da-sk-declare" role="group" aria-label="Validation de la carte">
+                                        <p className="da-sk-declare-text">
+                                            Carte choisie : <strong>{safeCardLabel(selectedCard)}</strong>
+                                            {selectedDeclaration === "tigress"
+                                                ? " — déclare Pirate ou Fuite avant de la poser."
+                                                : selectedDeclaration === "zeroFourteen"
+                                                  ? " — déclare 0 ou 14 avant de la poser."
+                                                  : selectedDeclaration === "wildSuit"
+                                                    ? " — choisis la couleur du 15 joker (jamais noir)."
+                                                    : " — prête à être posée sur le pli."}
+                                        </p>
+                                        <div className="da-sk-action-row">
+                                            {selectedDeclaration === "tigress" ? (
+                                                <>
+                                                    <MiniGameButton
+                                                        variant="main"
+                                                        disabled={pending}
+                                                        onClick={() =>
+                                                            handlePlayCard({ tigress: "pirate" })
+                                                        }
+                                                    >
+                                                        Déclarer Pirate
+                                                    </MiniGameButton>
+                                                    <MiniGameButton
+                                                        variant="ghost"
+                                                        disabled={pending}
+                                                        onClick={() =>
+                                                            handlePlayCard({ tigress: "escape" })
+                                                        }
+                                                    >
+                                                        Déclarer Fuite
+                                                    </MiniGameButton>
+                                                </>
+                                            ) : selectedDeclaration === "zeroFourteen" ? (
+                                                <>
+                                                    <MiniGameButton
+                                                        variant="main"
+                                                        disabled={pending}
+                                                        onClick={() =>
+                                                            handlePlayCard({ zeroFourteen: 0 })
+                                                        }
+                                                    >
+                                                        Déclarer 0
+                                                    </MiniGameButton>
+                                                    <MiniGameButton
+                                                        variant="ghost"
+                                                        disabled={pending}
+                                                        onClick={() =>
+                                                            handlePlayCard({ zeroFourteen: 14 })
+                                                        }
+                                                    >
+                                                        Déclarer 14
+                                                    </MiniGameButton>
+                                                </>
+                                            ) : selectedDeclaration === "wildSuit" ? (
+                                                <>
+                                                    <MiniGameButton
+                                                        variant="main"
+                                                        disabled={pending}
+                                                        onClick={() =>
+                                                            handlePlayCard({ wildSuit: "G" })
+                                                        }
+                                                    >
+                                                        Plume d&apos;Émeraude
+                                                    </MiniGameButton>
+                                                    <MiniGameButton
+                                                        variant="ghost"
+                                                        disabled={pending}
+                                                        onClick={() =>
+                                                            handlePlayCard({ wildSuit: "Y" })
+                                                        }
+                                                    >
+                                                        Coffre de Kamas
+                                                    </MiniGameButton>
+                                                    <MiniGameButton
+                                                        variant="ghost"
+                                                        disabled={pending}
+                                                        onClick={() =>
+                                                            handlePlayCard({ wildSuit: "B" })
+                                                        }
+                                                    >
+                                                        Carte des Songes
+                                                    </MiniGameButton>
+                                                </>
+                                            ) : (
+                                                <MiniGameButton
+                                                    variant="main"
+                                                    disabled={pending}
+                                                    onClick={() => handlePlayCard()}
+                                                >
+                                                    Jouer cette carte
+                                                </MiniGameButton>
+                                            )}
+                                            <MiniGameButton
+                                                variant="ghost"
+                                                disabled={pending}
+                                                onClick={() => setSelectedCardId(null)}
+                                            >
+                                                Annuler
+                                            </MiniGameButton>
+                                        </div>
+                                    </div>
+                                ) : null}
+                            </MiniGamePanel>
+                        ) : null}
+                    </>
+                ) : (
+                    <p className="da-sk-muted">Chargement de la table...</p>
+                )}
+            </div>
+
+            <MiniGameTutorial
+                gameId="skullking"
+                open={tutorial.open}
+                onClose={tutorial.closeTutorial}
+                viewerKey={userId}
+                block="emeraude"
+            />
+        </MiniGameShell>
+    );
+}

@@ -1,0 +1,145 @@
+/**
+ * Protocole partagé client/serveur « Le Roi des Crânes — Skull King × SigilOS ».
+ * Types purs uniquement : aucun secret, aucune main adverse, aucune logique serveur.
+ */
+
+import type { CardId } from "./catalog";
+import { DEFAULT_SKULL_KING_CONFIG, type GameEvent, type SkullKingConfig } from "./types";
+import type { PlayerView } from "./view";
+
+export type SkullKingPresetId = "classique" | "capitaine" | "legende";
+
+export interface SkullKingPreset {
+    id: SkullKingPresetId;
+    label: string;
+    cards: string;
+    description: string;
+    config: SkullKingConfig;
+}
+
+export const SKULL_KING_PRESETS: readonly SkullKingPreset[] = [
+    {
+        id: "classique",
+        label: "Classique",
+        cards: "70 cartes",
+        description: "Règles de base 2024, sans pouvoir de pirate. Idéal pour découvrir.",
+        config: { ...DEFAULT_SKULL_KING_CONFIG },
+    },
+    {
+        id: "capitaine",
+        label: "Capitaine",
+        cards: "74 cartes + pouvoirs",
+        description: "Kraken, Baleine blanche, Butin et pouvoirs des 5 pirates.",
+        config: {
+            includeAdvanced: true,
+            includeExtension: false,
+            scoringMode: "classic",
+            cannonball: false,
+            piratePowers: true,
+        },
+    },
+    {
+        id: "legende",
+        label: "Légende",
+        cards: "93 cartes + pouvoirs",
+        description: "Cartes avancées + Extension Pack 2025 complète, jusqu'à 9 joueurs.",
+        config: {
+            includeAdvanced: true,
+            includeExtension: true,
+            scoringMode: "classic",
+            cannonball: false,
+            piratePowers: true,
+        },
+    },
+] as const;
+
+export const SKULL_KING_BOARD_DESKTOP = "/assets/games/skull-king/board/table-1600.webp";
+export const SKULL_KING_BOARD_MOBILE = "/assets/games/skull-king/board/table-mobile-900.webp";
+export const SKULL_KING_CARDS_BASE = "/assets/games/skull-king/cards/v1";
+
+export type CardAssetSize = 280 | 420 | 560;
+
+const CARD_ID_PATTERN = /^[A-Z0-9_]+$/;
+
+/** URL locale d'une carte HD (v1). Toute entrée inconnue retombe sur le dos. */
+export function cardAssetUrl(cardId: CardId, size: CardAssetSize): string {
+    if (!CARD_ID_PATTERN.test(cardId)) return cardBackUrl(size);
+    return `${SKULL_KING_CARDS_BASE}/${cardId}-${size}.webp`;
+}
+
+export function cardBackUrl(size: CardAssetSize): string {
+    return `${SKULL_KING_CARDS_BASE}/card-back-${size}.webp`;
+}
+
+/** Petite icône de classe locale (embleme de siège, jamais un artwork Ankama généré). */
+export function classAvatarUrl(seat: number): string {
+    const safe = Number.isFinite(seat) ? Math.abs(Math.trunc(seat)) : 0;
+    return `/assets/dofus/classes/${(safe % 12) + 1}.png`;
+}
+
+export type BotLevel = "mousse" | "capitaine";
+
+export interface SkullKingLobbyPlayerMessage {
+    id: string;
+    name: string;
+    avatar: string | null;
+    isBot: boolean;
+    botLevel: BotLevel | null;
+    ready: boolean;
+    connected: boolean;
+    isHost: boolean;
+}
+
+export interface SkullKingStateMessage {
+    roomId: string;
+    status: "LOBBY" | "IN_GAME";
+    /** Vue filtrée `viewFor` : jamais l'état complet ni les mains adverses. */
+    view: PlayerView | null;
+    lobby: {
+        hostUserId: string;
+        players: SkullKingLobbyPlayerMessage[];
+        spectators: number;
+        config: SkullKingConfig;
+        maxPlayers: number;
+        canStart: boolean;
+        you: {
+            userId: string | null;
+            isHost: boolean;
+            isSpectator: boolean;
+            playerId: string | null;
+            ready: boolean;
+        } | null;
+    };
+    serverTime: number;
+}
+
+export interface SkullKingRoomSummary {
+    roomId: string;
+    hostName: string;
+    playerCount: number;
+    maxPlayers: number;
+    status: "LOBBY";
+    config: SkullKingConfig;
+}
+
+export interface SkullKingErrorPayload {
+    code: string;
+    message: string;
+    retryable?: boolean;
+}
+
+export interface SkullKingEventPayload {
+    event: GameEvent;
+}
+
+export type SkullKingPrivatePayload =
+    | { kind: "peek"; cards: CardId[] }
+    | { kind: "forced"; cardId: CardId };
+
+export const SKULL_KING_ERROR_MESSAGES = {
+    FORBIDDEN: "Accès refusé : vous n'êtes pas membre de cette guilde.",
+    INVALID_PAYLOAD: "Demande invalide.",
+    RATE_LIMITED: "Trop de requêtes. Veuillez réessayer dans un instant.",
+    ROOM_NOT_FOUND: "Salon introuvable.",
+    WRONG_GUILD: "Ce salon n'appartient pas à votre guilde.",
+} as const;

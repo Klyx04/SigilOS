@@ -48,19 +48,25 @@ function memoryStorage(): TutorialStorageLike & { values: Map<string, string> } 
 }
 
 describe("tutoriels de mini-jeux — decks déclaratifs", () => {
-    it("expose exactement les trois decks attendus, prêts pour un futur jeu", () => {
-        expect(Object.keys(TUTORIAL_DECKS).sort()).toEqual(["atelier", "bomb", "guesser"]);
+    it("expose exactement les quatre decks attendus, Skull King compris", () => {
+        expect(Object.keys(TUTORIAL_DECKS).sort()).toEqual([
+            "atelier",
+            "bomb",
+            "guesser",
+            "skullking",
+        ]);
         expect(isTutorialGameId("bomb")).toBe(true);
         expect(isTutorialGameId("atelier")).toBe(true);
         expect(isTutorialGameId("guesser")).toBe(true);
-        expect(isTutorialGameId("skullking")).toBe(false);
-        for (const id of ["guesser", "bomb", "atelier"] as TutorialGameId[]) {
+        expect(isTutorialGameId("skullking")).toBe(true);
+        expect(isTutorialGameId("inconnu")).toBe(false);
+        for (const id of ["guesser", "bomb", "atelier", "skullking"] as TutorialGameId[]) {
             const deck = getTutorialDeck(id);
             expect(deck.gameId).toBe(id);
             expect(deck.version).toBeGreaterThanOrEqual(1);
             expect(deck.estimatedSeconds).toBeGreaterThan(0);
             expect(deck.steps.length).toBeGreaterThanOrEqual(5);
-            expect(deck.steps.length).toBeLessThanOrEqual(6);
+            expect(deck.steps.length).toBeLessThanOrEqual(id === "skullking" ? 7 : 6);
             const ids = deck.steps.map((step) => step.id);
             expect(new Set(ids).size).toBe(ids.length);
             for (const step of deck.steps) {
@@ -72,6 +78,16 @@ describe("tutoriels de mini-jeux — decks déclaratifs", () => {
             expect(demoSteps.length).toBeGreaterThanOrEqual(1);
             for (const step of demoSteps) expect(step.demo).toBeTruthy();
             expect(JSON.stringify(deck)).not.toMatch(EMOJI);
+        }
+        const skullDeck = TUTORIAL_DECKS.skullking;
+        const skullDemo = skullDeck.steps.find((step) => step.kind === "interactive")?.demo;
+        expect(skullDemo).toMatchObject({ kind: "skull-trick" });
+        if (skullDemo?.kind === "skull-trick") {
+            expect(skullDemo.cards.length).toBeGreaterThanOrEqual(3);
+            expect(skullDemo.correctIndex).toBeGreaterThanOrEqual(0);
+            expect(skullDemo.correctIndex).toBeLessThan(skullDemo.cards.length);
+            expect(skullDemo.cards[skullDemo.correctIndex].cardId).toBe("X_MERMAID_1");
+            expect(skullDemo.explanation.toLowerCase()).toContain("sirène");
         }
     });
 
@@ -87,6 +103,23 @@ describe("tutoriels de mini-jeux — decks déclaratifs", () => {
         const guesser = JSON.stringify(TUTORIAL_DECKS.guesser).toLowerCase();
         for (const needle of ["tuile", "mode spécial", "30 s", "10 s", "salon", "panthéon"]) {
             expect(guesser, needle).toContain(needle);
+        }
+        const skull = JSON.stringify(TUTORIAL_DECKS.skullking).toLowerCase();
+        for (const needle of [
+            "mise",
+            "atout",
+            "sirène",
+            "roi des crânes",
+            "cycle",
+            "kraken",
+            "baleine",
+            "butin",
+            "20",
+            "-10",
+            "rascal",
+            "salon",
+        ]) {
+            expect(skull, needle).toContain(needle);
         }
     });
 });
@@ -149,8 +182,8 @@ describe("tutoriels — mémorisation locale versionnée", () => {
 });
 
 describe("Arène — registre unique et cartes pilotées", () => {
-    it("enregistre les trois jeux avec tutoriel, rôle Panthéon et actions", () => {
-        expect(ARENA_GAME_IDS).toEqual(["guesser", "bomb", "atelier"]);
+    it("enregistre les quatre jeux avec tutoriel, rôle Panthéon et actions", () => {
+        expect(ARENA_GAME_IDS).toEqual(["guesser", "bomb", "skullking", "atelier"]);
         expect(ARENA_HELP_LABEL).toBe("Comment jouer ?");
         for (const id of ARENA_GAME_IDS) {
             const game = getArenaGame(id);
@@ -158,6 +191,14 @@ describe("Arène — registre unique et cartes pilotées", () => {
             expect(game?.tutorialGameId).toBe(id);
             expect(game?.actions.length).toBeGreaterThanOrEqual(1);
             expect(game?.ladderRole.length).toBeGreaterThan(2);
+        }
+        const skullAction = getArenaGame("skullking")?.actions[0];
+        expect(getArenaGame("skullking")?.tutorialGameId).toBe("skullking");
+        expect(getArenaGame("skullking")?.hasLadder).toBe(false);
+        if (skullAction?.kind === "link") {
+            expect(skullAction.buildHref("guild-1")).toBe(
+                "/dashboard/guild-1/mini-jeux/skull-king",
+            );
         }
         expect(getArenaGame("bomb")?.actions[0]).toMatchObject({
             kind: "link",
@@ -277,6 +318,15 @@ describe("harmonisation — source guards et intégration", () => {
         expect(atelier).toContain("canAutoOpen: phase === null || phase === \"LOBBY\"");
         expect(atelier).not.toContain("localStorage");
 
+        const skullKing = codeOnly(read("src/components/games/skull-king/SkullKingGame.tsx"));
+        expect(skullKing).toContain("useMiniGameTutorial");
+        expect(skullKing).toContain("MiniGameTutorial");
+        expect(skullKing).toContain('gameId="skullking"');
+        expect(skullKing).toContain("Comment jouer ?");
+        expect(skullKing).toContain('state.status === "LOBBY"');
+        expect(skullKing).toContain("canAutoOpen");
+        expect(skullKing).not.toContain("localStorage");
+
         const map = codeOnly(read("src/components/worldmap/interactive-map-v2.tsx"));
         expect(map).toContain("ARENA_GAMES");
         expect(map).toContain("ArenaGameCard");
@@ -285,12 +335,13 @@ describe("harmonisation — source guards et intégration", () => {
         expect(map).toContain("Comment jouer ?");
     });
 
-    it("le tour de module mentionne les 3 jeux et l'aide sans régression", () => {
+    it("le tour de module mentionne les 4 jeux et l'aide sans régression", () => {
         const provider = read("src/components/tour/tour-provider.tsx");
         const start = provider.indexOf("const MINIJEU_STEPS");
         const end = provider.indexOf("const PRESENTATION_STEPS", start);
         const steps = provider.slice(start, end);
-        expect(steps).toContain("Sigil-Guesser, Sigil-Bomb et L'Atelier de Kerubim");
+        expect(steps).toContain("Sigil-Guesser, Sigil-Bomb, L'Atelier de Kerubim et Le Roi des Crânes");
+        expect(steps).toContain("quatre épreuves de guilde");
         expect(steps).toContain("Comment jouer ?");
         expect(steps).toContain("minijeu-header");
         expect(steps).toContain("minijeu-board");
@@ -307,6 +358,7 @@ describe("harmonisation — source guards et intégration", () => {
             "src/app/dashboard/[guildId]/mini-jeux/page.tsx",
             "src/app/dashboard/[guildId]/mini-jeux/sigil-bomb/page.tsx",
             "src/app/dashboard/[guildId]/mini-jeux/atelier-kerubim/page.tsx",
+            "src/app/dashboard/[guildId]/mini-jeux/skull-king/page.tsx",
         ]) {
             const code = codeOnly(read(page));
             expect(code, page).toContain("MiniGamePageShell");

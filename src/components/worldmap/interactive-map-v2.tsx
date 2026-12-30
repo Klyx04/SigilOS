@@ -716,7 +716,9 @@ export default function InteractiveMapV2({
                 ? await getGeoguesserLadder(guildId, ladderType)
                 : ladderGame === 'bomb'
                     ? await getBombLadder(guildId, ladderType)
-                    : await getAtelierLadder(guildId, ladderType);
+                    : ladderGame === 'atelier'
+                        ? await getAtelierLadder(guildId, ladderType)
+                        : [];
             setLadder(data);
         } catch (e) {
             console.error(e);
@@ -3246,7 +3248,7 @@ export default function InteractiveMapV2({
                                         </div>
                                         <div className="da-minijeux-arena-ladder-filters">
                                             <div className="da-minijeux-arena-tabs" aria-label="Jeu du classement">
-                                                {ARENA_GAMES.map((game) => (
+                                                {ARENA_GAMES.filter((game) => game.hasLadder !== false).map((game) => (
                                                     <button
                                                         key={game.id}
                                                         type="button"

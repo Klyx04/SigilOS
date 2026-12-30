@@ -1,0 +1,80 @@
+import type { TutorialDeck } from "./types";
+
+export const skullKingTutorial: TutorialDeck = {
+    gameId: "skullking",
+    version: 1,
+    estimatedSeconds: 90,
+    kicker: "Le Roi des Crânes",
+    title: "Comment jouer au Roi des Crânes ?",
+    subtitle: "Annonce exactement tes plis, lis la table et prends le large.",
+    steps: [
+        {
+            id: "mise",
+            kind: "narrative",
+            title: "Annonce exactement tes plis",
+            body: "À chaque manche, tu reçois un nombre croissant de cartes (de 1 à 10). D'abord, tu annonces ta mise : le nombre exact de plis que tu penses remporter, de 0 jusqu'au nombre de cartes en main.",
+            tip: "Une mise est un contrat exact : ni un pli de plus, ni un pli de moins.",
+            scene: "skull-bid",
+        },
+        {
+            id: "couleurs",
+            kind: "narrative",
+            title: "Couleurs, atout noir et 14",
+            body: "Quatre couleurs : Plume d'Émeraude, Coffre de Kamas, Carte des Songes et le Pavillon du Roi, l'atout noir qui bat toutes les autres couleurs. Si tu possèdes la couleur demandée, tu dois la suivre — sauf avec une carte spéciale.",
+            tip: "Capturer un 14 standard rapporte +10 points, un 14 noir +20 points, si ta mise est réussie.",
+            scene: "skull-suits",
+        },
+        {
+            id: "personnages",
+            kind: "tip",
+            title: "Pirates, Sirènes et Roi des Crânes",
+            body: "Les cartes spéciales dominent les couleurs. Le cycle est Pirate bat Sirène, Sirène bat Roi des Crânes, Roi des Crânes bat Pirate. Entre deux Pirates ou deux Sirènes, c'est la première jouée qui l'emporte. Les Fuites perdent contre tout.",
+            tip: "Quand un Pirate, une Sirène et le Roi des Crânes se rencontrent dans un même pli, la Sirène gagne toujours.",
+            scene: "skull-cycle",
+        },
+        {
+            id: "mini-pli",
+            kind: "interactive",
+            title: "Mini-pli : qui gagne ?",
+            body: "Un Pirate, une Sirène et le Roi des Crânes sont posés dans le même pli. Clique sur la carte qui remporte le pli pour vérifier le cycle des personnages.",
+            tip: "Observe le cycle : Pirate > Sirène > Roi des Crânes > Pirate.",
+            scene: "skull-trick",
+            demo: {
+                kind: "skull-trick",
+                prompt: "Pirate, Sirène et Roi des Crânes sont dans le même pli : qui gagne ?",
+                cards: [
+                    { cardId: "P_ROSIE", label: "Pirate — La Marmitaine" },
+                    { cardId: "X_MERMAID_1", label: "Sirène — L'Ondine" },
+                    { cardId: "X_SKULL_KING", label: "Roi des Crânes" },
+                ],
+                correctIndex: 1,
+                explanation:
+                    "La Sirène bat le Roi des Crânes, qui bat le Pirate, qui bat la Sirène : quand les trois sont réunies, la Sirène remporte toujours le pli.",
+            },
+        },
+        {
+            id: "avancees",
+            kind: "tip",
+            title: "Kraken, Baleine, Butin et pouvoirs",
+            body: "Les cartes avancées ajoutent le Kraken (il détruit le pli), la Baleine blanche (plus haute valeur numérique, spéciales annulées) et le Butin (+20 aux deux alliés si leurs mises sont réussies). Les cinq Pirates débloquent aussi leurs pouvoirs.",
+            tip: "L'Extension Pack 2025 ajoute 19 cartes, dont le 15 joker, le Second, la Planche, la Raie et la Dernière Salve.",
+            scene: "skull-advanced",
+        },
+        {
+            id: "score",
+            kind: "narrative",
+            title: "Score, mise 0 et mode Rascal",
+            body: "Mise réussie avec au moins 1 pli : +20 points par pli annoncé. Mise ratée : -10 points par pli d'écart, et tous les bonus sont perdus. Mise 0 réussie : +10 points par carte distribuée ; ratée : -10 par carte.",
+            tip: "Le mode Rascal remplace le barème par 10 points par carte, divisé par deux à un pli d'écart ; l'option Cannonball mise 15 par carte mais exige l'exactitude.",
+            scene: "skull-score",
+        },
+        {
+            id: "pret",
+            kind: "tip",
+            title: "Prêt à jouer",
+            body: "Crée un salon de guilde, choisis un preset (Classique 70, Capitaine 74 avec pouvoirs ou Légende 93), invite tes alliés ou ajoute des bots Mousse et Capitaine, puis lance la partie. Les parties de cette v1 sont amicales, sans classement.",
+            tip: "Tu peux revoir ce tutoriel à tout moment avec le bouton « Comment jouer ? ».",
+            scene: "skull-lobby",
+        },
+    ],
+};

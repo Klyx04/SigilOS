@@ -154,7 +154,7 @@ describe("cartes avant/après", () => {
         expect(card?.title).toBe("Sceau des Charbosaures");
         expect(card?.subtitle).toBe("Niveau 13 · Anneau · Panoplie des Charbosaures");
         expect(card?.thumbnailUrl).toBe("https://beta.sigilos.fr/api/assets-dofus/items/34720");
-        expect(card?.summaryLines.join("\n")).toContain("**Prix PNJ** : 1 → 130");
+        expect(card?.summaryLines.join("\n")).toContain("**Prix de base** : 1 → 130");
         expect(card?.beforeBlock).toMatchObject({ heading: "Anciens effets" });
         expect(card?.beforeBlock?.lines.join("\n")).toContain("6 à 10 Vitalité");
         expect(card?.afterBlock?.lines.join("\n")).toContain("8 à 12 Vitalité");
@@ -173,7 +173,7 @@ describe("cartes avant/après", () => {
             lookups: buildLookups(),
             baseUrl: "https://beta.sigilos.fr",
         });
-        expect(card?.summaryLines.join("\n")).toContain("**Prix PNJ** : 100 → 0");
+        expect(card?.summaryLines.join("\n")).toContain("**Prix de base** : 100 → 0");
     });
 
     it("filtre le bruit : un objet dont seuls des champs techniques changent ne produit aucune carte", () => {
@@ -331,7 +331,7 @@ describe("pagination et payload Components V2", () => {
             title: `Objet ${index}`,
             subtitle: `Niveau ${index + 1} · Anneau`,
             thumbnailUrl: `https://beta.sigilos.fr/api/assets-dofus/items/${index}`,
-            summaryLines: [`**Prix PNJ** : ${index} → ${index + 10}`],
+            summaryLines: [`**Prix de base** : ${index} → ${index + 10}`],
             beforeBlock: {
                 heading: "Anciens effets",
                 lines: Array.from({ length: 6 }, () => "❤️ +6 à 10 Vitalité"),

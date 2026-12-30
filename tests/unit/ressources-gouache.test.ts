@@ -206,15 +206,18 @@ describe("ressources — Gouache, recherche locale et détail objet", () => {
         expect(panel).toContain("Voir la fiche");
     });
 
-    it("la fiche objet a sa page dédiée avec onglets Obtention / Recette / Utilisation", () => {
+    it("la fiche objet a sa page dédiée avec onglets Obtention / Fabrication / Utilisée dans / Achat PNJ", () => {
         const route = "src/app/dashboard/[guildId]/ressources/encyclopedie/[ankamaId]/page.tsx";
         expect(existsSync(route)).toBe(true);
         const page = codeOnly(route);
         expect(page).toContain("getEncyclopediaItemDetail");
         expect(page).toContain("DA_DASHBOARD_SCOPE");
-        expect(page).toContain("Obtention");
-        expect(page).toContain("Recette");
-        expect(page).toContain("Utilisation");
+        expect(page).toContain("<EncyclopediaItemDetail guildId={guildId} detail={result.data} />");
+        const tabs = codeOnly("src/lib/ressources/encyclopedia-detail-tabs.ts");
+        expect(tabs).toContain("Obtention");
+        expect(tabs).toContain("Fabrication");
+        expect(tabs).toContain("Utilisée dans (");
+        expect(tabs).toContain("Achat / Échange PNJ");
         // Retour visuel immédiat au clic depuis la liste (squelette de route).
         const loading = "src/app/dashboard/[guildId]/ressources/encyclopedie/[ankamaId]/loading.tsx";
         expect(existsSync(loading)).toBe(true);

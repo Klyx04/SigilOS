@@ -1,0 +1,1325 @@
+{
+  "version": "v1",
+  "title": "Le Roi des Crânes — Skull King × SigilOS",
+  "generator": "scripts/build-skull-king-cards.mjs",
+  "paletteNotes": "Couleurs dérivées des tokens DA Gouache Wakfu (src/app/da-wakfu.css) — aucune teinte interdite, aucun néon.",
+  "palettes": {
+    "emeraude": {
+      "paper": "#eef0dc",
+      "wash": "#cfe3a8",
+      "accent": "#668c20",
+      "bright": "#b8cf6a",
+      "dark": "#34452f",
+      "ink": "#1f3510",
+      "rim": "#7f9a45"
+    },
+    "ocre": {
+      "paper": "#f4ecd8",
+      "wash": "#efd5a6",
+      "accent": "#b57206",
+      "bright": "#e9a93a",
+      "dark": "#4d3826",
+      "ink": "#5a3606",
+      "rim": "#e3a63c"
+    },
+    "cauchemar": {
+      "paper": "#e7eff0",
+      "wash": "#b9dce4",
+      "accent": "#177a8e",
+      "bright": "#79c7d4",
+      "dark": "#123e4b",
+      "ink": "#0b3f4d",
+      "rim": "#3a8fa0"
+    },
+    "encre": {
+      "paper": "#e1e0d5",
+      "wash": "#bcbbae",
+      "accent": "#2a3123",
+      "bright": "#a3afa1",
+      "dark": "#131815",
+      "ink": "#11130f",
+      "rim": "#54634f"
+    },
+    "pirate": {
+      "paper": "#ece5cf",
+      "wash": "#dcc79a",
+      "accent": "#b57206",
+      "bright": "#e3a63c",
+      "dark": "#1f2822",
+      "ink": "#1a1f1c",
+      "rim": "#8a7456"
+    },
+    "abysses": {
+      "paper": "#dfeaec",
+      "wash": "#a9cfd8",
+      "accent": "#177a8e",
+      "bright": "#79c7d4",
+      "dark": "#0b2f3a",
+      "ink": "#06212a",
+      "rim": "#3a8fa0"
+    },
+    "lune": {
+      "paper": "#e9edf0",
+      "wash": "#c2e2ea",
+      "accent": "#3a8fa0",
+      "bright": "#e3a63c",
+      "dark": "#123e4b",
+      "ink": "#07141a",
+      "rim": "#79c7d4"
+    },
+    "butin": {
+      "paper": "#f3e8cd",
+      "wash": "#e8cb8d",
+      "accent": "#b57206",
+      "bright": "#e9a93a",
+      "dark": "#3a2a17",
+      "ink": "#2a1a05",
+      "rim": "#e3a63c"
+    },
+    "maree": {
+      "paper": "#e6ebea",
+      "wash": "#c3d3d1",
+      "accent": "#3a6a72",
+      "bright": "#79c7d4",
+      "dark": "#223a40",
+      "ink": "#16282d",
+      "rim": "#3a8fa0"
+    }
+  },
+  "dimensions": {
+    "hd": {
+      "width": 560,
+      "height": 870
+    },
+    "hand": {
+      "width": 420,
+      "height": 653
+    },
+    "thumb": {
+      "width": 280,
+      "height": 435
+    }
+  },
+  "board": {
+    "desktop": {
+      "file": "table-1600.webp",
+      "width": 1600,
+      "height": 1000
+    },
+    "mobile": {
+      "file": "table-mobile-900.webp",
+      "width": 900,
+      "height": 1200
+    }
+  },
+  "cards": [
+    {
+      "id": "G01",
+      "family": "G",
+      "rank": 1,
+      "value": 1,
+      "nameFr": "Plume d'Émeraude 1",
+      "sources": [
+        "public/game-data/harvest-icons/36653.png"
+      ],
+      "palette": "emeraude",
+      "variant": "standard",
+      "emblem": "plume"
+    },
+    {
+      "id": "G02",
+      "family": "G",
+      "rank": 2,
+      "value": 2,
+      "nameFr": "Plume d'Émeraude 2",
+      "sources": [
+        "public/assets/dofus/items/395.png"
+      ],
+      "palette": "emeraude",
+      "variant": "standard",
+      "emblem": "plume"
+    },
+    {
+      "id": "G03",
+      "family": "G",
+      "rank": 3,
+      "value": 3,
+      "nameFr": "Plume d'Émeraude 3",
+      "sources": [
+        "public/game-data/harvest-icons/36642.png"
+      ],
+      "palette": "emeraude",
+      "variant": "standard",
+      "emblem": "plume"
+    },
+    {
+      "id": "G04",
+      "family": "G",
+      "rank": 4,
+      "value": 4,
+      "nameFr": "Plume d'Émeraude 4",
+      "sources": [
+        "public/assets/dofus/items/421.png"
+      ],
+      "palette": "emeraude",
+      "variant": "standard",
+      "emblem": "plume"
+    },
+    {
+      "id": "G05",
+      "family": "G",
+      "rank": 5,
+      "value": 5,
+      "nameFr": "Plume d'Émeraude 5",
+      "sources": [
+        "public/game-data/harvest-icons/34082.png"
+      ],
+      "palette": "emeraude",
+      "variant": "standard",
+      "emblem": "plume"
+    },
+    {
+      "id": "G06",
+      "family": "G",
+      "rank": 6,
+      "value": 6,
+      "nameFr": "Plume d'Émeraude 6",
+      "sources": [
+        "public/game-data/harvest-icons/36645.png"
+      ],
+      "palette": "emeraude",
+      "variant": "standard",
+      "emblem": "plume"
+    },
+    {
+      "id": "G07",
+      "family": "G",
+      "rank": 7,
+      "value": 7,
+      "nameFr": "Plume d'Émeraude 7",
+      "sources": [
+        "public/game-data/harvest-icons/36052.png"
+      ],
+      "palette": "emeraude",
+      "variant": "standard",
+      "emblem": "plume"
+    },
+    {
+      "id": "G08",
+      "family": "G",
+      "rank": 8,
+      "value": 8,
+      "nameFr": "Plume d'Émeraude 8",
+      "sources": [
+        "public/game-data/harvest-icons/34121.png"
+      ],
+      "palette": "emeraude",
+      "variant": "standard",
+      "emblem": "plume"
+    },
+    {
+      "id": "G09",
+      "family": "G",
+      "rank": 9,
+      "value": 9,
+      "nameFr": "Plume d'Émeraude 9",
+      "sources": [
+        "public/game-data/harvest-icons/35635.png"
+      ],
+      "palette": "emeraude",
+      "variant": "standard",
+      "emblem": "plume"
+    },
+    {
+      "id": "G10",
+      "family": "G",
+      "rank": 10,
+      "value": 10,
+      "nameFr": "Plume d'Émeraude 10",
+      "sources": [
+        "public/game-data/harvest-icons/34080.png"
+      ],
+      "palette": "emeraude",
+      "variant": "standard",
+      "emblem": "plume"
+    },
+    {
+      "id": "G11",
+      "family": "G",
+      "rank": 11,
+      "value": 11,
+      "nameFr": "Plume d'Émeraude 11",
+      "sources": [
+        "public/assets/dofus/items/306.png"
+      ],
+      "palette": "emeraude",
+      "variant": "standard",
+      "emblem": "plume"
+    },
+    {
+      "id": "G12",
+      "family": "G",
+      "rank": 12,
+      "value": 12,
+      "nameFr": "Plume d'Émeraude 12",
+      "sources": [
+        "public/assets/dofus/items/13487.png"
+      ],
+      "palette": "emeraude",
+      "variant": "standard",
+      "emblem": "plume"
+    },
+    {
+      "id": "G13",
+      "family": "G",
+      "rank": 13,
+      "value": 13,
+      "nameFr": "Plume d'Émeraude 13",
+      "sources": [
+        "public/game-data/harvest-icons/35192.png"
+      ],
+      "palette": "emeraude",
+      "variant": "standard",
+      "emblem": "plume"
+    },
+    {
+      "id": "G14",
+      "family": "G",
+      "rank": 14,
+      "value": 14,
+      "nameFr": "Plume d'Émeraude 14",
+      "sources": [
+        "public/assets/dofus/game-icons/dofus.png"
+      ],
+      "palette": "emeraude",
+      "variant": "standard",
+      "emblem": "plume"
+    },
+    {
+      "id": "Y01",
+      "family": "Y",
+      "rank": 1,
+      "value": 1,
+      "nameFr": "Coffre de Kamas 1",
+      "sources": [
+        "public/assets/dofus/items/19643.png"
+      ],
+      "palette": "ocre",
+      "variant": "standard",
+      "emblem": "coffre"
+    },
+    {
+      "id": "Y02",
+      "family": "Y",
+      "rank": 2,
+      "value": 2,
+      "nameFr": "Coffre de Kamas 2",
+      "sources": [
+        "public/assets/dofus/game-icons/chest.png"
+      ],
+      "palette": "ocre",
+      "variant": "standard",
+      "emblem": "coffre"
+    },
+    {
+      "id": "Y03",
+      "family": "Y",
+      "rank": 3,
+      "value": 3,
+      "nameFr": "Coffre de Kamas 3",
+      "sources": [
+        "public/assets/dofus/game-icons/kamas.png"
+      ],
+      "palette": "ocre",
+      "variant": "standard",
+      "emblem": "coffre"
+    },
+    {
+      "id": "Y04",
+      "family": "Y",
+      "rank": 4,
+      "value": 4,
+      "nameFr": "Coffre de Kamas 4",
+      "sources": [
+        "public/assets/dofus/game-icons/money.png"
+      ],
+      "palette": "ocre",
+      "variant": "standard",
+      "emblem": "coffre"
+    },
+    {
+      "id": "Y05",
+      "family": "Y",
+      "rank": 5,
+      "value": 5,
+      "nameFr": "Coffre de Kamas 5",
+      "sources": [
+        "public/assets/dofus/items/19656.png"
+      ],
+      "palette": "ocre",
+      "variant": "standard",
+      "emblem": "coffre"
+    },
+    {
+      "id": "Y06",
+      "family": "Y",
+      "rank": 6,
+      "value": 6,
+      "nameFr": "Coffre de Kamas 6",
+      "sources": [
+        "public/assets/dofus/items/19642.png"
+      ],
+      "palette": "ocre",
+      "variant": "standard",
+      "emblem": "coffre"
+    },
+    {
+      "id": "Y07",
+      "family": "Y",
+      "rank": 7,
+      "value": 7,
+      "nameFr": "Coffre de Kamas 7",
+      "sources": [
+        "public/assets/dofus/items/1813.png"
+      ],
+      "palette": "ocre",
+      "variant": "standard",
+      "emblem": "coffre"
+    },
+    {
+      "id": "Y08",
+      "family": "Y",
+      "rank": 8,
+      "value": 8,
+      "nameFr": "Coffre de Kamas 8",
+      "sources": [
+        "public/assets/dofus/items/289.png"
+      ],
+      "palette": "ocre",
+      "variant": "standard",
+      "emblem": "coffre"
+    },
+    {
+      "id": "Y09",
+      "family": "Y",
+      "rank": 9,
+      "value": 9,
+      "nameFr": "Coffre de Kamas 9",
+      "sources": [
+        "public/game-data/harvest-icons/34009.png"
+      ],
+      "palette": "ocre",
+      "variant": "standard",
+      "emblem": "coffre"
+    },
+    {
+      "id": "Y10",
+      "family": "Y",
+      "rank": 10,
+      "value": 10,
+      "nameFr": "Coffre de Kamas 10",
+      "sources": [
+        "public/assets/dofus/items/468.png"
+      ],
+      "palette": "ocre",
+      "variant": "standard",
+      "emblem": "coffre"
+    },
+    {
+      "id": "Y11",
+      "family": "Y",
+      "rank": 11,
+      "value": 11,
+      "nameFr": "Coffre de Kamas 11",
+      "sources": [
+        "public/game-data/harvest-icons/34554.png"
+      ],
+      "palette": "ocre",
+      "variant": "standard",
+      "emblem": "coffre"
+    },
+    {
+      "id": "Y12",
+      "family": "Y",
+      "rank": 12,
+      "value": 12,
+      "nameFr": "Coffre de Kamas 12",
+      "sources": [
+        "public/assets/dofus/items/2659.png"
+      ],
+      "palette": "ocre",
+      "variant": "standard",
+      "emblem": "coffre"
+    },
+    {
+      "id": "Y13",
+      "family": "Y",
+      "rank": 13,
+      "value": 13,
+      "nameFr": "Coffre de Kamas 13",
+      "sources": [
+        "public/assets/dofus/game-icons/badge-gold.png"
+      ],
+      "palette": "ocre",
+      "variant": "standard",
+      "emblem": "coffre"
+    },
+    {
+      "id": "Y14",
+      "family": "Y",
+      "rank": 14,
+      "value": 14,
+      "nameFr": "Coffre de Kamas 14",
+      "sources": [
+        "public/assets/dofus/game-icons/crown.png"
+      ],
+      "palette": "ocre",
+      "variant": "standard",
+      "emblem": "coffre"
+    },
+    {
+      "id": "B01",
+      "family": "B",
+      "rank": 1,
+      "value": 1,
+      "nameFr": "Carte des Songes 1",
+      "sources": [
+        "public/assets/dofus/items/385.png"
+      ],
+      "palette": "cauchemar",
+      "variant": "standard",
+      "emblem": "carte"
+    },
+    {
+      "id": "B02",
+      "family": "B",
+      "rank": 2,
+      "value": 2,
+      "nameFr": "Carte des Songes 2",
+      "sources": [
+        "public/assets/dofus/items/19641.png"
+      ],
+      "palette": "cauchemar",
+      "variant": "standard",
+      "emblem": "carte"
+    },
+    {
+      "id": "B03",
+      "family": "B",
+      "rank": 3,
+      "value": 3,
+      "nameFr": "Carte des Songes 3",
+      "sources": [
+        "public/assets/dofus/game-icons/treasure-map.png"
+      ],
+      "palette": "cauchemar",
+      "variant": "standard",
+      "emblem": "carte"
+    },
+    {
+      "id": "B04",
+      "family": "B",
+      "rank": 4,
+      "value": 4,
+      "nameFr": "Carte des Songes 4",
+      "sources": [
+        "public/assets/dofus/game-icons/prism.png"
+      ],
+      "palette": "cauchemar",
+      "variant": "standard",
+      "emblem": "carte"
+    },
+    {
+      "id": "B05",
+      "family": "B",
+      "rank": 5,
+      "value": 5,
+      "nameFr": "Carte des Songes 5",
+      "sources": [
+        "public/assets/dofus/items/28256.png"
+      ],
+      "palette": "cauchemar",
+      "variant": "standard",
+      "emblem": "carte"
+    },
+    {
+      "id": "B06",
+      "family": "B",
+      "rank": 6,
+      "value": 6,
+      "nameFr": "Carte des Songes 6",
+      "sources": [
+        "public/game-data/harvest-icons/34122.png"
+      ],
+      "palette": "cauchemar",
+      "variant": "standard",
+      "emblem": "carte"
+    },
+    {
+      "id": "B07",
+      "family": "B",
+      "rank": 7,
+      "value": 7,
+      "nameFr": "Carte des Songes 7",
+      "sources": [
+        "public/game-data/harvest-icons/35191.png"
+      ],
+      "palette": "cauchemar",
+      "variant": "standard",
+      "emblem": "carte"
+    },
+    {
+      "id": "B08",
+      "family": "B",
+      "rank": 8,
+      "value": 8,
+      "nameFr": "Carte des Songes 8",
+      "sources": [
+        "public/assets/dofus/items/1984.png"
+      ],
+      "palette": "cauchemar",
+      "variant": "standard",
+      "emblem": "carte"
+    },
+    {
+      "id": "B09",
+      "family": "B",
+      "rank": 9,
+      "value": 9,
+      "nameFr": "Carte des Songes 9",
+      "sources": [
+        "public/game-data/monsters/arm-e-de-brume.webp"
+      ],
+      "palette": "cauchemar",
+      "variant": "standard",
+      "emblem": "carte"
+    },
+    {
+      "id": "B10",
+      "family": "B",
+      "rank": 10,
+      "value": 10,
+      "nameFr": "Carte des Songes 10",
+      "sources": [
+        "public/game-data/monsters/givrefoux.webp"
+      ],
+      "palette": "cauchemar",
+      "variant": "standard",
+      "emblem": "carte"
+    },
+    {
+      "id": "B11",
+      "family": "B",
+      "rank": 11,
+      "value": 11,
+      "nameFr": "Carte des Songes 11",
+      "sources": [
+        "public/game-data/monsters/trithons.webp"
+      ],
+      "palette": "cauchemar",
+      "variant": "standard",
+      "emblem": "carte"
+    },
+    {
+      "id": "B12",
+      "family": "B",
+      "rank": 12,
+      "value": 12,
+      "nameFr": "Carte des Songes 12",
+      "sources": [
+        "public/game-data/dungeons/il-de-vortex.webp"
+      ],
+      "palette": "cauchemar",
+      "variant": "standard",
+      "emblem": "carte"
+    },
+    {
+      "id": "B13",
+      "family": "B",
+      "rank": 13,
+      "value": 13,
+      "nameFr": "Carte des Songes 13",
+      "sources": [
+        "public/game-data/dungeons/souvenir-d-imagiro.webp"
+      ],
+      "palette": "cauchemar",
+      "variant": "standard",
+      "emblem": "carte"
+    },
+    {
+      "id": "B14",
+      "family": "B",
+      "rank": 14,
+      "value": 14,
+      "nameFr": "Carte des Songes 14",
+      "sources": [
+        "public/assets/dofus/classes/renders/xelor-static.webp"
+      ],
+      "palette": "cauchemar",
+      "variant": "standard",
+      "emblem": "carte"
+    },
+    {
+      "id": "K01",
+      "family": "K",
+      "rank": 1,
+      "value": 1,
+      "nameFr": "Pavillon du Roi 1",
+      "sources": [
+        "public/assets/dofus/icons/skull.png"
+      ],
+      "palette": "encre",
+      "variant": "standard",
+      "emblem": "pavillon"
+    },
+    {
+      "id": "K02",
+      "family": "K",
+      "rank": 2,
+      "value": 2,
+      "nameFr": "Pavillon du Roi 2",
+      "sources": [
+        "public/assets/dofus/game-icons/flag.png"
+      ],
+      "palette": "encre",
+      "variant": "standard",
+      "emblem": "pavillon"
+    },
+    {
+      "id": "K03",
+      "family": "K",
+      "rank": 3,
+      "value": 3,
+      "nameFr": "Pavillon du Roi 3",
+      "sources": [
+        "public/assets/dofus/game-icons/crossed-swords.png"
+      ],
+      "palette": "encre",
+      "variant": "standard",
+      "emblem": "pavillon"
+    },
+    {
+      "id": "K04",
+      "family": "K",
+      "rank": 4,
+      "value": 4,
+      "nameFr": "Pavillon du Roi 4",
+      "sources": [
+        "public/assets/dofus/items/19637.png"
+      ],
+      "palette": "encre",
+      "variant": "standard",
+      "emblem": "pavillon"
+    },
+    {
+      "id": "K05",
+      "family": "K",
+      "rank": 5,
+      "value": 5,
+      "nameFr": "Pavillon du Roi 5",
+      "sources": [
+        "public/assets/dofus/game-icons/shiny-sword.png"
+      ],
+      "palette": "encre",
+      "variant": "standard",
+      "emblem": "pavillon"
+    },
+    {
+      "id": "K06",
+      "family": "K",
+      "rank": 6,
+      "value": 6,
+      "nameFr": "Pavillon du Roi 6",
+      "sources": [
+        "public/assets/dofus/game-icons/shield.png"
+      ],
+      "palette": "encre",
+      "variant": "standard",
+      "emblem": "pavillon"
+    },
+    {
+      "id": "K07",
+      "family": "K",
+      "rank": 7,
+      "value": 7,
+      "nameFr": "Pavillon du Roi 7",
+      "sources": [
+        "public/assets/dofus/monsters/1664.png"
+      ],
+      "palette": "encre",
+      "variant": "standard",
+      "emblem": "pavillon"
+    },
+    {
+      "id": "K08",
+      "family": "K",
+      "rank": 8,
+      "value": 8,
+      "nameFr": "Pavillon du Roi 8",
+      "sources": [
+        "public/assets/dofus/monsters/1966.png"
+      ],
+      "palette": "encre",
+      "variant": "standard",
+      "emblem": "pavillon"
+    },
+    {
+      "id": "K09",
+      "family": "K",
+      "rank": 9,
+      "value": 9,
+      "nameFr": "Pavillon du Roi 9",
+      "sources": [
+        "public/assets/dofus/monsters/1968.png"
+      ],
+      "palette": "encre",
+      "variant": "standard",
+      "emblem": "pavillon"
+    },
+    {
+      "id": "K10",
+      "family": "K",
+      "rank": 10,
+      "value": 10,
+      "nameFr": "Pavillon du Roi 10",
+      "sources": [
+        "public/assets/dofus/monsters/1970.png"
+      ],
+      "palette": "encre",
+      "variant": "standard",
+      "emblem": "pavillon"
+    },
+    {
+      "id": "K11",
+      "family": "K",
+      "rank": 11,
+      "value": 11,
+      "nameFr": "Pavillon du Roi 11",
+      "sources": [
+        "public/assets/dofus/monsters/1987.png"
+      ],
+      "palette": "encre",
+      "variant": "standard",
+      "emblem": "pavillon"
+    },
+    {
+      "id": "K12",
+      "family": "K",
+      "rank": 12,
+      "value": 12,
+      "nameFr": "Pavillon du Roi 12",
+      "sources": [
+        "public/assets/dofus/monsters/1992.png"
+      ],
+      "palette": "encre",
+      "variant": "standard",
+      "emblem": "pavillon"
+    },
+    {
+      "id": "K13",
+      "family": "K",
+      "rank": 13,
+      "value": 13,
+      "nameFr": "Pavillon du Roi 13",
+      "sources": [
+        "public/assets/dofus/monsters/1994.png"
+      ],
+      "palette": "encre",
+      "variant": "standard",
+      "emblem": "pavillon"
+    },
+    {
+      "id": "K14",
+      "family": "K",
+      "rank": 14,
+      "value": 14,
+      "nameFr": "Pavillon du Roi 14",
+      "sources": [
+        "public/game-data/legendary/couronne-de-br-m-barbe-monde.webp"
+      ],
+      "palette": "encre",
+      "variant": "standard",
+      "emblem": "pavillon"
+    },
+    {
+      "id": "P_ROSIE",
+      "family": "P",
+      "rank": null,
+      "value": "pirate",
+      "nameFr": "La Marmitaine (Rosie D'Laney)",
+      "sources": [
+        "public/assets/dofus/classes/renders/pandawa-static.webp",
+        "public/assets/dofus/items/16440.png"
+      ],
+      "palette": "pirate",
+      "variant": "pirate",
+      "emblem": "pirate"
+    },
+    {
+      "id": "P_BENDT",
+      "family": "P",
+      "rank": null,
+      "value": "pirate",
+      "nameFr": "Le Contrebandier (Bendt the Bandit)",
+      "sources": [
+        "public/assets/dofus/classes/renders/roublard-static.webp",
+        "public/assets/dofus/items/1782.png"
+      ],
+      "palette": "pirate",
+      "variant": "pirate",
+      "emblem": "pirate"
+    },
+    {
+      "id": "P_RASCAL",
+      "family": "P",
+      "rank": null,
+      "value": "pirate",
+      "nameFr": "Le Parieur (Rascal of Roatan)",
+      "sources": [
+        "public/assets/dofus/classes/renders/ecaflip-static.webp",
+        "public/assets/dofus/icons/dice.png"
+      ],
+      "palette": "pirate",
+      "variant": "pirate",
+      "emblem": "pirate"
+    },
+    {
+      "id": "P_JUANITA",
+      "family": "P",
+      "rank": null,
+      "value": "pirate",
+      "nameFr": "L'Oracle (Juanita Jade)",
+      "sources": [
+        "public/assets/dofus/classes/renders/eliotrope-static.webp",
+        "public/assets/dofus/icons/almanax.png"
+      ],
+      "palette": "pirate",
+      "variant": "pirate",
+      "emblem": "pirate"
+    },
+    {
+      "id": "P_HARRY",
+      "family": "P",
+      "rank": null,
+      "value": "pirate",
+      "nameFr": "Le Colosse (Harry the Giant)",
+      "sources": [
+        "public/assets/dofus/classes/renders/iop-static.webp",
+        "public/assets/dofus/game-icons/hammer.png"
+      ],
+      "palette": "pirate",
+      "variant": "pirate",
+      "emblem": "pirate"
+    },
+    {
+      "id": "X_TIGER",
+      "family": "X",
+      "rank": null,
+      "value": "tiger",
+      "nameFr": "La Panthère des Brumes",
+      "sources": [
+        "public/game-data/monsters/matougarous.webp"
+      ],
+      "palette": "encre",
+      "variant": "tiger",
+      "emblem": "tiger"
+    },
+    {
+      "id": "X_SKULL_KING",
+      "family": "X",
+      "rank": null,
+      "value": "skull-king",
+      "nameFr": "Le Roi des Crânes",
+      "sources": [],
+      "palette": "encre",
+      "variant": "skull-king",
+      "emblem": "crown"
+    },
+    {
+      "id": "X_MERMAID_1",
+      "family": "X",
+      "rank": null,
+      "value": "mermaid",
+      "nameFr": "Sirène — L'Ondine",
+      "sources": [],
+      "palette": "lune",
+      "variant": "mermaid",
+      "emblem": "wave"
+    },
+    {
+      "id": "X_MERMAID_2",
+      "family": "X",
+      "rank": null,
+      "value": "mermaid",
+      "nameFr": "Sirène — La Nixe",
+      "sources": [],
+      "palette": "lune",
+      "variant": "mermaid",
+      "emblem": "wave"
+    },
+    {
+      "id": "X_ESCAPE_1",
+      "family": "X",
+      "rank": null,
+      "value": "escape",
+      "nameFr": "Repli — Fuite",
+      "sources": [
+        "public/assets/dofus/icons/waveMonsters.png"
+      ],
+      "palette": "maree",
+      "variant": "escape",
+      "emblem": "wave",
+      "variantIndex": 1
+    },
+    {
+      "id": "X_ESCAPE_2",
+      "family": "X",
+      "rank": null,
+      "value": "escape",
+      "nameFr": "Repli — Esquive",
+      "sources": [
+        "public/game-data/harvest-icons/34010.png"
+      ],
+      "palette": "maree",
+      "variant": "escape",
+      "emblem": "wave",
+      "variantIndex": 2
+    },
+    {
+      "id": "X_ESCAPE_3",
+      "family": "X",
+      "rank": null,
+      "value": "escape",
+      "nameFr": "Repli — Recul",
+      "sources": [
+        "public/assets/dofus/game-icons/ogrine.png"
+      ],
+      "palette": "maree",
+      "variant": "escape",
+      "emblem": "wave",
+      "variantIndex": 3
+    },
+    {
+      "id": "X_ESCAPE_4",
+      "family": "X",
+      "rank": null,
+      "value": "escape",
+      "nameFr": "Repli — Brume",
+      "sources": [
+        "public/assets/dofus/game-icons/zaap.png"
+      ],
+      "palette": "maree",
+      "variant": "escape",
+      "emblem": "wave",
+      "variantIndex": 4
+    },
+    {
+      "id": "X_ESCAPE_5",
+      "family": "X",
+      "rank": null,
+      "value": "escape",
+      "nameFr": "Repli — Dérobade",
+      "sources": [
+        "public/assets/dofus/icons/teleport.png"
+      ],
+      "palette": "maree",
+      "variant": "escape",
+      "emblem": "wave",
+      "variantIndex": 5
+    },
+    {
+      "id": "X_KRAKEN",
+      "family": "X",
+      "rank": null,
+      "value": "creature",
+      "nameFr": "Le Kraken des Abysses",
+      "sources": [],
+      "palette": "abysses",
+      "variant": "kraken",
+      "emblem": "tentacle"
+    },
+    {
+      "id": "X_WHALE",
+      "family": "X",
+      "rank": null,
+      "value": "creature",
+      "nameFr": "La Baleine blanche",
+      "sources": [],
+      "palette": "abysses",
+      "variant": "whale",
+      "emblem": "wave"
+    },
+    {
+      "id": "X_LOOT_1",
+      "family": "X",
+      "rank": null,
+      "value": "loot",
+      "nameFr": "Butin de guilde — coffre",
+      "sources": [
+        "public/assets/dofus/icons/chest.png"
+      ],
+      "palette": "butin",
+      "variant": "loot",
+      "emblem": "coffre",
+      "variantIndex": 1
+    },
+    {
+      "id": "X_LOOT_2",
+      "family": "X",
+      "rank": null,
+      "value": "loot",
+      "nameFr": "Butin de guilde — bourse",
+      "sources": [
+        "public/assets/dofus/icons/kamas.png"
+      ],
+      "palette": "butin",
+      "variant": "loot",
+      "emblem": "coffre",
+      "variantIndex": 2
+    },
+    {
+      "id": "G07X",
+      "family": "G",
+      "rank": 7,
+      "value": 7,
+      "nameFr": "Plume d'Émeraude — 7 de saison",
+      "sources": [
+        "public/game-data/harvest-icons/38017.png"
+      ],
+      "palette": "emeraude",
+      "variant": "season7",
+      "emblem": "plume"
+    },
+    {
+      "id": "G08X",
+      "family": "G",
+      "rank": 8,
+      "value": 8,
+      "nameFr": "Plume d'Émeraude — 8 de saison",
+      "sources": [
+        "public/assets/dofus/items/16489.png"
+      ],
+      "palette": "emeraude",
+      "variant": "season8",
+      "emblem": "plume"
+    },
+    {
+      "id": "G00_14",
+      "family": "G",
+      "rank": "0/14",
+      "value": "0/14",
+      "nameFr": "Plume d'Émeraude — 0/14 de l'Almanax",
+      "sources": [
+        "public/assets/dofus/game-icons/almanax.png"
+      ],
+      "palette": "emeraude",
+      "variant": "almanax",
+      "emblem": "plume"
+    },
+    {
+      "id": "Y07X",
+      "family": "Y",
+      "rank": 7,
+      "value": 7,
+      "nameFr": "Coffre de Kamas — 7 de saison",
+      "sources": [
+        "public/assets/dofus/game-icons/trophy-1.png"
+      ],
+      "palette": "ocre",
+      "variant": "season7",
+      "emblem": "coffre"
+    },
+    {
+      "id": "Y08X",
+      "family": "Y",
+      "rank": 8,
+      "value": 8,
+      "nameFr": "Coffre de Kamas — 8 de saison",
+      "sources": [
+        "public/assets/dofus/game-icons/ranking-gold.png"
+      ],
+      "palette": "ocre",
+      "variant": "season8",
+      "emblem": "coffre"
+    },
+    {
+      "id": "Y00_14",
+      "family": "Y",
+      "rank": "0/14",
+      "value": "0/14",
+      "nameFr": "Coffre de Kamas — 0/14 de l'Almanax",
+      "sources": [
+        "public/assets/dofus/game-icons/calendar-seven.png"
+      ],
+      "palette": "ocre",
+      "variant": "almanax",
+      "emblem": "coffre"
+    },
+    {
+      "id": "B07X",
+      "family": "B",
+      "rank": 7,
+      "value": 7,
+      "nameFr": "Carte des Songes — 7 de saison",
+      "sources": [
+        "public/game-data/dungeons/arbre-de-moon.webp"
+      ],
+      "palette": "cauchemar",
+      "variant": "season7",
+      "emblem": "carte"
+    },
+    {
+      "id": "B08X",
+      "family": "B",
+      "rank": 8,
+      "value": 8,
+      "nameFr": "Carte des Songes — 8 de saison",
+      "sources": [
+        "public/assets/dofus/classes/renders/eniripsa-static.webp"
+      ],
+      "palette": "cauchemar",
+      "variant": "season8",
+      "emblem": "carte"
+    },
+    {
+      "id": "B00_14",
+      "family": "B",
+      "rank": "0/14",
+      "value": "0/14",
+      "nameFr": "Carte des Songes — 0/14 de l'Almanax",
+      "sources": [
+        "public/assets/dofus/game-icons/calendar-one.png"
+      ],
+      "palette": "cauchemar",
+      "variant": "almanax",
+      "emblem": "carte"
+    },
+    {
+      "id": "K07X",
+      "family": "K",
+      "rank": 7,
+      "value": 7,
+      "nameFr": "Pavillon du Roi — 7 de saison",
+      "sources": [
+        "public/assets/dofus/monsters/1971.png"
+      ],
+      "palette": "encre",
+      "variant": "season7",
+      "emblem": "pavillon"
+    },
+    {
+      "id": "K08X",
+      "family": "K",
+      "rank": 8,
+      "value": 8,
+      "nameFr": "Pavillon du Roi — 8 de saison",
+      "sources": [
+        "public/assets/dofus/monsters/1967.png"
+      ],
+      "palette": "encre",
+      "variant": "season8",
+      "emblem": "pavillon"
+    },
+    {
+      "id": "K00_14",
+      "family": "K",
+      "rank": "0/14",
+      "value": "0/14",
+      "nameFr": "Pavillon du Roi — 0/14 de l'Almanax",
+      "sources": [
+        "public/assets/dofus/game-icons/pin-clock.png"
+      ],
+      "palette": "encre",
+      "variant": "almanax",
+      "emblem": "pavillon"
+    },
+    {
+      "id": "X_WILD15",
+      "family": "X",
+      "rank": 15,
+      "value": 15,
+      "nameFr": "15 joker des Songes",
+      "sources": [],
+      "palette": "lune",
+      "variant": "wild15",
+      "emblem": "carte"
+    },
+    {
+      "id": "P_MARY",
+      "family": "P",
+      "rank": null,
+      "value": "pirate",
+      "nameFr": "La Tisseuse (Mary Thorne)",
+      "sources": [
+        "public/assets/dofus/classes/renders/sadida-static.webp"
+      ],
+      "palette": "pirate",
+      "variant": "mary",
+      "emblem": "pirate"
+    },
+    {
+      "id": "X_FIRST_MATE",
+      "family": "X",
+      "rank": null,
+      "value": "pirate",
+      "nameFr": "Le Second du Roi",
+      "sources": [
+        "public/assets/dofus/classes/renders/steamer-static.webp",
+        "public/assets/dofus/icons/shield.png"
+      ],
+      "palette": "encre",
+      "variant": "first-mate",
+      "emblem": "pavillon"
+    },
+    {
+      "id": "X_STINGRAY",
+      "family": "X",
+      "rank": null,
+      "value": "creature",
+      "nameFr": "La Raie des Abysses",
+      "sources": [],
+      "palette": "abysses",
+      "variant": "stingray",
+      "emblem": "wave"
+    },
+    {
+      "id": "X_WALK_PLANK",
+      "family": "X",
+      "rank": null,
+      "value": "penalty",
+      "nameFr": "La Planche (Supplice de la planche)",
+      "sources": [
+        "public/assets/dofus/items/16490.png"
+      ],
+      "palette": "maree",
+      "variant": "walk-plank",
+      "emblem": "wave"
+    },
+    {
+      "id": "X_DAVY_JONES",
+      "family": "X",
+      "rank": null,
+      "value": "penalty",
+      "nameFr": "Le Casier de Davy Jones",
+      "sources": [
+        "public/assets/dofus/game-icons/lock.png"
+      ],
+      "palette": "abysses",
+      "variant": "davy-jones",
+      "emblem": "tentacle"
+    },
+    {
+      "id": "X_LAST_VOLLEY",
+      "family": "X",
+      "rank": null,
+      "value": "penalty",
+      "nameFr": "La Dernière Salve",
+      "sources": [
+        "public/assets/dofus/icons/crossedSwords.png"
+      ],
+      "palette": "encre",
+      "variant": "last-volley",
+      "emblem": "pavillon"
+    }
+  ]
+}

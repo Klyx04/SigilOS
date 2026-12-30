@@ -1,0 +1,3024 @@
+{
+  "version": "v1",
+  "title": "Le Roi des Crânes — Skull King × SigilOS",
+  "generator": "scripts/build-skull-king-cards.mjs",
+  "shortHash": "5a04f3b59041",
+  "dimensions": {
+    "280": {
+      "width": 280,
+      "height": 435
+    },
+    "420": {
+      "width": 420,
+      "height": 653
+    },
+    "560": {
+      "width": 560,
+      "height": 870
+    }
+  },
+  "cardBack": {
+    "files": {
+      "280": "card-back-280.webp",
+      "420": "card-back-420.webp",
+      "560": "card-back-560.webp"
+    },
+    "bytes": {
+      "280": 15866,
+      "420": 25442,
+      "560": 36158
+    }
+  },
+  "board": {
+    "desktop": {
+      "file": "table-1600.webp",
+      "width": 1600,
+      "height": 1000,
+      "bytes": 26800
+    },
+    "mobile": {
+      "file": "table-mobile-900.webp",
+      "width": 900,
+      "height": 1200,
+      "bytes": 19620
+    }
+  },
+  "cards": {
+    "G03": {
+      "family": "G",
+      "variant": "standard",
+      "palette": "emeraude",
+      "sources": [
+        "public/game-data/harvest-icons/36642.png"
+      ],
+      "files": {
+        "280": "G03-280.webp",
+        "420": "G03-420.webp",
+        "560": "G03-560.webp"
+      },
+      "dimensions": {
+        "280": {
+          "width": 280,
+          "height": 435
+        },
+        "420": {
+          "width": 420,
+          "height": 653
+        },
+        "560": {
+          "width": 560,
+          "height": 870
+        }
+      },
+      "bytes": {
+        "280": 12226,
+        "420": 21074,
+        "560": 29142
+      }
+    },
+    "G04": {
+      "family": "G",
+      "variant": "standard",
+      "palette": "emeraude",
+      "sources": [
+        "public/assets/dofus/items/421.png"
+      ],
+      "files": {
+        "280": "G04-280.webp",
+        "420": "G04-420.webp",
+        "560": "G04-560.webp"
+      },
+      "dimensions": {
+        "280": {
+          "width": 280,
+          "height": 435
+        },
+        "420": {
+          "width": 420,
+          "height": 653
+        },
+        "560": {
+          "width": 560,
+          "height": 870
+        }
+      },
+      "bytes": {
+        "280": 12070,
+        "420": 20484,
+        "560": 28580
+      }
+    },
+    "G01": {
+      "family": "G",
+      "variant": "standard",
+      "palette": "emeraude",
+      "sources": [
+        "public/game-data/harvest-icons/36653.png"
+      ],
+      "files": {
+        "280": "G01-280.webp",
+        "420": "G01-420.webp",
+        "560": "G01-560.webp"
+      },
+      "dimensions": {
+        "280": {
+          "width": 280,
+          "height": 435
+        },
+        "420": {
+          "width": 420,
+          "height": 653
+        },
+        "560": {
+          "width": 560,
+          "height": 870
+        }
+      },
+      "bytes": {
+        "280": 11466,
+        "420": 19462,
+        "560": 27218
+      }
+    },
+    "G02": {
+      "family": "G",
+      "variant": "standard",
+      "palette": "emeraude",
+      "sources": [
+        "public/assets/dofus/items/395.png"
+      ],
+      "files": {
+        "280": "G02-280.webp",
+        "420": "G02-420.webp",
+        "560": "G02-560.webp"
+      },
+      "dimensions": {
+        "280": {
+          "width": 280,
+          "height": 435
+        },
+        "420": {
+          "width": 420,
+          "height": 653
+        },
+        "560": {
+          "width": 560,
+          "height": 870
+        }
+      },
+      "bytes": {
+        "280": 11898,
+        "420": 20196,
+        "560": 27972
+      }
+    },
+    "G05": {
+      "family": "G",
+      "variant": "standard",
+      "palette": "emeraude",
+      "sources": [
+        "public/game-data/harvest-icons/34082.png"
+      ],
+      "files": {
+        "280": "G05-280.webp",
+        "420": "G05-420.webp",
+        "560": "G05-560.webp"
+      },
+      "dimensions": {
+        "280": {
+          "width": 280,
+          "height": 435
+        },
+        "420": {
+          "width": 420,
+          "height": 653
+        },
+        "560": {
+          "width": 560,
+          "height": 870
+        }
+      },
+      "bytes": {
+        "280": 11942,
+        "420": 20502,
+        "560": 28260
+      }
+    },
+    "G06": {
+      "family": "G",
+      "variant": "standard",
+      "palette": "emeraude",
+      "sources": [
+        "public/game-data/harvest-icons/36645.png"
+      ],
+      "files": {
+        "280": "G06-280.webp",
+        "420": "G06-420.webp",
+        "560": "G06-560.webp"
+      },
+      "dimensions": {
+        "280": {
+          "width": 280,
+          "height": 435
+        },
+        "420": {
+          "width": 420,
+          "height": 653
+        },
+        "560": {
+          "width": 560,
+          "height": 870
+        }
+      },
+      "bytes": {
+        "280": 12190,
+        "420": 20960,
+        "560": 28960
+      }
+    },
+    "G07": {
+      "family": "G",
+      "variant": "standard",
+      "palette": "emeraude",
+      "sources": [
+        "public/game-data/harvest-icons/36052.png"
+      ],
+      "files": {
+        "280": "G07-280.webp",
+        "420": "G07-420.webp",
+        "560": "G07-560.webp"
+      },
+      "dimensions": {
+        "280": {
+          "width": 280,
+          "height": 435
+        },
+        "420": {
+          "width": 420,
+          "height": 653
+        },
+        "560": {
+          "width": 560,
+          "height": 870
+        }
+      },
+      "bytes": {
+        "280": 12284,
+        "420": 21068,
+        "560": 29052
+      }
+    },
+    "G09": {
+      "family": "G",
+      "variant": "standard",
+      "palette": "emeraude",
+      "sources": [
+        "public/game-data/harvest-icons/35635.png"
+      ],
+      "files": {
+        "280": "G09-280.webp",
+        "420": "G09-420.webp",
+        "560": "G09-560.webp"
+      },
+      "dimensions": {
+        "280": {
+          "width": 280,
+          "height": 435
+        },
+        "420": {
+          "width": 420,
+          "height": 653
+        },
+        "560": {
+          "width": 560,
+          "height": 870
+        }
+      },
+      "bytes": {
+        "280": 12398,
+        "420": 21268,
+        "560": 29706
+      }
+    },
+    "G08": {
+      "family": "G",
+      "variant": "standard",
+      "palette": "emeraude",
+      "sources": [
+        "public/game-data/harvest-icons/34121.png"
+      ],
+      "files": {
+        "280": "G08-280.webp",
+        "420": "G08-420.webp",
+        "560": "G08-560.webp"
+      },
+      "dimensions": {
+        "280": {
+          "width": 280,
+          "height": 435
+        },
+        "420": {
+          "width": 420,
+          "height": 653
+        },
+        "560": {
+          "width": 560,
+          "height": 870
+        }
+      },
+      "bytes": {
+        "280": 12438,
+        "420": 21190,
+        "560": 29444
+      }
+    },
+    "G10": {
+      "family": "G",
+      "variant": "standard",
+      "palette": "emeraude",
+      "sources": [
+        "public/game-data/harvest-icons/34080.png"
+      ],
+      "files": {
+        "280": "G10-280.webp",
+        "420": "G10-420.webp",
+        "560": "G10-560.webp"
+      },
+      "dimensions": {
+        "280": {
+          "width": 280,
+          "height": 435
+        },
+        "420": {
+          "width": 420,
+          "height": 653
+        },
+        "560": {
+          "width": 560,
+          "height": 870
+        }
+      },
+      "bytes": {
+        "280": 12620,
+        "420": 21420,
+        "560": 29422
+      }
+    },
+    "G12": {
+      "family": "G",
+      "variant": "standard",
+      "palette": "emeraude",
+      "sources": [
+        "public/assets/dofus/items/13487.png"
+      ],
+      "files": {
+        "280": "G12-280.webp",
+        "420": "G12-420.webp",
+        "560": "G12-560.webp"
+      },
+      "dimensions": {
+        "280": {
+          "width": 280,
+          "height": 435
+        },
+        "420": {
+          "width": 420,
+          "height": 653
+        },
+        "560": {
+          "width": 560,
+          "height": 870
+        }
+      },
+      "bytes": {
+        "280": 11976,
+        "420": 20376,
+        "560": 28634
+      }
+    },
+    "G11": {
+      "family": "G",
+      "variant": "standard",
+      "palette": "emeraude",
+      "sources": [
+        "public/assets/dofus/items/306.png"
+      ],
+      "files": {
+        "280": "G11-280.webp",
+        "420": "G11-420.webp",
+        "560": "G11-560.webp"
+      },
+      "dimensions": {
+        "280": {
+          "width": 280,
+          "height": 435
+        },
+        "420": {
+          "width": 420,
+          "height": 653
+        },
+        "560": {
+          "width": 560,
+          "height": 870
+        }
+      },
+      "bytes": {
+        "280": 12388,
+        "420": 20714,
+        "560": 28808
+      }
+    },
+    "G14": {
+      "family": "G",
+      "variant": "standard",
+      "palette": "emeraude",
+      "sources": [
+        "public/assets/dofus/game-icons/dofus.png"
+      ],
+      "files": {
+        "280": "G14-280.webp",
+        "420": "G14-420.webp",
+        "560": "G14-560.webp"
+      },
+      "dimensions": {
+        "280": {
+          "width": 280,
+          "height": 435
+        },
+        "420": {
+          "width": 420,
+          "height": 653
+        },
+        "560": {
+          "width": 560,
+          "height": 870
+        }
+      },
+      "bytes": {
+        "280": 12008,
+        "420": 20272,
+        "560": 28388
+      }
+    },
+    "G13": {
+      "family": "G",
+      "variant": "standard",
+      "palette": "emeraude",
+      "sources": [
+        "public/game-data/harvest-icons/35192.png"
+      ],
+      "files": {
+        "280": "G13-280.webp",
+        "420": "G13-420.webp",
+        "560": "G13-560.webp"
+      },
+      "dimensions": {
+        "280": {
+          "width": 280,
+          "height": 435
+        },
+        "420": {
+          "width": 420,
+          "height": 653
+        },
+        "560": {
+          "width": 560,
+          "height": 870
+        }
+      },
+      "bytes": {
+        "280": 12876,
+        "420": 21980,
+        "560": 30132
+      }
+    },
+    "Y02": {
+      "family": "Y",
+      "variant": "standard",
+      "palette": "ocre",
+      "sources": [
+        "public/assets/dofus/game-icons/chest.png"
+      ],
+      "files": {
+        "280": "Y02-280.webp",
+        "420": "Y02-420.webp",
+        "560": "Y02-560.webp"
+      },
+      "dimensions": {
+        "280": {
+          "width": 280,
+          "height": 435
+        },
+        "420": {
+          "width": 420,
+          "height": 653
+        },
+        "560": {
+          "width": 560,
+          "height": 870
+        }
+      },
+      "bytes": {
+        "280": 12020,
+        "420": 20360,
+        "560": 28534
+      }
+    },
+    "Y01": {
+      "family": "Y",
+      "variant": "standard",
+      "palette": "ocre",
+      "sources": [
+        "public/assets/dofus/items/19643.png"
+      ],
+      "files": {
+        "280": "Y01-280.webp",
+        "420": "Y01-420.webp",
+        "560": "Y01-560.webp"
+      },
+      "dimensions": {
+        "280": {
+          "width": 280,
+          "height": 435
+        },
+        "420": {
+          "width": 420,
+          "height": 653
+        },
+        "560": {
+          "width": 560,
+          "height": 870
+        }
+      },
+      "bytes": {
+        "280": 12654,
+        "420": 22274,
+        "560": 30954
+      }
+    },
+    "Y03": {
+      "family": "Y",
+      "variant": "standard",
+      "palette": "ocre",
+      "sources": [
+        "public/assets/dofus/game-icons/kamas.png"
+      ],
+      "files": {
+        "280": "Y03-280.webp",
+        "420": "Y03-420.webp",
+        "560": "Y03-560.webp"
+      },
+      "dimensions": {
+        "280": {
+          "width": 280,
+          "height": 435
+        },
+        "420": {
+          "width": 420,
+          "height": 653
+        },
+        "560": {
+          "width": 560,
+          "height": 870
+        }
+      },
+      "bytes": {
+        "280": 12294,
+        "420": 20816,
+        "560": 29040
+      }
+    },
+    "Y04": {
+      "family": "Y",
+      "variant": "standard",
+      "palette": "ocre",
+      "sources": [
+        "public/assets/dofus/game-icons/money.png"
+      ],
+      "files": {
+        "280": "Y04-280.webp",
+        "420": "Y04-420.webp",
+        "560": "Y04-560.webp"
+      },
+      "dimensions": {
+        "280": {
+          "width": 280,
+          "height": 435
+        },
+        "420": {
+          "width": 420,
+          "height": 653
+        },
+        "560": {
+          "width": 560,
+          "height": 870
+        }
+      },
+      "bytes": {
+        "280": 12330,
+        "420": 20936,
+        "560": 29436
+      }
+    },
+    "Y05": {
+      "family": "Y",
+      "variant": "standard",
+      "palette": "ocre",
+      "sources": [
+        "public/assets/dofus/items/19656.png"
+      ],
+      "files": {
+        "280": "Y05-280.webp",
+        "420": "Y05-420.webp",
+        "560": "Y05-560.webp"
+      },
+      "dimensions": {
+        "280": {
+          "width": 280,
+          "height": 435
+        },
+        "420": {
+          "width": 420,
+          "height": 653
+        },
+        "560": {
+          "width": 560,
+          "height": 870
+        }
+      },
+      "bytes": {
+        "280": 13062,
+        "420": 22020,
+        "560": 31422
+      }
+    },
+    "Y06": {
+      "family": "Y",
+      "variant": "standard",
+      "palette": "ocre",
+      "sources": [
+        "public/assets/dofus/items/19642.png"
+      ],
+      "files": {
+        "280": "Y06-280.webp",
+        "420": "Y06-420.webp",
+        "560": "Y06-560.webp"
+      },
+      "dimensions": {
+        "280": {
+          "width": 280,
+          "height": 435
+        },
+        "420": {
+          "width": 420,
+          "height": 653
+        },
+        "560": {
+          "width": 560,
+          "height": 870
+        }
+      },
+      "bytes": {
+        "280": 13140,
+        "420": 22504,
+        "560": 31446
+      }
+    },
+    "Y07": {
+      "family": "Y",
+      "variant": "standard",
+      "palette": "ocre",
+      "sources": [
+        "public/assets/dofus/items/1813.png"
+      ],
+      "files": {
+        "280": "Y07-280.webp",
+        "420": "Y07-420.webp",
+        "560": "Y07-560.webp"
+      },
+      "dimensions": {
+        "280": {
+          "width": 280,
+          "height": 435
+        },
+        "420": {
+          "width": 420,
+          "height": 653
+        },
+        "560": {
+          "width": 560,
+          "height": 870
+        }
+      },
+      "bytes": {
+        "280": 12242,
+        "420": 20866,
+        "560": 29630
+      }
+    },
+    "Y08": {
+      "family": "Y",
+      "variant": "standard",
+      "palette": "ocre",
+      "sources": [
+        "public/assets/dofus/items/289.png"
+      ],
+      "files": {
+        "280": "Y08-280.webp",
+        "420": "Y08-420.webp",
+        "560": "Y08-560.webp"
+      },
+      "dimensions": {
+        "280": {
+          "width": 280,
+          "height": 435
+        },
+        "420": {
+          "width": 420,
+          "height": 653
+        },
+        "560": {
+          "width": 560,
+          "height": 870
+        }
+      },
+      "bytes": {
+        "280": 12790,
+        "420": 22084,
+        "560": 30726
+      }
+    },
+    "Y09": {
+      "family": "Y",
+      "variant": "standard",
+      "palette": "ocre",
+      "sources": [
+        "public/game-data/harvest-icons/34009.png"
+      ],
+      "files": {
+        "280": "Y09-280.webp",
+        "420": "Y09-420.webp",
+        "560": "Y09-560.webp"
+      },
+      "dimensions": {
+        "280": {
+          "width": 280,
+          "height": 435
+        },
+        "420": {
+          "width": 420,
+          "height": 653
+        },
+        "560": {
+          "width": 560,
+          "height": 870
+        }
+      },
+      "bytes": {
+        "280": 12906,
+        "420": 22206,
+        "560": 30946
+      }
+    },
+    "Y10": {
+      "family": "Y",
+      "variant": "standard",
+      "palette": "ocre",
+      "sources": [
+        "public/assets/dofus/items/468.png"
+      ],
+      "files": {
+        "280": "Y10-280.webp",
+        "420": "Y10-420.webp",
+        "560": "Y10-560.webp"
+      },
+      "dimensions": {
+        "280": {
+          "width": 280,
+          "height": 435
+        },
+        "420": {
+          "width": 420,
+          "height": 653
+        },
+        "560": {
+          "width": 560,
+          "height": 870
+        }
+      },
+      "bytes": {
+        "280": 13450,
+        "420": 22866,
+        "560": 31646
+      }
+    },
+    "Y11": {
+      "family": "Y",
+      "variant": "standard",
+      "palette": "ocre",
+      "sources": [
+        "public/game-data/harvest-icons/34554.png"
+      ],
+      "files": {
+        "280": "Y11-280.webp",
+        "420": "Y11-420.webp",
+        "560": "Y11-560.webp"
+      },
+      "dimensions": {
+        "280": {
+          "width": 280,
+          "height": 435
+        },
+        "420": {
+          "width": 420,
+          "height": 653
+        },
+        "560": {
+          "width": 560,
+          "height": 870
+        }
+      },
+      "bytes": {
+        "280": 13266,
+        "420": 22452,
+        "560": 31128
+      }
+    },
+    "Y12": {
+      "family": "Y",
+      "variant": "standard",
+      "palette": "ocre",
+      "sources": [
+        "public/assets/dofus/items/2659.png"
+      ],
+      "files": {
+        "280": "Y12-280.webp",
+        "420": "Y12-420.webp",
+        "560": "Y12-560.webp"
+      },
+      "dimensions": {
+        "280": {
+          "width": 280,
+          "height": 435
+        },
+        "420": {
+          "width": 420,
+          "height": 653
+        },
+        "560": {
+          "width": 560,
+          "height": 870
+        }
+      },
+      "bytes": {
+        "280": 13378,
+        "420": 22824,
+        "560": 31582
+      }
+    },
+    "Y13": {
+      "family": "Y",
+      "variant": "standard",
+      "palette": "ocre",
+      "sources": [
+        "public/assets/dofus/game-icons/badge-gold.png"
+      ],
+      "files": {
+        "280": "Y13-280.webp",
+        "420": "Y13-420.webp",
+        "560": "Y13-560.webp"
+      },
+      "dimensions": {
+        "280": {
+          "width": 280,
+          "height": 435
+        },
+        "420": {
+          "width": 420,
+          "height": 653
+        },
+        "560": {
+          "width": 560,
+          "height": 870
+        }
+      },
+      "bytes": {
+        "280": 12724,
+        "420": 21802,
+        "560": 30830
+      }
+    },
+    "Y14": {
+      "family": "Y",
+      "variant": "standard",
+      "palette": "ocre",
+      "sources": [
+        "public/assets/dofus/game-icons/crown.png"
+      ],
+      "files": {
+        "280": "Y14-280.webp",
+        "420": "Y14-420.webp",
+        "560": "Y14-560.webp"
+      },
+      "dimensions": {
+        "280": {
+          "width": 280,
+          "height": 435
+        },
+        "420": {
+          "width": 420,
+          "height": 653
+        },
+        "560": {
+          "width": 560,
+          "height": 870
+        }
+      },
+      "bytes": {
+        "280": 11822,
+        "420": 20006,
+        "560": 28080
+      }
+    },
+    "B01": {
+      "family": "B",
+      "variant": "standard",
+      "palette": "cauchemar",
+      "sources": [
+        "public/assets/dofus/items/385.png"
+      ],
+      "files": {
+        "280": "B01-280.webp",
+        "420": "B01-420.webp",
+        "560": "B01-560.webp"
+      },
+      "dimensions": {
+        "280": {
+          "width": 280,
+          "height": 435
+        },
+        "420": {
+          "width": 420,
+          "height": 653
+        },
+        "560": {
+          "width": 560,
+          "height": 870
+        }
+      },
+      "bytes": {
+        "280": 11980,
+        "420": 20222,
+        "560": 28018
+      }
+    },
+    "B02": {
+      "family": "B",
+      "variant": "standard",
+      "palette": "cauchemar",
+      "sources": [
+        "public/assets/dofus/items/19641.png"
+      ],
+      "files": {
+        "280": "B02-280.webp",
+        "420": "B02-420.webp",
+        "560": "B02-560.webp"
+      },
+      "dimensions": {
+        "280": {
+          "width": 280,
+          "height": 435
+        },
+        "420": {
+          "width": 420,
+          "height": 653
+        },
+        "560": {
+          "width": 560,
+          "height": 870
+        }
+      },
+      "bytes": {
+        "280": 12406,
+        "420": 21172,
+        "560": 29480
+      }
+    },
+    "B03": {
+      "family": "B",
+      "variant": "standard",
+      "palette": "cauchemar",
+      "sources": [
+        "public/assets/dofus/game-icons/treasure-map.png"
+      ],
+      "files": {
+        "280": "B03-280.webp",
+        "420": "B03-420.webp",
+        "560": "B03-560.webp"
+      },
+      "dimensions": {
+        "280": {
+          "width": 280,
+          "height": 435
+        },
+        "420": {
+          "width": 420,
+          "height": 653
+        },
+        "560": {
+          "width": 560,
+          "height": 870
+        }
+      },
+      "bytes": {
+        "280": 12038,
+        "420": 20030,
+        "560": 28448
+      }
+    },
+    "B04": {
+      "family": "B",
+      "variant": "standard",
+      "palette": "cauchemar",
+      "sources": [
+        "public/assets/dofus/game-icons/prism.png"
+      ],
+      "files": {
+        "280": "B04-280.webp",
+        "420": "B04-420.webp",
+        "560": "B04-560.webp"
+      },
+      "dimensions": {
+        "280": {
+          "width": 280,
+          "height": 435
+        },
+        "420": {
+          "width": 420,
+          "height": 653
+        },
+        "560": {
+          "width": 560,
+          "height": 870
+        }
+      },
+      "bytes": {
+        "280": 12084,
+        "420": 20144,
+        "560": 28284
+      }
+    },
+    "B05": {
+      "family": "B",
+      "variant": "standard",
+      "palette": "cauchemar",
+      "sources": [
+        "public/assets/dofus/items/28256.png"
+      ],
+      "files": {
+        "280": "B05-280.webp",
+        "420": "B05-420.webp",
+        "560": "B05-560.webp"
+      },
+      "dimensions": {
+        "280": {
+          "width": 280,
+          "height": 435
+        },
+        "420": {
+          "width": 420,
+          "height": 653
+        },
+        "560": {
+          "width": 560,
+          "height": 870
+        }
+      },
+      "bytes": {
+        "280": 12032,
+        "420": 20802,
+        "560": 28444
+      }
+    },
+    "B06": {
+      "family": "B",
+      "variant": "standard",
+      "palette": "cauchemar",
+      "sources": [
+        "public/game-data/harvest-icons/34122.png"
+      ],
+      "files": {
+        "280": "B06-280.webp",
+        "420": "B06-420.webp",
+        "560": "B06-560.webp"
+      },
+      "dimensions": {
+        "280": {
+          "width": 280,
+          "height": 435
+        },
+        "420": {
+          "width": 420,
+          "height": 653
+        },
+        "560": {
+          "width": 560,
+          "height": 870
+        }
+      },
+      "bytes": {
+        "280": 12650,
+        "420": 21644,
+        "560": 29988
+      }
+    },
+    "B07": {
+      "family": "B",
+      "variant": "standard",
+      "palette": "cauchemar",
+      "sources": [
+        "public/game-data/harvest-icons/35191.png"
+      ],
+      "files": {
+        "280": "B07-280.webp",
+        "420": "B07-420.webp",
+        "560": "B07-560.webp"
+      },
+      "dimensions": {
+        "280": {
+          "width": 280,
+          "height": 435
+        },
+        "420": {
+          "width": 420,
+          "height": 653
+        },
+        "560": {
+          "width": 560,
+          "height": 870
+        }
+      },
+      "bytes": {
+        "280": 12254,
+        "420": 20976,
+        "560": 29120
+      }
+    },
+    "B08": {
+      "family": "B",
+      "variant": "standard",
+      "palette": "cauchemar",
+      "sources": [
+        "public/assets/dofus/items/1984.png"
+      ],
+      "files": {
+        "280": "B08-280.webp",
+        "420": "B08-420.webp",
+        "560": "B08-560.webp"
+      },
+      "dimensions": {
+        "280": {
+          "width": 280,
+          "height": 435
+        },
+        "420": {
+          "width": 420,
+          "height": 653
+        },
+        "560": {
+          "width": 560,
+          "height": 870
+        }
+      },
+      "bytes": {
+        "280": 12666,
+        "420": 21422,
+        "560": 29978
+      }
+    },
+    "B09": {
+      "family": "B",
+      "variant": "standard",
+      "palette": "cauchemar",
+      "sources": [
+        "public/game-data/monsters/arm-e-de-brume.webp"
+      ],
+      "files": {
+        "280": "B09-280.webp",
+        "420": "B09-420.webp",
+        "560": "B09-560.webp"
+      },
+      "dimensions": {
+        "280": {
+          "width": 280,
+          "height": 435
+        },
+        "420": {
+          "width": 420,
+          "height": 653
+        },
+        "560": {
+          "width": 560,
+          "height": 870
+        }
+      },
+      "bytes": {
+        "280": 12522,
+        "420": 21292,
+        "560": 29694
+      }
+    },
+    "B10": {
+      "family": "B",
+      "variant": "standard",
+      "palette": "cauchemar",
+      "sources": [
+        "public/game-data/monsters/givrefoux.webp"
+      ],
+      "files": {
+        "280": "B10-280.webp",
+        "420": "B10-420.webp",
+        "560": "B10-560.webp"
+      },
+      "dimensions": {
+        "280": {
+          "width": 280,
+          "height": 435
+        },
+        "420": {
+          "width": 420,
+          "height": 653
+        },
+        "560": {
+          "width": 560,
+          "height": 870
+        }
+      },
+      "bytes": {
+        "280": 14048,
+        "420": 23528,
+        "560": 32296
+      }
+    },
+    "B11": {
+      "family": "B",
+      "variant": "standard",
+      "palette": "cauchemar",
+      "sources": [
+        "public/game-data/monsters/trithons.webp"
+      ],
+      "files": {
+        "280": "B11-280.webp",
+        "420": "B11-420.webp",
+        "560": "B11-560.webp"
+      },
+      "dimensions": {
+        "280": {
+          "width": 280,
+          "height": 435
+        },
+        "420": {
+          "width": 420,
+          "height": 653
+        },
+        "560": {
+          "width": 560,
+          "height": 870
+        }
+      },
+      "bytes": {
+        "280": 12302,
+        "420": 20904,
+        "560": 28926
+      }
+    },
+    "B12": {
+      "family": "B",
+      "variant": "standard",
+      "palette": "cauchemar",
+      "sources": [
+        "public/game-data/dungeons/il-de-vortex.webp"
+      ],
+      "files": {
+        "280": "B12-280.webp",
+        "420": "B12-420.webp",
+        "560": "B12-560.webp"
+      },
+      "dimensions": {
+        "280": {
+          "width": 280,
+          "height": 435
+        },
+        "420": {
+          "width": 420,
+          "height": 653
+        },
+        "560": {
+          "width": 560,
+          "height": 870
+        }
+      },
+      "bytes": {
+        "280": 14014,
+        "420": 23860,
+        "560": 32624
+      }
+    },
+    "B13": {
+      "family": "B",
+      "variant": "standard",
+      "palette": "cauchemar",
+      "sources": [
+        "public/game-data/dungeons/souvenir-d-imagiro.webp"
+      ],
+      "files": {
+        "280": "B13-280.webp",
+        "420": "B13-420.webp",
+        "560": "B13-560.webp"
+      },
+      "dimensions": {
+        "280": {
+          "width": 280,
+          "height": 435
+        },
+        "420": {
+          "width": 420,
+          "height": 653
+        },
+        "560": {
+          "width": 560,
+          "height": 870
+        }
+      },
+      "bytes": {
+        "280": 12976,
+        "420": 21824,
+        "560": 29852
+      }
+    },
+    "B14": {
+      "family": "B",
+      "variant": "standard",
+      "palette": "cauchemar",
+      "sources": [
+        "public/assets/dofus/classes/renders/xelor-static.webp"
+      ],
+      "files": {
+        "280": "B14-280.webp",
+        "420": "B14-420.webp",
+        "560": "B14-560.webp"
+      },
+      "dimensions": {
+        "280": {
+          "width": 280,
+          "height": 435
+        },
+        "420": {
+          "width": 420,
+          "height": 653
+        },
+        "560": {
+          "width": 560,
+          "height": 870
+        }
+      },
+      "bytes": {
+        "280": 12884,
+        "420": 21692,
+        "560": 29892
+      }
+    },
+    "K01": {
+      "family": "K",
+      "variant": "standard",
+      "palette": "encre",
+      "sources": [
+        "public/assets/dofus/icons/skull.png"
+      ],
+      "files": {
+        "280": "K01-280.webp",
+        "420": "K01-420.webp",
+        "560": "K01-560.webp"
+      },
+      "dimensions": {
+        "280": {
+          "width": 280,
+          "height": 435
+        },
+        "420": {
+          "width": 420,
+          "height": 653
+        },
+        "560": {
+          "width": 560,
+          "height": 870
+        }
+      },
+      "bytes": {
+        "280": 8970,
+        "420": 14536,
+        "560": 19932
+      }
+    },
+    "K02": {
+      "family": "K",
+      "variant": "standard",
+      "palette": "encre",
+      "sources": [
+        "public/assets/dofus/game-icons/flag.png"
+      ],
+      "files": {
+        "280": "K02-280.webp",
+        "420": "K02-420.webp",
+        "560": "K02-560.webp"
+      },
+      "dimensions": {
+        "280": {
+          "width": 280,
+          "height": 435
+        },
+        "420": {
+          "width": 420,
+          "height": 653
+        },
+        "560": {
+          "width": 560,
+          "height": 870
+        }
+      },
+      "bytes": {
+        "280": 8744,
+        "420": 14570,
+        "560": 19820
+      }
+    },
+    "K03": {
+      "family": "K",
+      "variant": "standard",
+      "palette": "encre",
+      "sources": [
+        "public/assets/dofus/game-icons/crossed-swords.png"
+      ],
+      "files": {
+        "280": "K03-280.webp",
+        "420": "K03-420.webp",
+        "560": "K03-560.webp"
+      },
+      "dimensions": {
+        "280": {
+          "width": 280,
+          "height": 435
+        },
+        "420": {
+          "width": 420,
+          "height": 653
+        },
+        "560": {
+          "width": 560,
+          "height": 870
+        }
+      },
+      "bytes": {
+        "280": 10068,
+        "420": 16462,
+        "560": 22372
+      }
+    },
+    "K04": {
+      "family": "K",
+      "variant": "standard",
+      "palette": "encre",
+      "sources": [
+        "public/assets/dofus/items/19637.png"
+      ],
+      "files": {
+        "280": "K04-280.webp",
+        "420": "K04-420.webp",
+        "560": "K04-560.webp"
+      },
+      "dimensions": {
+        "280": {
+          "width": 280,
+          "height": 435
+        },
+        "420": {
+          "width": 420,
+          "height": 653
+        },
+        "560": {
+          "width": 560,
+          "height": 870
+        }
+      },
+      "bytes": {
+        "280": 10814,
+        "420": 17746,
+        "560": 23838
+      }
+    },
+    "K05": {
+      "family": "K",
+      "variant": "standard",
+      "palette": "encre",
+      "sources": [
+        "public/assets/dofus/game-icons/shiny-sword.png"
+      ],
+      "files": {
+        "280": "K05-280.webp",
+        "420": "K05-420.webp",
+        "560": "K05-560.webp"
+      },
+      "dimensions": {
+        "280": {
+          "width": 280,
+          "height": 435
+        },
+        "420": {
+          "width": 420,
+          "height": 653
+        },
+        "560": {
+          "width": 560,
+          "height": 870
+        }
+      },
+      "bytes": {
+        "280": 9756,
+        "420": 16352,
+        "560": 22034
+      }
+    },
+    "K06": {
+      "family": "K",
+      "variant": "standard",
+      "palette": "encre",
+      "sources": [
+        "public/assets/dofus/game-icons/shield.png"
+      ],
+      "files": {
+        "280": "K06-280.webp",
+        "420": "K06-420.webp",
+        "560": "K06-560.webp"
+      },
+      "dimensions": {
+        "280": {
+          "width": 280,
+          "height": 435
+        },
+        "420": {
+          "width": 420,
+          "height": 653
+        },
+        "560": {
+          "width": 560,
+          "height": 870
+        }
+      },
+      "bytes": {
+        "280": 9762,
+        "420": 16212,
+        "560": 22500
+      }
+    },
+    "K07": {
+      "family": "K",
+      "variant": "standard",
+      "palette": "encre",
+      "sources": [
+        "public/assets/dofus/monsters/1664.png"
+      ],
+      "files": {
+        "280": "K07-280.webp",
+        "420": "K07-420.webp",
+        "560": "K07-560.webp"
+      },
+      "dimensions": {
+        "280": {
+          "width": 280,
+          "height": 435
+        },
+        "420": {
+          "width": 420,
+          "height": 653
+        },
+        "560": {
+          "width": 560,
+          "height": 870
+        }
+      },
+      "bytes": {
+        "280": 11720,
+        "420": 19504,
+        "560": 26116
+      }
+    },
+    "K08": {
+      "family": "K",
+      "variant": "standard",
+      "palette": "encre",
+      "sources": [
+        "public/assets/dofus/monsters/1966.png"
+      ],
+      "files": {
+        "280": "K08-280.webp",
+        "420": "K08-420.webp",
+        "560": "K08-560.webp"
+      },
+      "dimensions": {
+        "280": {
+          "width": 280,
+          "height": 435
+        },
+        "420": {
+          "width": 420,
+          "height": 653
+        },
+        "560": {
+          "width": 560,
+          "height": 870
+        }
+      },
+      "bytes": {
+        "280": 12048,
+        "420": 19726,
+        "560": 26798
+      }
+    },
+    "K09": {
+      "family": "K",
+      "variant": "standard",
+      "palette": "encre",
+      "sources": [
+        "public/assets/dofus/monsters/1968.png"
+      ],
+      "files": {
+        "280": "K09-280.webp",
+        "420": "K09-420.webp",
+        "560": "K09-560.webp"
+      },
+      "dimensions": {
+        "280": {
+          "width": 280,
+          "height": 435
+        },
+        "420": {
+          "width": 420,
+          "height": 653
+        },
+        "560": {
+          "width": 560,
+          "height": 870
+        }
+      },
+      "bytes": {
+        "280": 11854,
+        "420": 19762,
+        "560": 26512
+      }
+    },
+    "K10": {
+      "family": "K",
+      "variant": "standard",
+      "palette": "encre",
+      "sources": [
+        "public/assets/dofus/monsters/1970.png"
+      ],
+      "files": {
+        "280": "K10-280.webp",
+        "420": "K10-420.webp",
+        "560": "K10-560.webp"
+      },
+      "dimensions": {
+        "280": {
+          "width": 280,
+          "height": 435
+        },
+        "420": {
+          "width": 420,
+          "height": 653
+        },
+        "560": {
+          "width": 560,
+          "height": 870
+        }
+      },
+      "bytes": {
+        "280": 11944,
+        "420": 19858,
+        "560": 26740
+      }
+    },
+    "K11": {
+      "family": "K",
+      "variant": "standard",
+      "palette": "encre",
+      "sources": [
+        "public/assets/dofus/monsters/1987.png"
+      ],
+      "files": {
+        "280": "K11-280.webp",
+        "420": "K11-420.webp",
+        "560": "K11-560.webp"
+      },
+      "dimensions": {
+        "280": {
+          "width": 280,
+          "height": 435
+        },
+        "420": {
+          "width": 420,
+          "height": 653
+        },
+        "560": {
+          "width": 560,
+          "height": 870
+        }
+      },
+      "bytes": {
+        "280": 10826,
+        "420": 17680,
+        "560": 23782
+      }
+    },
+    "K12": {
+      "family": "K",
+      "variant": "standard",
+      "palette": "encre",
+      "sources": [
+        "public/assets/dofus/monsters/1992.png"
+      ],
+      "files": {
+        "280": "K12-280.webp",
+        "420": "K12-420.webp",
+        "560": "K12-560.webp"
+      },
+      "dimensions": {
+        "280": {
+          "width": 280,
+          "height": 435
+        },
+        "420": {
+          "width": 420,
+          "height": 653
+        },
+        "560": {
+          "width": 560,
+          "height": 870
+        }
+      },
+      "bytes": {
+        "280": 12310,
+        "420": 20198,
+        "560": 27392
+      }
+    },
+    "K13": {
+      "family": "K",
+      "variant": "standard",
+      "palette": "encre",
+      "sources": [
+        "public/assets/dofus/monsters/1994.png"
+      ],
+      "files": {
+        "280": "K13-280.webp",
+        "420": "K13-420.webp",
+        "560": "K13-560.webp"
+      },
+      "dimensions": {
+        "280": {
+          "width": 280,
+          "height": 435
+        },
+        "420": {
+          "width": 420,
+          "height": 653
+        },
+        "560": {
+          "width": 560,
+          "height": 870
+        }
+      },
+      "bytes": {
+        "280": 11880,
+        "420": 19988,
+        "560": 26808
+      }
+    },
+    "K14": {
+      "family": "K",
+      "variant": "standard",
+      "palette": "encre",
+      "sources": [
+        "public/game-data/legendary/couronne-de-br-m-barbe-monde.webp"
+      ],
+      "files": {
+        "280": "K14-280.webp",
+        "420": "K14-420.webp",
+        "560": "K14-560.webp"
+      },
+      "dimensions": {
+        "280": {
+          "width": 280,
+          "height": 435
+        },
+        "420": {
+          "width": 420,
+          "height": 653
+        },
+        "560": {
+          "width": 560,
+          "height": 870
+        }
+      },
+      "bytes": {
+        "280": 11388,
+        "420": 18474,
+        "560": 25032
+      }
+    },
+    "P_ROSIE": {
+      "family": "P",
+      "variant": "pirate",
+      "palette": "pirate",
+      "sources": [
+        "public/assets/dofus/classes/renders/pandawa-static.webp",
+        "public/assets/dofus/items/16440.png"
+      ],
+      "files": {
+        "280": "P_ROSIE-280.webp",
+        "420": "P_ROSIE-420.webp",
+        "560": "P_ROSIE-560.webp"
+      },
+      "dimensions": {
+        "280": {
+          "width": 280,
+          "height": 435
+        },
+        "420": {
+          "width": 420,
+          "height": 653
+        },
+        "560": {
+          "width": 560,
+          "height": 870
+        }
+      },
+      "bytes": {
+        "280": 11990,
+        "420": 20422,
+        "560": 28776
+      }
+    },
+    "P_BENDT": {
+      "family": "P",
+      "variant": "pirate",
+      "palette": "pirate",
+      "sources": [
+        "public/assets/dofus/classes/renders/roublard-static.webp",
+        "public/assets/dofus/items/1782.png"
+      ],
+      "files": {
+        "280": "P_BENDT-280.webp",
+        "420": "P_BENDT-420.webp",
+        "560": "P_BENDT-560.webp"
+      },
+      "dimensions": {
+        "280": {
+          "width": 280,
+          "height": 435
+        },
+        "420": {
+          "width": 420,
+          "height": 653
+        },
+        "560": {
+          "width": 560,
+          "height": 870
+        }
+      },
+      "bytes": {
+        "280": 12324,
+        "420": 20926,
+        "560": 29072
+      }
+    },
+    "P_RASCAL": {
+      "family": "P",
+      "variant": "pirate",
+      "palette": "pirate",
+      "sources": [
+        "public/assets/dofus/classes/renders/ecaflip-static.webp",
+        "public/assets/dofus/icons/dice.png"
+      ],
+      "files": {
+        "280": "P_RASCAL-280.webp",
+        "420": "P_RASCAL-420.webp",
+        "560": "P_RASCAL-560.webp"
+      },
+      "dimensions": {
+        "280": {
+          "width": 280,
+          "height": 435
+        },
+        "420": {
+          "width": 420,
+          "height": 653
+        },
+        "560": {
+          "width": 560,
+          "height": 870
+        }
+      },
+      "bytes": {
+        "280": 12480,
+        "420": 21158,
+        "560": 29156
+      }
+    },
+    "P_JUANITA": {
+      "family": "P",
+      "variant": "pirate",
+      "palette": "pirate",
+      "sources": [
+        "public/assets/dofus/classes/renders/eliotrope-static.webp",
+        "public/assets/dofus/icons/almanax.png"
+      ],
+      "files": {
+        "280": "P_JUANITA-280.webp",
+        "420": "P_JUANITA-420.webp",
+        "560": "P_JUANITA-560.webp"
+      },
+      "dimensions": {
+        "280": {
+          "width": 280,
+          "height": 435
+        },
+        "420": {
+          "width": 420,
+          "height": 653
+        },
+        "560": {
+          "width": 560,
+          "height": 870
+        }
+      },
+      "bytes": {
+        "280": 12698,
+        "420": 21510,
+        "560": 30014
+      }
+    },
+    "P_HARRY": {
+      "family": "P",
+      "variant": "pirate",
+      "palette": "pirate",
+      "sources": [
+        "public/assets/dofus/classes/renders/iop-static.webp",
+        "public/assets/dofus/game-icons/hammer.png"
+      ],
+      "files": {
+        "280": "P_HARRY-280.webp",
+        "420": "P_HARRY-420.webp",
+        "560": "P_HARRY-560.webp"
+      },
+      "dimensions": {
+        "280": {
+          "width": 280,
+          "height": 435
+        },
+        "420": {
+          "width": 420,
+          "height": 653
+        },
+        "560": {
+          "width": 560,
+          "height": 870
+        }
+      },
+      "bytes": {
+        "280": 12110,
+        "420": 20580,
+        "560": 28678
+      }
+    },
+    "X_SKULL_KING": {
+      "family": "X",
+      "variant": "skull-king",
+      "palette": "encre",
+      "sources": [],
+      "files": {
+        "280": "X_SKULL_KING-280.webp",
+        "420": "X_SKULL_KING-420.webp",
+        "560": "X_SKULL_KING-560.webp"
+      },
+      "dimensions": {
+        "280": {
+          "width": 280,
+          "height": 435
+        },
+        "420": {
+          "width": 420,
+          "height": 653
+        },
+        "560": {
+          "width": 560,
+          "height": 870
+        }
+      },
+      "bytes": {
+        "280": 12364,
+        "420": 20646,
+        "560": 28718
+      }
+    },
+    "X_TIGER": {
+      "family": "X",
+      "variant": "tiger",
+      "palette": "encre",
+      "sources": [
+        "public/game-data/monsters/matougarous.webp"
+      ],
+      "files": {
+        "280": "X_TIGER-280.webp",
+        "420": "X_TIGER-420.webp",
+        "560": "X_TIGER-560.webp"
+      },
+      "dimensions": {
+        "280": {
+          "width": 280,
+          "height": 435
+        },
+        "420": {
+          "width": 420,
+          "height": 653
+        },
+        "560": {
+          "width": 560,
+          "height": 870
+        }
+      },
+      "bytes": {
+        "280": 13436,
+        "420": 22320,
+        "560": 31686
+      }
+    },
+    "X_MERMAID_1": {
+      "family": "X",
+      "variant": "mermaid",
+      "palette": "lune",
+      "sources": [],
+      "files": {
+        "280": "X_MERMAID_1-280.webp",
+        "420": "X_MERMAID_1-420.webp",
+        "560": "X_MERMAID_1-560.webp"
+      },
+      "dimensions": {
+        "280": {
+          "width": 280,
+          "height": 435
+        },
+        "420": {
+          "width": 420,
+          "height": 653
+        },
+        "560": {
+          "width": 560,
+          "height": 870
+        }
+      },
+      "bytes": {
+        "280": 13302,
+        "420": 22754,
+        "560": 32352
+      }
+    },
+    "X_MERMAID_2": {
+      "family": "X",
+      "variant": "mermaid",
+      "palette": "lune",
+      "sources": [],
+      "files": {
+        "280": "X_MERMAID_2-280.webp",
+        "420": "X_MERMAID_2-420.webp",
+        "560": "X_MERMAID_2-560.webp"
+      },
+      "dimensions": {
+        "280": {
+          "width": 280,
+          "height": 435
+        },
+        "420": {
+          "width": 420,
+          "height": 653
+        },
+        "560": {
+          "width": 560,
+          "height": 870
+        }
+      },
+      "bytes": {
+        "280": 13228,
+        "420": 23128,
+        "560": 32234
+      }
+    },
+    "X_ESCAPE_1": {
+      "family": "X",
+      "variant": "escape",
+      "palette": "maree",
+      "sources": [
+        "public/assets/dofus/icons/waveMonsters.png"
+      ],
+      "files": {
+        "280": "X_ESCAPE_1-280.webp",
+        "420": "X_ESCAPE_1-420.webp",
+        "560": "X_ESCAPE_1-560.webp"
+      },
+      "dimensions": {
+        "280": {
+          "width": 280,
+          "height": 435
+        },
+        "420": {
+          "width": 420,
+          "height": 653
+        },
+        "560": {
+          "width": 560,
+          "height": 870
+        }
+      },
+      "bytes": {
+        "280": 11426,
+        "420": 19480,
+        "560": 27458
+      }
+    },
+    "X_ESCAPE_2": {
+      "family": "X",
+      "variant": "escape",
+      "palette": "maree",
+      "sources": [
+        "public/game-data/harvest-icons/34010.png"
+      ],
+      "files": {
+        "280": "X_ESCAPE_2-280.webp",
+        "420": "X_ESCAPE_2-420.webp",
+        "560": "X_ESCAPE_2-560.webp"
+      },
+      "dimensions": {
+        "280": {
+          "width": 280,
+          "height": 435
+        },
+        "420": {
+          "width": 420,
+          "height": 653
+        },
+        "560": {
+          "width": 560,
+          "height": 870
+        }
+      },
+      "bytes": {
+        "280": 11076,
+        "420": 19004,
+        "560": 26976
+      }
+    },
+    "X_ESCAPE_3": {
+      "family": "X",
+      "variant": "escape",
+      "palette": "maree",
+      "sources": [
+        "public/assets/dofus/game-icons/ogrine.png"
+      ],
+      "files": {
+        "280": "X_ESCAPE_3-280.webp",
+        "420": "X_ESCAPE_3-420.webp",
+        "560": "X_ESCAPE_3-560.webp"
+      },
+      "dimensions": {
+        "280": {
+          "width": 280,
+          "height": 435
+        },
+        "420": {
+          "width": 420,
+          "height": 653
+        },
+        "560": {
+          "width": 560,
+          "height": 870
+        }
+      },
+      "bytes": {
+        "280": 11270,
+        "420": 19152,
+        "560": 26880
+      }
+    },
+    "X_KRAKEN": {
+      "family": "X",
+      "variant": "kraken",
+      "palette": "abysses",
+      "sources": [],
+      "files": {
+        "280": "X_KRAKEN-280.webp",
+        "420": "X_KRAKEN-420.webp",
+        "560": "X_KRAKEN-560.webp"
+      },
+      "dimensions": {
+        "280": {
+          "width": 280,
+          "height": 435
+        },
+        "420": {
+          "width": 420,
+          "height": 653
+        },
+        "560": {
+          "width": 560,
+          "height": 870
+        }
+      },
+      "bytes": {
+        "280": 11106,
+        "420": 18934,
+        "560": 26814
+      }
+    },
+    "X_ESCAPE_4": {
+      "family": "X",
+      "variant": "escape",
+      "palette": "maree",
+      "sources": [
+        "public/assets/dofus/game-icons/zaap.png"
+      ],
+      "files": {
+        "280": "X_ESCAPE_4-280.webp",
+        "420": "X_ESCAPE_4-420.webp",
+        "560": "X_ESCAPE_4-560.webp"
+      },
+      "dimensions": {
+        "280": {
+          "width": 280,
+          "height": 435
+        },
+        "420": {
+          "width": 420,
+          "height": 653
+        },
+        "560": {
+          "width": 560,
+          "height": 870
+        }
+      },
+      "bytes": {
+        "280": 11246,
+        "420": 19180,
+        "560": 27296
+      }
+    },
+    "X_ESCAPE_5": {
+      "family": "X",
+      "variant": "escape",
+      "palette": "maree",
+      "sources": [
+        "public/assets/dofus/icons/teleport.png"
+      ],
+      "files": {
+        "280": "X_ESCAPE_5-280.webp",
+        "420": "X_ESCAPE_5-420.webp",
+        "560": "X_ESCAPE_5-560.webp"
+      },
+      "dimensions": {
+        "280": {
+          "width": 280,
+          "height": 435
+        },
+        "420": {
+          "width": 420,
+          "height": 653
+        },
+        "560": {
+          "width": 560,
+          "height": 870
+        }
+      },
+      "bytes": {
+        "280": 11886,
+        "420": 20214,
+        "560": 28508
+      }
+    },
+    "X_WHALE": {
+      "family": "X",
+      "variant": "whale",
+      "palette": "abysses",
+      "sources": [],
+      "files": {
+        "280": "X_WHALE-280.webp",
+        "420": "X_WHALE-420.webp",
+        "560": "X_WHALE-560.webp"
+      },
+      "dimensions": {
+        "280": {
+          "width": 280,
+          "height": 435
+        },
+        "420": {
+          "width": 420,
+          "height": 653
+        },
+        "560": {
+          "width": 560,
+          "height": 870
+        }
+      },
+      "bytes": {
+        "280": 8998,
+        "420": 15390,
+        "560": 21660
+      }
+    },
+    "X_LOOT_2": {
+      "family": "X",
+      "variant": "loot",
+      "palette": "butin",
+      "sources": [
+        "public/assets/dofus/icons/kamas.png"
+      ],
+      "files": {
+        "280": "X_LOOT_2-280.webp",
+        "420": "X_LOOT_2-420.webp",
+        "560": "X_LOOT_2-560.webp"
+      },
+      "dimensions": {
+        "280": {
+          "width": 280,
+          "height": 435
+        },
+        "420": {
+          "width": 420,
+          "height": 653
+        },
+        "560": {
+          "width": 560,
+          "height": 870
+        }
+      },
+      "bytes": {
+        "280": 11526,
+        "420": 19424,
+        "560": 27202
+      }
+    },
+    "X_LOOT_1": {
+      "family": "X",
+      "variant": "loot",
+      "palette": "butin",
+      "sources": [
+        "public/assets/dofus/icons/chest.png"
+      ],
+      "files": {
+        "280": "X_LOOT_1-280.webp",
+        "420": "X_LOOT_1-420.webp",
+        "560": "X_LOOT_1-560.webp"
+      },
+      "dimensions": {
+        "280": {
+          "width": 280,
+          "height": 435
+        },
+        "420": {
+          "width": 420,
+          "height": 653
+        },
+        "560": {
+          "width": 560,
+          "height": 870
+        }
+      },
+      "bytes": {
+        "280": 11410,
+        "420": 19068,
+        "560": 26342
+      }
+    },
+    "G07X": {
+      "family": "G",
+      "variant": "season7",
+      "palette": "emeraude",
+      "sources": [
+        "public/game-data/harvest-icons/38017.png"
+      ],
+      "files": {
+        "280": "G07X-280.webp",
+        "420": "G07X-420.webp",
+        "560": "G07X-560.webp"
+      },
+      "dimensions": {
+        "280": {
+          "width": 280,
+          "height": 435
+        },
+        "420": {
+          "width": 420,
+          "height": 653
+        },
+        "560": {
+          "width": 560,
+          "height": 870
+        }
+      },
+      "bytes": {
+        "280": 14704,
+        "420": 24830,
+        "560": 34160
+      }
+    },
+    "G08X": {
+      "family": "G",
+      "variant": "season8",
+      "palette": "emeraude",
+      "sources": [
+        "public/assets/dofus/items/16489.png"
+      ],
+      "files": {
+        "280": "G08X-280.webp",
+        "420": "G08X-420.webp",
+        "560": "G08X-560.webp"
+      },
+      "dimensions": {
+        "280": {
+          "width": 280,
+          "height": 435
+        },
+        "420": {
+          "width": 420,
+          "height": 653
+        },
+        "560": {
+          "width": 560,
+          "height": 870
+        }
+      },
+      "bytes": {
+        "280": 15052,
+        "420": 25128,
+        "560": 35408
+      }
+    },
+    "G00_14": {
+      "family": "G",
+      "variant": "almanax",
+      "palette": "emeraude",
+      "sources": [
+        "public/assets/dofus/game-icons/almanax.png"
+      ],
+      "files": {
+        "280": "G00_14-280.webp",
+        "420": "G00_14-420.webp",
+        "560": "G00_14-560.webp"
+      },
+      "dimensions": {
+        "280": {
+          "width": 280,
+          "height": 435
+        },
+        "420": {
+          "width": 420,
+          "height": 653
+        },
+        "560": {
+          "width": 560,
+          "height": 870
+        }
+      },
+      "bytes": {
+        "280": 14058,
+        "420": 23780,
+        "560": 32638
+      }
+    },
+    "Y07X": {
+      "family": "Y",
+      "variant": "season7",
+      "palette": "ocre",
+      "sources": [
+        "public/assets/dofus/game-icons/trophy-1.png"
+      ],
+      "files": {
+        "280": "Y07X-280.webp",
+        "420": "Y07X-420.webp",
+        "560": "Y07X-560.webp"
+      },
+      "dimensions": {
+        "280": {
+          "width": 280,
+          "height": 435
+        },
+        "420": {
+          "width": 420,
+          "height": 653
+        },
+        "560": {
+          "width": 560,
+          "height": 870
+        }
+      },
+      "bytes": {
+        "280": 15934,
+        "420": 26976,
+        "560": 37448
+      }
+    },
+    "Y08X": {
+      "family": "Y",
+      "variant": "season8",
+      "palette": "ocre",
+      "sources": [
+        "public/assets/dofus/game-icons/ranking-gold.png"
+      ],
+      "files": {
+        "280": "Y08X-280.webp",
+        "420": "Y08X-420.webp",
+        "560": "Y08X-560.webp"
+      },
+      "dimensions": {
+        "280": {
+          "width": 280,
+          "height": 435
+        },
+        "420": {
+          "width": 420,
+          "height": 653
+        },
+        "560": {
+          "width": 560,
+          "height": 870
+        }
+      },
+      "bytes": {
+        "280": 15068,
+        "420": 25542,
+        "560": 35924
+      }
+    },
+    "Y00_14": {
+      "family": "Y",
+      "variant": "almanax",
+      "palette": "ocre",
+      "sources": [
+        "public/assets/dofus/game-icons/calendar-seven.png"
+      ],
+      "files": {
+        "280": "Y00_14-280.webp",
+        "420": "Y00_14-420.webp",
+        "560": "Y00_14-560.webp"
+      },
+      "dimensions": {
+        "280": {
+          "width": 280,
+          "height": 435
+        },
+        "420": {
+          "width": 420,
+          "height": 653
+        },
+        "560": {
+          "width": 560,
+          "height": 870
+        }
+      },
+      "bytes": {
+        "280": 13662,
+        "420": 23606,
+        "560": 32212
+      }
+    },
+    "B07X": {
+      "family": "B",
+      "variant": "season7",
+      "palette": "cauchemar",
+      "sources": [
+        "public/game-data/dungeons/arbre-de-moon.webp"
+      ],
+      "files": {
+        "280": "B07X-280.webp",
+        "420": "B07X-420.webp",
+        "560": "B07X-560.webp"
+      },
+      "dimensions": {
+        "280": {
+          "width": 280,
+          "height": 435
+        },
+        "420": {
+          "width": 420,
+          "height": 653
+        },
+        "560": {
+          "width": 560,
+          "height": 870
+        }
+      },
+      "bytes": {
+        "280": 15236,
+        "420": 25764,
+        "560": 35034
+      }
+    },
+    "B08X": {
+      "family": "B",
+      "variant": "season8",
+      "palette": "cauchemar",
+      "sources": [
+        "public/assets/dofus/classes/renders/eniripsa-static.webp"
+      ],
+      "files": {
+        "280": "B08X-280.webp",
+        "420": "B08X-420.webp",
+        "560": "B08X-560.webp"
+      },
+      "dimensions": {
+        "280": {
+          "width": 280,
+          "height": 435
+        },
+        "420": {
+          "width": 420,
+          "height": 653
+        },
+        "560": {
+          "width": 560,
+          "height": 870
+        }
+      },
+      "bytes": {
+        "280": 14994,
+        "420": 25362,
+        "560": 35162
+      }
+    },
+    "B00_14": {
+      "family": "B",
+      "variant": "almanax",
+      "palette": "cauchemar",
+      "sources": [
+        "public/assets/dofus/game-icons/calendar-one.png"
+      ],
+      "files": {
+        "280": "B00_14-280.webp",
+        "420": "B00_14-420.webp",
+        "560": "B00_14-560.webp"
+      },
+      "dimensions": {
+        "280": {
+          "width": 280,
+          "height": 435
+        },
+        "420": {
+          "width": 420,
+          "height": 653
+        },
+        "560": {
+          "width": 560,
+          "height": 870
+        }
+      },
+      "bytes": {
+        "280": 13308,
+        "420": 22646,
+        "560": 31028
+      }
+    },
+    "K07X": {
+      "family": "K",
+      "variant": "season7",
+      "palette": "encre",
+      "sources": [
+        "public/assets/dofus/monsters/1971.png"
+      ],
+      "files": {
+        "280": "K07X-280.webp",
+        "420": "K07X-420.webp",
+        "560": "K07X-560.webp"
+      },
+      "dimensions": {
+        "280": {
+          "width": 280,
+          "height": 435
+        },
+        "420": {
+          "width": 420,
+          "height": 653
+        },
+        "560": {
+          "width": 560,
+          "height": 870
+        }
+      },
+      "bytes": {
+        "280": 13588,
+        "420": 21252,
+        "560": 29650
+      }
+    },
+    "X_WILD15": {
+      "family": "X",
+      "variant": "wild15",
+      "palette": "lune",
+      "sources": [],
+      "files": {
+        "280": "X_WILD15-280.webp",
+        "420": "X_WILD15-420.webp",
+        "560": "X_WILD15-560.webp"
+      },
+      "dimensions": {
+        "280": {
+          "width": 280,
+          "height": 435
+        },
+        "420": {
+          "width": 420,
+          "height": 653
+        },
+        "560": {
+          "width": 560,
+          "height": 870
+        }
+      },
+      "bytes": {
+        "280": 12876,
+        "420": 21768,
+        "560": 29796
+      }
+    },
+    "K08X": {
+      "family": "K",
+      "variant": "season8",
+      "palette": "encre",
+      "sources": [
+        "public/assets/dofus/monsters/1967.png"
+      ],
+      "files": {
+        "280": "K08X-280.webp",
+        "420": "K08X-420.webp",
+        "560": "K08X-560.webp"
+      },
+      "dimensions": {
+        "280": {
+          "width": 280,
+          "height": 435
+        },
+        "420": {
+          "width": 420,
+          "height": 653
+        },
+        "560": {
+          "width": 560,
+          "height": 870
+        }
+      },
+      "bytes": {
+        "280": 13934,
+        "420": 22832,
+        "560": 30518
+      }
+    },
+    "K00_14": {
+      "family": "K",
+      "variant": "almanax",
+      "palette": "encre",
+      "sources": [
+        "public/assets/dofus/game-icons/pin-clock.png"
+      ],
+      "files": {
+        "280": "K00_14-280.webp",
+        "420": "K00_14-420.webp",
+        "560": "K00_14-560.webp"
+      },
+      "dimensions": {
+        "280": {
+          "width": 280,
+          "height": 435
+        },
+        "420": {
+          "width": 420,
+          "height": 653
+        },
+        "560": {
+          "width": 560,
+          "height": 870
+        }
+      },
+      "bytes": {
+        "280": 11336,
+        "420": 18336,
+        "560": 25152
+      }
+    },
+    "X_STINGRAY": {
+      "family": "X",
+      "variant": "stingray",
+      "palette": "abysses",
+      "sources": [],
+      "files": {
+        "280": "X_STINGRAY-280.webp",
+        "420": "X_STINGRAY-420.webp",
+        "560": "X_STINGRAY-560.webp"
+      },
+      "dimensions": {
+        "280": {
+          "width": 280,
+          "height": 435
+        },
+        "420": {
+          "width": 420,
+          "height": 653
+        },
+        "560": {
+          "width": 560,
+          "height": 870
+        }
+      },
+      "bytes": {
+        "280": 8374,
+        "420": 13728,
+        "560": 19332
+      }
+    },
+    "P_MARY": {
+      "family": "P",
+      "variant": "mary",
+      "palette": "pirate",
+      "sources": [
+        "public/assets/dofus/classes/renders/sadida-static.webp"
+      ],
+      "files": {
+        "280": "P_MARY-280.webp",
+        "420": "P_MARY-420.webp",
+        "560": "P_MARY-560.webp"
+      },
+      "dimensions": {
+        "280": {
+          "width": 280,
+          "height": 435
+        },
+        "420": {
+          "width": 420,
+          "height": 653
+        },
+        "560": {
+          "width": 560,
+          "height": 870
+        }
+      },
+      "bytes": {
+        "280": 12760,
+        "420": 21806,
+        "560": 30376
+      }
+    },
+    "X_FIRST_MATE": {
+      "family": "X",
+      "variant": "first-mate",
+      "palette": "encre",
+      "sources": [
+        "public/assets/dofus/classes/renders/steamer-static.webp",
+        "public/assets/dofus/icons/shield.png"
+      ],
+      "files": {
+        "280": "X_FIRST_MATE-280.webp",
+        "420": "X_FIRST_MATE-420.webp",
+        "560": "X_FIRST_MATE-560.webp"
+      },
+      "dimensions": {
+        "280": {
+          "width": 280,
+          "height": 435
+        },
+        "420": {
+          "width": 420,
+          "height": 653
+        },
+        "560": {
+          "width": 560,
+          "height": 870
+        }
+      },
+      "bytes": {
+        "280": 10444,
+        "420": 17414,
+        "560": 23918
+      }
+    },
+    "X_WALK_PLANK": {
+      "family": "X",
+      "variant": "walk-plank",
+      "palette": "maree",
+      "sources": [
+        "public/assets/dofus/items/16490.png"
+      ],
+      "files": {
+        "280": "X_WALK_PLANK-280.webp",
+        "420": "X_WALK_PLANK-420.webp",
+        "560": "X_WALK_PLANK-560.webp"
+      },
+      "dimensions": {
+        "280": {
+          "width": 280,
+          "height": 435
+        },
+        "420": {
+          "width": 420,
+          "height": 653
+        },
+        "560": {
+          "width": 560,
+          "height": 870
+        }
+      },
+      "bytes": {
+        "280": 12096,
+        "420": 20478,
+        "560": 28126
+      }
+    },
+    "X_DAVY_JONES": {
+      "family": "X",
+      "variant": "davy-jones",
+      "palette": "abysses",
+      "sources": [
+        "public/assets/dofus/game-icons/lock.png"
+      ],
+      "files": {
+        "280": "X_DAVY_JONES-280.webp",
+        "420": "X_DAVY_JONES-420.webp",
+        "560": "X_DAVY_JONES-560.webp"
+      },
+      "dimensions": {
+        "280": {
+          "width": 280,
+          "height": 435
+        },
+        "420": {
+          "width": 420,
+          "height": 653
+        },
+        "560": {
+          "width": 560,
+          "height": 870
+        }
+      },
+      "bytes": {
+        "280": 9006,
+        "420": 15330,
+        "560": 21640
+      }
+    },
+    "X_LAST_VOLLEY": {
+      "family": "X",
+      "variant": "last-volley",
+      "palette": "encre",
+      "sources": [
+        "public/assets/dofus/icons/crossedSwords.png"
+      ],
+      "files": {
+        "280": "X_LAST_VOLLEY-280.webp",
+        "420": "X_LAST_VOLLEY-420.webp",
+        "560": "X_LAST_VOLLEY-560.webp"
+      },
+      "dimensions": {
+        "280": {
+          "width": 280,
+          "height": 435
+        },
+        "420": {
+          "width": 420,
+          "height": 653
+        },
+        "560": {
+          "width": 560,
+          "height": 870
+        }
+      },
+      "bytes": {
+        "280": 9120,
+        "420": 15558,
+        "560": 21484
+      }
+    }
+  },
+  "totals": {
+    "cards": 93,
+    "cardFiles": 279,
+    "backFiles": 3,
+    "boardFiles": 2,
+    "webpFiles": 284,
+    "totalBytes": 5844764
+  }
+}

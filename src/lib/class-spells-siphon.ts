@@ -14,6 +14,7 @@
 
 import { logger } from "@/lib/logger";
 import { db } from "@/lib/prisma";
+import { isLegacyWriterDormant } from "@/lib/game-data-source-mode";
 import { isLocalThrottleDeferredMessage } from "@/lib/dofusdb-throttle";
 import { dofusdbFetch, type DofusDbSource } from "@/lib/dofusdb-fetch";
 import { DOFUS_CLASSES } from "@/lib/dofus-assets";
@@ -325,6 +326,12 @@ export async function siphonClassSpellbooksCore(
         deferred: false,
         errors: [],
     };
+    if (isLegacyWriterDormant("spells")) {
+        logger.info(
+            "[class-spells-siphon] écrivain DofusDB dormant — sorts appartiennent au client (GAME_DATA_SOURCE_SPELLS=secours pour reprendre)",
+        );
+        return result;
+    }
 
     for (let index = 0; index < classIds.length; index++) {
         const classId = classIds[index];

@@ -59,6 +59,7 @@ const CRA_LEVEL = {
 
 describe("getClassSpells — onglet Sorts (dofusbook)", () => {
     beforeEach(() => {
+        vi.unstubAllEnvs();
         mockedDofusdbFetch.mockReset();
         mockClassSpellbook.findUnique.mockReset();
         mockClassSpellbook.findUnique.mockResolvedValue(null);
@@ -140,6 +141,31 @@ describe("getClassSpells — onglet Sorts (dofusbook)", () => {
         expect(res.success).toBe(true);
         expect(res.data?.commonSpells.map((s) => s.name)).toEqual(storedCommon.map((s) => s.name));
         expect(res.data?.commonSpells[0].id).toBe(storedCommon[0].id);
+    });
+
+    it("spells=client : sert le grimoire stocké sans appel DofusDB (même périmé), et échoue explicitement s'il manque", async () => {
+        vi.stubEnv("GAME_DATA_SOURCE_SPELLS", "client");
+        const storedSpells = COMMON_SPELLS.slice(0, 1);
+        mockClassSpellbook.findUnique.mockImplementation((args: { where: { classId: number } }) =>
+            Promise.resolve(
+                args.where.classId === 9
+                    ? { classId: 9, className: "Cra", spells: storedSpells, spellCount: 1, updatedAt: new Date(0) }
+                    : null,
+            ),
+        );
+
+        const served = await getClassSpells(9);
+        expect(served.success).toBe(true);
+        expect(served.data?.spells.map((s) => s.id)).toEqual(storedSpells.map((s) => s.id));
+        expect(served.data?.fromCache).toBe(true);
+        expect(mockedDofusdbFetch).not.toHaveBeenCalled();
+
+        mockClassSpellbook.findUnique.mockResolvedValue(null);
+        const missing = await getClassSpells(9);
+        expect(missing.success).toBe(false);
+        expect(missing.error).toMatch(/source client/i);
+        expect(mockedDofusdbFetch).not.toHaveBeenCalled();
+        vi.unstubAllEnvs();
     });
 
     it("retombe sur le repli statique si la ligne ClassSpellbook #0 est corrompue", async () => {

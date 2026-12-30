@@ -84,6 +84,24 @@ async function runBackgroundDataset(
         await beginGameDataRun("CLASS_SPELLS", {
             message: `Grimoires de classes (DofusDB ${opts.source ?? "auto"}, ${classIds.length} classe(s))`,
         });
+        if (isLegacyWriterDormant("spells")) {
+            await finishGameDataRun("CLASS_SPELLS", {
+                ok: true,
+                message:
+                    "source client propriétaire des sorts — écrivain DofusDB dormant " +
+                    "(GAME_DATA_SOURCE_SPELLS=secours pour reprendre)",
+                counts: { inserted: 0, updated: 0, unchanged: 0 },
+            });
+            return {
+                classes: 0,
+                spells: 0,
+                grades: 0,
+                icons: 0,
+                failedIcons: 0,
+                deferred: false,
+                errors: [],
+            };
+        }
         const result = await siphonClassSpellbooksCore(
             async ({ done, total, message }) => {
                 await reportGameDataProgress("CLASS_SPELLS", {

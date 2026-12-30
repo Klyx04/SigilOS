@@ -29,9 +29,10 @@ export type GameDataSourceOwner = "client" | "secours";
  *    Dofensive redevient prioritaire pour le réseau ;
  *  - `images` : téléchargement à la volée des visuels par `/api/assets-dofus` (en `client`,
  *    le proxy sert le cache disque et renvoie le placeholder neutre sur cache-miss) ;
- *  - `spells` : catalogue des sorts communs (Passe F — snapshot client → `ClassSpellbook` #0).
- *    Les grimoires de classe restent rafraîchis par DofusDB tant que le snapshot ne porte pas
- *    `spell_variants` (lot suivant, même famille).
+ *  - `spells` : catalogue des sorts (Passe F — snapshot client → `ClassSpellbook` #0 communs
+ *    et grimoires 1-20 via `spell_variants`). En `client`, les écrivains DofusDB des sorts
+ *    (`class-watch`/`CLASS_SPELLS`, `warmClassSpellbook`) sont dormants et `getClassSpells`
+ *    lit la base seule.
  */
 export type GameDataSourceFamily = "items" | "monsters" | "maps" | "images" | "spells";
 

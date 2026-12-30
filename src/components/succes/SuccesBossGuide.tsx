@@ -687,10 +687,11 @@ export function SuccesBossGuide({
 
     return (
         <div className="space-y-5">
-            <div className="flex flex-col md:flex-row md:items-center gap-3" data-tour="succes-filters">
-                <div className="relative flex-1" data-tour="succes-search">
+            <div className="da-encyclo-filters flex flex-col md:flex-row md:items-center gap-3" data-tour="succes-filters">
+                <div className="da-encyclo-search-wrap relative flex-1" data-tour="succes-search">
                     <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
                     <input
+                        type="search"
                         value={search}
                         onChange={(e) => {
                             const val = e.target.value;
@@ -701,19 +702,20 @@ export function SuccesBossGuide({
                             }
                         }}
                         placeholder={scopeRule.search}
-                        className="w-full h-11 pl-9 pr-8 rounded-xl bg-surface border border-border text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        className="da-encyclo-search-input w-full h-11 pl-9 pr-8 rounded-xl bg-surface border border-border text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     />
                     {search && (
                         <button
+                            type="button"
                             onClick={() => setSearch("")}
-                            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                            className="da-encyclo-search-clear absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                             aria-label="Effacer la recherche"
                         >
                             <X className="w-4 h-4" />
                         </button>
                     )}
                 </div>
-                <p className="text-xs text-muted-foreground font-semibold">
+                <p className="da-encyclo-count text-xs text-muted-foreground font-semibold">
                     {search
                         ? `${filtered.length} ${scopeRule.noun} trouvé(s) sur ${dungeons.length}`
                         : `${dungeons.length} ${scopeRule.listed}`}
@@ -723,8 +725,8 @@ export function SuccesBossGuide({
             {/* 🎚️ Tranches de niveau — MÊME échelle que le catalogue public (`@/lib/level-brackets`),
                 jamais une seconde liste locale. Changer de tranche referme la fiche ouverte : la
                 fiche affichée pourrait sortir du filtre. */}
-            <div className="flex flex-wrap items-center gap-2" data-tour="succes-levels">
-                <span className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground">Niveau</span>
+            <div className="da-encyclo-levels flex flex-wrap items-center gap-2" data-tour="succes-levels">
+                <span className="da-encyclo-levels-label text-[11px] font-bold tracking-wide text-muted-foreground">Niveau</span>
                 {BOSS_LEVEL_BRACKETS.map((bracket) => {
                     const active = levelBracketId === bracket.id;
                     return (
@@ -740,7 +742,7 @@ export function SuccesBossGuide({
                             }}
                             aria-pressed={active}
                             className={cn(
-                                "rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition-colors cursor-pointer",
+                                "da-encyclo-level-chip rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition-colors cursor-pointer",
                                 active
                                     ? "border-border-strong bg-elevated text-foreground"
                                     : "border-border text-muted-foreground hover:text-foreground hover:border-border-strong"
@@ -758,13 +760,14 @@ export function SuccesBossGuide({
                     <p className="font-medium">{scopeRule.empty}</p>
                 </div>
             ) : (
-                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4" data-tour="succes-tracker-list">
+                <div className="da-encyclo-boss-grid grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4" data-tour="succes-tracker-list">
                     {filtered.map((d) => {
                         const stats = statsOf(d);
                         return (
                             <button
                                 key={d.id}
                                 type="button"
+                                data-active={activeBossId === d.id ? "true" : undefined}
                                 onClick={() => {
                                     if (activeBossId === d.id) {
                                         setSelected(null);
@@ -776,7 +779,7 @@ export function SuccesBossGuide({
                                     scrollTop();
                                 }}
                                 className={cn(
-                                    "flex flex-col rounded-2xl border overflow-hidden transition-colors text-left group",
+                                    "da-encyclo-boss-card flex flex-col rounded-2xl border overflow-hidden transition-colors text-left group",
                                     activeBossId === d.id
                                         ? "border-border-strong bg-elevated"
                                         : "border-border bg-surface/70 hover:bg-elevated/80 hover:border-border-strong"
@@ -789,12 +792,12 @@ export function SuccesBossGuide({
                                         monsterId={stats?.id ?? d.bossMonsterId ?? undefined}
                                         className="max-h-full max-w-full object-contain transition-opacity"
                                     />
-                                    <div className="absolute top-1.5 left-1.5 rounded-md bg-background/85 backdrop-blur px-1.5 py-0.5 text-[11px] font-bold text-foreground border border-border">
+                                    <div className="da-encyclo-level-badge absolute top-1.5 left-1.5 rounded-md bg-background/85 backdrop-blur px-1.5 py-0.5 text-[11px] font-bold text-foreground border border-border">
                                         LVL {d.level}
                                     </div>
                                     {/* Chantier « boss d'anomalie » : marqueur visuel du contenu siphonné. */}
                                     {d.isAnomalyBoss && (
-                                        <div className="absolute top-1.5 right-1.5 flex items-center gap-1 rounded-md bg-info/20 backdrop-blur px-1.5 py-0.5 text-[10px] font-black uppercase tracking-wide text-info border border-info/30">
+                                        <div className="da-encyclo-type-badge absolute top-1.5 right-1.5 flex items-center gap-1 rounded-md bg-info/20 backdrop-blur px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-info border border-info/30">
                                             <img src="/assets/missions/ano1.png" alt="" aria-hidden className="w-3.5 h-3.5 object-contain" />
                                             Anomalie
                                         </div>
@@ -802,7 +805,7 @@ export function SuccesBossGuide({
                                     {/* Onglet « Raids » : même donnée (`isRaidBoss`), marqueur honnête
                                         (aucun raid nommé en dur — un nouveau raid hérite du badge). */}
                                     {!d.isAnomalyBoss && d.isRaidBoss && (
-                                        <div className="absolute top-1.5 right-1.5 rounded-md bg-warning/20 backdrop-blur px-1.5 py-0.5 text-[10px] font-black uppercase tracking-wide text-warning border border-warning/30">
+                                        <div className="da-encyclo-type-badge absolute top-1.5 right-1.5 rounded-md bg-warning/20 backdrop-blur px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-warning border border-warning/30">
                                             Raid
                                         </div>
                                     )}
@@ -818,7 +821,7 @@ export function SuccesBossGuide({
             ))}
 
             {selected && (
-                <div className="bg-surface/90 border border-border rounded-2xl p-5 sm:p-6 space-y-6" data-tour="succes-tracker-detail">
+                <div className="da-encyclo-detail bg-surface/90 border border-border rounded-2xl p-5 sm:p-6 space-y-6" data-tour="succes-tracker-detail">
                     {/* Header Boss + Stats + Minimap (Iso Fiche Publique) */}
                     {(() => {
                         const targetKey = activeMonsterName && selected ? `${selected.id}::${activeMonsterName}` : selected?.id;

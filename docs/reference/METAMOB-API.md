@@ -15,7 +15,7 @@ description: API Metamob — routes, auth, erreurs, pagination, matches et veill
 >
 > **Vérification 30/12/2026** : doc `help/api` et changelogs (28/11, 30/11, 09/12) relus ; le
 > script local `scripts/check-metamob-api.mjs` a répondu **401** (la clé du `.env` local est
-> invalide/expirée — aucune mesure live fiable). Vérification statique + tests mockés ;
+> invalide/expirée — clé de compte périmée, non bloquante côté produit ; aucune mesure live fiable). Vérification statique + tests mockés ;
 > écarts code↔doc corrigés le même jour : `creator` / `username` Kralove **nullable**,
 > pagination complète des quêtes (max 200/page), `limit` max **50** sur matches/conversations,
 > `status=all` non envoyé (seules `wanted`/`offered` sont documentées, l'absence = tout),

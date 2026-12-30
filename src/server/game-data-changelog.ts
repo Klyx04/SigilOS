@@ -68,6 +68,7 @@ const DATASET_ORDER: readonly GameDataClientDatasetName[] = [
     "quest_objectives",
     "quest_categories",
     "quest_objective_types",
+    "quest_step_rewards",
     "achievements",
     "achievement_objectives",
     "achievement_rewards",
@@ -82,6 +83,11 @@ const DATASET_ORDER: readonly GameDataClientDatasetName[] = [
     "item_super_types",
     "recipes",
     "breeds",
+    "jobs",
+    "skills",
+    "npcs",
+    "challenges",
+    "npc_shops",
 ];
 
 /** Origine unique du site (`getAppBaseUrl` — jamais de lecture directe de l'env ni d'URL en dur). */

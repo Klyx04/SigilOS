@@ -2,7 +2,7 @@
  * Garde de câblage — visuels des événements du calendrier.
  *
  * Constat du 18/09/2026 : les embeds Discord des raids affichaient **le même**
- * visuel générique (`calendar_raid_official.png`) pour « Gouffre du Gigalodon »
+ * visuel générique (`event-raid.webp`, ex-`calendar_raid_official.png`) pour « Gouffre du Gigalodon »
  * et « Sanctuaire des Jardins Éternels ». Chaque raid a désormais son
  * illustration, choisie via `GuildEvent.metadata.raidType`, et une **source
  * unique** sert l'embed Discord *et* la carte du dashboard.
@@ -41,14 +41,14 @@ describe("calendar-event-images — visuel d'un raid", () => {
     });
 
     it("retombe sur le visuel générique sans type de raid (données historiques)", () => {
-        expect(resolveEventImageFile("RAID_OFFICIAL")).toBe("calendar_raid_official.png");
-        expect(resolveEventImageFile("RAID_OFFICIAL", null)).toBe("calendar_raid_official.png");
-        expect(resolveEventImageFile("RAID_OFFICIAL", { raidType: "kralamoure" })).toBe("calendar_raid_official.png");
+        expect(resolveEventImageFile("RAID_OFFICIAL")).toBe("event-raid.webp");
+        expect(resolveEventImageFile("RAID_OFFICIAL", null)).toBe("event-raid.webp");
+        expect(resolveEventImageFile("RAID_OFFICIAL", { raidType: "kralamoure" })).toBe("event-raid.webp");
     });
 
     it("n'applique jamais un visuel de raid à un autre type d'événement", () => {
-        expect(resolveEventImageFile("EVENT_GUILD", { raidType: "gigalodon" })).toBe("calendar_event_guild.png");
-        expect(resolveEventImageFile("SONGES_RUN", { raidType: "jardin" })).toBe("calendar_songes_run.png");
+        expect(resolveEventImageFile("EVENT_GUILD", { raidType: "gigalodon" })).toBe("event-guilde.webp");
+        expect(resolveEventImageFile("SONGES_RUN", { raidType: "jardin" })).toBe("event-songes.webp");
     });
 
     it("expose le chemin public attendu par le dashboard", () => {

@@ -6,6 +6,10 @@ import { useRouter } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
 import {
     MARKET_OFFER_STATUS_LABELS,
     MARKET_ORIGIN_CLASSES,
@@ -79,6 +83,9 @@ type SerializedListing = {
     elementPotionId: number | null;
     elementPotionTier: number | null;
     huntingWeapon: string | null;
+    dracoruneType: string | null;
+    dracoruneLabel: string | null;
+    dracoruneTo: string | null;
     /** Lot M1 — souhait de forge d'une recherche (`ANY`/`REQUIRED`/`FORBIDDEN`). */
     wantedTranscendence?: string | null;
     /** Lot M1 — critères de jet d'une recherche. */
@@ -142,7 +149,7 @@ type SerializedListing = {
         quantity: number;
         unitLabel: string | null;
         /**
-         * 🧺 **Option A (§A4)** — prix **de cet objet** et état **de cet objet**
+         *  **Option A (§A4)** — prix **de cet objet** et état **de cet objet**
          * (`AVAILABLE` / `RESERVED` / `SOLD`) : sans ces deux champs, la fiche ne
          * pouvait ni afficher l'avancement du lot (3/5) ni permettre « Réserver
          * cet objet ». Facultatifs côté type pour rester tolérant aux données
@@ -157,6 +164,9 @@ type SerializedListing = {
          */
         iconUrl?: string | null;
         dofusDbItemId?: number | null;
+        dracoruneType?: string | null;
+        dracoruneLabel?: string | null;
+        dracoruneTo?: string | null;
         stats?: {
             effectId: number;
             characteristic: number | null;
@@ -196,10 +206,10 @@ interface MarketListingClientProps {
      * la règle est calculée côté serveur (D17), l'UI ne fait qu'obéir.
      */
     declaredJet: boolean;
-    /** 🏅 Capacité légendaire du catalogue (`effectId` 1175) — décision user 14/09. */
+    /**  Capacité légendaire du catalogue (`effectId` 1175) — décision user 14/09. */
     isLegendary: boolean;
     /**
-     * 🕒 Constat beta 14/09 (décision user : timeline des offres) — historique
+     *  Constat beta 14/09 (décision user : timeline des offres) — historique
      * **anonyme** : statut + date seuls (§13.7 : jamais un montant ni un offrant).
      */
     offerHistory: { id: string; status: string; at: string }[];
@@ -281,7 +291,7 @@ export function MarketListingClient({
             : null;
     const displayPrice = listing.type === "BUNDLE" ? bundleTotal : listing.priceKamas;
     /**
-     * 🧺 **Option A (§A4)** — avancement du lot : nombre d'objets encore
+     *  **Option A (§A4)** — avancement du lot : nombre d'objets encore
      * **disponibles** (badge « 3/5 disponibles » de la fiche). Tolérant aux données
      * historiques : un objet dont l'état n'est pas porté est considéré disponible —
      * exactement le comportement qui existait avant l'option A.
@@ -308,7 +318,7 @@ export function MarketListingClient({
             <div className="lg:col-span-2 space-y-6">
                 {/* S3.8 — bandeau « à resynchroniser » (jamais bloquant) */}
                 {listing.status === "ACTIVE" && discordState?.syncStatus === "FAILED" && (
-                    <div className="flex items-center gap-3 rounded-2xl border border-warning/30 bg-warning/10 px-4 py-3">
+                    <div className="flex items-center gap-3 rounded-lg border border-warning/30 bg-warning/10 px-4 py-3">
                         <AlertTriangle className="h-5 w-5 shrink-0 text-warning" />
                         <div className="min-w-0 flex-1">
                             <p className="text-sm font-bold text-warning">Synchronisation Discord en échec</p>
@@ -349,7 +359,7 @@ export function MarketListingClient({
                         iconUrl: listing.itemIconUrl,
                         description: itemDescription,
                         forgedBy: listing.forgedBy,
-                        // 🏅 Décision user (14/09) — mention « Objet légendaire » seule.
+                        //  Décision user (14/09) — mention « Objet légendaire » seule.
                         isLegendary,
                         realWeight,
                         averagePrice,
@@ -362,6 +372,9 @@ export function MarketListingClient({
                         // S8.10 — forge réelle déclarée → bloc STATUT (S8.4).
                         transcended: listing.transcendenceRuneId !== null,
                         transcendenceLabel: listing.transcendenceLabel,
+                        dracoruneType: listing.dracoruneType,
+                        dracoruneLabel: listing.dracoruneLabel,
+                        dracoruneTo: listing.dracoruneTo,
                         strikeElement: listing.strikeElement,
                         huntingWeapon: listing.huntingWeapon,
                         // Constat beta — **aucune ligne de stat** pour un lot, un
@@ -372,7 +385,7 @@ export function MarketListingClient({
                     }}
                 />
 
-                {/* 🧺 **Option A (§A4)** — **avancement du lot** (`X/N disponibles`) et
+                {/*  **Option A (§A4)** — **avancement du lot** (`X/N disponibles`) et
                     **réservation par objet** : chaque objet a son prix et son état, et se
                     réserve séparément — exactement la capacité offerte par les boutons des
                     messages Discord, portée par le **même** moteur serveur (§13.4). */}
@@ -395,7 +408,7 @@ export function MarketListingClient({
                                 return (
                                     <div
                                         key={component.id}
-                                        className="rounded-xl border border-border bg-background/40 px-3 py-2"
+                                        className="rounded-lg border border-border bg-background/40 px-3 py-2"
                                     >
                                         <div className="flex items-center justify-between gap-3">
                                         <div className="min-w-0 flex items-center gap-2">
@@ -420,13 +433,18 @@ export function MarketListingClient({
                                                     <span>Prix non détaillé</span>
                                                 )}
                                             </p>
+                                            {component.dracoruneType ? (
+                                                <p className="text-[11px] font-semibold text-gold">
+                                                    {component.dracoruneLabel ?? "Draconisé"}
+                                                </p>
+                                            ) : null}
                                             </div>
                                         </div>
                                         <div className="flex shrink-0 items-center gap-2">
                                             <Badge
                                                 variant="outline"
                                                 className={cn(
-                                                    "text-[10px] uppercase tracking-wider",
+                                                    "text-[10px] ",
                                                     componentStatus === "AVAILABLE"
                                                         ? "border-success/40 text-success"
                                                         : componentStatus === "RESERVED"
@@ -505,17 +523,17 @@ export function MarketListingClient({
                     </Card>
                 )}
 
-                {/* 🕒 Constat beta 14/09 — **timeline des offres** (décision user :
+                {/*  Constat beta 14/09 — **timeline des offres** (décision user :
                     « un historique en live des offres validées / non validées, une
                     sorte de timeline sous l'item » ; placement retenu : **sous la
                     carte d'item**, repliée par défaut ⇒ un équipement à 17 lignes
                     ne pousse jamais les boutons d'achat hors de l'écran).
 
-                    🔒 §13.7 — timeline **anonyme** : statut + date uniquement,
+                     §13.7 — timeline **anonyme** : statut + date uniquement,
                     **jamais** un montant ni l'identité d'un offrant. */}
                 {offerHistory.length > 0 && (
-                    <details className="rounded-2xl border border-border bg-surface/60 px-4 py-3" data-tour="marche-offers-timeline">
-                        <summary className="cursor-pointer list-none text-[11px] font-black uppercase tracking-wider text-muted-foreground">
+                    <details className="rounded-lg border border-border bg-surface/60 px-4 py-3" data-tour="marche-offers-timeline">
+                        <summary className="cursor-pointer list-none text-[11px] font-bold text-muted-foreground">
                             Historique des offres ({offerHistory.length})
                         </summary>
                         <ul className="mt-3 space-y-1.5">
@@ -552,7 +570,7 @@ export function MarketListingClient({
 
                 {itemFamilyLabel && (
                     <div className="flex flex-wrap items-center gap-2">
-                        <Badge variant="outline" className="text-[10px] font-black uppercase tracking-wider">
+                        <Badge variant="outline" className="text-[10px] font-bold">
                             {itemFamilyLabel}
                         </Badge>
                         <span className="text-caption text-muted-foreground">
@@ -567,7 +585,7 @@ export function MarketListingClient({
                 {listing.description && (
                     <Card className="bg-surface/60 border-border">
                         <CardContent className="p-4">
-                            <p className="text-[11px] font-black uppercase tracking-wider text-muted-foreground">
+                            <p className="text-[11px] font-bold text-muted-foreground">
                                 Note du vendeur
                             </p>
                             <p className="mt-1 text-sm text-muted-foreground whitespace-pre-wrap">
@@ -606,7 +624,7 @@ export function MarketListingClient({
                                         )}
                                     >
                                         {stat.actualValue}
-                                        <span className="ml-2 text-[10px] uppercase tracking-wider">
+                                        <span className="ml-2 text-[10px]">
                                             {MARKET_QUALITY_LABELS[(stat.quality as keyof typeof MARKET_QUALITY_LABELS) ?? "NORMAL"]}
                                             {stat.origin === "EXO" ? ` · ${MARKET_ORIGIN_LABELS.EXO}` : ""}
                                         </span>
@@ -630,7 +648,7 @@ export function MarketListingClient({
                         <CardContent className="space-y-2">
                             {listing.wantedTranscendence && listing.wantedTranscendence !== "ANY" && (
                                 <p className="text-sm text-foreground">
-                                    🔨 {listing.wantedTranscendence === "REQUIRED" ? "Transcendé exigé" : "Non-transcendé exigé (à forgemager)"}
+                                     {listing.wantedTranscendence === "REQUIRED" ? "Transcendé exigé" : "Non-transcendé exigé (à forgemager)"}
                                 </p>
                             )}
                             {(listing.wantedCriteria ?? []).length === 0 && (
@@ -641,7 +659,7 @@ export function MarketListingClient({
                             {(listing.wantedCriteria ?? []).map((criterion) => (
                                 <div key={criterion.id} className="flex items-center justify-between gap-3 text-sm border-b border-border/60 py-1.5">
                                     <span className="text-foreground">
-                                        {criterion.tag === "EXO" ? "✦ Exo " : criterion.tag === "OVER" ? "⤴ Over " : ""}
+                                        {criterion.tag === "EXO" ? " Exo " : criterion.tag === "OVER" ? "⤴ Over " : ""}
                                         {criterion.label}
                                         <span className="text-muted-foreground">
                                             {criterion.naturalMax != null ? ` [max natif ${criterion.naturalMax}]` : ""}
@@ -662,10 +680,10 @@ export function MarketListingClient({
                 <Card className="bg-surface/60 border-border">
                     <CardContent className="p-5 space-y-4">
                         <div>
-                            <p className="text-[11px] uppercase tracking-wider font-black text-muted-foreground">
+                            <p className="text-[11px] font-bold text-muted-foreground">
                                 {listing.type === "WANTED" ? "Budget max" : "Prix"}
                             </p>
-                            <p className="text-2xl font-black text-gold tabular-nums">{formatKamas(displayPrice)}</p>
+                            <p className="text-2xl font-bold text-gold tabular-nums">{formatKamas(displayPrice)}</p>
                             {listing.type === "BUNDLE" && (
                                 <p className="text-[11px] text-muted-foreground">
                                     Total du lot ({listing.components.length} objets)
@@ -696,8 +714,8 @@ export function MarketListingClient({
                             + un lien vers son profil **lecture seule** (rendu uniquement si
                             le lecteur a le droit de consulter l'annuaire : fail-closed). */}
                         {listing.reservation && (
-                            <div className="rounded-xl border border-info/30 bg-info/10 px-3 py-2 space-y-2">
-                                <p className="text-[11px] font-black uppercase tracking-wider text-info">
+                            <div className="rounded-lg border border-info/30 bg-info/10 px-3 py-2 space-y-2">
+                                <p className="text-[11px] font-bold text-info">
                                     {listing.reservation.isMine
                                         ? "Tu as réservé cette annonce"
                                         : "Annonce réservée"}
@@ -801,7 +819,7 @@ export function MarketListingClient({
                                         {formatDeadline(listing.reservation.expiresAt)}. Le vendeur a été
                                         prévenu.
                                     </p>
-                                    {/* 🕒 Constat beta 14/09 — le réservataire pouvait se désister
+                                    {/*  Constat beta 14/09 — le réservataire pouvait se désister
                                         **uniquement** depuis l'embed Discord (`mkt:cancel`) ; la
                                         fiche du dashboard n'exposait rien. Même action serveur
                                         (`cancelMarketReservation` → `cancelMarketReservationCore`,
@@ -843,20 +861,20 @@ export function MarketListingClient({
                                 <div className="space-y-2 border-t border-border pt-3">
                                     {offerOpen ? (
                                         <>
-                                            <input
+                                            <Input
                                                 value={offerKamas}
                                                 onChange={(event) => setOfferKamas(event.target.value)}
                                                 placeholder={(listing as { type?: string }).type === "WANTED" ? "Ton prix de vente en kamas" : "Ton prix en kamas (ex. 12 500)"}
                                                 inputMode="numeric"
                                                 maxLength={20}
-                                                className="w-full h-10 rounded-xl border border-border bg-background/60 px-3 text-sm"
+                                                className="h-10 bg-background/60"
                                             />
-                                            <input
+                                            <Input
                                                 value={offerNote}
                                                 onChange={(event) => setOfferNote(event.target.value)}
                                                 placeholder={(listing as { type?: string }).type === "WANTED" ? "Précisions sur ton objet (jet, état…)" : "Message au vendeur (facultatif)"}
                                                 maxLength={500}
-                                                className="w-full h-10 rounded-xl border border-border bg-background/60 px-3 text-sm"
+                                                className="h-10 bg-background/60"
                                             />
                                             <div className="flex gap-2">
                                                 <Button
@@ -929,28 +947,30 @@ export function MarketListingClient({
                         <CardContent className="space-y-2">
                             {reportOpen ? (
                                 <>
-                                    <select
+                                    <Select
                                         value={reportReason}
-                                        onChange={(event) =>
-                                            setReportReason(
-                                                event.target.value as (typeof MARKET_REPORT_REASONS)[number]
-                                            )
+                                        onValueChange={(value) =>
+                                            setReportReason(value as (typeof MARKET_REPORT_REASONS)[number])
                                         }
-                                        className="w-full h-10 rounded-xl border border-border bg-background/60 px-3 text-sm"
                                     >
-                                        {MARKET_REPORT_REASONS.map((value) => (
-                                            <option key={value} value={value}>
-                                                {MARKET_REPORT_REASON_LABELS[value]}
-                                            </option>
-                                        ))}
-                                    </select>
-                                    <textarea
+                                        <SelectTrigger className="h-10 w-full bg-background/60" aria-label="Motif du signalement">
+                                            <SelectValue />
+                                        </SelectTrigger>
+                                        <SelectContent {...DA_DASHBOARD_SCOPE} className="da-portal border-border bg-background">
+                                            {MARKET_REPORT_REASONS.map((value) => (
+                                                <SelectItem key={value} value={value}>
+                                                    {MARKET_REPORT_REASON_LABELS[value]}
+                                                </SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                    <Textarea
                                         value={reportDetails}
                                         onChange={(event) => setReportDetails(event.target.value)}
                                         rows={3}
                                         maxLength={500}
                                         placeholder="Contexte (facultatif) : ce qui ne correspond pas, quand, avec qui…"
-                                        className="w-full rounded-xl border border-border bg-background/60 px-3 py-2 text-sm"
+                                        className="min-h-[72px] resize-none bg-background/60 text-sm"
                                     />
                                     <div className="flex flex-wrap items-center gap-2">
                                         <Button
@@ -1064,12 +1084,12 @@ export function MarketListingClient({
                             )}
                             {isOwner && ["DRAFT", "ACTIVE", "RESERVED", "EXPIRED"].includes(listing.status) && (
                                 <>
-                                    <input
+                                    <Input
                                         value={reason}
                                         onChange={(event) => setReason(event.target.value)}
                                         placeholder="Motif du retrait (facultatif)"
                                         maxLength={200}
-                                        className="w-full h-10 rounded-xl border border-border bg-background/60 px-3 text-sm"
+                                        className="h-10 bg-background/60"
                                     />
                                     <Button
                                         variant="outline"
@@ -1097,12 +1117,12 @@ export function MarketListingClient({
                                 <>
                                     {(listing.status === "ACTIVE" || listing.status === "RESERVED") && (
                                         <>
-                                            <input
+                                            <Input
                                                 value={moderationNote}
                                                 onChange={(event) => setModerationNote(event.target.value)}
                                                 placeholder="Motif du retrait (visible du vendeur)"
                                                 maxLength={200}
-                                                className="w-full h-10 rounded-xl border border-border bg-background/60 px-3 text-sm"
+                                                className="h-10 bg-background/60"
                                             />
                                             <Button
                                                 variant="outline"

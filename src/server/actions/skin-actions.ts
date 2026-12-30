@@ -10,6 +10,7 @@ import { loadHtml } from "@/lib/html-lite";
 import { DOFUS_CLASSES } from "@/lib/dofus-assets";
 import { safeFetch } from "@/lib/safe-fetch";
 import { hostMatches } from "@/lib/dofusbook-utils";
+import { isGenericBarbofusSkinName, parseBarbofusSkinHtml } from "@/lib/barbofus-skin";
 
 const SkinSchema = z.object({
     guildId: z.string(),
@@ -43,145 +44,23 @@ export async function scrapeSkinMetadata(url: string): Promise<SkinData> {
         host = "";
     }
 
-    // 1. Barbofus (Extraction avancée: Couleurs + Items)
+    // 1. Barbofus (refonte Inertia : JSON `data-page="app"` + DOM `skin-page__*`)
     if (hostMatches(host, "barbofus.com")) {
-        const res = await safeFetch(url, { headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36" } });
+        const res = await safeFetch(url, {
+            headers: {
+                "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+                Accept: "text/html,application/xhtml+xml,*/*;q=0.8",
+                "Accept-Language": "fr-FR,fr;q=0.9",
+            },
+            maxRedirects: 5,
+        });
+        if (!res.ok) {
+            throw new Error(`Barbofus a répondu ${res.status}`);
+        }
         const html = await res.text();
-        const $ = loadHtml(html);
-        
-        const colors: Record<string, string> = {};
-        const equipment: any[] = [];
-
-        // Extract Colors (Alpine.js structure)
-        $('button').each((_, el) => {
-            const label = $(el).find('p.text-lg').text().replace(' :', '').trim();
-            if (label && (label.includes('Peau') || label.includes('Cheveux') || label.includes('Vêtements'))) {
-                const styleAttr = $(el).find('div[style*="background-color"], div[:style*="background-color"]').attr(':style') || "";
-                const hexMatch = styleAttr.match(/#?([a-fA-F0-9]{6})/);
-                if (hexMatch) {
-                    colors[label] = `#${hexMatch[1]}`;
-                }
-            }
-        });
-
-        // Extract Equipment — Robust extraction for all Barbofus item types
-        const seenNames = new Set<string>();
-
-        // Strategy A: Targeted extraction via item image elements & adjacent card containers
-        $("img[src*='/items/']").each((_, el) => {
-            const src = $(el).attr("src") || "";
-            if (!src.includes("/subcategories/")) {
-                const parentBlock = $(el).closest("div.flex.items-center.pr-4, div[class*='bg-primary-100']");
-                const name = parentBlock.find("p").text().trim();
-                
-                const metaBlock = parentBlock.prev("div.flex.items-center");
-                const type = metaBlock.find("p").first().text().trim() || "Équipement";
-                const level = metaBlock.find("p").last().text().trim();
-                
-                if (name && !seenNames.has(name)) {
-                    seenNames.add(name);
-                    equipment.push({
-                        name,
-                        type: (level && level !== type) ? `${type} (${level})` : type,
-                        icon: src.startsWith("http") ? src : `https://barbofus.com${src}`
-                    });
-                }
-            }
-        });
-
-        // Strategy B: Fallback text-based selector if Strategy A yielded nothing
-        if (equipment.length === 0) {
-            const BARBOFUS_ITEM_TYPES = new Set([
-                "Objet d'apparat",
-                "Objet vivant",
-                "Mimibiotable",
-                "Familier",
-                "Dragodinde",
-                "Monture",
-                "Équipement",
-                "Costume"
-            ]);
-
-            $('p').each((_, el) => {
-                const text = $(el).text().trim();
-                if (Array.from(BARBOFUS_ITEM_TYPES).some(t => text.includes(t))) {
-                    const itemDiv = $(el).closest('div').next('div');
-                    if (itemDiv.length) {
-                        const name = itemDiv.find('p').text().trim();
-                        const icon = itemDiv.find('img').attr('src');
-                        if (name && !seenNames.has(name)) {
-                            seenNames.add(name);
-                            equipment.push({ 
-                                name, 
-                                type: text, 
-                                icon: icon ? (icon.startsWith("http") ? icon : `https://barbofus.com${icon}`) : undefined 
-                            });
-                        }
-                    }
-                }
-            });
-        }
-
-        
-        // Extract Author (Robust)
-        const author = $('h2:contains("par") span').first().text().trim() || 
-                       $('h2:contains("par")').text().replace('par ', '').trim();
-
-        // Metadata extraction (Robust positional selectors)
-        let characterClass = $('div.justify-self-end p.text-secondary').first().text().trim();
-        let gender = $('div.justify-self-start p.text-secondary').first().text().trim();
-
-        // --- FUZZY FALLBACK ---
-        // If selectors failed, search in the whole text for Dofus keywords
-        const allText = $('body').text();
-        // Dérivé du registre unique, avec la variante sans accent (les pages Barbofus
-        // écrivent parfois « Feca » là où le référentiel écrit « Féca »).
-        const classes = DOFUS_CLASSES.flatMap((c) => [
-            c.name,
-            c.name.normalize("NFD").replace(/[\u0300-\u036f]/g, ""),
-        ]);
-        
-        if (!characterClass) {
-            characterClass = classes.find(c => allText.includes(c)) || "";
-        }
-        if (!gender) {
-            if (allText.includes("Homme") || allText.includes("♂")) gender = "Homme";
-            else if (allText.includes("Femme") || allText.includes("♀")) gender = "Femme";
-        }
-
-        // Extract Face/Head icon
-        const headIcon = $('img[alt="Visage"]').attr('src') || 
-                         $('p:contains("Visage")').next('div').find('img').attr('src');
-        
-        // Extract Barbofus thumbnail image safely (support relative and protocol-relative URLs & trim trailing/leading whitespace)
-        const rawOgImg = $('meta[property="og:image"]').attr('content')?.trim() || 
-                         $('meta[name="twitter:image"]').attr('content')?.trim() || 
-                         $('img[src*="/storage/images/skins/"]').attr('src')?.trim() ||
-                         $('img[alt*="Skin"]').attr('src')?.trim() || 
-                         $('img[src*="/render/"]').attr('src')?.trim() || null;
-        let barbofusThumb: string | null = null;
-        if (rawOgImg) {
-            try {
-                const cleanedRaw = rawOgImg.replace(/\s+/g, "");
-                barbofusThumb = cleanedRaw.startsWith("//") ? `https:${cleanedRaw}` : new URL(cleanedRaw, url).href;
-            } catch {
-                barbofusThumb = rawOgImg.trim();
-            }
-        }
-        
-        return {
-            name: $('meta[property="og:title"]').attr('content')?.replace(" - Barbofus", "").trim() || "Skin Barbofus",
-            thumbnailUrl: barbofusThumb,
-            provider: "BARBOFUS",
-            colors,
-            equipment,
-            metadata: {
-                class: characterClass || undefined,
-                gender: gender || undefined,
-                head: headIcon || undefined,
-                author: author || undefined
-            }
-        };
+        const parsed = parseBarbofusSkinHtml(html, res.url || url);
+        if (!parsed) throw new Error("Page skin Barbofus illisible");
+        return parsed;
     }
 
     // 2. DofusSkinManga (Nouveau standard)
@@ -316,6 +195,13 @@ export async function addUserSkin(rawData: z.infer<typeof SkinSchema>): Promise<
             if (alreadyOwned) {
                 return { success: false, error: "Vous possédez déjà ce skin dans votre bibliothèque" };
             }
+        } else {
+            // Le refresh manuel ne peut cibler qu'un skin du profil courant (isolation guilde/profil).
+            const owned = await db.userSkin.findFirst({
+                where: { id: existingSkinId, profileId: ctx.profileId },
+                select: { id: true },
+            });
+            if (!owned) return { success: false, error: "Skin introuvable" };
         }
 
         // --- CACHE LOGIC ---
@@ -363,10 +249,18 @@ export async function addUserSkin(rawData: z.infer<typeof SkinSchema>): Promise<
         
         let skin;
         if (existingSkinId) {
+            const existingRow = await db.userSkin.findFirst({
+                where: { id: existingSkinId, profileId: ctx.profileId },
+                select: { name: true, provider: true },
+            });
+            // Un nom choisi par le joueur n'est jamais écrasé par le rafraîchissement auto.
+            const keepCustomName = !manualName
+                && existingRow
+                && (existingRow.provider !== "BARBOFUS" || !isGenericBarbofusSkinName(existingRow.name));
             skin = await db.userSkin.update({
                 where: { id: existingSkinId },
                 data: {
-                    name: manualName || skinData.name,
+                    name: manualName || (keepCustomName ? existingRow.name : skinData.name),
                     thumbnailUrl: skinData.thumbnailUrl,
                     equipment: skinData.equipment || {},
                     colors: skinData.colors || {},

@@ -4,7 +4,7 @@ import { useState, useRef, useEffect, useCallback } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
 import { Button } from "@/components/ui/button";
-import { Plus, Search, Key, Handshake, Vault, Lock, AlertTriangle } from "lucide-react";
+import { Plus, Search, Key, Handshake, Lock, AlertTriangle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import {
@@ -18,20 +18,17 @@ import { ServiceCard } from "./service-card";
 import { ServiceForm } from "./service-form";
 import { LoanCard } from "./loan-card";
 import { LoanForm } from "./loan-form";
-import { VaultTable } from "./vault-table";
-import { VaultForm } from "./vault-form";
 import { type ServiceListingWithProfile, type ServiceRequestWithDetails } from "@/server/actions/service-actions";
 import { CATEGORY_LABELS } from "@/server/actions/services-constants";
 import { type LoanWithProfiles } from "@/server/actions/loan-actions";
-import { type VaultEntryWithProfile, type VaultSummaryItem } from "@/server/actions/vault-actions";
-import { type ServiceFeedbackWithProvider, type ProviderRanking } from "@/server/actions/service-feedback-actions";
+import { type ServiceFeedbackWithProvider, type ProviderRanking, getServiceRequestForFeedback } from "@/server/actions/service-feedback-actions";
 import { FeedbacksView } from "./feedbacks-view";
 import { FeedbackModal } from "./feedback-modal";
 import { ServiceRequestsView } from "./service-requests-view";
 import { ServiceCategory } from "@prisma/client";
 import { Star, Clock } from "lucide-react";
 
-type Tab = "services" | "demandes" | "feedbacks" | "prets" | "coffre";
+type Tab = "services" | "demandes" | "feedbacks" | "prets";
 
 interface PassagesClientProps {
     guildId: string;
@@ -44,21 +41,16 @@ interface PassagesClientProps {
     feedbacks?: ServiceFeedbackWithProvider[];
     rankings?: ProviderRanking[];
     loans: LoanWithProfiles[];
-    vaultEntries: VaultEntryWithProfile[];
-    vaultSummary: VaultSummaryItem[];
     maintenance?: {
         serviceMarketplaceEnabled: boolean;
         serviceMarketplaceMessage: string | null;
         serviceLoansEnabled: boolean;
         serviceLoansMessage: string | null;
-        serviceVaultEnabled: boolean;
-        serviceVaultMessage: string | null;
     };
     servicesDiscordConfigured?: boolean;
     /** Salon **forum** des annonces configuré (bandeau admin si absent). */
     listingsDiscordConfigured?: boolean;
     loansDiscordConfigured?: boolean;
-    vaultDiscordConfigured?: boolean;
     // #71 — prévisu du salon dans la modale de prêt
     loansChannelName?: string | null;
 }
@@ -74,29 +66,24 @@ export function PassagesClient({
     feedbacks = [],
     rankings = [],
     loans,
-    vaultEntries,
-    vaultSummary,
     maintenance,
     servicesDiscordConfigured = false,
     listingsDiscordConfigured = false,
     loansDiscordConfigured = false,
-    vaultDiscordConfigured = false,
     loansChannelName = null,
 }: PassagesClientProps) {
     const [tab, setTab] = useState<Tab>("services");
     const searchParams = useSearchParams();
     const router = useRouter();
+    const contactListingId = searchParams.get("contact");
 
     const [showServiceForm, setShowServiceForm] = useState(false);
     const [showLoanForm, setShowLoanForm] = useState(false);
-    const [showVaultForm, setShowVaultForm] = useState(false);
     const [feedbackTarget, setFeedbackTarget] = useState<{
-        providerProfileId: string;
         providerName: string;
         serviceTitle: string;
-        serviceCategory: ServiceCategory;
-        serviceListingId?: string;
-        serviceRequestId?: string;
+        serviceRequestId: string;
+        feedbackToken: string;
     } | null>(null);
     const tabsRef = useRef<HTMLDivElement>(null);
 
@@ -113,41 +100,48 @@ export function PassagesClient({
     // Auto-select tab and open feedback modal if URL parameters are present (?feedback=token or ?tab=demandes)
     useEffect(() => {
         const tabParam = searchParams.get("tab");
-        if (tabParam && ["services", "demandes", "feedbacks", "prets", "coffre"].includes(tabParam)) {
+        if (tabParam && ["services", "demandes", "feedbacks", "prets"].includes(tabParam)) {
             setTab(tabParam as Tab);
         }
 
         const feedbackParam = searchParams.get("feedback");
         if (feedbackParam) {
-            const found = requests.find(
-                (r) => r.feedbackToken === feedbackParam || r.id === feedbackParam || feedbackParam.startsWith(r.id)
-            );
-            if (found && !found.hasFeedback) {
+            const found = requests.find((r) => r.feedbackToken === feedbackParam);
+            if (found && !found.hasFeedback && found.feedbackToken) {
                 setFeedbackTarget({
-                    providerProfileId: found.providerProfileId,
                     providerName: found.providerProfile?.pseudoDofus || found.providerProfile?.discordNickname || "Prestataire",
                     serviceTitle: found.listing.title,
-                    serviceCategory: found.listing.category,
-                    serviceListingId: found.listingId,
                     serviceRequestId: found.id,
+                    feedbackToken: found.feedbackToken,
                 });
+            } else {
+                // Au-delà des 100 dernières demandes chargées, lookup serveur par jeton.
+                getServiceRequestForFeedback(guildId, feedbackParam).then((res) => {
+                    if (!res.success || !res.data) return;
+                    setFeedbackTarget({
+                        providerName: res.data.providerName,
+                        serviceTitle: res.data.listing.title,
+                        serviceRequestId: res.data.id,
+                        feedbackToken: res.data.feedbackToken,
+                    });
+                }).catch(() => undefined);
             }
             // Nettoie l'URL pour ne pas rouvrir la modale à chaque rafraîchissement
             clearFeedbackParam();
         }
-    }, [searchParams, requests]);
+    }, [searchParams, requests, guildId]);
 
     const isMarketplaceDisabled = maintenance && !maintenance.serviceMarketplaceEnabled && !isAdmin;
     const isLoansDisabled = maintenance && !maintenance.serviceLoansEnabled && !isAdmin;
-    const isVaultDisabled = maintenance && !maintenance.serviceVaultEnabled && !isAdmin;
 
-    // Discord not configured → non-admin members can't switch tabs or create.
-    // Le blocage dépend du salon du module de l'onglet actif : services vs prêts/coffre.
+    // Configuration Discord par onglet : annonces = forum dédié, demandes/avis = salon
+    // des demandes, prêts = salon des prêts. Seul l'admin voit le bandeau de configuration ;
+    // le module reste utilisable sans Discord côté membre (publication locale / statut).
     const isCurrentDiscordConfigured =
-        tab === "services" ? servicesDiscordConfigured
-        : tab === "coffre" ? vaultDiscordConfigured
+        tab === "services" ? listingsDiscordConfigured
+        : tab === "demandes" || tab === "feedbacks" ? servicesDiscordConfigured
         : loansDiscordConfigured;
-    const discordBlocked = !isCurrentDiscordConfigured && !isAdmin;
+    const showDiscordWarning = isAdmin && !isCurrentDiscordConfigured;
 
     const MaintenanceView = ({ message, label }: { message?: string | null, label: string }) => (
         <div className="flex min-h-[400px] flex-col items-center justify-center rounded-lg border border-border bg-surface/40 p-8 text-center">
@@ -173,7 +167,7 @@ export function PassagesClient({
         setTab(t);
     };
 
-    // Recherche unique — s'applique à l'onglet courant (marketplace, demandes, livre d'or, prêts, coffre).
+    // Recherche unique — s'applique à l'onglet courant (marketplace, demandes, livre d'or, prêts).
     // Un seul état évite les doubles barres de recherche et les largeurs instables au switch d'onglet.
     const [globalSearch, setGlobalSearch] = useState("");
 
@@ -204,17 +198,11 @@ export function PassagesClient({
         return matchType && matchSearch;
     });
 
-    const filteredVault = vaultEntries.filter((e) => {
-        const q = globalSearch.toLowerCase();
-        return !q || e.itemName.toLowerCase().includes(q) || (e.description?.toLowerCase().includes(q) ?? false);
-    });
-
     const activeLoanCount = loans.filter(l => l.status === "ACTIVE" || l.status === "PARTIAL").length;
     const archivedLoanCount = loans.filter(l => l.status === "RETURNED" || l.status === "CANCELLED").length;
     const pendingRequestCount = requests.filter(r => r.status === "PENDING").length;
     const showMarketplaceCta = tab === "services" && canCreate && !isMarketplaceDisabled;
     const showLoansCta = tab === "prets" && canCreate && !isLoansDisabled;
-    const showVaultCta = tab === "coffre" && canCreate && !isVaultDisabled;
 
     /** Retour « Avis » d'une carte : stable pour la mémoïsation de `ServiceCard`. */
     const handleFeedbackClick = useCallback((providerName: string) => {
@@ -226,108 +214,107 @@ export function PassagesClient({
         <div {...DA_DASHBOARD_SCOPE} className="da-portal space-y-5">
             {/* Navigation unifiée & Actions — barre à dimensions fixes (anti-CLS au switch d'onglet) */}
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pb-1">
-                {/* Tabs bar */}
-                <div ref={tabsRef} data-tour="services-tabs" className="flex items-center gap-1 p-1 bg-surface/80 rounded-lg border border-border overflow-x-auto no-scrollbar min-h-[40px] sm:max-w-[60%]">
-                    <button
-                        onClick={() => handleTabChange("services")}
-                        className={cn(
-                            "flex items-center gap-2 text-xs font-bold px-3 py-1.5 rounded-lg transition-colors shrink-0",
-                            tab === "services"
-                                ? "bg-primary text-primary-foreground"
-                                : "text-muted-foreground hover:text-foreground hover:bg-surface"
-                        )}
+                {/* Deux espaces distincts : Services (marketplace, demandes, avis) puis Prêts */}
+                <div ref={tabsRef} data-tour="services-tabs" className="flex flex-wrap items-center gap-2 min-w-0">
+                    <div
+                        aria-label="Services"
+                        className="flex items-center gap-1 p-1 bg-surface/80 rounded-lg border border-border overflow-x-auto no-scrollbar min-h-[40px]"
                     >
-                        <Key className="w-3.5 h-3.5" />
-                        Marketplace
-                        <span className={cn(
-                            "text-[11px] px-1.5 rounded-full font-bold min-w-[26px] h-4 inline-flex items-center justify-center tabular-nums",
-                            tab === "services" ? "bg-primary-foreground/20 text-primary-foreground" : "bg-muted text-muted-foreground"
-                        )}>
-                            {listings.length}
-                        </span>
-                    </button>
-
-                    <button
-                        onClick={() => handleTabChange("demandes")}
-                        className={cn(
-                            "flex items-center gap-2 text-xs font-bold px-3 py-1.5 rounded-lg transition-colors shrink-0",
-                            tab === "demandes"
-                                ? "bg-primary text-primary-foreground"
-                                : "text-muted-foreground hover:text-foreground hover:bg-surface"
-                        )}
-                    >
-                        <Clock className="w-3.5 h-3.5" />
-                        Demandes
-                        <span
-                            aria-hidden={pendingRequestCount === 0}
+                        <button
+                            onClick={() => handleTabChange("services")}
                             className={cn(
-                                "h-4 min-w-[20px] px-1 rounded-full text-[10px] font-bold inline-flex items-center justify-center tabular-nums",
-                                pendingRequestCount > 0
-                                    ? "bg-warning text-warning-foreground"
-                                    : "invisible"
+                                "flex items-center gap-2 text-xs font-bold px-3 py-1.5 rounded-lg transition-colors shrink-0",
+                                tab === "services"
+                                    ? "bg-primary text-primary-foreground"
+                                    : "text-muted-foreground hover:text-foreground hover:bg-surface"
                             )}
                         >
-                            {pendingRequestCount}
-                        </span>
-                    </button>
+                            <Key className="w-3.5 h-3.5" aria-hidden="true" />
+                            Marketplace
+                            <span className={cn(
+                                "text-[11px] px-1.5 rounded-full font-bold min-w-[26px] h-4 inline-flex items-center justify-center tabular-nums",
+                                tab === "services" ? "bg-primary-foreground/20 text-primary-foreground" : "bg-muted text-muted-foreground"
+                            )}>
+                                {listings.length}
+                            </span>
+                        </button>
 
-                    <button
-                        onClick={() => handleTabChange("feedbacks")}
-                        className={cn(
-                            "flex items-center gap-2 text-xs font-bold px-3 py-1.5 rounded-lg transition-colors shrink-0",
-                            tab === "feedbacks"
-                                ? "bg-primary text-primary-foreground"
-                                : "text-muted-foreground hover:text-foreground hover:bg-surface"
-                        )}
-                    >
-                        <Star className="w-3.5 h-3.5" />
-                        Livre d'or
-                        <span className={cn(
-                            "text-[11px] px-1.5 rounded-full font-bold min-w-[26px] h-4 inline-flex items-center justify-center tabular-nums",
-                            feedbacks.length > 0
-                                ? (tab === "feedbacks" ? "bg-primary-foreground/20 text-primary-foreground" : "bg-muted text-muted-foreground")
-                                : "invisible"
-                        )}>
-                            {feedbacks.length}
-                        </span>
-                    </button>
-
-                    <button
-                        onClick={() => handleTabChange("prets")}
-                        className={cn(
-                            "flex items-center gap-2 text-xs font-bold px-3 py-1.5 rounded-lg transition-colors shrink-0",
-                            tab === "prets"
-                                ? "bg-primary text-primary-foreground"
-                                : "text-muted-foreground hover:text-foreground hover:bg-surface"
-                        )}
-                    >
-                        <Handshake className="w-3.5 h-3.5" />
-                        Prêts
-                        <span
-                            aria-hidden={activeLoanCount === 0}
+                        <button
+                            onClick={() => handleTabChange("demandes")}
                             className={cn(
-                                "h-4 min-w-[20px] px-1 rounded-full text-[10px] font-bold inline-flex items-center justify-center tabular-nums",
-                                activeLoanCount > 0
-                                    ? "bg-warning text-warning-foreground"
-                                    : "invisible"
+                                "flex items-center gap-2 text-xs font-bold px-3 py-1.5 rounded-lg transition-colors shrink-0",
+                                tab === "demandes"
+                                    ? "bg-primary text-primary-foreground"
+                                    : "text-muted-foreground hover:text-foreground hover:bg-surface"
                             )}
                         >
-                            {activeLoanCount}
-                        </span>
-                    </button>
+                            <Clock className="w-3.5 h-3.5" aria-hidden="true" />
+                            Demandes
+                            <span
+                                aria-hidden={pendingRequestCount === 0}
+                                className={cn(
+                                    "h-4 min-w-[20px] px-1 rounded-full text-[10px] font-bold inline-flex items-center justify-center tabular-nums",
+                                    pendingRequestCount > 0
+                                        ? "bg-warning text-warning-foreground"
+                                        : "invisible"
+                                )}
+                            >
+                                {pendingRequestCount}
+                            </span>
+                        </button>
 
-                    <button
-                        onClick={() => handleTabChange("coffre")}
-                        className={cn(
-                            "flex items-center gap-2 text-xs font-bold px-3 py-1.5 rounded-lg transition-colors shrink-0",
-                            tab === "coffre"
-                                ? "bg-primary text-primary-foreground"
-                                : "text-muted-foreground hover:text-foreground hover:bg-surface"
-                        )}
+                        <button
+                            onClick={() => handleTabChange("feedbacks")}
+                            className={cn(
+                                "flex items-center gap-2 text-xs font-bold px-3 py-1.5 rounded-lg transition-colors shrink-0",
+                                tab === "feedbacks"
+                                    ? "bg-primary text-primary-foreground"
+                                    : "text-muted-foreground hover:text-foreground hover:bg-surface"
+                            )}
+                        >
+                            <Star className="w-3.5 h-3.5" aria-hidden="true" />
+                            Livre d'or
+                            <span className={cn(
+                                "text-[11px] px-1.5 rounded-full font-bold min-w-[26px] h-4 inline-flex items-center justify-center tabular-nums",
+                                feedbacks.length > 0
+                                    ? (tab === "feedbacks" ? "bg-primary-foreground/20 text-primary-foreground" : "bg-muted text-muted-foreground")
+                                    : "invisible"
+                            )}>
+                                {feedbacks.length}
+                            </span>
+                        </button>
+                    </div>
+
+                    <span className="hidden sm:block h-6 w-px bg-border" aria-hidden="true" />
+
+                    <div
+                        aria-label="Prêts"
+                        className="flex items-center gap-1 p-1 bg-surface/80 rounded-lg border border-border min-h-[40px]"
                     >
-                        <Vault className="w-3.5 h-3.5" />
-                        Coffre
-                    </button>
+                        <button
+                            onClick={() => handleTabChange("prets")}
+                            className={cn(
+                                "flex items-center gap-2 text-xs font-bold px-3 py-1.5 rounded-lg transition-colors shrink-0",
+                                tab === "prets"
+                                    ? "bg-primary text-primary-foreground"
+                                    : "text-muted-foreground hover:text-foreground hover:bg-surface"
+                            )}
+                        >
+                            <Handshake className="w-3.5 h-3.5" aria-hidden="true" />
+                            Prêts
+                            <span
+                                aria-hidden={activeLoanCount === 0}
+                                className={cn(
+                                    "h-4 min-w-[20px] px-1 rounded-full text-[10px] font-bold inline-flex items-center justify-center tabular-nums",
+                                    activeLoanCount > 0
+                                        ? "bg-warning text-warning-foreground"
+                                        : "invisible"
+                                )}
+                            >
+                                {activeLoanCount}
+                            </span>
+                        </button>
+                    </div>
                 </div>
 
                 {/* Right controls: Search & Primary Action — largeurs fixes, hauteur stable */}
@@ -341,7 +328,6 @@ export function PassagesClient({
                                 tab === "demandes" ? "Rechercher une demande..." :
                                 tab === "feedbacks" ? "Rechercher un avis..." :
                                 tab === "prets" ? "Rechercher un prêt..." :
-                                tab === "coffre" ? "Rechercher un item..." :
                                 "Rechercher..."
                             }
                             className="pl-9 h-9 w-full bg-surface/80 border-border text-xs rounded-lg focus:border-primary"
@@ -352,7 +338,6 @@ export function PassagesClient({
                         {showMarketplaceCta ? (
                             <Button
                                 data-tour="services-create"
-                                disabled={discordBlocked}
                                 onClick={() => setShowServiceForm(true)}
                                 size="sm"
                                 className="h-9 px-3.5 text-xs font-bold rounded-lg whitespace-nowrap"
@@ -361,21 +346,11 @@ export function PassagesClient({
                             </Button>
                         ) : showLoansCta ? (
                             <Button
-                                disabled={discordBlocked}
                                 onClick={() => setShowLoanForm(true)}
                                 size="sm"
                                 className="h-9 px-3.5 text-xs font-bold rounded-lg whitespace-nowrap"
                             >
                                 <Plus className="h-3.5 w-3.5 mr-1.5" /> Nouveau prêt
-                            </Button>
-                        ) : showVaultCta ? (
-                            <Button
-                                disabled={discordBlocked}
-                                onClick={() => setShowVaultForm(true)}
-                                size="sm"
-                                className="h-9 px-3.5 text-xs font-bold rounded-lg whitespace-nowrap"
-                            >
-                                <Plus className="h-3.5 w-3.5 mr-1.5" /> Enregistrer un item
                             </Button>
                         ) : (
                             <div className="h-9 hidden sm:block sm:w-[160px]" aria-hidden="true" />
@@ -384,12 +359,12 @@ export function PassagesClient({
                 </div>
             </div>
 
-            {!isCurrentDiscordConfigured && (
+            {showDiscordWarning && (
                 <div className="flex items-center gap-3 p-3.5 rounded-lg bg-warning/10 border border-warning/20 text-warning text-xs font-medium">
                     <AlertTriangle className="w-4 h-4 shrink-0" />
                     <div>
                         <p className="font-bold">Salon Discord non configuré</p>
-                        <p className="text-muted-foreground text-[11px] mt-0.5">Le salon de notifications n'est pas renseigné dans l'administration (Paramètres {'>'} Services). Les créations d'offres et prêts sont désactivées.</p>
+                        <p className="text-muted-foreground text-[11px] mt-0.5">Le salon Discord de cet onglet n'est pas renseigné dans l'administration (Paramètres {'>'} Services). Les publications Discord sont désactivées ; la configuration se fait côté admin.</p>
                     </div>
                 </div>
             )}
@@ -421,11 +396,11 @@ export function PassagesClient({
                         )}
 
                         {/* Filtre de catégorie — hauteur fixe min-h-[36px], même gabarit que les autres onglets */}
-                        <div className="flex items-center justify-between gap-3 pt-1 min-h-[36px]">
-                            <div className="flex items-center gap-2.5">
-                                <span className="text-xs font-bold text-muted-foreground">Catégorie :</span>
+                        <div className="flex flex-wrap items-center justify-between gap-3 pt-1 min-h-[36px]">
+                            <div className="flex w-full min-w-0 items-center gap-2.5 sm:w-auto">
+                                <span className="text-xs font-bold text-muted-foreground shrink-0">Catégorie :</span>
                                 <Select value={categoryFilter} onValueChange={setCategoryFilter}>
-                                    <SelectTrigger className="w-[190px] bg-surface/80 border-border h-9 text-xs rounded-lg">
+                                    <SelectTrigger className="min-w-0 flex-1 sm:w-[190px] sm:flex-none bg-surface/80 border-border h-9 text-xs rounded-lg">
                                         <SelectValue />
                                     </SelectTrigger>
                                     <SelectContent {...DA_DASHBOARD_SCOPE} className="da-portal border-border bg-background">
@@ -459,7 +434,7 @@ export function PassagesClient({
                                         guildId={guildId}
                                         currentProfileId={profileId}
                                         isAdmin={isAdmin}
-                                        servicesDiscordConfigured={servicesDiscordConfigured}
+                                        autoOpenContact={contactListingId === listing.id}
                                         onFeedbackClick={handleFeedbackClick}
                                     />
                                 ))}
@@ -479,14 +454,18 @@ export function PassagesClient({
                     isAdmin={isAdmin}
                     searchQuery={globalSearch}
                     onSearchQueryChange={setGlobalSearch}
-                    onLeaveFeedback={(req) => setFeedbackTarget({
-                        providerProfileId: req.providerProfileId,
-                        providerName: req.providerProfile?.pseudoDofus || req.providerProfile?.discordNickname || "Prestataire",
-                        serviceTitle: req.listing.title,
-                        serviceCategory: req.listing.category,
-                        serviceListingId: req.listingId,
-                        serviceRequestId: req.id,
-                    })}
+                    onLeaveFeedback={(req) => {
+                        if (!req.feedbackToken) {
+                            // Jeton absent (déjà consommé ou demande ancienne) : pas de faux bouton.
+                            return;
+                        }
+                        setFeedbackTarget({
+                            providerName: req.providerProfile?.pseudoDofus || req.providerProfile?.discordNickname || "Prestataire",
+                            serviceTitle: req.listing.title,
+                            serviceRequestId: req.id,
+                            feedbackToken: req.feedbackToken,
+                        });
+                    }}
                 />
             </div>
 
@@ -508,6 +487,13 @@ export function PassagesClient({
                     <MaintenanceView label="Prêts" message={maintenance?.serviceLoansMessage} />
                 ) : (
                     <div className="space-y-4 min-h-[420px]">
+                        <div className="flex items-start gap-2.5 border-b border-border pb-3">
+                            <Handshake className="h-5 w-5 shrink-0 text-info mt-0.5" aria-hidden="true" />
+                            <div>
+                                <h2 className="text-base font-bold text-foreground leading-tight">Prêts entre membres</h2>
+                                <p className="text-xs text-muted-foreground mt-0.5">Kamas, stuff et ressources prêtés entre membres de la guilde.</p>
+                            </div>
+                        </div>
                         {maintenance && !maintenance.serviceLoansEnabled && isAdmin && (
                             <div className="flex items-center gap-2 p-2 rounded-lg bg-warning/10 border border-warning/20 text-warning text-xs font-bold mb-3">
                                 <AlertTriangle className="w-3.5 h-3.5" /> Mode maintenance actif (Visible uniquement par l'admin)
@@ -563,29 +549,6 @@ export function PassagesClient({
                 )}
             </div>
 
-            {/* TAB: Coffre — création via le CTA unique du header (pas de double bouton, anti-CLS) */}
-            <div className={tab === "coffre" ? "block" : "hidden"}>
-                {isVaultDisabled ? (
-                    <MaintenanceView label="Coffre" message={maintenance?.serviceVaultMessage} />
-                ) : (
-                    <div className="space-y-4 min-h-[420px]">
-                        {maintenance && !maintenance.serviceVaultEnabled && isAdmin && (
-                            <div className="flex items-center gap-2 p-2 rounded-lg bg-warning/10 border border-warning/20 text-warning text-caption font-bold mb-4">
-                                <AlertTriangle className="w-3 h-3" /> Sous maintenance (Visible uniquement par l'admin)
-                            </div>
-                        )}
-                        {!canCreate && (
-                            <div className="flex items-center justify-end gap-3 min-h-[36px]">
-                                <div className="flex items-center gap-1.5 text-xs text-muted-foreground bg-surface border border-border rounded-lg px-3 h-9">
-                                    <Lock className="h-3 w-3" /> Permission requise
-                                </div>
-                            </div>
-                        )}
-                        <VaultTable entries={filteredVault} summary={vaultSummary} guildId={guildId} currentProfileId={profileId} isAdmin={isAdmin} />
-                    </div>
-                )}
-            </div>
-
             {/* Dialogs */}
             <ServiceForm open={showServiceForm} onOpenChange={setShowServiceForm} guildId={guildId} />
             <LoanForm
@@ -595,12 +558,6 @@ export function PassagesClient({
                 currentProfileId={profileId}
                 isDiscordConfigured={loansDiscordConfigured}
                 channelName={loansChannelName}
-            />
-            <VaultForm
-                open={showVaultForm}
-                onOpenChange={setShowVaultForm}
-                guildId={guildId}
-                isDiscordConfigured={vaultDiscordConfigured}
             />
             {feedbackTarget && (
                 <FeedbackModal
@@ -615,12 +572,10 @@ export function PassagesClient({
                         router.refresh();
                     }}
                     guildId={guildId}
-                    providerProfileId={feedbackTarget.providerProfileId}
                     providerName={feedbackTarget.providerName}
                     serviceTitle={feedbackTarget.serviceTitle}
-                    serviceCategory={feedbackTarget.serviceCategory}
-                    serviceListingId={feedbackTarget.serviceListingId}
                     serviceRequestId={feedbackTarget.serviceRequestId}
+                    feedbackToken={feedbackTarget.feedbackToken}
                 />
             )}
         </div>

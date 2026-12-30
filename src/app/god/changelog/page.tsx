@@ -128,7 +128,7 @@ export default function GODChangelogPage() {
     }
 
     async function loadEntries() {
-        const data = await getChangelogEntries();
+        const data = await getChangelogEntries(undefined, false);
         setEntries(data);
     }
 

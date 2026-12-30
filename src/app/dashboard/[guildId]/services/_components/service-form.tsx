@@ -1,17 +1,27 @@
 "use client";
 
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import {
     Dialog,
     DialogContent,
+    DialogDescription,
     DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Loader2, Plus, X, Sword, ScrollText, Hammer, Crown, Wrench, MessageSquare, Gamepad2, ArrowLeft, GraduationCap } from "lucide-react";
-import { createServiceListing } from "@/server/actions/service-actions";
+import { Loader2, Plus, X, MessageSquare, Gamepad2, ArrowLeft } from "lucide-react";
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from "@/components/ui/select";
+import { serviceCategoryIconPath, serviceOcrePackIconPaths } from "@/lib/services/service-icons";
+import { createServiceListing, updateServiceListing, type ServiceListingWithProfile } from "@/server/actions/service-actions";
+import { getDungeonForEdit, type DungeonWithAchievements } from "@/server/actions/picker-actions";
 import { ServiceCategory } from "@prisma/client";
 import { toast } from "sonner";
 import { UnsavedChangesGuard, isDirty } from "@/components/ui/unsaved-changes-guard";
@@ -22,6 +32,7 @@ import { DOFUS_JOBS, type DofusItem } from "@/lib/dofusdude-client";
 import { DOFUS_JOBS as _ALL_JOBS_MAP, JOB_CATEGORIES, DOFUS_CLASSES } from "@/lib/dofus-assets";
 import Image from "next/image";
 import { AvailabilityPreview } from "./availability-preview";
+import { GuildArtisansInline } from "@/components/shared/guild-artisans-inline";
 import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
 
 // Forgemagie-only jobs (flat list)
@@ -36,6 +47,8 @@ interface ServiceFormProps {
     open: boolean;
     onOpenChange: (open: boolean) => void;
     guildId: string;
+    /** Annonce existante : le formulaire complet repart de ses valeurs et l'enregistre. */
+    editing?: ServiceListingWithProfile | null;
 }
 
 type PriceTier = { label: string; price: string };
@@ -47,25 +60,18 @@ const OCRE_PACKS: { value: OcrePack; label: string }[] = [
     { value: "archi", label: "Pack Archi" },
 ];
 
-// Catégories affichées (AUTRE supprimé per spec)
-const VISIBLE_CATEGORIES: { key: ServiceCategory; label: string; icon: React.ReactNode; accent: string }[] = [
-    { key: "PASSAGE_DONJON", label: "Donjon", icon: <Sword className="h-5 w-5" />, accent: "border-info/60 bg-info/15 text-info" },
-    { key: "FORGEMAGIE", label: "Forgemagie", icon: <Hammer className="h-5 w-5" />, accent: "border-warning/60 bg-warning/15 text-warning" },
-    { key: "METIER", label: "Métier", icon: <Wrench className="h-5 w-5" />, accent: "border-success/60 bg-success/15 text-success" },
-    { key: "QUETE", label: "Quête", icon: <ScrollText className="h-5 w-5" />, accent: "border-info/60 bg-info/15 text-info" },
-    { key: "OCRE", label: "Quête Ocre", icon: <Crown className="h-5 w-5" />, accent: "border-warning/60 bg-warning/15 text-warning" },
-    { key: "TUTORAT", label: "Tutorat Classe", icon: <GraduationCap className="h-5 w-5" />, accent: "border-success/60 bg-success/15 text-success" },
+// Catégories affichées (AUTRE supprimé per spec) — une seule teinte d'accent pour tout le formulaire.
+const VISIBLE_CATEGORIES: { key: ServiceCategory; label: string }[] = [
+    { key: "PASSAGE_DONJON", label: "Donjon" },
+    { key: "FORGEMAGIE", label: "Forgemagie" },
+    { key: "METIER", label: "Métier" },
+    { key: "PACK", label: "Pack" },
+    { key: "COMBAT_QUETE", label: "Combat de quête" },
+    { key: "OCRE", label: "Quête Ocre" },
+    { key: "TUTORAT", label: "Tutorat" },
 ];
 
-const CATEGORY_ACCENT: Record<ServiceCategory, string> = {
-    PASSAGE_DONJON: "border-info/60 bg-info/10 text-info",
-    FORGEMAGIE: "border-warning/60 bg-warning/10 text-warning",
-    METIER: "border-success/60 bg-success/10 text-success",
-    QUETE: "border-info/60 bg-info/10 text-info",
-    OCRE: "border-warning/60 bg-warning/10 text-warning",
-    AUTRE: "border-border/60 bg-muted/10 text-foreground",
-    TUTORAT: "border-success/60 bg-success/10 text-success",
-};
+
 
 // ---------------------------------------------------------------------------
 // MAIN COMPONENT
@@ -75,7 +81,7 @@ const CATEGORY_ACCENT: Record<ServiceCategory, string> = {
 const SERVICE_DEFAULTS = {
     category: "PASSAGE_DONJON",
     title: "", description: "", price: "", availability: "",
-    contactDiscord: true, contactIngame: false,
+    contactDiscord: true, contactIngame: false, publishToDiscord: true,
     dungeonSelection: null, priceTiers: [] as any[],
     questSelection: null,
     selectedJobs: [] as string[], fmItem: "", passTrans: "", commandeExo: false, fmLinkedItem: null,
@@ -92,9 +98,12 @@ const SERVICE_DEFAULTS = {
     tutoratBases: false, tutoratBasesPrice: "", tutoratAvance: false, tutoratAvancePrice: "", tutoratStuff: false, tutoratStuffPrice: "", tutoratClasses: [] as string[],
 };
 
-export function ServiceForm({ open, onOpenChange, guildId }: ServiceFormProps) {
+export function ServiceForm({ open, onOpenChange, guildId, editing = null }: ServiceFormProps) {
     const router = useRouter();
+    const isEdit = Boolean(editing);
     const [loading, setLoading] = useState(false);
+    const [hydrating, setHydrating] = useState(false);
+    const hydratedRef = useRef<string | null>(null);
     const [step, setStep] = useState<1 | 2>(1);
 
     // Common
@@ -105,6 +114,7 @@ export function ServiceForm({ open, onOpenChange, guildId }: ServiceFormProps) {
     const [availability, setAvailability] = useState("");
     const [contactDiscord, setContactDiscord] = useState(true);
     const [contactIngame, setContactIngame] = useState(false);
+    const [publishToDiscord, setPublishToDiscord] = useState(true);
 
     // PASSAGE_DONJON
     const [dungeonSelection, setDungeonSelection] = useState<DungeonSelection | null>(null);
@@ -148,7 +158,7 @@ export function ServiceForm({ open, onOpenChange, guildId }: ServiceFormProps) {
     // #228 — État « sale » = le formulaire diffère de son état vierge
     const currentState = () => ({
         category, title, description, price, availability,
-        contactDiscord, contactIngame, dungeonSelection, priceTiers, questSelection,
+        contactDiscord, contactIngame, publishToDiscord, dungeonSelection, priceTiers, questSelection,
         selectedJobs, fmItem, passTrans, commandeExo, fmLinkedItem,
         ocrePack, ocrePrice, metierMode, selectedMetierJob, eleveurOptions,
         tutoratBases, tutoratBasesPrice, tutoratAvance, tutoratAvancePrice,
@@ -157,35 +167,22 @@ export function ServiceForm({ open, onOpenChange, guildId }: ServiceFormProps) {
     const dirty = isDirty(currentState(), SERVICE_DEFAULTS);
 
     useEffect(() => {
-        if (open) {
-            setStep(1);
-        }
-    }, [open]);
-
-    useEffect(() => {
         if (category === "PASSAGE_DONJON") {
             if (!dungeonSelection) {
                 setTitle("");
                 return;
             }
             const dungeonName = dungeonSelection.dungeon.name;
-            const selAchs = dungeonSelection.dungeon.achievements
-                .filter(a => dungeonSelection.selectedAchievementIds.includes(a.id))
-                .map(a => a.challenge.name);
-
-            if (selAchs.length === 0) {
-                setTitle(`${dungeonName} - Passage classique`);
-            } else {
-                setTitle(`${dungeonName} - ${selAchs.join(" + ")}`);
-            }
+            // Titre propre : les succès et combos vivent dans les champs de l'embed, jamais dans le titre.
+            setTitle(`${dungeonName} — Passage donjon`);
         } else if (category === "FORGEMAGIE") {
             if (selectedJobs.length === 0) {
                 setTitle("Forgemagie");
             } else {
                 setTitle(`Forgemagie - ${selectedJobs.join(" & ")}`);
             }
-        } else if (category === "METIER") {
-            if (selectedMetierJob === "Éleveur") {
+        } else if (category === "METIER" || category === "PACK") {
+            if (category === "PACK" && selectedMetierJob === "Éleveur") {
                 const raceNames: string[] = [];
                 if (eleveurOptions.emeraude.active) raceNames.push("Passage Émeraude");
                 if (eleveurOptions.dragodinde.active) raceNames.push("Dragodinde");
@@ -194,23 +191,20 @@ export function ServiceForm({ open, onOpenChange, guildId }: ServiceFormProps) {
                 if (eleveurOptions.pack100.active) raceNames.push("Pack 100 naissances");
                 if (eleveurOptions.pack1000.active) raceNames.push("Pack 1000 naissances");
                 setTitle(raceNames.length > 0 ? "Éleveur — " + raceNames.join(" + ") : "Élevage de Montures");
+            } else if (category === "PACK") {
+                setTitle(selectedMetierJob ? `Pack - ${selectedMetierJob} (1→200)` : "Pack 1→200");
             } else {
-                const modeLabel = metierMode === "craft" ? "Craft sur commande" : "Pack 1→200";
-                if (!selectedMetierJob) {
-                    setTitle(`Artisanat - ${modeLabel}`);
-                } else {
-                    setTitle(`Artisanat - ${selectedMetierJob} (${modeLabel})`);
-                }
+                setTitle(selectedMetierJob ? `Artisanat - ${selectedMetierJob} (Craft sur commande)` : "Artisanat - Craft sur commande");
             }
-        } else if (category === "QUETE") {
+        } else if (category === "COMBAT_QUETE") {
             if (!questSelection) {
                 setTitle("");
                 return;
             }
             setTitle(`Quête - ${questSelection.questName}`);
         } else if (category === "OCRE") {
-            const packLabel = OCRE_PACKS.find(p => p.value === ocrePack)?.label || "Quête Ocre";
-            setTitle(`Quête Ocre - ${packLabel}`);
+            const packLabel = OCRE_PACKS.find(p => p.value === ocrePack)?.label || "Pack Boss";
+            setTitle(`Quête Ocre — ${packLabel}`);
         } else if (category === "TUTORAT") {
             const classNames = tutoratClasses.map(id => DOFUS_CLASSES.find(c => c.id === id)?.name).filter(Boolean).join(" / ");
             const activeOpts = [];
@@ -224,13 +218,13 @@ export function ServiceForm({ open, onOpenChange, guildId }: ServiceFormProps) {
                 setTitle(`${prefix} - ${activeOpts.join(" & ")}`);
             }
         }
-    }, [category, dungeonSelection, selectedJobs, metierMode, selectedMetierJob, questSelection, ocrePack, tutoratBases, tutoratAvance, tutoratStuff, tutoratClasses]);
+    }, [category, dungeonSelection, selectedJobs, selectedMetierJob, questSelection, ocrePack, eleveurOptions, tutoratBases, tutoratAvance, tutoratStuff, tutoratClasses]);
 
     const resetForm = () => {
         setStep(1);
         setCategory("PASSAGE_DONJON");
         setTitle(""); setDescription(""); setPrice(""); setAvailability("");
-        setContactDiscord(true); setContactIngame(false);
+        setContactDiscord(true); setContactIngame(false); setPublishToDiscord(true);
         setDungeonSelection(null); setPriceTiers([]);
         setQuestSelection(null);
         setSelectedJobs([]); setFmItem(""); setPassTrans(""); setCommandeExo(false); setFmLinkedItem(null);
@@ -250,6 +244,168 @@ export function ServiceForm({ open, onOpenChange, guildId }: ServiceFormProps) {
         setTutoratClasses([]);
     };
 
+    const hydrateFromListing = async (listing: ServiceListingWithProfile) => {
+        resetForm();
+        setStep(2);
+        setHydrating(true);
+        try {
+            const listingCategory: ServiceCategory = listing.category === "QUETE" ? "COMBAT_QUETE" : listing.category;
+            setCategory(listingCategory);
+            setTitle(listing.title || "");
+            setDescription(listing.description || "");
+            setPrice(listing.price || "");
+            setAvailability(listing.availability || "");
+            const contact = listing.contactMethod || "";
+            setContactDiscord(contact.includes("Discord") || (!contact.includes("En jeu") && contact !== ""));
+            setContactIngame(contact.includes("En jeu"));
+            setPublishToDiscord(true);
+
+            const rawTiers = Array.isArray(listing.priceTiers)
+                ? (listing.priceTiers as Array<{ label?: unknown; price?: unknown }>)
+                    .map((tier) => ({
+                        label: typeof tier?.label === "string" ? tier.label : "",
+                        price: typeof tier?.price === "string" ? tier.price : "",
+                    }))
+                    .filter((tier) => tier.label || tier.price)
+                : [];
+            const professions = Array.isArray(listing.professions)
+                ? (listing.professions as string[]).filter(Boolean)
+                : [];
+
+            if (listingCategory === "PASSAGE_DONJON") {
+                const selectedIdsRaw = Array.isArray(listing.selectedAchievements)
+                    ? (listing.selectedAchievements as string[])
+                    : [];
+                const selectedNames = Array.isArray(listing.selectedAchievementNames)
+                    ? (listing.selectedAchievementNames as string[])
+                    : [];
+                let dungeon: DungeonWithAchievements | null = null;
+                if (listing.dungeonId) {
+                    const res = await getDungeonForEdit(guildId, listing.dungeonId);
+                    if (res.success && res.data) dungeon = res.data;
+                }
+                if (dungeon) {
+                    let selectedIds = dungeon.achievements
+                        .filter((ach) => selectedIdsRaw.includes(ach.id))
+                        .map((ach) => ach.id);
+                    if (selectedIds.length === 0 && selectedNames.length > 0) {
+                        const wanted = new Set(selectedNames.map((name) => name.toLowerCase()));
+                        selectedIds = dungeon.achievements
+                            .filter((ach) => wanted.has(ach.challenge.name.toLowerCase()))
+                            .map((ach) => ach.id);
+                    }
+                    setDungeonSelection({ dungeon, selectedAchievementIds: selectedIds });
+                    const nameToId = new Map(
+                        dungeon.achievements.map((ach) => [ach.challenge.name.toLowerCase(), ach.id]),
+                    );
+                    const converted = rawTiers.map((tier) => {
+                        if (!tier.label.includes(" + ")) return tier;
+                        const parts = tier.label.split(/\s+\+\s+/).map((part) => part.trim());
+                        const ids = parts
+                            .map((part) => nameToId.get(part.toLowerCase()))
+                            .filter((id): id is string => Boolean(id));
+                        return ids.length === parts.length && ids.length > 0
+                            ? { label: JSON.stringify(ids), price: tier.price }
+                            : tier;
+                    });
+                    setPriceTiers(converted);
+                } else {
+                    setPriceTiers(rawTiers);
+                }
+            } else if (listingCategory === "FORGEMAGIE") {
+                setSelectedJobs(professions);
+                const meta = (listing.craftMeta || {}) as {
+                    fmItems?: string;
+                    passTrans?: string;
+                    commandeExo?: string;
+                };
+                setFmItem(typeof meta.fmItems === "string" ? meta.fmItems : "");
+                setPassTrans(typeof meta.passTrans === "string" ? meta.passTrans : "");
+                setCommandeExo(meta.commandeExo === "oui" || meta.commandeExo === "true");
+                if (listing.dofusItemName && listing.dofusItemAnkamaId) {
+                    setFmLinkedItem({
+                        ankamaId: listing.dofusItemAnkamaId,
+                        name: listing.dofusItemName,
+                        level: 0,
+                        type: "",
+                        iconUrl: listing.dofusItemIconUrl || "/api/assets-dofus/items/23002?icon=1",
+                    });
+                }
+            } else if (listingCategory === "METIER" || listingCategory === "PACK") {
+                const job = professions[0] || "";
+                const titleLower = (listing.title || "").toLowerCase();
+                setSelectedMetierJob(job);
+                setMetierMode(listingCategory === "PACK" ? "pack" : (titleLower.includes("pack") ? "pack" : "craft"));
+                if (job === "Éleveur") {
+                    const findTier = (kw: string) => rawTiers.find((tier) => tier.label.toLowerCase().includes(kw));
+                    const parseGen = (label: string): string | number => {
+                        const match = label.match(/génération\s+(\d+)/i);
+                        return match ? Number(match[1]) : "all";
+                    };
+                    const emeraude = findTier("émeraude") || findTier("emeraude");
+                    const dragodinde = findTier("dragodinde");
+                    const muldo = findTier("muldo");
+                    const volkorne = findTier("volkorne");
+                    const pack1000 = rawTiers.find((tier) => tier.label.toLowerCase().includes("1000"));
+                    const pack100 = rawTiers.find((tier) => {
+                        const label = tier.label.toLowerCase();
+                        return label.includes("100 montures") || label.includes("naissance 100 ");
+                    });
+                    setEleveurOptions({
+                        emeraude: { active: Boolean(emeraude), price: emeraude?.price || "" },
+                        dragodinde: { active: Boolean(dragodinde), price: dragodinde?.price || "", gen: dragodinde ? parseGen(dragodinde.label) : "all" },
+                        muldo: { active: Boolean(muldo), price: muldo?.price || "", gen: muldo ? parseGen(muldo.label) : "all" },
+                        volkorne: { active: Boolean(volkorne), price: volkorne?.price || "", gen: volkorne ? parseGen(volkorne.label) : "all" },
+                        pack100: { active: Boolean(pack100), price: pack100?.price || "" },
+                        pack1000: { active: Boolean(pack1000), price: pack1000?.price || "" },
+                    });
+                }
+            } else if (listingCategory === "COMBAT_QUETE") {
+                if (listing.questName) {
+                    const numericId = listing.questId && /^\d+$/.test(listing.questId)
+                        ? Number(listing.questId)
+                        : undefined;
+                    setQuestSelection({ questId: numericId, questName: listing.questName });
+                }
+            } else if (listingCategory === "OCRE") {
+                const pack = (listing.price || "").toLowerCase();
+                setOcrePack(pack.includes("archi") && pack.includes("boss") ? "boss_archi" : pack.includes("archi") ? "archi" : "boss");
+                setOcrePrice(rawTiers[0]?.price || "");
+            } else if (listingCategory === "TUTORAT") {
+                setTutoratClasses(professions);
+                const findTier = (kw: string) => rawTiers.find((tier) => tier.label.toLowerCase().includes(kw));
+                const bases = findTier("base");
+                const avance = findTier("avanc");
+                const stuff = findTier("stuff");
+                setTutoratBases(Boolean(bases));
+                setTutoratBasesPrice(bases?.price || "");
+                setTutoratAvance(Boolean(avance));
+                setTutoratAvancePrice(avance?.price || "");
+                setTutoratStuff(Boolean(stuff));
+                setTutoratStuffPrice(stuff?.price || "");
+            }
+        } finally {
+            setHydrating(false);
+        }
+    };
+
+    useEffect(() => {
+        if (!open) {
+            hydratedRef.current = null;
+            return;
+        }
+        if (!editing) {
+            setStep(1);
+            setHydrating(false);
+            return;
+        }
+        if (hydratedRef.current === editing.id) return;
+        hydratedRef.current = editing.id;
+        // Garde `hydratedRef` : une seule hydratation par annonce ouverte.
+        void hydrateFromListing(editing);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [open, editing?.id]);
+
     function addPriceTier() {
         if (priceTiers.length >= 6) return;
         setPriceTiers([...priceTiers, { label: "", price: "" }]);
@@ -265,9 +421,29 @@ export function ServiceForm({ open, onOpenChange, guildId }: ServiceFormProps) {
 
     const handleSubmit = async () => {
         if (!title.trim()) { toast.error("Le titre est requis."); return; }
+        if (category === "PASSAGE_DONJON" && !dungeonSelection) {
+            toast.error("Sélectionnez un donjon.");
+            return;
+        }
+        if (category === "FORGEMAGIE" && selectedJobs.length === 0) {
+            toast.error("Sélectionnez au moins un métier FM.");
+            return;
+        }
+        if ((category === "METIER" || category === "PACK") && !selectedMetierJob) {
+            toast.error(category === "PACK" ? "Sélectionnez un métier ou Éleveur pour le pack." : "Sélectionnez un métier.");
+            return;
+        }
+        if (category === "COMBAT_QUETE" && !questSelection) {
+            toast.error("Sélectionnez une quête.");
+            return;
+        }
+        if (priceTiers.some((tier) => (tier.label.trim() || tier.price.trim()) && (!tier.label.trim() || !tier.price.trim()))) {
+            toast.error("Chaque palier doit avoir un libellé et un tarif (ou être retiré).");
+            return;
+        }
         
         // Validation for Éleveur (Breeder)
-        if (category === "METIER" && selectedMetierJob === "Éleveur") {
+        if (category === "PACK" && selectedMetierJob === "Éleveur") {
             const hasActive = Object.values(eleveurOptions).some(o => o.active);
             if (!hasActive) {
                 toast.error("Veuillez activer au moins une prestation d'élevage.");
@@ -304,7 +480,7 @@ export function ServiceForm({ open, onOpenChange, guildId }: ServiceFormProps) {
         setLoading(true);
         try {
             const toJson = (v: unknown) => v as import("@prisma/client").Prisma.InputJsonValue;
-            
+
             // Résoudre les labels combo (JSON d'IDs → noms lisibles)
             const allAchievements = dungeonSelection?.dungeon.achievements ?? [];
             const resolvedTiers = priceTiers.map(t => {
@@ -321,9 +497,15 @@ export function ServiceForm({ open, onOpenChange, guildId }: ServiceFormProps) {
             });
             const validTiers = resolvedTiers.filter((t) => t.label && t.price);
 
-            // Compile Price Tiers for Breeder
-            let finalPriceTiers = validTiers;
-            if (category === "METIER" && selectedMetierJob === "Éleveur") {
+            // Paliers finaux selon la catégorie (aucun champ d'une autre catégorie n'est envoyé).
+            let finalPriceTiers: PriceTier[] | null = null;
+            if (category === "PASSAGE_DONJON") {
+                finalPriceTiers = validTiers.length ? validTiers : null;
+            } else if (category === "OCRE") {
+                finalPriceTiers = ocrePrice.trim()
+                    ? [{ label: OCRE_PACKS.find(p => p.value === ocrePack)?.label ?? ocrePack, price: ocrePrice.trim() }]
+                    : null;
+            } else if (category === "PACK" && selectedMetierJob === "Éleveur") {
                 const tiers: PriceTier[] = [];
                 if (eleveurOptions.emeraude.active) {
                     tiers.push({ label: "Dofus Émeraude (accouplement/naissance)", price: eleveurOptions.emeraude.price.trim() });
@@ -346,7 +528,7 @@ export function ServiceForm({ open, onOpenChange, guildId }: ServiceFormProps) {
                 if (eleveurOptions.pack1000.active) {
                     tiers.push({ label: "Pack naissance 1000 montures", price: eleveurOptions.pack1000.price.trim() });
                 }
-                finalPriceTiers = tiers;
+                finalPriceTiers = tiers.length ? tiers : null;
             } else if (category === "TUTORAT") {
                 const tiers: PriceTier[] = [];
                 if (tutoratBases) {
@@ -358,67 +540,82 @@ export function ServiceForm({ open, onOpenChange, guildId }: ServiceFormProps) {
                 if (tutoratStuff) {
                     tiers.push({ label: "Les Stuff", price: tutoratStuffPrice.trim() });
                 }
-                finalPriceTiers = tiers;
+                finalPriceTiers = tiers.length ? tiers : null;
             }
 
-            const result = await createServiceListing(guildId, {
+            const selectedAchievementIds = category === "PASSAGE_DONJON" && dungeonSelection?.selectedAchievementIds?.length
+                ? dungeonSelection.selectedAchievementIds
+                : null;
+            const selectedAchievementNames = selectedAchievementIds && dungeonSelection?.dungeon.achievements.length
+                ? dungeonSelection.dungeon.achievements
+                    .filter(a => selectedAchievementIds.includes(a.id))
+                    .map(a => a.challenge.name)
+                : null;
+
+            const payload = {
                 category,
                 title: title.trim(),
                 description: description.trim() || null,
                 price: (category === "OCRE"
                     ? OCRE_PACKS.find(p => p.value === ocrePack)?.label
-                    : (category === "METIER" && selectedMetierJob === "Éleveur")
+                    : (category === "PACK" && selectedMetierJob === "Éleveur")
                         ? "Prestations Élevage"
                         : category === "TUTORAT"
                             ? "Prestations Tutorat"
                             : price.trim()) || null,
                 availability: availability.trim() || null,
                 contactMethod: [contactDiscord && "Discord", contactIngame && "En jeu"].filter(Boolean).join(" + ") || null,
-                publishToDiscord: true,
-                dungeonId: dungeonSelection?.dungeon.id || null,
-                dungeonName: dungeonSelection?.dungeon.name || null,
-                dungeonImageUrl: dungeonSelection?.dungeon.imageUrl || null,
-                selectedAchievements: dungeonSelection?.selectedAchievementIds?.length ? dungeonSelection.selectedAchievementIds : null,
-                selectedAchievementNames: dungeonSelection?.selectedAchievementIds?.length && dungeonSelection.dungeon.achievements.length
-                    ? dungeonSelection.dungeon.achievements
-                        .filter(a => dungeonSelection.selectedAchievementIds.includes(a.id))
-                        .map(a => a.challenge.name)
-                    : null,
-                questId: questSelection?.questId ? String(questSelection.questId) : null,
-                questName: questSelection?.questName || null,
-                dofusItemAnkamaId: fmLinkedItem?.ankamaId || null,
-                dofusItemName: fmLinkedItem?.name || null,
-                dofusItemIconUrl: fmLinkedItem?.iconUrl || null,
-                priceTiers: category === "OCRE" && ocrePrice.trim()
-                    ? toJson([{ label: OCRE_PACKS.find(p => p.value === ocrePack)?.label ?? ocrePack, price: ocrePrice.trim() }]) as unknown as PriceTier[]
-                    : finalPriceTiers.length ? toJson(finalPriceTiers) as unknown as PriceTier[] : null,
+                publishToDiscord,
+                dungeonId: category === "PASSAGE_DONJON" ? dungeonSelection?.dungeon.id || null : null,
+                dungeonName: category === "PASSAGE_DONJON" ? dungeonSelection?.dungeon.name || null : null,
+                dungeonImageUrl: category === "PASSAGE_DONJON" ? dungeonSelection?.dungeon.imageUrl || null : null,
+                selectedAchievements: selectedAchievementIds,
+                selectedAchievementNames,
+                questId: category === "COMBAT_QUETE" && questSelection?.questId ? String(questSelection.questId) : null,
+                questName: category === "COMBAT_QUETE" ? questSelection?.questName || null : null,
+                dofusItemAnkamaId: category === "FORGEMAGIE" ? fmLinkedItem?.ankamaId || null : null,
+                dofusItemName: category === "FORGEMAGIE" ? fmLinkedItem?.name || null : null,
+                dofusItemIconUrl: category === "FORGEMAGIE" ? fmLinkedItem?.iconUrl || null : null,
+                priceTiers: finalPriceTiers ? toJson(finalPriceTiers) as unknown as PriceTier[] : null,
                 craftMeta: category === "FORGEMAGIE"
-                    ? toJson({ fmItems: undefined, passTrans: undefined, commandeExo: commandeExo ? "oui" : undefined }) as unknown as { fmItems?: string; passTrans?: string; commandeExo?: string }
+                    ? toJson({
+                        ...(fmItem.trim() ? { fmItems: fmItem.trim() } : {}),
+                        ...(passTrans.trim() ? { passTrans: passTrans.trim() } : {}),
+                        ...(commandeExo ? { commandeExo: "oui" } : {}),
+                    }) as unknown as { fmItems?: string; passTrans?: string; commandeExo?: string }
                     : null,
                 professions: category === "FORGEMAGIE"
                     ? (selectedJobs.length ? selectedJobs : null)
-                    : category === "METIER" && selectedMetierJob ? [selectedMetierJob]
+                    : (category === "METIER" || category === "PACK") && selectedMetierJob ? [selectedMetierJob]
                     : category === "TUTORAT" && tutoratClasses.length ? tutoratClasses
                     : null,
-            });
+            };
+
+            const result = editing
+                ? await updateServiceListing(guildId, editing.id, payload)
+                : await createServiceListing(guildId, payload);
 
             if (result.success) {
                 // On ne dit plus « publiée » quand Discord n'a rien reçu : le statut est mesuré.
                 const status = result.data?.discordStatus;
                 if (status === "published") {
-                    toast.success("Annonce publiée dans le forum !");
+                    toast.success(isEdit ? "Annonce mise à jour et publiée sur Discord !" : "Annonce publiée dans le forum !");
                 } else if (status === "updated") {
-                    toast.success("Annonce mise à jour sur Discord.");
+                    toast.success(isEdit ? "Annonce mise à jour — la carte Discord a suivi." : "Annonce mise à jour sur Discord.");
                 } else if (status === "no_channel" || status === "not_forum") {
-                    toast.warning("Annonce enregistrée, mais aucun salon forum n'est configuré : demande à un administrateur de ta guilde de le choisir dans les réglages du module Services.");
+                    toast.warning(isEdit
+                        ? "Annonce mise à jour, mais aucun salon forum n'est configuré pour la carte Discord."
+                        : "Annonce enregistrée, mais aucun salon forum n'est configuré : demande à un administrateur de ta guilde de le choisir dans les réglages du module Services.");
                 } else if (status === "refused") {
-                    toast.warning("Annonce enregistrée, mais Discord a refusé la publication. Préviens un administrateur (permissions du bot).");
+                    toast.warning(isEdit
+                        ? "Annonce mise à jour, mais Discord a refusé la mise à jour de la carte."
+                        : "Annonce enregistrée, mais Discord a refusé la publication. Préviens un administrateur (permissions du bot).");
                 } else {
-                    toast.success("Annonce enregistrée.");
+                    toast.success(isEdit ? "Annonce mise à jour." : "Annonce enregistrée.");
                 }
                 resetForm(); onOpenChange(false); router.refresh();
             } else {
-                toast.error(result.error || "Erreur lors de la publication.");
+                toast.error(result.error || (isEdit ? "Erreur lors de la mise à jour." : "Erreur lors de la publication."));
             }
         } catch {
             toast.error("Erreur inattendue.");
@@ -434,60 +631,86 @@ export function ServiceForm({ open, onOpenChange, guildId }: ServiceFormProps) {
             <DialogContent
                 {...DA_DASHBOARD_SCOPE}
                 overlayClassName="da-modal-scrim"
-                className="da-modal da-portal max-h-[92dvh] w-[min(95vw,40rem)] max-w-xl gap-0 overflow-hidden p-0"
+                className={`da-modal da-modal-grid da-portal max-h-[calc(100dvh-2rem)] w-[min(95vw,40rem)] max-w-xl gap-0 overflow-hidden p-0 ${hydrating || step === 1 ? "grid-rows-[auto_minmax(0,1fr)]" : "grid-rows-[auto_minmax(0,1fr)_auto]"}`}
             >
-                {step === 1 ? (
-                    <div className="flex h-full flex-col">
+                {hydrating ? (
+                    <>
                         <div className="da-modal-head pr-10">
-                            <DialogTitle className="da-modal-title flex items-center gap-2">
-                                🚀 Publier un service
+                            <DialogTitle className="da-modal-title">Chargement de l&apos;annonce</DialogTitle>
+                            <DialogDescription className="da-modal-sub mt-1">
+                                Préparation du formulaire complet…
+                            </DialogDescription>
+                        </div>
+                        <div className="da-modal-body flex items-center justify-center py-12">
+                            <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+                        </div>
+                    </>
+                ) : step === 1 ? (
+                    <>
+                        <div className="da-modal-head pr-10">
+                            <DialogTitle className="da-modal-title">
+                                {isEdit ? "Changer de catégorie" : "Publier un service"}
                             </DialogTitle>
-                            <p className="da-modal-sub mt-1">
-                                Sélectionnez la catégorie de service que vous souhaitez proposer à la guilde pour ouvrir son configurateur dédié.
-                            </p>
+                            <DialogDescription className="da-modal-sub mt-1">
+                                {isEdit
+                                    ? "Choisis une catégorie pour repartir sur son configurateur complet."
+                                    : "Sélectionnez la catégorie de service que vous souhaitez proposer à la guilde pour ouvrir son configurateur dédié."}
+                            </DialogDescription>
                         </div>
 
-                        <div className="da-modal-body space-y-3">
-                            {VISIBLE_CATEGORIES.map((c) => {
-                                const descs: Record<ServiceCategory, string> = {
-                                    PASSAGE_DONJON: "Proposez des passages de boss avec gestion automatique des succès et tarifs flexibles.",
-                                    FORGEMAGIE: "Proposez vos améliorations d'équipements, commandes d'exo ou over-max.",
-                                    METIER: "Offrez vos services de fabrication d'objets ou de livraison de packs niveau 1 à 200.",
-                                    QUETE: "Aidez d'autres membres de la guilde à valider leurs quêtes Dofus principales.",
-                                    OCRE: "Proposez des packs spécifiques d'archimonstres ou d'étapes de l'Éternelle Moisson.",
-                                    AUTRE: "Proposez d'autres services libres.",
-                                    TUTORAT: "Partagez votre maîtrise d'une classe en accompagnant d'autres joueurs.",
-                                };
-                                const descText = descs[c.key];
+                        <div className="da-modal-body py-0">
+                            <div className="divide-y divide-border">
+                                {VISIBLE_CATEGORIES.map((c) => {
+                                    const descs: Record<ServiceCategory, string> = {
+                                        PASSAGE_DONJON: "Proposez des passages de boss avec gestion automatique des succès et tarifs flexibles.",
+                                        FORGEMAGIE: "Proposez vos améliorations d'équipements, commandes d'exo ou over-max.",
+                                        METIER: "Offrez vos services de fabrication d'objets (artisanat sur commande).",
+                                        PACK: "Livrez des packs de montée niveau 1 à 200 ou des prestations d'élevage.",
+                                        COMBAT_QUETE: "Aidez d'autres membres de la guilde à valider leurs combats de quête et Dofus.",
+                                        QUETE: "Aidez d'autres membres de la guilde à valider leurs quêtes Dofus principales.",
+                                        OCRE: "Proposez des packs spécifiques d'archimonstres ou d'étapes de l'Éternelle Moisson.",
+                                        AUTRE: "Proposez d'autres services libres.",
+                                        TUTORAT: "Partagez votre maîtrise d'une classe en accompagnant d'autres joueurs.",
+                                    };
+                                    const descText = descs[c.key];
 
-                                return (
-                                    <button
-                                        key={c.key}
-                                        onClick={() => {
-                                            setCategory(c.key);
-                                            setStep(2);
-                                        }}
-                                        className="group flex min-h-[96px] items-center gap-4 rounded-lg border border-border bg-surface p-4 text-left transition-colors duration-200 hover:border-border-strong md:h-[96px]"
-                                    >
-                                        <div className={`rounded-lg border p-3 ${CATEGORY_ACCENT[c.key]}`}>
-                                            {c.icon}
-                                        </div>
-                                        <div className="flex-1 space-y-1 min-w-0">
-                                            <div className="flex items-center justify-between">
-                                                <h4 className="text-sm font-bold text-foreground">{c.label}</h4>
-                                                <span className="text-caption font-bold text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100">
-                                                    Configurer →
+                                    return (
+                                        <button
+                                            key={c.key}
+                                            type="button"
+                                            onClick={() => {
+                                                setCategory(c.key);
+                                                setStep(2);
+                                            }}
+                                            className="group flex w-full items-center gap-4 py-3.5 text-left transition-colors hover:bg-surface/40"
+                                        >
+                                            <span className="flex h-10 w-10 shrink-0 items-center justify-center">
+                                                <Image
+                                                    src={serviceCategoryIconPath(c.key)}
+                                                    alt=""
+                                                    width={36}
+                                                    height={36}
+                                                    className="h-9 w-9 object-contain"
+                                                    aria-hidden="true"
+                                                />
+                                            </span>
+                                            <span className="flex-1 min-w-0 space-y-1">
+                                                <span className="flex items-center justify-between gap-3">
+                                                    <span className="truncate text-sm font-bold text-foreground">{c.label}</span>
+                                                    <span className="hidden shrink-0 text-caption font-bold text-muted-foreground sm:inline">
+                                                        Configurer →
+                                                    </span>
                                                 </span>
-                                            </div>
-                                            <p className="text-xs leading-normal text-muted-foreground">{descText}</p>
-                                        </div>
-                                    </button>
-                                );
-                            })}
+                                                <span className="block text-xs leading-normal text-muted-foreground">{descText}</span>
+                                            </span>
+                                        </button>
+                                    );
+                                })}
+                            </div>
                         </div>
-                    </div>
+                    </>
                 ) : (
-                    <div className="flex h-full flex-col">
+                    <>
                         <div className="da-modal-head pr-10">
                             {/* Return Button */}
                             <button
@@ -495,13 +718,25 @@ export function ServiceForm({ open, onOpenChange, guildId }: ServiceFormProps) {
                                 onClick={() => setStep(1)}
                                 className="mb-3 flex items-center gap-1.5 text-xs font-bold text-muted-foreground transition-colors hover:text-foreground"
                             >
-                                <ArrowLeft className="h-3.5 w-3.5" /> Changer de service
+                                <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" /> Changer de service
                             </button>
 
                             <DialogTitle className="da-modal-title flex items-center gap-2.5">
-                                <span className={`rounded-lg border p-1.5 ${cat?.accent ?? ""}`}>{cat?.icon}</span>
-                                Configurer votre annonce
+                                <Image
+                                    src={serviceCategoryIconPath(category)}
+                                    alt=""
+                                    width={28}
+                                    height={28}
+                                    className="h-7 w-7 shrink-0 object-contain"
+                                    aria-hidden="true"
+                                />
+                                {isEdit ? "Modifier l'annonce" : "Configurer votre annonce"}
                             </DialogTitle>
+                            <DialogDescription className="da-modal-sub mt-1">
+                                {cat?.label} — {isEdit
+                                    ? "toutes les options sont modifiables ; la carte Discord suit à l'enregistrement."
+                                    : "remplissez les informations de votre annonce puis publiez-la."}
+                            </DialogDescription>
                         </div>
 
                         <div className="da-modal-body space-y-4">
@@ -515,21 +750,18 @@ export function ServiceForm({ open, onOpenChange, guildId }: ServiceFormProps) {
 
                                     {/* Dungeon Thumbnail / Miniature */}
                                     {dungeonSelection?.dungeon.imageUrl && (
-                                        <div className="flex items-center gap-4 rounded-lg border border-info/20 bg-info/10 p-3 transition-colors hover:border-info/30">
-                                            {/* Square contained image */}
-                                            <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-lg border border-border bg-background">
+                                        <div className="flex items-center gap-3 py-1">
+                                            <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-lg">
                                                 <Image
                                                     src={dungeonSelection.dungeon.imageUrl}
                                                     alt={dungeonSelection.dungeon.name}
                                                     fill
-                                                    className="object-contain p-1"
+                                                    className="object-contain"
                                                 />
                                             </div>
-
-                                            {/* Text block */}
-                                            <div className="flex-1 min-w-0 flex flex-col justify-center">
-                                                <span className="text-caption text-info font-bold leading-none mb-1.5">Donjon sélectionné</span>
-                                                <span className="text-sm font-bold text-foreground leading-tight truncate">{dungeonSelection.dungeon.name}</span>
+                                            <div className="flex-1 min-w-0">
+                                                <span className="block text-caption text-info font-bold leading-none mb-1">Donjon sélectionné</span>
+                                                <span className="block text-sm font-bold text-foreground leading-tight truncate">{dungeonSelection.dungeon.name}</span>
                                             </div>
                                         </div>
                                     )}
@@ -584,14 +816,14 @@ export function ServiceForm({ open, onOpenChange, guildId }: ServiceFormProps) {
                                                 </div>
 
                                                 {hasAchs ? (
-                                                    <div className="space-y-2 rounded-lg border border-info/15 bg-info/5 p-3">
+                                                    <div className="space-y-2">
                                                         <p className="text-caption text-info font-bold">Prix par configuration :</p>
                                                         {soloLabels.map((lbl, i) => {
                                                             const existing = priceTiers.find(t => t.label === lbl);
                                                             return (
-                                                                <div key={lbl} className="flex gap-2 items-center">
-                                                                    <span className={`text-xs font-bold shrink-0 w-44 truncate ${i === 0 ? "text-muted-foreground" : "text-info"}`}>
-                                                                        {i === 0 ? "⚪" : "✨"} {lbl}
+                                                                <div key={lbl} className="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,11rem)_minmax(0,1fr)] sm:items-center">
+                                                                    <span className={`min-w-0 truncate text-xs font-bold ${i === 0 ? "text-muted-foreground" : "text-info"}`}>
+                                                                        {lbl}
                                                                     </span>
                                                                     <Input
                                                                         value={existing?.price ?? ""}
@@ -628,7 +860,7 @@ export function ServiceForm({ open, onOpenChange, guildId }: ServiceFormProps) {
                                                                     };
 
                                                                     return (
-                                                                        <div key={tierIdx} className="space-y-2 rounded-lg border border-info/20 bg-info/5 p-2.5">
+                                                                        <div key={tierIdx} className="space-y-2 py-1">
                                                                             <div className="flex flex-wrap items-center gap-1.5">
                                                                                 <span className="mr-1 text-caption font-bold text-info">Succès :</span>
                                                                                 {selAchs.map((ach) => {
@@ -653,14 +885,14 @@ export function ServiceForm({ open, onOpenChange, guildId }: ServiceFormProps) {
                                                                                             />
                                                                                             {isOn && (
                                                                                                 <span className="absolute bottom-0 right-0 flex h-2.5 w-2.5 items-center justify-center rounded-full bg-info">
-                                                                                                    <span className="text-caption text-foreground font-bold">✓</span>
+                                                                                                    <span className="text-caption text-foreground font-bold">OK</span>
                                                                                                 </span>
                                                                                             )}
                                                                                         </button>
                                                                                     );
                                                                                 })}
                                                                             </div>
-                                                                            <div className="flex gap-2 items-center">
+                                                                            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
                                                                                 <span className="min-w-0 flex-1 truncate text-xs font-bold text-foreground">
                                                                                     {selectedAchNames.length > 0 ? selectedAchNames.join(" + ") : <span className="text-muted-foreground italic">Aucun succès sélectionné</span>}
                                                                                 </span>
@@ -668,7 +900,7 @@ export function ServiceForm({ open, onOpenChange, guildId }: ServiceFormProps) {
                                                                                     value={comboTier.price}
                                                                                     onChange={(e) => updatePriceTier(tierIdx, "price", e.target.value)}
                                                                                     placeholder="Ex: 350k"
-                                                                                    className="bg-surface border-border w-24 text-sm h-7"
+                                                                                    className="bg-surface border-border w-full sm:w-24 text-sm h-7"
                                                                                     maxLength={50}
                                                                                 />
                                                                                 <button type="button" onClick={() => removePriceTier(tierIdx)} className="text-muted-foreground hover:text-danger transition-colors shrink-0">
@@ -691,9 +923,9 @@ export function ServiceForm({ open, onOpenChange, guildId }: ServiceFormProps) {
                                                         ) : (
                                                             <div className="space-y-2">
                                                                 {priceTiers.map((tier, i) => (
-                                                                    <div key={i} className="flex gap-2 items-center">
-                                                                        <Input value={tier.label} onChange={(e) => updatePriceTier(i, "label", e.target.value)} placeholder="Ex: Full succès" className="bg-surface border-border flex-1 text-sm h-8" maxLength={100} />
-                                                                        <Input value={tier.price} onChange={(e) => updatePriceTier(i, "price", e.target.value)} placeholder="Ex: 200k" className="bg-surface border-border w-28 text-sm h-8" maxLength={100} />
+                                                                    <div key={i} className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                                                                        <Input value={tier.label} onChange={(e) => updatePriceTier(i, "label", e.target.value)} placeholder="Ex: Full succès" className="bg-surface border-border flex-1 min-w-0 text-sm h-8" maxLength={100} />
+                                                                        <Input value={tier.price} onChange={(e) => updatePriceTier(i, "price", e.target.value)} placeholder="Ex: 200k" className="bg-surface border-border w-full sm:w-28 text-sm h-8" maxLength={100} />
                                                                         <button type="button" onClick={() => removePriceTier(i)} className="text-muted-foreground hover:text-danger transition-colors"><X className="h-4 w-4" /></button>
                                                                     </div>
                                                                 ))}
@@ -712,7 +944,7 @@ export function ServiceForm({ open, onOpenChange, guildId }: ServiceFormProps) {
                                 <div className="space-y-4">
                                     <div className="space-y-2">
                                         <Label className="text-muted-foreground text-xs font-bold">Métiers FM *</Label>
-                                        <div className="grid grid-cols-3 gap-2">
+                                        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                                             {FM_JOBS.map((job) => (
                                                 <button
                                                     key={job.id}
@@ -720,7 +952,7 @@ export function ServiceForm({ open, onOpenChange, guildId }: ServiceFormProps) {
                                                     onClick={() => toggleJob(job.name)}
                                                     title={job.name}
                                                     className={`flex flex-col items-center gap-1.5 p-2.5 rounded-lg border transition-all text-caption font-bold ${selectedJobs.includes(job.name)
-                                                        ? "border-warning bg-warning/15 text-warning"
+                                                        ? "border-info bg-info/15 text-info"
                                                         : "border-border bg-surface text-muted-foreground hover:border-border-strong hover:text-foreground"
                                                         }`}
                                                 >
@@ -739,18 +971,31 @@ export function ServiceForm({ open, onOpenChange, guildId }: ServiceFormProps) {
                                         </div>
                                     </div>
 
+                                    {selectedJobs.length > 0 && (
+                                        <div className="space-y-2">
+                                            {selectedJobs.map((job) => (
+                                                <GuildArtisansInline
+                                                    key={job}
+                                                    guildId={guildId}
+                                                    metierName={job}
+                                                    title={`Artisans ${job} en guilde`}
+                                                />
+                                            ))}
+                                        </div>
+                                    )}
+
                                     {/* Commande Exo — OUI/NON */}
-                                    <div className="flex items-center justify-between rounded-lg border border-border bg-surface px-4 py-3">
+                                    <div className="flex items-center justify-between gap-3 py-1">
                                         <div>
                                             <p className="text-xs font-bold text-foreground flex items-center gap-1.5">
-                                                ✨ Prendre commandes Exo / Over
+                                                Prendre commandes Exo / Over
                                             </p>
                                             <p className="text-caption text-muted-foreground">Acceptez-vous les commandes exo ou over-stats ?</p>
                                         </div>
                                         <button
                                             type="button"
                                             onClick={() => setCommandeExo(v => !v)}
-                                            className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors duration-200 ${commandeExo ? "bg-warning" : "bg-muted"}`}
+                                            className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors duration-200 ${commandeExo ? "bg-info" : "bg-muted"}`}
                                         >
                                             <span className={`inline-block h-4 w-4 transform rounded-full bg-background transition-transform duration-200 ${commandeExo ? "translate-x-6" : "translate-x-1"}`} />
                                         </button>
@@ -774,41 +1019,22 @@ export function ServiceForm({ open, onOpenChange, guildId }: ServiceFormProps) {
                                 </div>
                             )}
 
-                            {/* METIER */}
-                            {category === "METIER" && (
+                            {/* METIER / PACK */}
+                            {(category === "METIER" || category === "PACK") && (
                                 <div className="space-y-4">
-                                    {selectedMetierJob !== "Éleveur" && (
-                                        <div className="flex gap-2 p-1 rounded-lg bg-surface border border-border">
-                                            {(["craft", "pack"] as const).map((mode) => (
-                                                <button
-                                                    key={mode}
-                                                    type="button"
-                                                    onClick={() => {
-                                                        setMetierMode(mode);
-                                                        setPrice("");
-                                                    }}
-                                                    className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all duration-200 ${metierMode === mode
-                                                        ? "bg-success/25 border border-success/40 text-success"
-                                                        : "text-muted-foreground hover:text-foreground"
-                                                        }`}
-                                                >
-                                                    {mode === "craft" ? "🛠️ Craft sur commande" : "📦 Pack montée 1 → 200"}
-                                                </button>
-                                            ))}
-                                        </div>
-                                    )}
-
                                     <div className="space-y-2">
-                                        <Label className="text-muted-foreground text-xs font-bold">Sélectionner le métier *</Label>
-                                        <div className="grid grid-cols-4 gap-2">
-                                            {DOFUS_JOBS.map((job) => (
+                                        <Label className="text-muted-foreground text-xs font-bold">
+                                            {category === "PACK" ? "Sélectionner le métier (ou Éleveur) *" : "Sélectionner le métier *"}
+                                        </Label>
+                                        <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+                                            {DOFUS_JOBS.filter((job) => category === "PACK" || job.name !== "Éleveur").map((job) => (
                                                 <button
                                                     key={job.id}
                                                     type="button"
                                                     onClick={() => setSelectedMetierJob(job.name === selectedMetierJob ? "" : job.name)}
                                                     title={job.name}
                                                     className={`flex flex-col items-center gap-1.5 p-2 rounded-lg border transition-all text-caption font-bold ${selectedMetierJob === job.name
-                                                        ? "border-success bg-success/15 text-success"
+                                                        ? "border-info bg-info/15 text-info"
                                                         : "border-border bg-surface text-muted-foreground hover:border-border-strong hover:text-foreground"
                                                         }`}
                                                 >
@@ -827,15 +1053,22 @@ export function ServiceForm({ open, onOpenChange, guildId }: ServiceFormProps) {
                                         </div>
                                     </div>
 
-                                    {selectedMetierJob === "Éleveur" ? (
+                                    {selectedMetierJob && (
+                                        <GuildArtisansInline
+                                            guildId={guildId}
+                                            metierName={selectedMetierJob}
+                                        />
+                                    )}
+
+                                    {category === "PACK" && selectedMetierJob === "Éleveur" ? (
                                         <div className="space-y-3 border-t border-border pt-4">
                                             <Label className="text-muted-foreground text-xs font-bold block mb-1">Prestations de l'Éleveur</Label>
 
                                             {/* Passage Dofus Émeraude */}
-                                            <div className={`p-3 rounded-lg border transition-all duration-300 ${eleveurOptions.emeraude.active ? "border-success/30 bg-success/5 " : "border-border bg-surface opacity-75 hover:opacity-100"}`}>
+                                            <div className={`p-3 rounded-lg border transition-all duration-300 ${eleveurOptions.emeraude.active ? "border-info/30 bg-info/5 " : "border-border bg-surface opacity-75 hover:opacity-100"}`}>
                                                 <div className="flex items-center gap-3">
-                                                    <div className="relative w-9 h-9 shrink-0 bg-success/10 rounded-lg flex items-center justify-center border border-success/20">
-                                                        <Image src="https://api.dofusdu.de/dofus3/v1/img/item/23002-64.png" alt="Dofus Émeraude" fill className="object-contain p-1" />
+                                                    <div className="relative w-9 h-9 shrink-0 bg-info/10 rounded-lg flex items-center justify-center border border-info/20">
+                                                        <Image src="/api/assets-dofus/items/23002?icon=1" alt="Dofus Émeraude" fill className="object-contain p-1" />
                                                     </div>
                                                     <div className="flex-1 min-w-0">
                                                         <p className="text-xs font-bold text-foreground leading-tight">Passage Dofus Émeraude</p>
@@ -847,7 +1080,7 @@ export function ServiceForm({ open, onOpenChange, guildId }: ServiceFormProps) {
                                                             ...prev,
                                                             emeraude: { ...prev.emeraude, active: !prev.emeraude.active }
                                                         }))}
-                                                        className={`px-3 py-1.5 rounded-lg text-caption font-bold transition-all duration-200 ${eleveurOptions.emeraude.active ? "bg-success text-success-foreground font-bold hover:bg-success" : "bg-surface text-muted-foreground hover:text-success-foreground"}`}
+                                                        className={`px-3 py-1.5 rounded-lg text-caption font-bold transition-all duration-200 ${eleveurOptions.emeraude.active ? "bg-info text-info-foreground font-bold hover:bg-info" : "bg-surface text-muted-foreground hover:text-info-foreground"}`}
                                                     >
                                                         {eleveurOptions.emeraude.active ? "Activé" : "Proposer"}
                                                     </button>
@@ -873,10 +1106,10 @@ export function ServiceForm({ open, onOpenChange, guildId }: ServiceFormProps) {
                                             </div>
 
                                             {/* Pack Dragodinde */}
-                                            <div className={`p-3 rounded-lg border transition-all duration-300 ${eleveurOptions.dragodinde.active ? "border-success/30 bg-success/5 " : "border-border bg-surface opacity-75 hover:opacity-100"}`}>
+                                            <div className={`p-3 rounded-lg border transition-all duration-300 ${eleveurOptions.dragodinde.active ? "border-info/30 bg-info/5 " : "border-border bg-surface opacity-75 hover:opacity-100"}`}>
                                                 <div className="flex items-center gap-3">
                                                     <div className="relative w-9 h-9 shrink-0 bg-elevated/40 rounded-lg flex items-center justify-center border border-border">
-                                                        <Image src="https://api.dofusdu.de/dofus3/v1/img/item/97016-64.png" alt="Dragodinde" fill className="object-contain p-1" />
+                                                        <Image src="/api/assets-dofus/items/97016?icon=1" alt="Dragodinde" fill className="object-contain p-1" />
                                                     </div>
                                                     <div className="flex-1 min-w-0">
                                                         <p className="text-xs font-bold text-foreground leading-tight">Pack Dragodinde</p>
@@ -888,29 +1121,33 @@ export function ServiceForm({ open, onOpenChange, guildId }: ServiceFormProps) {
                                                             ...prev,
                                                             dragodinde: { ...prev.dragodinde, active: !prev.dragodinde.active }
                                                         }))}
-                                                        className={`px-3 py-1.5 rounded-lg text-caption font-bold transition-all duration-200 ${eleveurOptions.dragodinde.active ? "bg-success text-success-foreground font-bold hover:bg-success" : "bg-surface text-muted-foreground hover:text-success-foreground"}`}
+                                                        className={`px-3 py-1.5 rounded-lg text-caption font-bold transition-all duration-200 ${eleveurOptions.dragodinde.active ? "bg-info text-info-foreground font-bold hover:bg-info" : "bg-surface text-muted-foreground hover:text-info-foreground"}`}
                                                     >
                                                         {eleveurOptions.dragodinde.active ? "Activé" : "Proposer"}
                                                     </button>
                                                 </div>
                                                 {eleveurOptions.dragodinde.active && (
                                                     <div className="mt-3 pl-12 flex flex-col gap-2 duration-200">
-                                                        <div className="flex gap-2">
-                                                            <div className="w-1/2 flex items-center gap-2">
+                                                        <div className="flex flex-col gap-2 sm:flex-row">
+                                                            <div className="flex min-w-0 items-center gap-2 sm:w-1/2">
                                                                 <span className="text-caption text-muted-foreground font-bold shrink-0">Choix :</span>
-                                                                <select
-                                                                    value={eleveurOptions.dragodinde.gen}
-                                                                    onChange={(e) => setEleveurOptions(prev => ({
+                                                                <Select
+                                                                    value={String(eleveurOptions.dragodinde.gen)}
+                                                                    onValueChange={(value) => setEleveurOptions(prev => ({
                                                                         ...prev,
-                                                                        dragodinde: { ...prev.dragodinde, gen: e.target.value === "all" ? "all" : parseInt(e.target.value) }
+                                                                        dragodinde: { ...prev.dragodinde, gen: value === "all" ? "all" : parseInt(value) }
                                                                     }))}
-                                                                    className="bg-muted/40 border border-border rounded-lg text-xs h-8 px-2 flex-1 text-foreground font-bold outline-none focus:border-success/50"
                                                                 >
-                                                                    <option value="all" className="bg-background text-foreground">Pack Complet 1→10</option>
-                                                                    {Array.from({ length: 10 }).map((_, i) => (
-                                                                        <option key={i + 1} value={i + 1} className="bg-background text-foreground">Géné {i + 1}</option>
-                                                                    ))}
-                                                                </select>
+                                                                    <SelectTrigger className="bg-muted/40 border-border text-xs h-8 px-2 flex-1 text-foreground font-bold">
+                                                                        <SelectValue />
+                                                                    </SelectTrigger>
+                                                                    <SelectContent {...DA_DASHBOARD_SCOPE} className="da-portal border-border bg-background">
+                                                                        <SelectItem value="all">Pack Complet 1→10</SelectItem>
+                                                                        {Array.from({ length: 10 }).map((_, i) => (
+                                                                            <SelectItem key={i + 1} value={String(i + 1)}>Génération {i + 1}</SelectItem>
+                                                                        ))}
+                                                                    </SelectContent>
+                                                                </Select>
                                                             </div>
                                                             <div className="relative flex-1">
                                                                 <div className="absolute left-2.5 top-1/2 -translate-y-1/2 flex items-center">
@@ -932,10 +1169,10 @@ export function ServiceForm({ open, onOpenChange, guildId }: ServiceFormProps) {
                                             </div>
 
                                             {/* Pack Muldo */}
-                                            <div className={`p-3 rounded-lg border transition-all duration-300 ${eleveurOptions.muldo.active ? "border-success/30 bg-success/5 " : "border-border bg-surface opacity-75 hover:opacity-100"}`}>
+                                            <div className={`p-3 rounded-lg border transition-all duration-300 ${eleveurOptions.muldo.active ? "border-info/30 bg-info/5 " : "border-border bg-surface opacity-75 hover:opacity-100"}`}>
                                                 <div className="flex items-center gap-3">
                                                     <div className="relative w-9 h-9 shrink-0 bg-elevated/40 rounded-lg flex items-center justify-center border border-border">
-                                                        <Image src="https://api.dofusdu.de/dofus3/v1/img/item/97299-64.png" alt="Muldo" fill className="object-contain p-1" />
+                                                        <Image src="/api/assets-dofus/items/97299?icon=1" alt="Muldo" fill className="object-contain p-1" />
                                                     </div>
                                                     <div className="flex-1 min-w-0">
                                                         <p className="text-xs font-bold text-foreground leading-tight">Pack Muldo</p>
@@ -947,29 +1184,33 @@ export function ServiceForm({ open, onOpenChange, guildId }: ServiceFormProps) {
                                                             ...prev,
                                                             muldo: { ...prev.muldo, active: !prev.muldo.active }
                                                         }))}
-                                                        className={`px-3 py-1.5 rounded-lg text-caption font-bold transition-all duration-200 ${eleveurOptions.muldo.active ? "bg-success text-success-foreground font-bold hover:bg-success" : "bg-surface text-muted-foreground hover:text-success-foreground"}`}
+                                                        className={`px-3 py-1.5 rounded-lg text-caption font-bold transition-all duration-200 ${eleveurOptions.muldo.active ? "bg-info text-info-foreground font-bold hover:bg-info" : "bg-surface text-muted-foreground hover:text-info-foreground"}`}
                                                      >
                                                         {eleveurOptions.muldo.active ? "Activé" : "Proposer"}
                                                     </button>
                                                 </div>
                                                 {eleveurOptions.muldo.active && (
                                                     <div className="mt-3 pl-12 flex flex-col gap-2 duration-200">
-                                                        <div className="flex gap-2">
-                                                            <div className="w-1/2 flex items-center gap-2">
+                                                        <div className="flex flex-col gap-2 sm:flex-row">
+                                                            <div className="flex min-w-0 items-center gap-2 sm:w-1/2">
                                                                 <span className="text-caption text-muted-foreground font-bold shrink-0">Choix :</span>
-                                                                <select
-                                                                    value={eleveurOptions.muldo.gen}
-                                                                    onChange={(e) => setEleveurOptions(prev => ({
+                                                                <Select
+                                                                    value={String(eleveurOptions.muldo.gen)}
+                                                                    onValueChange={(value) => setEleveurOptions(prev => ({
                                                                         ...prev,
-                                                                        muldo: { ...prev.muldo, gen: e.target.value === "all" ? "all" : parseInt(e.target.value) }
+                                                                        muldo: { ...prev.muldo, gen: value === "all" ? "all" : parseInt(value) }
                                                                     }))}
-                                                                    className="bg-muted/40 border border-border rounded-lg text-xs h-8 px-2 flex-1 text-foreground font-bold outline-none focus:border-success/50"
                                                                 >
-                                                                    <option value="all" className="bg-background text-foreground">Pack Complet 1→10</option>
-                                                                    {Array.from({ length: 10 }).map((_, i) => (
-                                                                        <option key={i + 1} value={i + 1} className="bg-background text-foreground">Géné {i + 1}</option>
-                                                                    ))}
-                                                                </select>
+                                                                    <SelectTrigger className="bg-muted/40 border-border text-xs h-8 px-2 flex-1 text-foreground font-bold">
+                                                                        <SelectValue />
+                                                                    </SelectTrigger>
+                                                                    <SelectContent {...DA_DASHBOARD_SCOPE} className="da-portal border-border bg-background">
+                                                                        <SelectItem value="all">Pack Complet 1→10</SelectItem>
+                                                                        {Array.from({ length: 10 }).map((_, i) => (
+                                                                            <SelectItem key={i + 1} value={String(i + 1)}>Génération {i + 1}</SelectItem>
+                                                                        ))}
+                                                                    </SelectContent>
+                                                                </Select>
                                                             </div>
                                                             <div className="relative flex-1">
                                                                 <div className="absolute left-2.5 top-1/2 -translate-y-1/2 flex items-center">
@@ -991,10 +1232,10 @@ export function ServiceForm({ open, onOpenChange, guildId }: ServiceFormProps) {
                                             </div>
 
                                             {/* Pack Volkorne */}
-                                            <div className={`p-3 rounded-lg border transition-all duration-300 ${eleveurOptions.volkorne.active ? "border-success/30 bg-success/5 " : "border-border bg-surface opacity-75 hover:opacity-100"}`}>
+                                            <div className={`p-3 rounded-lg border transition-all duration-300 ${eleveurOptions.volkorne.active ? "border-info/30 bg-info/5 " : "border-border bg-surface opacity-75 hover:opacity-100"}`}>
                                                 <div className="flex items-center gap-3">
                                                     <div className="relative w-9 h-9 shrink-0 bg-elevated/40 rounded-lg flex items-center justify-center border border-border">
-                                                        <Image src="https://api.dofusdu.de/dofus3/v1/img/item/97261-64.png" alt="Volkorne" fill className="object-contain p-1" />
+                                                        <Image src="/api/assets-dofus/items/97261?icon=1" alt="Volkorne" fill className="object-contain p-1" />
                                                     </div>
                                                     <div className="flex-1 min-w-0">
                                                         <p className="text-xs font-bold text-foreground leading-tight">Pack Volkorne</p>
@@ -1006,29 +1247,33 @@ export function ServiceForm({ open, onOpenChange, guildId }: ServiceFormProps) {
                                                             ...prev,
                                                             volkorne: { ...prev.volkorne, active: !prev.volkorne.active }
                                                         }))}
-                                                        className={`px-3 py-1.5 rounded-lg text-caption font-bold transition-all duration-200 ${eleveurOptions.volkorne.active ? "bg-success text-success-foreground font-bold hover:bg-success" : "bg-surface text-muted-foreground hover:text-success-foreground"}`}
+                                                        className={`px-3 py-1.5 rounded-lg text-caption font-bold transition-all duration-200 ${eleveurOptions.volkorne.active ? "bg-info text-info-foreground font-bold hover:bg-info" : "bg-surface text-muted-foreground hover:text-info-foreground"}`}
                                                      >
                                                         {eleveurOptions.volkorne.active ? "Activé" : "Proposer"}
                                                     </button>
                                                 </div>
                                                 {eleveurOptions.volkorne.active && (
                                                     <div className="mt-3 pl-12 flex flex-col gap-2 duration-200">
-                                                        <div className="flex gap-2">
-                                                            <div className="w-1/2 flex items-center gap-2">
+                                                        <div className="flex flex-col gap-2 sm:flex-row">
+                                                            <div className="flex min-w-0 items-center gap-2 sm:w-1/2">
                                                                 <span className="text-caption text-muted-foreground font-bold shrink-0">Choix :</span>
-                                                                <select
-                                                                    value={eleveurOptions.volkorne.gen}
-                                                                    onChange={(e) => setEleveurOptions(prev => ({
+                                                                <Select
+                                                                    value={String(eleveurOptions.volkorne.gen)}
+                                                                    onValueChange={(value) => setEleveurOptions(prev => ({
                                                                         ...prev,
-                                                                        volkorne: { ...prev.volkorne, gen: e.target.value === "all" ? "all" : parseInt(e.target.value) }
+                                                                        volkorne: { ...prev.volkorne, gen: value === "all" ? "all" : parseInt(value) }
                                                                     }))}
-                                                                    className="bg-muted/40 border border-border rounded-lg text-xs h-8 px-2 flex-1 text-foreground font-bold outline-none focus:border-success/50"
                                                                 >
-                                                                    <option value="all" className="bg-background text-foreground">Pack Complet 1→10</option>
-                                                                    {Array.from({ length: 10 }).map((_, i) => (
-                                                                        <option key={i + 1} value={i + 1} className="bg-background text-foreground">Géné {i + 1}</option>
-                                                                    ))}
-                                                                </select>
+                                                                    <SelectTrigger className="bg-muted/40 border-border text-xs h-8 px-2 flex-1 text-foreground font-bold">
+                                                                        <SelectValue />
+                                                                    </SelectTrigger>
+                                                                    <SelectContent {...DA_DASHBOARD_SCOPE} className="da-portal border-border bg-background">
+                                                                        <SelectItem value="all">Pack Complet 1→10</SelectItem>
+                                                                        {Array.from({ length: 10 }).map((_, i) => (
+                                                                            <SelectItem key={i + 1} value={String(i + 1)}>Génération {i + 1}</SelectItem>
+                                                                        ))}
+                                                                    </SelectContent>
+                                                                </Select>
                                                             </div>
                                                             <div className="relative flex-1">
                                                                 <div className="absolute left-2.5 top-1/2 -translate-y-1/2 flex items-center">
@@ -1050,10 +1295,10 @@ export function ServiceForm({ open, onOpenChange, guildId }: ServiceFormProps) {
                                             </div>
 
                                             {/* Pack naissance 100 montures */}
-                                            <div className={`p-3 rounded-lg border transition-all duration-300 ${eleveurOptions.pack100.active ? "border-success/30 bg-success/5 " : "border-border bg-surface opacity-75 hover:opacity-100"}`}>
+                                            <div className={`p-3 rounded-lg border transition-all duration-300 ${eleveurOptions.pack100.active ? "border-info/30 bg-info/5 " : "border-border bg-surface opacity-75 hover:opacity-100"}`}>
                                                 <div className="flex items-center gap-3">
                                                     <div className="relative w-9 h-9 shrink-0 bg-elevated/40 rounded-lg flex items-center justify-center border border-border">
-                                                        <Image src="https://api.dofusdu.de/dofus3/v1/img/item/93104-64.png" alt="100 montures" fill className="object-contain p-1" />
+                                                        <Image src="/api/assets-dofus/items/93104?icon=1" alt="100 montures" fill className="object-contain p-1" />
                                                     </div>
                                                     <div className="flex-1 min-w-0">
                                                         <p className="text-xs font-bold text-foreground leading-tight">Pack naissance 100 montures</p>
@@ -1065,7 +1310,7 @@ export function ServiceForm({ open, onOpenChange, guildId }: ServiceFormProps) {
                                                             ...prev,
                                                             pack100: { ...prev.pack100, active: !prev.pack100.active }
                                                         }))}
-                                                        className={`px-3 py-1.5 rounded-lg text-caption font-bold transition-all duration-200 ${eleveurOptions.pack100.active ? "bg-success text-success-foreground font-bold hover:bg-success" : "bg-surface text-muted-foreground hover:text-success-foreground"}`}
+                                                        className={`px-3 py-1.5 rounded-lg text-caption font-bold transition-all duration-200 ${eleveurOptions.pack100.active ? "bg-info text-info-foreground font-bold hover:bg-info" : "bg-surface text-muted-foreground hover:text-info-foreground"}`}
                                                     >
                                                         {eleveurOptions.pack100.active ? "Activé" : "Proposer"}
                                                     </button>
@@ -1091,10 +1336,10 @@ export function ServiceForm({ open, onOpenChange, guildId }: ServiceFormProps) {
                                             </div>
 
                                             {/* Pack naissance 1000 montures */}
-                                            <div className={`p-3 rounded-lg border transition-all duration-300 ${eleveurOptions.pack1000.active ? "border-success/30 bg-success/5 " : "border-border bg-surface opacity-75 hover:opacity-100"}`}>
+                                            <div className={`p-3 rounded-lg border transition-all duration-300 ${eleveurOptions.pack1000.active ? "border-info/30 bg-info/5 " : "border-border bg-surface opacity-75 hover:opacity-100"}`}>
                                                 <div className="flex items-center gap-3">
                                                     <div className="relative w-9 h-9 shrink-0 bg-elevated/40 rounded-lg flex items-center justify-center border border-border">
-                                                        <Image src="https://api.dofusdu.de/dofus3/v1/img/item/93293-64.png" alt="1000 montures" fill className="object-contain p-1" />
+                                                        <Image src="/api/assets-dofus/items/93293?icon=1" alt="1000 montures" fill className="object-contain p-1" />
                                                     </div>
                                                     <div className="flex-1 min-w-0">
                                                         <p className="text-xs font-bold text-foreground leading-tight">Pack naissance 1000 montures</p>
@@ -1106,7 +1351,7 @@ export function ServiceForm({ open, onOpenChange, guildId }: ServiceFormProps) {
                                                             ...prev,
                                                             pack1000: { ...prev.pack1000, active: !prev.pack1000.active }
                                                         }))}
-                                                        className={`px-3 py-1.5 rounded-lg text-caption font-bold transition-all duration-200 ${eleveurOptions.pack1000.active ? "bg-success text-success-foreground font-bold hover:bg-success" : "bg-surface text-muted-foreground hover:text-success-foreground"}`}
+                                                        className={`px-3 py-1.5 rounded-lg text-caption font-bold transition-all duration-200 ${eleveurOptions.pack1000.active ? "bg-info text-info-foreground font-bold hover:bg-info" : "bg-surface text-muted-foreground hover:text-info-foreground"}`}
                                                     >
                                                         {eleveurOptions.pack1000.active ? "Activé" : "Proposer"}
                                                     </button>
@@ -1158,8 +1403,8 @@ export function ServiceForm({ open, onOpenChange, guildId }: ServiceFormProps) {
                                 </div>
                             )}
 
-                            {/* QUETE */}
-                            {category === "QUETE" && (
+                            {/* COMBAT DE QUETE */}
+                            {category === "COMBAT_QUETE" && (
                                 <div className="space-y-4">
                                     <div className="space-y-2">
                                         <Label className="text-muted-foreground text-xs font-bold">Sélectionner la quête *</Label>
@@ -1198,19 +1443,17 @@ export function ServiceForm({ open, onOpenChange, guildId }: ServiceFormProps) {
                             {/* OCRE */}
                             {category === "OCRE" && (
                                 <div className="space-y-4">
-                                    {/* Beautiful Dofus Card */}
-                                    <div className="flex gap-4 items-center p-3.5 rounded-lg border border-warning/20 bg-warning/5 ">
-                                        <div className="relative w-14 h-14 shrink-0 bg-warning/10 rounded-lg flex items-center justify-center border border-warning/20 ">
-                                            <Image
-                                                src="/assets/icons/ocre.png"
-                                                alt="Dofus Ocre"
-                                                width={48}
-                                                height={48}
-                                                className="object-contain"
-                                            />
-                                        </div>
-                                        <div className="space-y-0.5">
-                                            <span className="text-caption text-warning font-bold leading-none">L'Éternelle Moisson</span>
+                                    {/* En-tête Dofus Ocre */}
+                                    <div className="flex items-center gap-3 py-1">
+                                        <Image
+                                            src={serviceCategoryIconPath("OCRE")}
+                                            alt="Dofus Ocre"
+                                            width={56}
+                                            height={56}
+                                            className="shrink-0 object-contain"
+                                        />
+                                        <div className="min-w-0 space-y-0.5">
+                                            <span className="block text-caption text-info font-bold leading-none">L'Éternelle Moisson</span>
                                             <h4 className="text-sm font-bold text-foreground leading-tight">Dofus Ocre</h4>
                                             <p className="text-caption text-muted-foreground leading-normal">Configurez vos packs ou services liés à la quête Ocre.</p>
                                         </div>
@@ -1218,20 +1461,38 @@ export function ServiceForm({ open, onOpenChange, guildId }: ServiceFormProps) {
 
                                     <div className="space-y-2">
                                         <Label className="text-muted-foreground text-xs font-bold">Pack proposé *</Label>
-                                        <div className="flex gap-2">
-                                            {OCRE_PACKS.map((p) => (
-                                                <button
-                                                    key={p.value}
-                                                    type="button"
-                                                    onClick={() => setOcrePack(p.value)}
-                                                    className={`flex-1 px-3 py-2.5 rounded-lg text-xs font-bold border transition-all duration-200 ${ocrePack === p.value
-                                                        ? "border-warning bg-warning/15 text-warning"
-                                                        : "border-border bg-surface text-muted-foreground hover:border-border-strong"
-                                                        }`}
-                                                >
-                                                    {p.label}
-                                                </button>
-                                            ))}
+                                        <div className="flex flex-col gap-2 sm:flex-row">
+                                            {OCRE_PACKS.map((p) => {
+                                                const packIcons = serviceOcrePackIconPaths(p.label);
+                                                return (
+                                                    <button
+                                                        key={p.value}
+                                                        type="button"
+                                                        onClick={() => setOcrePack(p.value)}
+                                                        aria-pressed={ocrePack === p.value}
+                                                        className={`flex flex-1 items-center justify-center gap-2 px-3 py-2.5 rounded-lg text-xs font-bold border transition-all duration-200 ${ocrePack === p.value
+                                                            ? "border-info bg-info/15 text-info"
+                                                            : "border-border bg-surface text-muted-foreground hover:border-border-strong"
+                                                            }`}
+                                                    >
+                                                        {packIcons.length > 0 && (
+                                                            <span className="flex shrink-0 items-center gap-1" aria-hidden="true">
+                                                                {packIcons.map((iconPath, index) => (
+                                                                    <Image
+                                                                        key={`${iconPath}-${index}`}
+                                                                        src={iconPath}
+                                                                        alt=""
+                                                                        width={20}
+                                                                        height={20}
+                                                                        className="h-5 w-5 object-contain"
+                                                                    />
+                                                                ))}
+                                                            </span>
+                                                        )}
+                                                        {p.label}
+                                                    </button>
+                                                );
+                                            })}
                                         </div>
                                     </div>
 
@@ -1256,13 +1517,18 @@ export function ServiceForm({ open, onOpenChange, guildId }: ServiceFormProps) {
                             {/* TUTORAT */}
                             {category === "TUTORAT" && (
                                 <div className="space-y-4">
-                                    {/* Design Header Card for Tutorat */}
-                                    <div className="flex items-center gap-4 rounded-lg border border-success/20 bg-success/5 p-3.5">
-                                        <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg border border-success/20 bg-success/10 text-success">
-                                            <GraduationCap className="h-8 w-8" />
-                                        </div>
-                                        <div className="space-y-0.5">
-                                            <span className="text-caption font-bold leading-none text-success">Académie SigilOS</span>
+                                    {/* En-tête Tutorat */}
+                                    <div className="flex items-center gap-3 py-1">
+                                        <Image
+                                            src={serviceCategoryIconPath("TUTORAT")}
+                                            alt=""
+                                            width={36}
+                                            height={36}
+                                            className="h-9 w-9 shrink-0 object-contain"
+                                            aria-hidden="true"
+                                        />
+                                        <div className="min-w-0 space-y-0.5">
+                                            <span className="block text-caption font-bold leading-none text-info">Académie SigilOS</span>
                                             <h4 className="text-sm font-bold text-foreground leading-tight">Tutorat de Classe</h4>
                                             <p className="text-caption text-muted-foreground leading-normal">Partagez votre expertise ou proposez d'accompagner des membres sur leur classe.</p>
                                         </div>
@@ -1273,7 +1539,7 @@ export function ServiceForm({ open, onOpenChange, guildId }: ServiceFormProps) {
                                         <Label className="text-muted-foreground text-xs font-bold">
                                             Classes proposées <span className="text-muted-foreground font-normal">(optionnel)</span>
                                         </Label>
-                                        <div className="grid grid-cols-5 gap-2 rounded-lg border border-border bg-surface p-3">
+                                        <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
                                             {[...DOFUS_CLASSES].sort((a, b) => a.name.localeCompare(b.name)).map((cls) => {
                                                 const isSelected = tutoratClasses.includes(cls.id);
                                                 return (
@@ -1288,7 +1554,7 @@ export function ServiceForm({ open, onOpenChange, guildId }: ServiceFormProps) {
                                                         )}
                                                         className={`flex flex-col items-center gap-1.5 rounded-lg border-2 p-2 transition-colors group ${
                                                             isSelected
-                                                                ? "border-success/70 bg-success/15"
+                                                                ? "border-info/70 bg-info/15"
                                                                 : "border-border bg-surface hover:border-border-strong"
                                                         }`}
                                                     >
@@ -1300,15 +1566,15 @@ export function ServiceForm({ open, onOpenChange, guildId }: ServiceFormProps) {
                                                             />
                                                         </div>
                                                         <span className={`text-caption font-bold leading-none text-center truncate w-full ${
-                                                            isSelected ? "text-success" : "text-muted-foreground group-hover:text-foreground"
+                                                            isSelected ? "text-info" : "text-muted-foreground group-hover:text-foreground"
                                                         }`}>{cls.name}</span>
                                                     </button>
                                                 );
                                             })}
                                         </div>
                                         {tutoratClasses.length > 0 && (
-                                            <p className="text-caption font-bold text-success">
-                                                🎓 {tutoratClasses.length} classe{tutoratClasses.length > 1 ? "s" : ""} sélectionnée{tutoratClasses.length > 1 ? "s" : ""}
+                                            <p className="text-caption font-bold text-info">
+                                                {tutoratClasses.length} classe{tutoratClasses.length > 1 ? "s" : ""} sélectionnée{tutoratClasses.length > 1 ? "s" : ""}
                                             </p>
                                         )}
                                     </div>
@@ -1317,9 +1583,9 @@ export function ServiceForm({ open, onOpenChange, guildId }: ServiceFormProps) {
                                         <Label className="text-muted-foreground text-xs font-bold block mb-1">Prestations de Tutorat</Label>
 
                                         {/* Les bases */}
-                                        <div className={`rounded-lg border p-3 transition-colors ${tutoratBases ? "border-success/30 bg-success/5" : "border-border bg-surface opacity-75 hover:opacity-100"}`}>
+                                        <div className={`rounded-lg border p-3 transition-colors ${tutoratBases ? "border-info/30 bg-info/5" : "border-border bg-surface opacity-75 hover:opacity-100"}`}>
                                             <div className="flex items-center gap-3">
-                                                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-success/20 bg-success/10 text-success">
+                                                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-info/20 bg-info/10 text-info">
                                                     <span className="text-xs font-bold">1</span>
                                                 </div>
                                                 <div className="flex-1 min-w-0">
@@ -1329,7 +1595,7 @@ export function ServiceForm({ open, onOpenChange, guildId }: ServiceFormProps) {
                                                 <button
                                                     type="button"
                                                     onClick={() => setTutoratBases(!tutoratBases)}
-                                                    className={`rounded-lg px-3 py-1.5 text-caption font-bold transition-colors ${tutoratBases ? "bg-success text-success-foreground hover:bg-success/90" : "bg-surface text-muted-foreground hover:text-foreground"}`}
+                                                    className={`rounded-lg px-3 py-1.5 text-caption font-bold transition-colors ${tutoratBases ? "bg-info text-info-foreground hover:bg-info/90" : "bg-surface text-muted-foreground hover:text-foreground"}`}
                                                 >
                                                     {tutoratBases ? "Activé" : "Proposer"}
                                                 </button>
@@ -1352,9 +1618,9 @@ export function ServiceForm({ open, onOpenChange, guildId }: ServiceFormProps) {
                                         </div>
 
                                         {/* Avancé */}
-                                        <div className={`rounded-lg border p-3 transition-colors ${tutoratAvance ? "border-success/30 bg-success/5" : "border-border bg-surface opacity-75 hover:opacity-100"}`}>
+                                        <div className={`rounded-lg border p-3 transition-colors ${tutoratAvance ? "border-info/30 bg-info/5" : "border-border bg-surface opacity-75 hover:opacity-100"}`}>
                                             <div className="flex items-center gap-3">
-                                                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-success/20 bg-success/10 text-success">
+                                                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-info/20 bg-info/10 text-info">
                                                     <span className="text-xs font-bold">2</span>
                                                 </div>
                                                 <div className="flex-1 min-w-0">
@@ -1364,7 +1630,7 @@ export function ServiceForm({ open, onOpenChange, guildId }: ServiceFormProps) {
                                                 <button
                                                     type="button"
                                                     onClick={() => setTutoratAvance(!tutoratAvance)}
-                                                    className={`rounded-lg px-3 py-1.5 text-caption font-bold transition-colors ${tutoratAvance ? "bg-success text-success-foreground hover:bg-success/90" : "bg-surface text-muted-foreground hover:text-foreground"}`}
+                                                    className={`rounded-lg px-3 py-1.5 text-caption font-bold transition-colors ${tutoratAvance ? "bg-info text-info-foreground hover:bg-info/90" : "bg-surface text-muted-foreground hover:text-foreground"}`}
                                                 >
                                                     {tutoratAvance ? "Activé" : "Proposer"}
                                                 </button>
@@ -1387,9 +1653,9 @@ export function ServiceForm({ open, onOpenChange, guildId }: ServiceFormProps) {
                                         </div>
 
                                         {/* Les Stuff */}
-                                        <div className={`rounded-lg border p-3 transition-colors ${tutoratStuff ? "border-success/30 bg-success/5" : "border-border bg-surface opacity-75 hover:opacity-100"}`}>
+                                        <div className={`rounded-lg border p-3 transition-colors ${tutoratStuff ? "border-info/30 bg-info/5" : "border-border bg-surface opacity-75 hover:opacity-100"}`}>
                                             <div className="flex items-center gap-3">
-                                                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-success/20 bg-success/10 text-success">
+                                                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-info/20 bg-info/10 text-info">
                                                     <span className="text-xs font-bold">3</span>
                                                 </div>
                                                 <div className="flex-1 min-w-0">
@@ -1399,7 +1665,7 @@ export function ServiceForm({ open, onOpenChange, guildId }: ServiceFormProps) {
                                                 <button
                                                     type="button"
                                                     onClick={() => setTutoratStuff(!tutoratStuff)}
-                                                    className={`rounded-lg px-3 py-1.5 text-caption font-bold transition-colors ${tutoratStuff ? "bg-success text-success-foreground hover:bg-success/90" : "bg-surface text-muted-foreground hover:text-foreground"}`}
+                                                    className={`rounded-lg px-3 py-1.5 text-caption font-bold transition-colors ${tutoratStuff ? "bg-info text-info-foreground hover:bg-info/90" : "bg-surface text-muted-foreground hover:text-foreground"}`}
                                                 >
                                                     {tutoratStuff ? "Activé" : "Proposer"}
                                                 </button>
@@ -1425,7 +1691,7 @@ export function ServiceForm({ open, onOpenChange, guildId }: ServiceFormProps) {
                             )}
 
                             {/* Description for non-Quete categories */}
-                            {category !== "QUETE" && (
+                            {category !== "COMBAT_QUETE" && (
                                 <div className="space-y-2">
                                     <Label className="text-muted-foreground text-xs font-bold">Remarque / Détails</Label>
                                     <Input
@@ -1454,7 +1720,7 @@ export function ServiceForm({ open, onOpenChange, guildId }: ServiceFormProps) {
                             {/* Contact Method */}
                             <div className="space-y-2">
                                 <Label className="text-muted-foreground text-xs font-bold">Contact préféré</Label>
-                                <div className="flex gap-3">
+                                <div className="flex flex-wrap gap-3">
                                     <button
                                         type="button"
                                         onClick={() => setContactDiscord(v => !v)}
@@ -1479,6 +1745,26 @@ export function ServiceForm({ open, onOpenChange, guildId }: ServiceFormProps) {
                                     </button>
                                 </div>
                             </div>
+
+                            {/* Publication Discord */}
+                            <div className="flex items-center justify-between gap-3 py-1">
+                                <div className="min-w-0">
+                                    <p className="text-xs font-bold text-foreground">Publier la carte Discord</p>
+                                    <p className="text-caption text-muted-foreground">
+                                        La carte du forum d&apos;annonces suit l&apos;annonce à chaque enregistrement.
+                                    </p>
+                                </div>
+                                <button
+                                    type="button"
+                                    role="switch"
+                                    aria-checked={publishToDiscord}
+                                    aria-label="Publier la carte Discord"
+                                    onClick={() => setPublishToDiscord(v => !v)}
+                                    className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${publishToDiscord ? "bg-info" : "bg-muted"}`}
+                                >
+                                    <span className={`inline-block h-4 w-4 transform rounded-full bg-background transition-transform ${publishToDiscord ? "translate-x-6" : "translate-x-1"}`} />
+                                </button>
+                            </div>
                         </div>
 
                         <div className="da-modal-foot">
@@ -1488,10 +1774,10 @@ export function ServiceForm({ open, onOpenChange, guildId }: ServiceFormProps) {
                                 disabled={loading || !title.trim()}
                                 className="h-12 flex-1 bg-accent font-bold text-accent-foreground hover:bg-accent/90"
                             >
-                                {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Publier"}
+                                {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : isEdit ? "Enregistrer" : "Publier"}
                             </Button>
                         </div>
-                    </div>
+                    </>
                 )}
             </DialogContent>
 

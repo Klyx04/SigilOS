@@ -2,12 +2,11 @@
 
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
-import { Loader2, Save, Send, Settings, UserPlus } from "lucide-react";
+import { Info, Loader2, Save, Settings, UserPlus } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { MemberCombobox, type MemberComboboxOption } from "@/components/shared/member-combobox";
 import { GameIcon } from "@/components/shared/game-icon";
@@ -16,12 +15,12 @@ import {
     WELCOME_TEMPLATE_FIELDS,
     fillWelcomeTemplate,
     insertWelcomeTemplateField,
+    splitWelcomePreviewParts,
 } from "@/lib/trial-checklist";
 import {
     getWelcomeComposerData,
     getWelcomeMemberPreview,
     saveWelcomeTemplate,
-    sendWelcomeEmbed,
     type WelcomeComposerData,
     type WelcomeMemberContext,
 } from "@/server/actions/welcome-actions";
@@ -56,12 +55,10 @@ export function WelcomeEmbedComposer({
     const [previewLoading, setPreviewLoading] = useState(false);
     const [title, setTitle] = useState("");
     const [description, setDescription] = useState("");
-    const [roleIds, setRoleIds] = useState<string[]>([]);
     const [activeField, setActiveField] = useState<"title" | "description">("description");
     const titleRef = useRef<HTMLInputElement>(null);
     const descriptionRef = useRef<HTMLTextAreaElement>(null);
     const [isSaving, startSave] = useTransition();
-    const [isSending, startSend] = useTransition();
 
     const memberOptions = useMemo<MemberComboboxOption[]>(() => {
         const rowByKey = new Map(rows.map((row) => [row.key, row]));
@@ -89,7 +86,6 @@ export function WelcomeEmbedComposer({
             setConfig(res.data);
             setTitle(res.data.title);
             setDescription(res.data.description);
-            setRoleIds(res.data.pingRoleIds);
             setSelectedKey((prev) => prev || options[0]?.key || "");
             setLoading(false);
         })();
@@ -112,10 +108,7 @@ export function WelcomeEmbedComposer({
             .then((res) => {
                 if (!active) return;
                 if (res.success && res.data) setPreview(res.data);
-                else {
-                    setPreview(null);
-                    if (res.error) toast.error(res.error);
-                }
+                else setPreview(null);
             })
             .catch(() => {
                 if (active) setPreview(null);
@@ -126,6 +119,7 @@ export function WelcomeEmbedComposer({
         return () => {
             active = false;
         };
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [guildId, selectedOption?.key]);
 
     if (loading) {
@@ -146,7 +140,7 @@ export function WelcomeEmbedComposer({
 
     const previewTitle = preview ? fillWelcomeTemplate(title, preview.vars) : title;
     const previewDescription = preview ? fillWelcomeTemplate(description, preview.vars) : description;
-    const selectedRoles = (config.availablePingRoles || []).filter((role) => roleIds.includes(role.id));
+    const descriptionParts = splitWelcomePreviewParts(previewDescription, preview?.displayName || "Membre");
 
     function insertField(token: string) {
         const isTitle = activeField === "title";
@@ -179,37 +173,14 @@ export function WelcomeEmbedComposer({
         });
     }
 
-    function handleSend() {
-        if (!selectedOption) {
-            toast.error("Choisis le membre à accueillir.");
-            return;
-        }
-        if (!config?.channelId) {
-            toast.error("Configure d'abord un salon de bienvenue dans Paramètres ▸ Bienvenue.");
-            return;
-        }
-        startSend(async () => {
-            const res = await sendWelcomeEmbed(guildId, {
-                member: selectedOption.ref,
-                title,
-                description,
-                roleIds,
-            });
-            if (!res.success) {
-                toast.error(res.error || "Envoi impossible");
-                return;
-            }
-            toast.success(`Embed de bienvenue envoyé pour ${selectedOption.label}`);
-        });
-    }
-
     return (
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]">
             <section className="space-y-4 rounded-lg border border-border bg-surface p-4">
                 <div>
-                    <h3 className="text-sm font-semibold text-foreground">Composer l&apos;accueil</h3>
+                    <h3 className="text-sm font-semibold text-foreground">Modèle d&apos;accueil Discord</h3>
                     <p className="mt-0.5 text-xs text-muted-foreground">
-                        Le staff peut envoyer cet embed quand il veut. Les mentions Discord et les données de classe / succès sont injectées automatiquement.
+                        Configure ici le texte utilisé par la guilde. Pour envoyer un accueil, clique sur{" "}
+                        <strong className="text-foreground">« Accueillir sur Discord »</strong> directement dans la fiche du membre.
                     </p>
                 </div>
 
@@ -232,19 +203,6 @@ export function WelcomeEmbedComposer({
                     </Link>
                 </div>
 
-                <div className="space-y-1">
-                    <span className="text-xs font-medium text-muted-foreground">Membre à accueillir</span>
-                    <MemberCombobox
-                        options={memberOptions}
-                        selectedId={selectedKey}
-                        onSelect={(member) => setSelectedKey(member.id)}
-                        placeholder={memberOptions.length === 0 ? "Aucun membre disponible" : "Choisir un membre…"}
-                        searchPlaceholder="Rechercher un pseudo…"
-                        emptyText="Aucun membre trouvé."
-                        disabled={memberOptions.length === 0}
-                    />
-                </div>
-
                 <div className="space-y-1.5">
                     <span className="text-xs font-medium text-muted-foreground">Champs dynamiques — choix direct</span>
                     <div className="flex flex-wrap gap-2">
@@ -262,7 +220,7 @@ export function WelcomeEmbedComposer({
                         ))}
                     </div>
                     <p className="text-caption text-muted-foreground">
-                        Clique un champ pour l&apos;insérer au curseur dans le titre ou la description.
+                        Clique un champ pour l&apos;insérer au curseur. Pour les joueurs &gt; 200, <code className="text-foreground">{"{niveau}"}</code> affiche automatiquement le niveau Oméga (ex. <strong>Ω 23</strong>).
                     </p>
                 </div>
 
@@ -290,53 +248,40 @@ export function WelcomeEmbedComposer({
                     />
                 </label>
 
-                <div className="space-y-1.5">
-                    <p className="text-xs font-medium text-muted-foreground">
-                        Rôles à mentionner (whitelist de la guilde, {selectedRoles.length}/10)
-                    </p>
-                    {config.availablePingRoles.length === 0 ? (
-                        <p className="rounded-md border border-dashed border-border p-2.5 text-xs text-muted-foreground">
-                            Aucun rôle autorisé. Choisis-les dans Paramètres ▸ Bienvenue.
-                        </p>
-                    ) : (
-                        <div className="flex flex-wrap gap-2">
-                            {config.availablePingRoles.map((role) => {
-                                const checked = roleIds.includes(role.id);
-                                return (
-                                    <label
-                                        key={role.id}
-                                        className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-border bg-background/40 px-2.5 py-1.5 text-xs text-foreground"
-                                    >
-                                        <Checkbox
-                                            checked={checked}
-                                            onCheckedChange={(next) =>
-                                                setRoleIds((prev) =>
-                                                    next === true ? [...new Set([...prev, role.id])].slice(0, 10) : prev.filter((id) => id !== role.id),
-                                                )
-                                            }
-                                        />
-                                        @{role.name}
-                                    </label>
-                                );
-                            })}
-                        </div>
-                    )}
+                <div className="flex items-start gap-2 rounded-md border border-border bg-background/40 p-2.5 text-xs text-muted-foreground">
+                    <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span>
+                        Rôles autorisés en mention :{" "}
+                        {config.availablePingRoles.length > 0
+                            ? config.availablePingRoles.map((r) => `@${r.name}`).join(", ")
+                            : "aucun (à choisir dans Paramètres ▸ Bienvenue)"}
+                        . Le staff pourra cocher/décocher les rôles et ajouter un mot perso à l&apos;envoi.
+                    </span>
                 </div>
 
-                <div className="flex flex-wrap justify-end gap-2">
-                    <Button variant="outline" onClick={handleSave} disabled={isSaving} className="gap-2">
+                <div className="flex justify-end">
+                    <Button onClick={handleSave} disabled={isSaving} className="gap-2">
                         {isSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
                         Enregistrer le modèle
-                    </Button>
-                    <Button onClick={handleSend} disabled={isSending || !selectedOption} className="gap-2">
-                        {isSending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-                        Envoyer l&apos;embed
                     </Button>
                 </div>
             </section>
 
             <aside className="space-y-3 rounded-lg border border-border bg-background/50 p-4">
-                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Prévisualisation Discord</p>
+                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Aperçu du modèle</p>
+
+                <div className="space-y-1">
+                    <span className="text-caption text-muted-foreground">Tester l&apos;aperçu avec (aucun envoi)</span>
+                    <MemberCombobox
+                        options={memberOptions}
+                        selectedId={selectedKey}
+                        onSelect={(member) => setSelectedKey(member.id)}
+                        placeholder={memberOptions.length === 0 ? "Aucun membre disponible" : "Choisir un exemple…"}
+                        searchPlaceholder="Rechercher un pseudo…"
+                        emptyText="Aucun membre trouvé."
+                        disabled={memberOptions.length === 0}
+                    />
+                </div>
 
                 {previewLoading && (
                     <div className="flex items-center gap-2 text-xs text-muted-foreground">
@@ -349,7 +294,10 @@ export function WelcomeEmbedComposer({
                     <p className="text-xs text-muted-foreground">
                         Mentions :{" "}
                         <span className="font-medium text-foreground">
-                            {[...selectedRoles.map((role) => `@${role.name}`), preview ? `@${preview.displayName}` : "@Membre"].join(" ")}
+                            {[
+                                ...(config.availablePingRoles || []).map((role) => `@${role.name}`),
+                                preview ? `@${preview.displayName}` : "@Membre",
+                            ].join(" ")}
                         </span>
                     </p>
 
@@ -362,7 +310,18 @@ export function WelcomeEmbedComposer({
                                     <p className="text-sm font-semibold text-foreground">{previewTitle || "Titre de l'embed"}</p>
                                 </div>
                                 <p className="whitespace-pre-wrap break-words text-xs leading-relaxed text-foreground/90">
-                                    {previewDescription || "Description de l'embed"}
+                                    {descriptionParts.map((part, idx) =>
+                                        part.kind === "mention" ? (
+                                            <span
+                                                key={idx}
+                                                className="rounded bg-accent-soft px-1 py-0.5 font-medium text-accent"
+                                            >
+                                                {part.text}
+                                            </span>
+                                        ) : (
+                                            <span key={idx}>{part.text}</span>
+                                        ),
+                                    )}
                                 </p>
                                 {preview && (
                                     <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-border pt-2.5 text-caption text-muted-foreground">
@@ -383,11 +342,11 @@ export function WelcomeEmbedComposer({
                                             ) : (
                                                 <GameIcon src="shiny-sword.png" className="h-4 w-4" />
                                             )}
-                                            <span>Classe : {preview.vars.classe}</span>
+                                            <span>{preview.vars.classe}</span>
                                         </span>
                                         <span className="inline-flex items-center gap-1">
                                             <GameIcon src="experience.png" className="h-4 w-4" />
-                                            Niveau : {preview.vars.niveau}
+                                            {preview.vars.niveau}
                                         </span>
                                         <span className="inline-flex items-center gap-1">
                                             <GameIcon src="trophy-1.png" className="h-4 w-4" />
@@ -406,14 +365,6 @@ export function WelcomeEmbedComposer({
                         </div>
                     </div>
                 </div>
-
-                {preview && (
-                    <p className="text-caption text-muted-foreground">
-                        Détection automatique : classe <strong className="text-foreground">{preview.vars.classe}</strong>, niveau{" "}
-                        <strong className="text-foreground">{preview.vars.niveau}</strong>, succès{" "}
-                        <strong className="text-foreground">{preview.vars.succes}</strong>.
-                    </p>
-                )}
             </aside>
         </div>
     );

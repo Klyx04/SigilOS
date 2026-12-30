@@ -36,7 +36,9 @@ import {
     FileText,
     Tv2,
     ChevronDown,
+    ClipboardCheck,
 } from "lucide-react";
+import { EventAttendanceDialog } from "./event-attendance-dialog";
 import {
     Dialog,
     DialogContent,
@@ -325,6 +327,7 @@ export function EventDetailModal({
     const [raidScore, setRaidScore] = useState("");
     const [presentParticipants, setPresentParticipants] = useState<Set<string>>(new Set());
     const [isCompletingRaid, setIsCompletingRaid] = useState(false);
+    const [attendanceOpen, setAttendanceOpen] = useState(false);
     const [confirmRaidComplete, setConfirmRaidComplete] = useState(false);
     // R1 « no-show » : motif de chaque inscrit **décoché** (défaut « Prévenu », consigne §14).
     const [absenceReasons, setAbsenceReasons] = useState<Record<string, RaidAbsenceReason>>({});
@@ -736,7 +739,7 @@ export function EventDetailModal({
                                 >
                                     {event.type === "KRALAMOURE" ? (
                                         // eslint-disable-next-line @next/next/no-img-element
-                                        <img src="/assets/calendar/kralamoure-head.png" alt="Kralamoure" className="h-full w-full object-contain p-1.5" />
+                                        <img src="/assets/calendar/kralamoure.webp" alt="Kralamoure" className="h-full w-full object-contain p-1.5" />
                                     ) : isRaid ? (
                                         <Image
                                             src={resolveEventImagePath(event.type, eventMetadata)}
@@ -889,6 +892,19 @@ export function EventDetailModal({
                                         bouton « Terminer l'event » ici (décision user
                                         18/09/2026). Les events Discord classiques et
                                         les Raids gardent leur flux habituel. */}
+                                    {/* Bouton Présences — visible au staff ET au créateur de l'événement (Lot 2). */}
+                                    {!isKrala && !isExternal && (canManageEvent || canManageRaid) && (
+                                        <Button
+                                            size="sm"
+                                            variant="outline"
+                                            onClick={() => setAttendanceOpen(true)}
+                                            disabled={isLoading}
+                                            className="gap-1.5"
+                                        >
+                                            <ClipboardCheck className="h-4 w-4" aria-hidden="true" />
+                                            Présences
+                                        </Button>
+                                    )}
                                     {effectiveStatus === "PUBLISHED" && onComplete && !isKrala && (
                                         isRaid ? (
                                             canCloseRaid && (
@@ -2074,6 +2090,15 @@ export function EventDetailModal({
                 myCharacters={myCharacters}
                 onSubmit={handleRegistration}
             />
+
+            {!isKrala && !isExternal && (canManageEvent || canManageRaid) && (
+                <EventAttendanceDialog
+                    guildId={guildId}
+                    eventId={event.id}
+                    open={attendanceOpen}
+                    onOpenChange={setAttendanceOpen}
+                />
+            )}
 
             <CalendarDiscordDialog
                 isOpen={discordDialogOpen}

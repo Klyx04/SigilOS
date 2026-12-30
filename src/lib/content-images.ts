@@ -4,7 +4,7 @@
  * Les trois chemins d'écriture d'image du site rendent un chemin **interne** :
  *  - `/api/upload` (docs, guides, assets — super-admin) ;
  *  - `uploadGuildImage` (étendard/photo de présentation) ;
- *  - `uploadProofImage` (preuves de prêt / coffre / kamas).
+ *  - `uploadProofImage` (preuves de prêt / kamas).
  *
  * Une URL **externe** (`https://…`), un `data:` (base64) ou un chemin protocol-relative
  * (`//hôte`) n'a donc aucune raison légitime dans un contenu éditable : c'est exactement

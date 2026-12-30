@@ -21,6 +21,7 @@ import {
     type ActivityView
 } from "@/server/actions/ladder-actions";
 import { formatSeniority } from "@/lib/ladder-utils";
+import { DOFUS_CLASSES, getClass } from "@/lib/dofus-assets";
 import {
     describePresenceFilter,
     presenceFilterLabels,
@@ -45,6 +46,7 @@ export function LadderClient({ guildId, canValidate, hasPseudoIssue, pseudoDofus
     const [discordMetric, setDiscordMetric] = useState<"messages" | "voice" | "reactions" | "stream" | "replies">("messages");
     // Profil de présence (onglet Discord) : qui vit sur le serveur, jamais un blâme.
     const [presenceFilter, setPresenceFilter] = useState<DiscordPresenceFilter>("all");
+    const [classFilter, setClassFilter] = useState<string>("all");
     const [activityView, setActivityView] = useState<ActivityView>("weekly");
     const [raidFilter, setRaidFilter] = useState<"all" | "jardin" | "gigalodon">("all");
     const [ladder, setLadder] = useState<LadderEntry[]>([]);
@@ -57,7 +59,12 @@ export function LadderClient({ guildId, canValidate, hasPseudoIssue, pseudoDofus
     const [debouncedSearch, setDebouncedSearch] = useState("");
     // Dernier sync ladder de la guilde (affiché pour que les membres sachent
     // d'où datent les chiffres).
-    const [syncInfo, setSyncInfo] = useState<{ lastSyncAt: string | null; syncedCount: number; totalCount: number } | null>(null);
+    const [syncInfo, setSyncInfo] = useState<{
+        lastSyncAt: string | null;
+        syncedCount: number;
+        totalCount: number;
+        measuredSinceAt?: string | null;
+    } | null>(null);
 
     useEffect(() => {
         getLadderSyncInfo(guildId).then((res) => {
@@ -134,7 +141,7 @@ export function LadderClient({ guildId, canValidate, hasPseudoIssue, pseudoDofus
         switch (activeTab) {
             case "activity":
                 return (
-                    <div className="flex items-center gap-1.5 font-black">
+                    <div className="flex items-center gap-1.5 font-semibold">
                         <span>{entry.value.toLocaleString()}</span>
                         <Image src="/assets/icons/pa.png" alt="PA" width={16} height={16} className="object-contain" />
                     </div>
@@ -147,14 +154,14 @@ export function LadderClient({ guildId, canValidate, hasPseudoIssue, pseudoDofus
                 return `${entry.value.toLocaleString()} pts`;
             case "general":
                 return (
-                    <div className="flex items-center gap-1.5 font-black">
+                    <div className="flex items-center gap-1.5 font-semibold">
                         <span>{Number(entry.totalXpBigInt || 0).toLocaleString()}</span>
                         <Image src="/assets/icons/pa.png" alt="PA" width={16} height={16} className="object-contain" />
                     </div>
                 );
             case "guildatons":
                 return (
-                    <div className="flex items-center gap-1.5 font-black text-warning">
+                    <div className="flex items-center gap-1.5 font-semibold text-warning">
                         <span>{entry.value.toLocaleString()}</span>
                         <Image src="/assets/icons/guildatons.png" alt="G" width={16} height={16} className="object-contain" />
                     </div>
@@ -162,8 +169,8 @@ export function LadderClient({ guildId, canValidate, hasPseudoIssue, pseudoDofus
             case "discord":
                 if (discordMetric === "messages") {
                     return (
-                        <div className="flex items-center gap-2 font-black text-info">
-                            <Zap className="w-3.5 h-3.5 fill-indigo-400" />
+                        <div className="flex items-center gap-2 font-semibold text-info">
+                            <Zap className="h-3.5 w-3.5" />
                             <span>{entry.value.toLocaleString()} messages</span>
                         </div>
                     );
@@ -175,20 +182,20 @@ export function LadderClient({ guildId, canValidate, hasPseudoIssue, pseudoDofus
                     const mins = totalMinutes % 60;
 
                     return (
-                        <div className="flex items-center gap-2 font-black text-info">
-                            <Clock className="w-3.5 h-3.5" />
-                            <div className="flex gap-1 items-baseline">
-                                {months > 0 && <span>{months}<span className="text-caption text-muted-foreground font-medium ml-0.5">M</span></span>}
-                                {days > 0 && <span>{days}<span className="text-caption text-muted-foreground font-medium ml-0.5">J</span></span>}
-                                {hours > 0 && <span>{hours}<span className="text-caption text-muted-foreground font-medium ml-0.5">H</span></span>}
-                                <span>{mins}<span className="text-caption text-muted-foreground font-medium ml-0.5">m</span></span>
+                        <div className="flex items-center gap-2 font-semibold text-info">
+                            <Clock className="h-3.5 w-3.5" />
+                            <div className="flex items-baseline gap-1">
+                                {months > 0 && <span>{months}<span className="ml-0.5 text-caption font-medium text-muted-foreground">M</span></span>}
+                                {days > 0 && <span>{days}<span className="ml-0.5 text-caption font-medium text-muted-foreground">J</span></span>}
+                                {hours > 0 && <span>{hours}<span className="ml-0.5 text-caption font-medium text-muted-foreground">H</span></span>}
+                                <span>{mins}<span className="ml-0.5 text-caption font-medium text-muted-foreground">m</span></span>
                             </div>
                         </div>
                     );
                 } else if (discordMetric === "reactions") {
                     return (
-                        <div className="flex items-center gap-2 font-black text-warning">
-                            <Heart className="w-3.5 h-3.5 fill-amber-400" />
+                        <div className="flex items-center gap-2 font-semibold text-warning">
+                            <Heart className="h-3.5 w-3.5" />
                             <span>{entry.value.toLocaleString()} reçues</span>
                         </div>
                     );
@@ -197,15 +204,15 @@ export function LadderClient({ guildId, canValidate, hasPseudoIssue, pseudoDofus
                     const hours = Math.floor(totalMinutes / 60);
                     const mins = totalMinutes % 60;
                     return (
-                        <div className="flex items-center gap-2 font-black text-pink-400">
-                            <Tv className="w-3.5 h-3.5" />
+                        <div className="flex items-center gap-2 font-semibold text-accent">
+                            <Tv className="h-3.5 w-3.5" />
                             <span>{hours > 0 ? `${hours}h ${mins}m` : `${mins}m`} stream</span>
                         </div>
                     );
                 } else {
                     return (
-                        <div className="flex items-center gap-2 font-black text-info">
-                            <MessageSquare className="w-3.5 h-3.5" />
+                        <div className="flex items-center gap-2 font-semibold text-info">
+                            <MessageSquare className="h-3.5 w-3.5" />
                             <span>{entry.value.toLocaleString()} réponses</span>
                         </div>
                     );
@@ -213,23 +220,23 @@ export function LadderClient({ guildId, canValidate, hasPseudoIssue, pseudoDofus
             case "raids":
                 return (
                     <div className="flex flex-col items-end text-right">
-                        <div className="flex items-center gap-1.5 font-black text-danger">
+                        <div className="flex items-center gap-1.5 font-semibold text-danger">
                             <span>{entry.value} {entry.value > 1 ? "raids" : "raid"}</span>
                         </div>
                         {entry.averageScore !== undefined && entry.averageScore > 0 && (
-                            <span className="text-caption text-muted-foreground font-bold uppercase tracking-wider mt-0.5">
-                                Score Moyen: {Math.round(entry.averageScore).toLocaleString()} pts
+                            <span className="mt-0.5 text-caption font-medium uppercase tracking-wide text-muted-foreground">
+                                Score Moyen : {Math.round(entry.averageScore).toLocaleString()} pts
                             </span>
                         )}
-                        <div className="flex items-center gap-2 mt-1">
+                        <div className="mt-1 flex items-center gap-2">
                             {entry.jardinCount !== undefined && entry.jardinCount > 0 && (
-                                <Badge variant="outline" className="text-caption font-black border-success/20 text-success bg-success/5 px-1.5 py-0 uppercase tracking-tighter">
-                                    🌿 {entry.jardinCount} Jardin
+                                <Badge variant="outline" className="border-success/20 bg-success/5 px-1.5 py-0 text-caption font-semibold uppercase text-success">
+                                    {entry.jardinCount} Jardin
                                 </Badge>
                             )}
                             {entry.gigalodonCount !== undefined && entry.gigalodonCount > 0 && (
-                                <Badge variant="outline" className="text-caption font-black border-info/20 text-info bg-info/5 px-1.5 py-0 uppercase tracking-tighter">
-                                    🦈 {entry.gigalodonCount} Gigalodon
+                                <Badge variant="outline" className="border-info/20 bg-info/5 px-1.5 py-0 text-caption font-semibold uppercase text-info">
+                                    {entry.gigalodonCount} Gigalodon
                                 </Badge>
                             )}
                         </div>
@@ -293,9 +300,9 @@ export function LadderClient({ guildId, canValidate, hasPseudoIssue, pseudoDofus
                 </div>
             </div>
 
-            <div className="max-w-7xl mx-auto px-4 space-y-8">
+            <div className="space-y-6">
                 {/* Contexte du classement : titre, description, période */}
-                <div className="rounded-xl border border-border bg-card px-4 py-3.5">
+                <div className="da-ladder-toolbar px-4 py-3.5">
                     <div className="flex flex-wrap items-center gap-3">
                         <div className="flex-1 min-w-[220px]">
                             <h2 className="text-sm font-semibold text-foreground">
@@ -417,11 +424,38 @@ export function LadderClient({ guildId, canValidate, hasPseudoIssue, pseudoDofus
                                 })
                                 : "jamais"}
                             {" "}· {syncInfo.syncedCount}/{syncInfo.totalCount} pseudos synchronisés
+                            {activeTab === "discord" && syncInfo.measuredSinceAt && (
+                                <>
+                                    {" "}·{" "}
+                                    <span>
+                                        Mesuré depuis le{" "}
+                                        {new Date(syncInfo.measuredSinceAt).toLocaleDateString("fr-FR", {
+                                            day: "2-digit",
+                                            month: "2-digit",
+                                            year: "numeric",
+                                        })}
+                                    </span>
+                                </>
+                            )}
                         </p>
                     )}
                 </div>
 
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center gap-2">
+                    <Select value={classFilter} onValueChange={setClassFilter}>
+                        <SelectTrigger className="h-9 w-full rounded-lg border-border bg-surface text-xs font-medium sm:w-44" aria-label="Filtrer par classe">
+                            <SelectValue placeholder="Classe" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="all">Toutes les classes</SelectItem>
+                            {DOFUS_CLASSES.map((cls) => (
+                                <SelectItem key={cls.id} value={cls.id}>
+                                    {cls.name}
+                                </SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+
                     {canValidate && (
                         <Button
                             asChild
@@ -463,75 +497,86 @@ export function LadderClient({ guildId, canValidate, hasPseudoIssue, pseudoDofus
                 {loading ? (
                     <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 text-muted-foreground">
                         <Loader2 className="h-8 w-8 animate-spin" />
-                        <span className="text-caption font-black uppercase tracking-widest">Calcul du classement...</span>
+                        <span className="text-caption font-semibold uppercase tracking-wide">Calcul du classement…</span>
                     </div>
-                ) : ladder.length === 0 ? (
-                    <div className="absolute inset-0 flex items-center justify-center text-muted-foreground">
-                        <p className="text-xs font-medium italic">
-                            {search.trim()
-                                ? "Aucun membre ne correspond à cette recherche."
-                                : activeTab === "discord" && presenceFilter !== "all"
-                                    ? `Personne dans « ${presenceLabels[presenceFilter]} » pour l'instant.`
-                                    : "Aucune donnée disponible pour ce classement."}
-                        </p>
-                    </div>
-                ) : (
-                    <div className="space-y-8">
-                        <div className="max-w-4xl mx-auto grid grid-cols-1 gap-2 animate-in fade-in slide-in-from-bottom-2 duration-300" data-tour="ladder-list">
-                            {ladder.map((entry) => (
-                                <LeaderboardCard
-                                    key={entry.profileId}
-                                    entry={entry}
-                                    valueLabel={getValueLabel(entry)}
-                                    accentColor={
-                                        activeTab === 'activity' ? 'emerald' : 
-                                        activeTab === 'contribution' ? 'purple' : 
-                                        activeTab === 'seniority' ? 'cyan' : 
-                                        activeTab === 'guildatons' ? 'yellow' : 
-                                        activeTab === 'discord' ? (discordMetric === 'messages' ? 'indigo' : 'cyan') :
-                                        (activeTab === 'general' ? 'blue' : 'amber')
-                                    }
-                                />
-                            ))}
-                        </div>
-
-                        {/* Pagination UI */}
-                        {pagination && pagination.totalPages > 1 && (
-                            <div className="flex flex-col sm:flex-row items-center justify-center gap-6 py-8 border-t border-border animate-in fade-in slide-in-from-bottom-4 duration-300" data-tour="ladder-pagination">
-                                <div className="flex items-center gap-2">
-                                    <Button
-                                        variant="outline"
-                                        size="icon"
-                                        onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
-                                        disabled={currentPage === 1}
-                                        className="w-10 h-10 rounded-xl bg-surface border-border hover:bg-surface disabled:opacity-30 transition-all"
-                                    >
-                                        <ChevronLeft className="w-5 h-5 text-muted-foreground" />
-                                    </Button>
-
-                                    <div className="flex items-center gap-1.5 px-4 h-10 rounded-xl bg-surface border border-border">
-                                        <span className="text-caption font-black text-foreground">{currentPage}</span>
-                                        <span className="text-caption font-black text-muted-foreground">/</span>
-                                        <span className="text-caption font-black text-muted-foreground">{pagination.totalPages}</span>
-                                    </div>
-
-                                    <Button
-                                        variant="outline"
-                                        size="icon"
-                                        onClick={() => setCurrentPage(p => Math.min(pagination.totalPages, p + 1))}
-                                        disabled={currentPage === pagination.totalPages}
-                                        className="w-10 h-10 rounded-xl bg-surface border-border hover:bg-surface disabled:opacity-30 transition-all"
-                                    >
-                                        <ChevronRight className="w-5 h-5 text-muted-foreground" />
-                                    </Button>
-                                </div>
-                                <div className="text-caption font-black uppercase tracking-[0.2em] text-muted-foreground">
-                                    Total: {pagination.totalCount.toLocaleString()} membres
-                                </div>
+                ) : (() => {
+                    const visibleLadder =
+                        classFilter === "all"
+                            ? ladder
+                            : ladder.filter((entry) => getClass(entry.classe || "")?.id === classFilter);
+                    if (visibleLadder.length === 0) {
+                        return (
+                            <div className="absolute inset-0 flex items-center justify-center text-muted-foreground">
+                                <p className="text-xs font-medium">
+                                    {search.trim() || classFilter !== "all"
+                                        ? "Aucun membre ne correspond à ces filtres sur cette page."
+                                        : activeTab === "discord" && presenceFilter !== "all"
+                                            ? `Personne dans « ${presenceLabels[presenceFilter]} » pour l'instant.`
+                                            : "Aucune donnée disponible pour ce classement."}
+                                </p>
                             </div>
-                        )}
-                    </div>
-                )}
+                        );
+                    }
+                    return (
+                        <div className="space-y-8">
+                            <div className="mx-auto grid max-w-4xl grid-cols-1 gap-2" data-tour="ladder-list">
+                                {visibleLadder.map((entry) => (
+                                    <LeaderboardCard
+                                        key={entry.profileId}
+                                        entry={entry}
+                                        valueLabel={getValueLabel(entry)}
+                                        accentColor={
+                                            activeTab === 'activity' ? 'emerald' :
+                                            activeTab === 'contribution' ? 'purple' :
+                                            activeTab === 'seniority' ? 'cyan' :
+                                            activeTab === 'guildatons' ? 'yellow' :
+                                            activeTab === 'discord' ? (discordMetric === 'messages' ? 'indigo' : 'cyan') :
+                                            (activeTab === 'general' ? 'blue' : 'amber')
+                                        }
+                                    />
+                                ))}
+                            </div>
+
+                            {/* Pagination UI */}
+                            {pagination && pagination.totalPages > 1 && (
+                                <div className="flex flex-col items-center justify-center gap-4 border-t border-border py-6 sm:flex-row" data-tour="ladder-pagination">
+                                    <div className="flex items-center gap-2">
+                                        <Button
+                                            variant="outline"
+                                            size="icon"
+                                            onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                                            disabled={currentPage === 1}
+                                            className="h-10 w-10 rounded-lg border-border bg-surface disabled:opacity-30"
+                                            aria-label="Page précédente"
+                                        >
+                                            <ChevronLeft className="h-5 w-5 text-muted-foreground" />
+                                        </Button>
+
+                                        <div className="flex h-10 items-center gap-1.5 rounded-lg border border-border bg-surface px-4">
+                                            <span className="text-caption font-semibold text-foreground tabular-nums">{currentPage}</span>
+                                            <span className="text-caption text-muted-foreground">/</span>
+                                            <span className="text-caption font-semibold text-muted-foreground tabular-nums">{pagination.totalPages}</span>
+                                        </div>
+
+                                        <Button
+                                            variant="outline"
+                                            size="icon"
+                                            onClick={() => setCurrentPage(p => Math.min(pagination.totalPages, p + 1))}
+                                            disabled={currentPage === pagination.totalPages}
+                                            className="h-10 w-10 rounded-lg border-border bg-surface disabled:opacity-30"
+                                            aria-label="Page suivante"
+                                        >
+                                            <ChevronRight className="h-5 w-5 text-muted-foreground" />
+                                        </Button>
+                                    </div>
+                                    <div className="text-caption font-medium uppercase tracking-wide text-muted-foreground">
+                                        Total : {pagination.totalCount.toLocaleString()} membres
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+                    );
+                })()}
             </div>
         </div>
     </div>

@@ -300,7 +300,7 @@ const ADMIN_MODULES_STEPS: TourStep[] = [
     {
         target: '[data-tour="sidebar-services"]',
         title: "Services Guilde",
-        description: "Prêts, coffre, boutique de services pour tes membres.",
+        description: "Prêts et boutique de services pour tes membres.",
         placement: "right",
         module: "services",
         requiresPerm: "canViewServices"
@@ -756,7 +756,7 @@ const SERVICES_STEPS: TourStep[] = [
     {
         target: '[data-tour="services-tabs"]',
         title: "Navigation & Nouveaux Espaces",
-        description: "Basculez entre la Marketplace des offres, le suivi de vos Demandes en cours, le Livre d'or des avis, les Prêts et le Coffre.",
+        description: "Basculez entre la Marketplace des offres, le suivi de vos Demandes en cours, le Livre d'or des avis et les Prêts.",
         placement: "bottom",
         module: "services",
     },

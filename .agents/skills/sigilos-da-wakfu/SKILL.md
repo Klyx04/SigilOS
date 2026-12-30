@@ -40,7 +40,10 @@ Si une valeur manque : la demander. **Ne jamais l'inventer.**
 carte · capsule arrondie répétée · gros encart centré · texture parchemin ou cuir ·
 fond marron par défaut · violet · couleurs d'hiver · personnage ou minimap ajouté à
 l'interface · illustration derrière le texte d'une quête sans voile de lisibilité ·
-`filter` sur une liste de cartes · texte déformé par un filtre.
+`filter` sur une liste de cartes · texte déformé par un filtre · **icônes générées
+par IA** et **emojis utilisés comme icônes** (bouton, badge, catégorie, statut) :
+une icône est un asset officiel du jeu ou un picto Lucide, jamais une illustration
+Gouache fonctionnelle — règle complète : `docs/RULES.md` § UI « Icônes et visuels ».
 
 ## Performance (règle mesurée)
 La PiP flotte **au-dessus du jeu** : `data-quality="low"` coupe le grain et tous les

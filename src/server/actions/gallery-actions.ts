@@ -4,7 +4,7 @@ import { db } from "@/lib/prisma";
 import { getUserContext } from "./user-actions";
 import { Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
-import { DOFUS_CLASSES, dofusClassIconForDofusbookId } from "@/lib/dofus-assets";
+import { DOFUS_CLASSES, dofusClassIconForDofusbookId, getDofusClassByDofusbookId } from "@/lib/dofus-assets";
 import { canonicalClassId, getClassName, isUsableDofusbookRawPayload, processDofusbookRawData, type DofusbookPreviewData } from "@/lib/dofusbook-utils";
 import { hasSavedVariant, normalizeSavedVariants, describeSavedVariants, type SavedVariant } from "@/lib/dofus-variant-utils";
 import { applyVariantsToBuild } from "@/lib/dofus-variant-utils";
@@ -16,9 +16,20 @@ import { evaluateDofusConditions } from "@/lib/dofus-conditions";
 import type { DofusbookItem } from "@/lib/dofusbook-utils";
 import { z } from "zod";
 import { rateLimit } from "@/lib/ratelimit";
+import { redis } from "@/lib/redis";
 import { logger } from "@/lib/logger";
 import { getGameDisplayName } from "@/lib/display-name";
 import { getAppBaseUrl } from "@/lib/utils";
+import { galleryBuildThumbnail } from "@/lib/gallery-build-mappers";
+import { resolveLocalItemIconUrl } from "@/lib/ressources/item-icon-url";
+import {
+    ensureGuildGalleryBuilds,
+    upsertGalleryBuildFromLink,
+    setGalleryBuildDiscordMessageId,
+    deleteGalleryBuildByDiscordMessage,
+} from "@/server/gallery-builds";
+import { resolveDofusbookBuildId } from "@/lib/dofusbook-id";
+import { fetchDofusbookRawFromRelay } from "@/lib/dofusbook-relay";
 
 /**
  * Route image provider URLs through the internal proxy to bypass anti-hotlink
@@ -152,160 +163,110 @@ export async function getStuffGalleryPage(
         });
         if (!guildConfig) return { success: false, error: "Guilde introuvable" };
 
-        const [profiles, allVotes] = await Promise.all([
-            // Optimization: Fetch profiles and filter in memory
-            db.userProfile.findMany({
-                where: {
-                    guildId: guildConfig.id,
-                    status: "ACTIVE",
-                },
-                select: {
-                    id: true,
-                    pseudoDofus: true,
-                    discordNickname: true,
-                    dofusBookLinks: true,
-                    classe: true,
-                    user: { select: { name: true, image: true } }
-                },
-            }),
-            // Fetch all votes for this guild
-            db.buildVote.findMany({
-                where: { guildId: guildConfig.id },
-                select: { buildId: true, userId: true }
+        // 6b : table dédiée indexée. Backfill idempotent si la guilde n'a pas encore ses lignes
+        // (marqueur Redis 1 h) — les écritures (profil, bake, variante, partage) double-écrivent.
+        await ensureGuildGalleryBuilds(guildConfig.id);
+
+        const safePage = Math.max(1, Math.floor(Number(page) || 1));
+        const q = searchQuery?.trim().slice(0, 80);
+        const andClauses: Prisma.GalleryBuildWhereInput[] = [];
+        if (q) {
+            andClauses.push({
+                OR: [
+                    { name: { contains: q, mode: "insensitive" } },
+                    { profile: { is: { pseudoDofus: { contains: q, mode: "insensitive" } } } },
+                    { profile: { is: { discordNickname: { contains: q, mode: "insensitive" } } } }
+                ]
+            });
+        }
+        for (const tag of (tags ?? []).slice(0, 20)) {
+            if (typeof tag === "string" && tag.trim()) andClauses.push({ tags: { has: tag.trim() } });
+        }
+        if (classId) {
+            const wanted = canonicalClassId(classId, "breed");
+            andClauses.push(wanted ? { classId: String(wanted) } : { id: "__aucun__" });
+        }
+        if (source && source !== "dofusbook") andClauses.push({ id: "__aucun__" });
+
+        const where: Prisma.GalleryBuildWhereInput = {
+            guildId: guildConfig.id,
+            profile: { is: { status: "ACTIVE" } },
+            ...(andClauses.length > 0 ? { AND: andClauses } : {})
+        };
+
+        const orderBy: Prisma.GalleryBuildOrderByWithRelationInput[] = sortBy === "votes"
+            ? [{ votesCount: "desc" }, { updatedAt: "desc" }]
+            : [{ updatedAt: "desc" }];
+
+        const offset = (safePage - 1) * PAGE_SIZE;
+        const [total, rows] = await Promise.all([
+            db.galleryBuild.count({ where }),
+            db.galleryBuild.findMany({
+                where,
+                orderBy,
+                skip: offset,
+                take: PAGE_SIZE,
+                include: {
+                    profile: {
+                        select: {
+                            id: true,
+                            pseudoDofus: true,
+                            discordNickname: true,
+                            classe: true,
+                            user: { select: { image: true, name: true } }
+                        }
+                    }
+                }
             })
         ]);
 
+        const buildIds = rows.map((row) => row.buildId);
+        const votedSet = new Set<string>();
+        if (user.id && buildIds.length > 0) {
+            const votes = await db.buildVote.findMany({
+                where: { guildId: guildConfig.id, userId: user.id, buildId: { in: buildIds } },
+                select: { buildId: true }
+            });
+            for (const vote of votes) votedSet.add(vote.buildId);
+        }
 
-
-        // Create vote maps for quick access
-        const votesCountMap = new Map<string, number>();
-        const userVotesSet = new Set<string>(); // Set of buildIds voted by current user
-
-        allVotes.forEach((vote: { buildId: string, userId: string }) => {
-            votesCountMap.set(vote.buildId, (votesCountMap.get(vote.buildId) || 0) + 1);
-            if (user.id && vote.userId === user.id) {
-                userVotesSet.add(vote.buildId);
-            }
+        const pageBuilds: GalleryBuild[] = rows.map((row) => {
+            const rawPreview = row.previewData && typeof row.previewData === "object" && !Array.isArray(row.previewData)
+                ? (row.previewData as Record<string, unknown>)
+                : null;
+            const previewData = {
+                ...(rawPreview ?? {}),
+                thumbnail: galleryBuildThumbnail(row.url, rawPreview)
+            };
+            const savedVariant = normalizeSavedVariants(row.variants);
+            return {
+                id: row.buildId,
+                name: row.name,
+                url: row.url,
+                tags: row.tags ?? [],
+                classId: row.classId ?? undefined,
+                source: "dofusbook",
+                previewData,
+                ...(hasSavedVariant(savedVariant) ? { variants: savedVariant } : {}),
+                author: {
+                    id: row.profile.id,
+                    name: getGameDisplayName(row.profile),
+                    image: row.profile.user?.image ?? null
+                },
+                votesCount: row.votesCount,
+                hasVoted: votedSet.has(row.buildId),
+                createdAt: row.createdAt ? row.createdAt.toISOString() : null,
+                updatedAt: row.updatedAt ? row.updatedAt.toISOString() : null
+            };
         });
 
-        // Flatten all builds from all profiles into one list
-        let allBuilds: GalleryBuild[] = [];
-        profiles.forEach((profile: any) => {
-            // Safety check: ensure links is actually an array
-            if (!profile.dofusBookLinks || !Array.isArray(profile.dofusBookLinks)) {
-                return;
-            }
-
-            const links = profile.dofusBookLinks as any[];
-            links.forEach((link, idx) => {
-                if (link?.url && link?.name) {
-                    const isDofusRoom = /dofusroom\.com/.test(link.url);
-                    if (isDofusRoom) return; // Skip DofusRoom links completely
-
-                    const buildId = link.id || `${profile.id}-${idx}`; // Prefer real id if exists
-                    const buildSource = "dofusbook" as const;
-                    
-                    const buildIdMatch = link.url.match(/(?:equipement\/(?:[a-z]+\/)?([\d]+)|d-bk\.net\/(?:fr\/)?d\/([a-zA-Z0-9]+))/i);
-                    const parsedId = buildIdMatch ? (buildIdMatch[1] || buildIdMatch[2]) : null;
-                    const numericMatch = parsedId?.match(/^(\d+)/);
-                    const numericId = numericMatch ? numericMatch[1] : parsedId;
-                    const thumbnail = link.previewData?.thumbnail || (numericId ? `https://static.dofusbook.net/equipement/render/${numericId}.png` : null);
-
-                    const resolvedClassId = canonicalClassId(
-                        link.classId ??
-                        link.previewData?.classId ??
-                        link.class ??
-                        profile.classe
-                    ) || undefined;
-
-                    // Variante proposée par le joueur (assainie : entrée non fiable).
-                    const savedVariant = normalizeSavedVariants(link.variants);
-
-                    allBuilds.push({
-                        id: buildId,
-                        name: link.name,
-                        url: link.url,
-                        tags: link.tags || [],
-                        classId: resolvedClassId ?? link.classId,
-                        source: buildSource,
-                        previewData: {
-                            ...link.previewData,
-                            thumbnail
-                        },
-                        ...(hasSavedVariant(savedVariant) ? { variants: savedVariant } : {}),
-                        author: {
-                            id: profile.id,
-                            name: getGameDisplayName(profile),
-                            image: profile.user.image
-                        },
-                        votesCount: votesCountMap.get(buildId) || 0,
-                        hasVoted: userVotesSet.has(buildId),
-                        createdAt: link.createdAt || null,
-                        updatedAt: link.updatedAt || null
-                    });
-                }
-            });
-        });
-
-
-
-        // Apply sort
-        if (sortBy === "votes") {
-            allBuilds = allBuilds.sort((a, b) => b.votesCount - a.votesCount);
-        } else {
-            // Default: newest first (by updatedAt or createdAt timestamp if available)
-            allBuilds = allBuilds.sort((a, b) => {
-                const dateA = a.updatedAt || a.createdAt;
-                const dateB = b.updatedAt || b.createdAt;
-                if (dateA && dateB) {
-                    return new Date(dateB).getTime() - new Date(dateA).getTime();
-                }
-                if (dateA) return -1;
-                if (dateB) return 1;
-                return 0;
-            });
-        }
-
-        // Apply search filter server-side
-        if (searchQuery) {
-            const q = searchQuery.toLowerCase();
-            allBuilds = allBuilds.filter(b =>
-                b.name.toLowerCase().includes(q) ||
-                b.author.name.toLowerCase().includes(q)
-            );
-        }
-
-        // Apply tag filter server-side (multi-sélection : TOUS les tags sélectionnés doivent être présents)
-        if (tags && tags.length > 0) {
-            allBuilds = allBuilds.filter(b => tags.every(t => b.tags?.includes(t)));
-        }
-
-        // Apply class filter server-side — comparaison canonisée : les builds
-        // stockent la numérotation Dofusbook (Forgelance = 19) tandis que le
-        // filtre envoie l'id extrait de l'icône (breed DofusDB, Forgelance = 20).
-        if (classId) {
-            // Le filtre vient de l'icône de classe = breed DofusDB (Forgelance 20,
-            // Bellaphone 21), alors que `b.classId` est stocké en ordre Dofusbook
-            // (Forgelance 19, Bellaphone 20). Le `kind` lève l'ambiguïté du 20.
-            const wanted = canonicalClassId(classId, "breed");
-            allBuilds = allBuilds.filter(b => wanted !== 0 && canonicalClassId(b.classId) === wanted);
-        }
-
-        // Apply source filter server-side
-        if (source) {
-            allBuilds = allBuilds.filter(b => b.source === source);
-        }
-
-        const total = allBuilds.length;
-        const offset = (page - 1) * PAGE_SIZE;
-        const pageBuilds = allBuilds.slice(offset, offset + PAGE_SIZE);
-        const hasMore = offset + PAGE_SIZE < total;
         /**
          * 🔗 Panoplies des builds **de cette page** (celles qui portent une variante) : deux
          * requêtes bornées, aucun catalogue complet côté client. Sans contexte, la variante
          * affiche un refus explicite au lieu de garder les bonus du stuff d'origine.
          */
         const buildsWithItemSets = await attachItemSetsToBuilds(pageBuilds);
+        const hasMore = offset + PAGE_SIZE < total;
 
         return {
             success: true,
@@ -313,11 +274,11 @@ export async function getStuffGalleryPage(
                 builds: buildsWithItemSets,
                 total,
                 hasMore,
-                nextPage: hasMore ? page + 1 : null,
+                nextPage: hasMore ? safePage + 1 : null,
                 isDiscordShareConfigured: !!guildConfig.stuffGalleryChannelId
             }
         };
-    } catch (error: any) {
+    } catch (error: unknown) {
         logger.error("Get Stuff Gallery Page Error:", { error });
         return { success: false, error: "Erreur serveur" };
     }
@@ -380,11 +341,17 @@ export async function refreshBuildMetadata(
             where: { id: profileId },
             data: { dofusBookLinks: updatedLinks as any }
         });
+        const refreshedIndex = updatedLinks.findIndex((link) => link.url === buildUrl);
+        if (refreshedIndex >= 0) {
+            await upsertGalleryBuildFromLink(profileId, galleryGuild.id, updatedLinks[refreshedIndex], refreshedIndex, {
+                lastSyncedAt: new Date(),
+            }).catch(() => undefined);
+        }
 
         // 3. Revalidate
         revalidatePath(`/dashboard/${guildId}/galerie-stuff`);
         // 🔗 #126 : la page membre est servie sous /members/<slug> → on revalide le pattern
-        revalidatePath(`/dashboard/${guildId}/members/[slug]`);
+        revalidatePath(`/dashboard/${guildId}/members/[slug]`, "page");
 
         return { success: true };
     } catch (error) {
@@ -426,6 +393,26 @@ export async function storeClientDofusbookPreview(
         const { getDofusbookId } = await import("./dofusbook-actions");
         const id = await getDofusbookId(buildUrl);
         if (!id) return { success: false, error: "Identifiant Dofusbook introuvable" };
+
+        // Rafraîchissement manuel borné : cooldown par build (10 min) + quota membre (10 / 10 min).
+        const manualRefreshKey = `gallery:build:manual-refresh:${id}`;
+        if (options.force) {
+            const manualQuota = await rateLimit(`dofusbook-manual-refresh:${user.id ?? "anon"}`, 10, 600_000);
+            if (!manualQuota.success) {
+                return { success: false, error: "Trop de rafraîchissements manuels — réessaie dans quelques minutes." };
+            }
+            try {
+                const ttl = await redis.ttl(manualRefreshKey);
+                if (ttl > 0) {
+                    return {
+                        success: false,
+                        error: `Ce build a déjà été actualisé récemment — réessaie dans ${Math.ceil(ttl / 60)} min.`,
+                    };
+                }
+            } catch {
+                // Redis indisponible : le quota membre reste la garde.
+            }
+        }
 
         const data = processDofusbookRawData(id, raw);
 
@@ -473,6 +460,7 @@ export async function storeClientDofusbookPreview(
                     buildId: id,
                     items: Object.keys((data.items ?? {}) as Record<string, unknown>).length,
                 });
+                await redis.set(manualRefreshKey, "1", "EX", 600).catch(() => undefined);
             }
             return { success: true, data: { data, persisted: true, changed: false } };
         }
@@ -483,19 +471,191 @@ export async function storeClientDofusbookPreview(
                 : link
         );
 
+        if (options.force) {
+            await redis.set(manualRefreshKey, "1", "EX", 600).catch(() => undefined);
+        }
         await db.userProfile.update({
             where: { id: owner.id },
             data: { dofusBookLinks: updatedLinks as any },
         });
+        const syncedIndex = updatedLinks.findIndex((link) => link?.url === buildUrl);
+        if (syncedIndex >= 0) {
+            await upsertGalleryBuildFromLink(owner.id, guildConfig.id, updatedLinks[syncedIndex], syncedIndex, {
+                lastSyncedAt: new Date(),
+            }).catch(() => undefined);
+        }
 
         revalidatePath(`/dashboard/${guildId}/galerie-stuff`);
         // 🔗 #126 : la page membre est servie sous /members/<slug> → on revalide le pattern
-        revalidatePath(`/dashboard/${guildId}/members/[slug]`);
+        revalidatePath(`/dashboard/${guildId}/members/[slug]`, "page");
 
         return { success: true, data: { data, persisted: true, changed: true } };
     } catch (error) {
         logger.error("[Dofusbook] Client bake storage error:", { error });
         return { success: false, error: "Erreur serveur lors de l'enregistrement" };
+    }
+}
+
+/**
+ * Retire un build confirmé **supprimé à la source** (404/410 Dofusbook) de la
+ * galerie de la guilde et des liens du/des profils propriétaires.
+ *
+ * Appelée par `bakeDofusbookFromBrowser` quand le relais (appelé par le navigateur)
+ * a réellement répondu 404/410 — le worker `stuff-refresh` reste le filet de fond.
+ * Sécurité : membre authentifié + rate-limit ; un membre ne peut retirer que son
+ * propre build, sauf si le relais serveur confirme lui-même le 404 (n'importe quel
+ * membre peut alors signaler un build mort) ; un admin peut toujours nettoyer.
+ */
+const PruneDeadBuildSchema = z.object({
+    guildId: z.string().min(1).max(64),
+    buildUrl: z.string().min(1).max(2048),
+});
+
+/** Retire un build (URL) de `GalleryBuild`, des votes et des liens de tous les profils de la guilde. */
+async function removeGalleryBuildFromGuild(
+    guildInternalId: string,
+    url: string,
+): Promise<{ changed: boolean; rows: number; profiles: number }> {
+    const rows = await db.galleryBuild.findMany({
+        where: { guildId: guildInternalId, url },
+        select: { id: true, buildId: true, profileId: true },
+    });
+    const rowProfileIds = [...new Set(rows.map((row) => row.profileId))];
+    const profiles = await db.userProfile.findMany({
+        where: {
+            guildId: guildInternalId,
+            ...(rowProfileIds.length > 0
+                ? { id: { in: rowProfileIds } }
+                : { dofusBookLinks: { not: Prisma.DbNull } }),
+        },
+        select: { id: true, dofusBookLinks: true },
+    });
+    const matchingProfiles = profiles.filter((profile) =>
+        ((profile.dofusBookLinks as Array<{ url?: string }> | null) || []).some((link) => link?.url === url)
+    );
+
+    let changed = false;
+    if (rows.length > 0) {
+        const deleted = await db.galleryBuild.deleteMany({
+            where: { guildId: guildInternalId, id: { in: rows.map((row) => row.id) } },
+        });
+        if (deleted.count > 0) changed = true;
+        for (const row of rows) {
+            await db.buildVote.deleteMany({
+                where: { guildId: guildInternalId, buildId: row.buildId },
+            }).catch(() => undefined);
+        }
+    }
+
+    for (const profile of matchingProfiles) {
+        const links = (profile.dofusBookLinks as unknown[]) || [];
+        const kept = links.filter((link) => (link as { url?: string } | null)?.url !== url);
+        if (kept.length === links.length) continue;
+        const updated = await db.userProfile.updateMany({
+            where: { id: profile.id, guildId: guildInternalId },
+            data: { dofusBookLinks: kept.length > 0 ? (kept as Prisma.InputJsonValue) : Prisma.DbNull },
+        });
+        if (updated.count > 0) changed = true;
+    }
+    return { changed, rows: rows.length, profiles: matchingProfiles.length };
+}
+
+function revalidateGallerySurfaces(guildId: string): void {
+    revalidatePath(`/dashboard/${guildId}/galerie-stuff`);
+    revalidatePath(`/dashboard/${guildId}/members/[slug]`, "page");
+    revalidatePath(`/dashboard/${guildId}/profile`);
+}
+
+export async function pruneDeadDofusbookBuild(
+    guildId: string,
+    buildUrl: string,
+): Promise<ActionResponse<{ removed: boolean }>> {
+    const parsed = PruneDeadBuildSchema.safeParse({ guildId, buildUrl });
+    if (!parsed.success) return { success: false, error: "Paramètres invalides" };
+
+    const user = await getUserContext(parsed.data.guildId);
+    if (!user.isAuthenticated || !user.isMember) return { success: false, error: "Non autorisé" };
+
+    const limited = await rateLimit(`gallery-prune-404:${user.id ?? user.profileId ?? "anon"}`, 30, 60_000);
+    if (!limited.success) return { success: false, error: "Trop de requêtes — réessaie dans une minute." };
+
+    try {
+        const guildConfig = await db.guildConfig.findUnique({
+            where: { discordGuildId: parsed.data.guildId },
+            select: { id: true },
+        });
+        if (!guildConfig) return { success: false, error: "Guilde introuvable" };
+
+        const url = parsed.data.buildUrl.trim();
+        // Fail-closed : un simple signal client ne suffit pas à supprimer un build. Un 404/410
+        // confirmé par un appel serveur au relais fait foi ; pendant un blocage 403/429/5xx
+        // (challenge Cloudflare), seul un **admin** explicitement à l'origine du 404 navigateur
+        // peut nettoyer (jamais un simple membre ni un propriétaire sur simple signal).
+        const numericId = await resolveDofusbookBuildId(url);
+        if (!numericId) return { success: true, data: { removed: false } };
+        const relay = await fetchDofusbookRawFromRelay(numericId);
+        if (relay.ok) return { success: true, data: { removed: false } };
+        const confirmedDead = !relay.ok && relay.notFound === true;
+        const isAdmin = Boolean(user.isAdmin || user.isSuperAdmin);
+        if (!confirmedDead && !isAdmin) return { success: true, data: { removed: false } };
+
+        const result = await removeGalleryBuildFromGuild(guildConfig.id, url);
+        if (result.changed) {
+            logger.info("[Gallery] build 404 retiré", {
+                buildUrl: url,
+                rows: result.rows,
+                profiles: result.profiles,
+            });
+            revalidateGallerySurfaces(parsed.data.guildId);
+        }
+        return { success: true, data: { removed: result.changed } };
+    } catch (error) {
+        logger.error("[Gallery] prune dead build error:", { error });
+        return { success: false, error: "Erreur serveur lors du nettoyage" };
+    }
+}
+
+/**
+ * Suppression manuelle d'un build de la galerie par un **admin** (ex. build supprimé sur
+ * Dofusbook pendant que son WAF Cloudflare bloque toute vérification automatique).
+ * Auth + RBAC fail-closed ; ne touche que la guilde résolue côté serveur.
+ */
+export async function adminDeleteGalleryBuild(
+    guildId: string,
+    buildUrl: string,
+): Promise<ActionResponse<{ removed: boolean }>> {
+    const parsed = PruneDeadBuildSchema.safeParse({ guildId, buildUrl });
+    if (!parsed.success) return { success: false, error: "Paramètres invalides" };
+
+    const user = await getUserContext(parsed.data.guildId);
+    if (!user.isAuthenticated || (!user.isAdmin && !user.isSuperAdmin)) {
+        return { success: false, error: "Réservé aux administrateurs" };
+    }
+
+    const limited = await rateLimit(`gallery-admin-delete:${user.id ?? "anon"}`, 20, 60_000);
+    if (!limited.success) return { success: false, error: "Trop de requêtes — réessaie dans une minute." };
+
+    try {
+        const guildConfig = await db.guildConfig.findUnique({
+            where: { discordGuildId: parsed.data.guildId },
+            select: { id: true },
+        });
+        if (!guildConfig) return { success: false, error: "Guilde introuvable" };
+
+        const url = parsed.data.buildUrl.trim();
+        const result = await removeGalleryBuildFromGuild(guildConfig.id, url);
+        if (result.changed) {
+            logger.info("[Gallery] build supprimé manuellement par admin", {
+                buildUrl: url,
+                rows: result.rows,
+                profiles: result.profiles,
+            });
+            revalidateGallerySurfaces(parsed.data.guildId);
+        }
+        return { success: true, data: { removed: result.changed } };
+    } catch (error) {
+        logger.error("[Gallery] admin delete build error:", { error });
+        return { success: false, error: "Erreur serveur lors de la suppression" };
     }
 }
 
@@ -730,6 +890,9 @@ export async function saveBuildVariant(
             where: { id: profile.id },
             data: { dofusBookLinks: updatedLinks as any },
         });
+        await upsertGalleryBuildFromLink(profile.id, guildConfig.id, updatedLinks[index], index, {
+            updatedAt: new Date(now),
+        }).catch(() => undefined);
 
         const { revalidatePath } = await import("next/cache");
         revalidatePath(`/dashboard/${guildId}/galerie-stuff`);
@@ -844,24 +1007,62 @@ export async function getSkinGalleryPage(
             db.userSkin.count({ where })
         ]);
 
-        const mappedSkins: GallerySkin[] = skins.map(s => ({
-            id: s.id,
-            name: s.name,
-            url: s.url,
-            provider: s.provider,
-            thumbnailUrl: s.thumbnailUrl,
-            equipment: s.equipment,
-            colors: s.colors,
-            metadata: s.metadata,
-            author: {
-                id: s.profile.id,
-                name: getGameDisplayName(s.profile),
-                image: s.profile.user.image
-            },
-            votesCount: s._count.votes,
-            hasVoted: s.votes.length > 0,
-            createdAt: s.createdAt
-        }));
+        /**
+         * Équipements des skins → **base locale `GameItem`** : icône officielle locale (sans
+         * hotlink Barbofus), niveau, type et lien fiche Encyclopédie quand l'objet existe.
+         */
+        const equipmentNames = [...new Set(
+            skins.flatMap((s) =>
+                Array.isArray(s.equipment)
+                    ? (s.equipment as Array<{ name?: string }>).map((eq) => String(eq?.name || "").trim()).filter(Boolean)
+                    : [],
+            ),
+        )].slice(0, 200);
+        const localItems = equipmentNames.length > 0
+            ? await db.gameItem.findMany({
+                where: { name: { in: equipmentNames } },
+                select: { ankamaId: true, name: true, typeName: true, level: true, updatedAt: true },
+            })
+            : [];
+        const localByName = new Map(localItems.map((item) => [item.name.toLowerCase(), item]));
+
+        const mappedSkins: GallerySkin[] = skins.map((s) => {
+            const equipment = Array.isArray(s.equipment)
+                ? (s.equipment as Array<Record<string, unknown>>).map((eq) => {
+                    const name = String(eq?.name || "");
+                    const local = localByName.get(name.toLowerCase());
+                    if (!local) return eq;
+                    return {
+                        ...eq,
+                        local: {
+                            ankamaId: local.ankamaId,
+                            typeName: local.typeName,
+                            level: local.level,
+                            iconUrl: resolveLocalItemIconUrl(local.ankamaId, local.updatedAt),
+                            href: `/dashboard/${guildId}/ressources/encyclopedie/${local.ankamaId}`,
+                        },
+                    };
+                })
+                : s.equipment;
+            return {
+                id: s.id,
+                name: s.name,
+                url: s.url,
+                provider: s.provider,
+                thumbnailUrl: s.thumbnailUrl,
+                equipment,
+                colors: s.colors,
+                metadata: s.metadata,
+                author: {
+                    id: s.profile.id,
+                    name: getGameDisplayName(s.profile),
+                    image: s.profile.user.image,
+                },
+                votesCount: s._count.votes,
+                hasVoted: s.votes.length > 0,
+                createdAt: s.createdAt,
+            };
+        });
 
         const hasMore = offset + PAGE_SIZE < total;
 
@@ -987,6 +1188,7 @@ export async function shareGalleryItemOnDiscord(
         let embedThumbnail = "";
         let embedUrl = "";
         const fields: any[] = [];
+        let components: any[] | undefined;
         let itemName = "";
         let authorName = "Un membre";
 
@@ -997,8 +1199,8 @@ export async function shareGalleryItemOnDiscord(
             let authorClasse: string | null = null;
 
             if (authorProfileId) {
-                const profile = await db.userProfile.findUnique({
-                    where: { id: authorProfileId },
+                const profile = await db.userProfile.findFirst({
+                    where: { id: authorProfileId, ...(guildConfig?.id ? { guildId: guildConfig.id } : {}) },
                     select: { dofusBookLinks: true, pseudoDofus: true, discordNickname: true, classe: true }
                 });
                 build = (profile?.dofusBookLinks as any[])?.find(b => b.id === itemId);
@@ -1033,17 +1235,25 @@ export async function shareGalleryItemOnDiscord(
 
                         // Save updated previewData back to user profile asynchronously
                         if (targetProfileId) {
-                            const profileObj = await db.userProfile.findUnique({
-                                where: { id: targetProfileId },
-                                select: { dofusBookLinks: true }
+                            const profileObj = await db.userProfile.findFirst({
+                                where: { id: targetProfileId, ...(guildConfig?.id ? { guildId: guildConfig.id } : {}) },
+                                select: { id: true, dofusBookLinks: true }
                             });
                             const updatedLinks = ((profileObj?.dofusBookLinks as any[]) || []).map(l =>
                                 l.id === build.id ? { ...l, previewData: previewRes.data, source: "dofusbook" } : l
                             );
-                            await db.userProfile.update({
-                                where: { id: targetProfileId },
-                                data: { dofusBookLinks: updatedLinks as any }
-                            }).catch(() => {});
+                            if (profileObj) {
+                                await db.userProfile.updateMany({
+                                    where: { id: profileObj.id, ...(guildConfig?.id ? { guildId: guildConfig.id } : {}) },
+                                    data: { dofusBookLinks: updatedLinks as any }
+                                }).catch(() => {});
+                            }
+                            const autoBakedIndex = updatedLinks.findIndex((l) => l?.url === build.url);
+                            if (guildConfig?.id && autoBakedIndex >= 0) {
+                                await upsertGalleryBuildFromLink(targetProfileId, guildConfig.id, updatedLinks[autoBakedIndex], autoBakedIndex, {
+                                    lastSyncedAt: new Date(),
+                                }).catch(() => undefined);
+                            }
                         }
                     }
                 } catch {
@@ -1053,7 +1263,7 @@ export async function shareGalleryItemOnDiscord(
 
             itemName = build.name;
             /**
-             * 🟡 **Variante** (arbitrage du 23/10/2026) : l'embed montre les stats **effectives** et
+             * **Variante** (arbitrage du 23/10/2026) : l'embed montre les stats **effectives** et
              * un tag explicite. Une seule règle (`resolveVariantPreview`) avec l'image OG — et pas
              * de tag si le calcul a échoué (fail-closed).
              */
@@ -1065,128 +1275,68 @@ export async function shareGalleryItemOnDiscord(
                 build.class ??
                 authorClasse
             ) || undefined;
-            const className = pd?.className || (resolvedClassNum ? getClassName(resolvedClassNum) : "");
+            const classInfo = resolvedClassNum ? getDofusClassByDofusbookId(resolvedClassNum) : undefined;
+            const className = pd?.className || classInfo?.name || (resolvedClassNum ? getClassName(resolvedClassNum) : "");
             const levelStr = pd?.level ? ` · Niv. ${pd.level}` : "";
-            
-            embedTitle = `🛡️ Build : ${build.name}${className ? ` (${className}${levelStr})` : ""}${variantView.variantApplied ? " · 🟡 Variante" : ""}`;
+
+            // Embed minimal façon Duffus : titre, 2 champs max, image 1200×675, bouton lien.
+            embedTitle = `${build.name}${className ? ` (${className}${levelStr})` : ""}${variantView.variantApplied ? " · Variante" : ""}`;
+            embedDescription = `Build partagé par **${authorName}**.`;
             embedUrl = build.url;
-            const classNum = resolvedClassNum;
-            const classIcon = classNum ? dofusClassIconForDofusbookId(classNum) : null;
-            embedThumbnail = classIcon
-                ? `${appUrl}${classIcon}`
-                : `${appUrl}/assets/ui/logo-v2.png`;
+            const version = build.updatedAt ? new Date(build.updatedAt).getTime() : 0;
+            embedImage = `${appUrl}/api/og/build/${build.id}?v=3${version ? `&t=${version}` : ""}`;
 
-            // Dynamic visual render of the inventory ring generated by SigilOS
-            embedImage = `${appUrl}/api/og/build/${build.id}`;
-
-            /**
-             * 🟡 Tag **explicite** de la variante (arbitrage du 23/10/2026) : l'embed dit ce qui a
-             * changé et pourquoi les stats ne sont pas celles de Dofusbook. Borné à 6 lignes.
-             */
             if (variantView.variantApplied) {
                 const replaced = describeSavedVariants(variantView.variants, build.previewData?.items);
                 const lines = replaced
-                    .slice(0, 6)
+                    .slice(0, 4)
                     .map((entry) => `• **${entry.slotLabel}** : ${entry.originalName ?? "—"} → ${entry.name}`);
-                if (replaced.length > 6) lines.push(`… et ${replaced.length - 6} autre(s)`);
+                if (replaced.length > 4) lines.push(`… et ${replaced.length - 4} autre(s)`);
                 fields.push({
-                    name: "🟡 Variante proposée",
+                    name: "Variante proposée",
                     value: lines.length > 0 ? lines.join("\n") : "Aucun objet remplacé",
                     inline: false,
                 });
             }
 
-            // 1. ⚔️ Caractéristiques principales
             if (pd?.stats) {
-                const { pa = 6, pm = 3, po = 0, vit = 0, ini = 0, cc = 0, invo = 1 } = pd.stats;
-                fields.push({
-                    name: "⚔️ Caractéristiques",
-                    value: `**${pa}** PA · **${pm}** PM · **${po}** PO\n💖 **${vit.toLocaleString("fr-FR")}** Vitalité\n⚡ **${ini.toLocaleString("fr-FR")}** Ini · **${invo}** Invo · **${cc}%** Crit`,
-                    inline: true,
-                });
-            }
-
-            // 2. 🌀 Éléments & Puissance
-            if (pd?.elements) {
-                const elNames: Record<string, string> = {
-                    fo: "Terre",
-                    in: "Feu",
-                    ch: "Eau",
-                    ag: "Air",
-                    pu: "Puissance",
-                    sa: "Sagesse",
-                };
-                const activeElements: string[] = [];
-                Object.entries(pd.elements).forEach(([key, val]) => {
-                    if (val && Number(val) > 0) {
-                        const label = elNames[key] || key;
-                        activeElements.push(`**+${val}** ${label}`);
+                const { pa = 6, pm = 3, po = 0, cc = 0, so = 0 } = pd.stats;
+                const parts: string[] = [`**${pa}** PA`, `**${pm}** PM`, `**${po}** PO`];
+                const elements = pd.elements;
+                if (elements) {
+                    const mains: Array<[keyof NonNullable<typeof elements>, string]> = [
+                        ["fo", "FOR"], ["in", "INT"], ["ch", "CHA"], ["ag", "AGI"],
+                    ];
+                    let bestLabel = "";
+                    let bestValue = 0;
+                    for (const [key, label] of mains) {
+                        const value = Number(elements[key]) || 0;
+                        if (value > bestValue) { bestValue = value; bestLabel = label; }
                     }
-                });
-                if (activeElements.length > 0) {
-                    fields.push({
-                        name: "🌀 Éléments principaux",
-                        value: activeElements.join("\n"),
-                        inline: true,
-                    });
+                    if (bestLabel && bestValue > 0) parts.push(`**${bestValue.toLocaleString("fr-FR")}** ${bestLabel}`);
                 }
-            }
-
-            // 3. 🛡️ Résistances %
-            if (pd?.resists) {
-                const r = pd.resists;
+                if (cc > 0) parts.push(`**${cc} %** Crit`);
+                else if (so > 0) parts.push(`**${so}** Soin`);
                 fields.push({
-                    name: "🛡️ Résistances %",
-                    value: `⚪ **${r.neutre || 0}%** N  |  🟤 **${r.terre || 0}%** T  |  🔴 **${r.feu || 0}%** F\n🔵 **${r.eau || 0}%** E  |  🟢 **${r.air || 0}%** A`,
+                    name: "Caractéristiques",
+                    value: parts.join(" · "),
                     inline: false,
                 });
             }
 
-            // 4. 🎒 Équipements équipés
-            if (pd?.items && typeof pd.items === "object") {
-                const itemNames: string[] = [];
-                Object.values(pd.items).forEach((it: any) => {
-                    if (it && it.name) {
-                        itemNames.push(`• ${it.name}`);
-                    }
-                });
-                if (itemNames.length > 0) {
-                    let itemsStr = itemNames.join("\n");
-                    if (itemsStr.length > 1000) {
-                        itemsStr = itemsStr.slice(0, 980) + "\n• ... et autres équipements";
-                    }
-                    fields.push({
-                        name: `🎒 Équipements (${itemNames.length})`,
-                        value: itemsStr,
-                        inline: false,
-                    });
-                }
-            }
-
-            // 5. ✨ Panoplies actives
-            if (Array.isArray(pd?.cloths) && pd.cloths.length > 0) {
-                const clothStr = pd.cloths.map((c: any) => `• **${c.name}** (${c.count}/${c.total})`).join("\n");
-                if (clothStr.length <= 1024) {
-                    fields.push({
-                        name: "✨ Panoplies actives",
-                        value: clothStr,
-                        inline: false,
-                    });
-                }
-            }
-
-            // 6. 🏷️ Tags
-            if (build.tags && build.tags.length > 0) {
-                fields.push({
-                    name: "🏷️ Tags",
-                    value: build.tags.map((t: string) => `\`${t}\``).join(" "),
-                    inline: true,
-                });
-            }
+            components = [{
+                type: 1,
+                components: [{
+                    type: 2,
+                    style: 5,
+                    label: "Voir sur Dofusbook",
+                    url: build.url,
+                }],
+            }];
         } else {
             // Fetch skin from DB with Guild isolation
             const skin = await db.userSkin.findFirst({
-                where: { 
+                where: {
                     id: itemId,
                     profile: { guildId: guildConfig?.id }
                 },
@@ -1195,14 +1345,11 @@ export async function shareGalleryItemOnDiscord(
             if (!skin) return { success: false, error: "Skin introuvable" };
 
             // --- OPPORTUNISTIC RE-SCRAPE ---
-            // If thumbnailUrl is missing, empty or relative, try to re-scrape the skin metadata
-            // to fetch the image before sending to Discord.
             if (!skin.thumbnailUrl || !skin.thumbnailUrl.trim() || (!skin.thumbnailUrl.startsWith("http://") && !skin.thumbnailUrl.startsWith("https://") && !skin.thumbnailUrl.startsWith("//"))) {
                 try {
                     const { scrapeSkinMetadata } = await import("./skin-actions");
                     const freshData = await scrapeSkinMetadata(skin.url);
                     if (freshData.thumbnailUrl) {
-                        // Update DB cache for future shares
                         await db.userSkin.update({
                             where: { id: skin.id },
                             data: { thumbnailUrl: freshData.thumbnailUrl }
@@ -1216,42 +1363,38 @@ export async function shareGalleryItemOnDiscord(
 
             itemName = skin.name;
             authorName = skin.profile.pseudoDofus || skin.profile.discordNickname || authorName;
-            embedTitle = `✨ Skin : ${skin.name}`;
+            embedTitle = `Skin : ${skin.name}`;
             embedUrl = skin.url;
             embedDescription = `Look partagé par **${authorName}**.`;
-            
-            // Premium UI 2026: Large image for the skin + Provider icon as thumbnail
-            let rawImage = skin.thumbnailUrl?.trim();
+
+            const rawImage = skin.thumbnailUrl?.trim();
             if (rawImage) {
                 embedImage = resolveDiscordImage(rawImage, skin.url);
             } else {
                 embedImage = undefined;
             }
 
-            // Set valid thumbnail: class icon if available, otherwise SigilOS logo
-            const skinClassId = (skin.metadata as any)?.class;
-            const skinClassNum = skinClassId ? Number(skinClassId) : null;
-            embedThumbnail = skinClassNum 
-                ? `${appUrl}/assets/dofus/classes/${skinClassNum === 19 ? 20 : skinClassNum}.png`
-                : `${appUrl}/assets/ui/logo-v2.png`;
-            
-            if ((skin.metadata as any)?.class) {
+            const skinClassRaw = (skin.metadata as any)?.class;
+            if (skinClassRaw) {
                 const classData = DOFUS_CLASSES.find(c => {
                     const match = c.icon.match(/\/(\d+)\.png$/);
-                    return match && match[1] === String((skin.metadata as any).class);
+                    return match && match[1] === String(skinClassRaw);
                 });
-                fields.push({ name: "Classe", value: classData ? classData.name : String((skin.metadata as any).class), inline: true });
+                fields.push({ name: "Classe", value: classData ? classData.name : String(skinClassRaw), inline: true });
             }
             if ((skin.metadata as any)?.gender) {
                 fields.push({ name: "Sexe", value: String((skin.metadata as any).gender), inline: true });
             }
-            if (Array.isArray(skin.equipment) && skin.equipment.length > 0) {
-                const itemsList = skin.equipment.map((eq: any) => `• ${eq.name}${eq.type ? ` *(${eq.type})*` : ''}`).join("\n");
-                if (itemsList.length <= 1024) {
-                    fields.push({ name: "Équipements", value: itemsList, inline: false });
-                }
-            }
 
+            components = [{
+                type: 1,
+                components: [{
+                    type: 2,
+                    style: 5,
+                    label: "Voir la source",
+                    url: skin.url,
+                }],
+            }];
         }
 
         // 4. Determine Channel Type and Send
@@ -1263,17 +1406,18 @@ export async function shareGalleryItemOnDiscord(
             embedDescription,
             embedUrl,
             embedThumbnail,
-            embedImage, // Large image added
-            embedColor: type === "STUFF" ? 0x10b981 : 0xec4899,
+            embedImage,
+            embedColor: 0x3f6a5c,
             fields,
-            embedFooter: `Partagé depuis SigilOS · ${new Date().toLocaleDateString()}`
+            components,
+            embedFooter: "Partagé depuis SigilOS",
         };
 
         let shareResult: any = null;
         try {
             if (channelInfo.type === 15) {
                 // FORUM
-                shareResult = await createForumPost(channelId, itemName, `Nouveau partage de ${type.toLowerCase()}`, embedOptions);
+                shareResult = await createForumPost(channelId, itemName, type === "STUFF" ? "Partage de build" : "Partage de look", embedOptions);
             } else {
                 // TEXT CHANNEL
                 shareResult = await sendChannelMessage(channelId, "", embedOptions);
@@ -1308,6 +1452,9 @@ export async function shareGalleryItemOnDiscord(
                     lastGalleryShareAt: new Date() 
                 }
             });
+            if (guildConfig?.id && messageId) {
+                await setGalleryBuildDiscordMessageId(guildConfig.id, itemId, messageId).catch(() => undefined);
+            }
         } else {
             // Update the column in UserSkin
             await db.userSkin.update({
@@ -1375,6 +1522,7 @@ export async function handleDiscordGalleryDelete(discordGuildId: string, discord
                     where: { id: profile.id },
                     data: { dofusBookLinks: updatedLinks as any }
                 });
+                await deleteGalleryBuildByDiscordMessage(guild.id, discordMessageId).catch(() => undefined);
                 logger.info(`[Gallery Sync] Removed stuff link from profile ${profile.id} after Discord message deletion`);
                 revalidatePath(`/dashboard/${discordGuildId}/galerie-stuff`);
                 return;

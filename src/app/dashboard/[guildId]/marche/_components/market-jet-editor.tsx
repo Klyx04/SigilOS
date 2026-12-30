@@ -6,11 +6,11 @@
  * Remplit les lignes **natives** depuis le catalogue (plages `from`→`to`),
  * laisse saisir la valeur réelle, affiche l'**étiquette FM en direct**
  * (malus / exo / à vérifier / over / parfait / bon / faible), propose le bouton
- * **« ✦ Jet parfait »**, les exos PA/PM/PO/invocation **en un clic**, une
+ * **«  Jet parfait »**, les exos PA/PM/PO/invocation **en un clic**, une
  * **ligne libre choisie dans le référentiel FM complet** et le **budget de
  * densité** (101 partagés entre overs et exos, cf. §12.8).
  *
- * ⚠️ Les valeurs sont **recalculées côté serveur** à l'enregistrement ; tout ce
+ *  Les valeurs sont **recalculées côté serveur** à l'enregistrement ; tout ce
  * qui est affiché ici (étiquette, densité) n'est qu'une aide visuelle — jamais
  * une source de vérité (D17). Un over, un exo ou un malus ne bloque rien (D34).
  */
@@ -231,7 +231,7 @@ export function MarketJetEditor({
     return (
         <div className="space-y-4" data-tour="marche-jet">
             {transcendenceActive && (
-                <p className="rounded-xl border border-gold/30 bg-gold/10 px-3 py-2 text-[11px] font-semibold text-gold">
+                <p className="rounded-lg border border-gold/30 bg-gold/10 px-3 py-2 text-[11px] font-semibold text-gold">
                     Objet déclaré <strong>transcendé</strong> : une rune de Transcendance
                     « empêche les futures forgemagies » ⇒ les <strong>exo</strong> et les
                     <strong> lignes libres FM</strong> sont désactivés, et aucun <strong>over</strong>
@@ -242,7 +242,7 @@ export function MarketJetEditor({
             <div className="flex flex-wrap items-center gap-2">
                 <Button type="button" variant="outline" size="sm" className="gap-2" onClick={setPerfect}>
                     <Sparkles className="h-3.5 w-3.5 text-gold" />
-                    ✦ Jet parfait
+                     Jet parfait
                 </Button>
                 {EXO_EFFECT_PRESETS.map((preset) => (
                     <Button
@@ -264,8 +264,8 @@ export function MarketJetEditor({
             </div>
 
             {/* S7.16 — Ligne libre : modale du référentiel FM (52 lignes forgeables) */}
-            <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-surface/40 px-3 py-2">
-                <span className="text-[11px] font-bold uppercase text-muted-foreground">
+            <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-surface/40 px-3 py-2">
+                <span className="text-[11px] font-bold text-muted-foreground">
                     Ligne libre FM
                 </span>
                 <Dialog
@@ -333,7 +333,7 @@ export function MarketJetEditor({
                                                 setFmQuery("");
                                             }}
                                             className={cn(
-                                                "flex w-full items-center gap-3 rounded-xl border px-3 py-2 text-left transition-colors",
+                                                "flex w-full items-center gap-3 rounded-lg border px-3 py-2 text-left transition-colors",
                                                 alreadyAdded
                                                     ? "border-border bg-surface/40 opacity-50"
                                                     : "border-border bg-surface/60 hover:border-border-strong"
@@ -348,13 +348,13 @@ export function MarketJetEditor({
                                                     Rune {effect.rune} · {effect.unitWeight} densité/pt
                                                 </span>
                                             </span>
-                                            <span className="shrink-0 text-[10px] font-black uppercase tracking-wider text-muted-foreground">
+                                            <span className="shrink-0 text-[10px] font-bold text-muted-foreground">
                                                 {effect.canExo ? "Exo" : ""}
                                                 {effect.canExo && effect.canOver ? " · " : ""}
                                                 {effect.canOver ? `Over +${effect.maxOverStandalone}` : ""}
                                             </span>
                                             {alreadyAdded && (
-                                                <span className="shrink-0 text-[10px] font-black uppercase text-muted-foreground">
+                                                <span className="shrink-0 text-[10px] font-bold text-muted-foreground">
                                                     déjà ajoutée
                                                 </span>
                                             )}
@@ -368,8 +368,8 @@ export function MarketJetEditor({
             </div>
 
             {/* Budget de densité FM : 101 points partagés entre overs et exos (§12.8) */}
-            <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-surface/40 px-3 py-2 text-[11px]">
-                <span className="flex items-center gap-1.5 font-bold uppercase text-muted-foreground">
+            <div className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-surface/40 px-3 py-2 text-[11px]">
+                <span className="flex items-center gap-1.5 font-bold text-muted-foreground">
                     <Gauge className="h-3.5 w-3.5" />
                     Densité FM
                 </span>
@@ -380,7 +380,7 @@ export function MarketJetEditor({
                     reste {budget.remaining}
                 </span>
                 {budget.exceeded && (
-                    <span className="rounded-md border border-warning/30 bg-warning/10 px-1.5 font-bold uppercase text-warning">
+                    <span className="rounded-md border border-warning/30 bg-warning/10 px-1.5 font-bold text-warning">
                         Dépasse le plafond — jamais bloquant, à vérifier
                     </span>
                 )}
@@ -390,7 +390,7 @@ export function MarketJetEditor({
             </div>
 
             {stats.length === 0 ? (
-                <p className="rounded-xl border border-dashed border-border px-4 py-6 text-center text-sm text-muted-foreground">
+                <p className="rounded-lg border border-dashed border-border px-4 py-6 text-center text-sm text-muted-foreground">
                     Aucun effet natif pour cet objet. S&apos;il en possède, lance « Rattraper les
                     effets natifs » (God → Items &amp; Ressources), puis ajoute un exo ou une ligne
                     libre FM.
@@ -398,7 +398,7 @@ export function MarketJetEditor({
             ) : editableRows.length === 0 ? (
                 /* S8.8 (D42) — plus aucun champ « Lecture seule » : les lignes non
                    forgeables sont retirées ici et restent visibles sur la carte. */
-                <p className="rounded-xl border border-dashed border-border px-4 py-6 text-center text-sm text-muted-foreground">
+                <p className="rounded-lg border border-dashed border-border px-4 py-6 text-center text-sm text-muted-foreground">
                     Aucune ligne <strong>forgeable</strong> sur cet objet : ses effets (vol de vie,
                     dégâts de l&apos;arme, sorts, bonus de panoplie, conditions…) restent affichés
                     sur la carte de l&apos;objet, mais ne se forgent pas.
@@ -415,7 +415,7 @@ export function MarketJetEditor({
                         return (
                             <li
                                 key={`${stat.effectId}-${stat.origin}-${index}`}
-                                className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-surface/60 px-3 py-2"
+                                className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-surface/60 px-3 py-2"
                             >
                                 <span className="flex min-w-[150px] flex-1 items-center gap-2 text-sm">
                                     <StatIcon
@@ -426,11 +426,11 @@ export function MarketJetEditor({
                                     <span className="truncate font-semibold text-foreground">
                                         {definition.label}
                                     </span>
-                                    <span className="rounded-md border border-border bg-muted/30 px-1.5 text-[10px] font-bold uppercase text-muted-foreground">
+                                    <span className="rounded-md border border-border bg-muted/30 px-1.5 text-[10px] font-bold text-muted-foreground">
                                         {definition.rune}
                                     </span>
                                     {stat.origin === "EXO" && (
-                                        <span className="rounded-md border border-info/30 bg-info/10 px-1.5 text-[10px] font-black uppercase text-info">
+                                        <span className="rounded-md border border-info/30 bg-info/10 px-1.5 text-[10px] font-bold text-info">
                                             Exo
                                         </span>
                                     )}
@@ -454,7 +454,7 @@ export function MarketJetEditor({
 
                                 <span
                                     className={cn(
-                                        "w-20 text-center text-[11px] font-black uppercase",
+                                        "w-20 text-center text-[11px] font-bold",
                                         MARKET_FM_STATUS_CLASSES[line.status]
                                     )}
                                     title={`Rune ${definition.rune} — ${definition.unitWeight} densité par point`}

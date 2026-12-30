@@ -18,6 +18,7 @@ import { sendUserRequest } from "@/server/actions/user-request-actions";
 import { Hammer, Sparkles, Shield, Loader2, Send, Check, ArrowRight, ArrowLeft, Handshake, Search, BellRing } from "lucide-react";
 import { getOrder, getJob, getAlignment } from "@/lib/dofus-assets";
 import { normalizeMetiers, type MetierEntry } from "@/lib/metiers";
+import { GuildArtisansInline } from "@/components/shared/guild-artisans-inline";
 import { cn } from "@/lib/utils";
 
 interface LegendaryCraftItem {
@@ -663,6 +664,14 @@ export function UserRequestModal({
                                     Modifier
                                 </Button>
                             </div>
+
+                            {type === "job" && value && (
+                                <GuildArtisansInline
+                                    guildId={guildId}
+                                    metierName={recapData.title}
+                                    title="Artisans de ce métier en guilde"
+                                />
+                            )}
 
                             {/* Discord Information Callout */}
                             <div className="p-3.5 rounded-xl bg-accent/[0.06] border border-accent/20 flex items-start gap-3 text-xs leading-relaxed">

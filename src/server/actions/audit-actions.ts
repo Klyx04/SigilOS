@@ -100,6 +100,7 @@ export type AuditAction =
     | "RAID_CLOSED"             // Clôture raid (score + présents sélectionnés)
     | "RAID_CLOSURE_UNDONE"     // Annulation de clôture raid (remboursement XP + Kamas)
     | "RAID_PRESENCE_CORRECTED" // Correction d'un statut de présence par un officier (R1)
+    | "EVENT_ATTENDANCE_RECORDED" // Feuille de présence d'un événement calendrier (staff ou créateur)
     // Défis PvM de guilde (éditeur staff de l'onglet Défi)
     | "DEFI_CREATED"
     | "DEFI_UPDATED"

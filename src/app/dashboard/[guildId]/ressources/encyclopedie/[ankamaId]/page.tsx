@@ -7,7 +7,7 @@ import { EncyclopediaItemDetail } from "@/components/ressources/EncyclopediaItem
 import { getEncyclopediaItemDetail } from "@/server/actions/encyclopedia-actions";
 import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
 
-const DETAIL_TABS = ["Obtention", "Recette", "Utilisation"] as const;
+const DETAIL_TABS = ["Obtention", "Recette", "Utilisation", "Achat / Échange PNJ"] as const;
 
 export default async function EncyclopediaItemPage({
     params,

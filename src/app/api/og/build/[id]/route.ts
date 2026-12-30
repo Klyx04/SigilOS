@@ -8,35 +8,90 @@ import sharp, { type OverlayOptions } from "sharp";
 import path from "node:path";
 import fs from "node:fs";
 import { ASSET_DIRS, siphonAndCompressImage } from "@/lib/dofus-asset-siphon";
-import { dofusbookItemIconId } from "@/lib/dofusbook-utils";
+import { canonicalClassId, dofusbookItemIconId, type DofusbookPreviewData } from "@/lib/dofusbook-utils";
+import { dofusClassHead, getDofusClassByDofusbookId } from "@/lib/dofus-assets";
 import { resolveVariantPreview } from "@/server/build-item-sets";
 
-// Layout grid matching the Dofusbook / SigilOS web preview
+/**
+ * Visuel de partage Discord d'un build — **façon Duffus** (1200 × 675).
+ *
+ * Disposition : la tête + l'emblème de classe trônent sur un socle au centre,
+ * les 16 slots d'objets (4 à gauche, 4 à droite, arme/familier, 6 Dofus en bas)
+ * les entourent, et seules les stats clés figurent en pied. Le nom du build est
+ * coloré par classe. Le tag VARIANTE n'est posé que si la variante a été calculée.
+ */
+const CANVAS_WIDTH = 1200;
+const CANVAS_HEIGHT = 675;
+const SLOT_SIZE = 84;
+const SLOT_COL_X = [313, 411, 509, 607, 705, 803];
+const SLOT_ROW_Y = [140, 238, 336, 434, 532];
+
 const SLOT_COORDINATES: Record<string, { x: number; y: number }> = {
-    ch: { x: 40,  y: 40 },   // Coiffe
-    ca: { x: 40,  y: 130 },  // Cape
-    ce: { x: 40,  y: 220 },  // Ceinture
-    bo: { x: 40,  y: 310 },  // Bottes
-
-    am: { x: 480, y: 40 },   // Amulette
-    a1: { x: 480, y: 130 },  // Anneau 1
-    a2: { x: 480, y: 220 },  // Anneau 2
-    br: { x: 480, y: 310 },  // Bouclier
-
-    ar: { x: 215, y: 310 },  // Corps à corps
-    fa: { x: 305, y: 310 },  // Familier / Monture
-
-    d1: { x: 40,  y: 400 },  // Dofus 1
-    d2: { x: 128, y: 400 },  // Dofus 2
-    d3: { x: 216, y: 400 },  // Dofus 3
-    d4: { x: 304, y: 400 },  // Dofus 4
-    d5: { x: 392, y: 400 },  // Dofus 5
-    d6: { x: 480, y: 400 },  // Dofus 6
+    ch: { x: SLOT_COL_X[0], y: SLOT_ROW_Y[0] },
+    ca: { x: SLOT_COL_X[0], y: SLOT_ROW_Y[1] },
+    ce: { x: SLOT_COL_X[0], y: SLOT_ROW_Y[2] },
+    bo: { x: SLOT_COL_X[0], y: SLOT_ROW_Y[3] },
+    am: { x: SLOT_COL_X[5], y: SLOT_ROW_Y[0] },
+    a1: { x: SLOT_COL_X[5], y: SLOT_ROW_Y[1] },
+    a2: { x: SLOT_COL_X[5], y: SLOT_ROW_Y[2] },
+    br: { x: SLOT_COL_X[5], y: SLOT_ROW_Y[3] },
+    ar: { x: SLOT_COL_X[2], y: SLOT_ROW_Y[3] },
+    fa: { x: SLOT_COL_X[3], y: SLOT_ROW_Y[3] },
+    d1: { x: SLOT_COL_X[0], y: SLOT_ROW_Y[4] },
+    d2: { x: SLOT_COL_X[1], y: SLOT_ROW_Y[4] },
+    d3: { x: SLOT_COL_X[2], y: SLOT_ROW_Y[4] },
+    d4: { x: SLOT_COL_X[3], y: SLOT_ROW_Y[4] },
+    d5: { x: SLOT_COL_X[4], y: SLOT_ROW_Y[4] },
+    d6: { x: SLOT_COL_X[5], y: SLOT_ROW_Y[4] },
 };
 
-const ITEM_SIZE = 64;
-const CANVAS_WIDTH = 584;
-const CANVAS_HEIGHT = 490;
+const STAT_ICON_SIZE = 76;
+
+function escapeXml(value: unknown): string {
+    return String(value ?? "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&apos;");
+}
+
+function truncateLabel(value: string, max = 42): string {
+    return value.length > max ? `${value.slice(0, max - 1)}…` : value;
+}
+
+function formatNumber(value: number): string {
+    return new Intl.NumberFormat("fr-FR").format(value);
+}
+
+function buildStatsSummary(pd: DofusbookPreviewData | null | undefined): string {
+    if (!pd) return "";
+    const parts: string[] = [];
+    if (pd.stats) {
+        parts.push(`${pd.stats.pa ?? 0} PA`, `${pd.stats.pm ?? 0} PM`, `${pd.stats.po ?? 0} PO`);
+    }
+    if (pd.elements) {
+        const mains: Array<[keyof typeof pd.elements, string]> = [
+            ["fo", "FOR"], ["in", "INT"], ["ch", "CHA"], ["ag", "AGI"],
+        ];
+        let bestLabel = "";
+        let bestValue = 0;
+        for (const [key, label] of mains) {
+            const value = Number(pd.elements[key]) || 0;
+            if (value > bestValue) { bestValue = value; bestLabel = label; }
+        }
+        if (bestLabel && bestValue > 0) parts.push(`${formatNumber(bestValue)} ${bestLabel}`);
+    }
+    if ((pd.stats?.cc ?? 0) > 0) parts.push(`${formatNumber(pd.stats.cc)} % Crit`);
+    return parts.join("   ·   ");
+}
+
+function resolveClassArt(rawClassId: unknown) {
+    const dofusbookId = canonicalClassId(rawClassId) || canonicalClassId(Number(rawClassId));
+    const cls = dofusbookId ? getDofusClassByDofusbookId(dofusbookId) : undefined;
+    if (!cls) return null;
+    return { cls, headPath: dofusClassHead(cls.breed) };
+}
 
 export async function GET(
     req: NextRequest,
@@ -66,15 +121,28 @@ export async function GET(
         const profiles = await withCache("og:build:profiles:v1", 60, () =>
             db.userProfile.findMany({
                 where: { status: "ACTIVE" },
-                select: { dofusBookLinks: true }
+                select: { dofusBookLinks: true, pseudoDofus: true, discordNickname: true },
             })
         );
 
-        let build: any = null;
+        type OgBuild = {
+            id?: string;
+            name?: string;
+            url?: string;
+            classId?: unknown;
+            previewData?: DofusbookPreviewData | null;
+            variants?: unknown;
+            updatedAt?: string | null;
+        };
+        let build: OgBuild | null = null;
+        let authorName = "Un membre";
         for (const p of profiles) {
-            const b = (p.dofusBookLinks as any[])?.find(x => x.id === itemId);
-            if (b) {
-                build = b;
+            const links = (p.dofusBookLinks as OgBuild[] | null) ?? [];
+            const found = links.find((x) => x?.id === itemId);
+            if (found) {
+                build = found;
+                const profile = p as { pseudoDofus?: string | null; discordNickname?: string | null };
+                authorName = profile.pseudoDofus || profile.discordNickname || authorName;
                 break;
             }
         }
@@ -83,7 +151,7 @@ export async function GET(
             return new NextResponse("Build not found", { status: 404 });
         }
 
-        const pd = build.previewData;
+        const pd = build.previewData ?? null;
         /**
          * 🟡 **Variante** (arbitrage du 23/10/2026) : l'image d'aperçu montre le stuff **tel qu'il
          * est proposé**. Si la variante n'est pas calculable (panoplies indisponibles), on garde le
@@ -91,68 +159,84 @@ export async function GET(
          */
         const variantView = await resolveVariantPreview(pd, build.variants);
         const items = variantView.preview?.items || {};
-        const classNum = Number(variantView.preview?.classId || pd?.classId || build.classId || 0);
+        const effective = variantView.preview;
+        const classArt = resolveClassArt(effective?.classId ?? pd?.classId ?? build.classId);
+        const classColor = classArt?.cls.color || "#f0c06b";
+        const className = effective?.className || classArt?.cls.name || "Classe inconnue";
+        const level = Number(effective?.level ?? pd?.level) || 200;
+        const title = truncateLabel(String(build.name || effective?.name || "Build Dofusbook"));
+        const subtitle = truncateLabel(`${className} · Niveau ${level} · par ${authorName}`, 58);
 
-        // 2. Fetch or load item pictures
+        // 2. Composite operations
         const compositeOperations: OverlayOptions[] = [];
 
-        // Center class icon
-        if (classNum > 0) {
-            // Dofusbook 19 = Forgelance (fichier 20), 20 = Bellaphone (fichier 21).
-            const classFile = classNum === 19 ? 20 : classNum === 20 ? 21 : classNum;
-            const classIconPath = path.join(process.cwd(), "public", "assets", "dofus", "classes", `${classFile}.png`);
-            if (fs.existsSync(classIconPath)) {
+        // Sprite de classe **entier** (idle) au centre, sinon repli tête/emblème.
+        if (classArt) {
+            const spriteFile = path.join(process.cwd(), "public", "assets", "dofus", "classes", "renders", `${classArt.cls.id}-static.webp`);
+            const headFile = path.join(process.cwd(), "public", classArt.headPath.replace(/^\//, ""));
+            if (fs.existsSync(spriteFile)) {
                 try {
-                    const classBuffer = await sharp(classIconPath)
-                        .resize(110, 110, { fit: "contain" })
+                    const spriteBuffer = await sharp(spriteFile)
+                        .resize(260, 280, { fit: "contain", background: { r: 0, g: 0, b: 0, alpha: 0 } })
                         .toBuffer();
-                    
-                    compositeOperations.push({
-                        input: classBuffer,
-                        top: 135,
-                        left: 237,
-                    });
+                    compositeOperations.push({ input: spriteBuffer, top: 138, left: 470 });
                 } catch {
-                    // Ignore class icon error
+                    // Ignore sprite error
+                }
+            } else if (fs.existsSync(headFile)) {
+                try {
+                    const headBuffer = await sharp(headFile)
+                        .resize(240, 240, { fit: "contain", background: { r: 0, g: 0, b: 0, alpha: 0 } })
+                        .toBuffer();
+                    compositeOperations.push({ input: headBuffer, top: 148, left: 480 });
+                } catch {
+                    // Ignore class head error
+                }
+            }
+            const emblemFile = path.join(process.cwd(), "public", classArt.cls.icon.replace(/^\//, ""));
+            if (fs.existsSync(emblemFile)) {
+                try {
+                    const emblemBuffer = await sharp(emblemFile)
+                        .resize(56, 56, { fit: "contain", background: { r: 0, g: 0, b: 0, alpha: 0 } })
+                        .toBuffer();
+                    compositeOperations.push({ input: emblemBuffer, top: 46, left: 52 });
+                } catch {
+                    // Ignore emblem error
                 }
             }
         }
 
-        // Slots background frames & items
+        // Icônes d'objets dans les 16 slots
         const slotKeys = Object.keys(SLOT_COORDINATES);
         const fetchPromises = slotKeys.map(async (slot) => {
             const coord = SLOT_COORDINATES[slot];
             const item = slot === "fa" ? (items["fa"] || items["mo"]) : items[slot];
+            if (!item) return null;
+            try {
+                const iconId = dofusbookItemIconId(item);
+                if (!iconId) return null;
 
-            if (item) {
-                try {
-                    // 🐛 L'ancien hotlink `dofusbook.net/static/dist/items/{picture}-70.webp`
-                    // est bloqué par Cloudflare (403) → toutes les cases restaient vides.
-                    // On sert l'icône depuis nos assets internes (WebP siphonné DofusDB),
-                    // avec le même iconId que la galerie (`item.picture`).
-                    const iconId = dofusbookItemIconId(item);
-                    if (!iconId) return null;
-
-                    const localFile = path.join(ASSET_DIRS.items, `${iconId}.webp`);
-                    if (!fs.existsSync(localFile)) {
-                        await siphonAndCompressImage(null, "items", iconId);
-                    }
-                    if (!fs.existsSync(localFile)) return null;
-
-                    const resized = await sharp(localFile)
-                        .resize(ITEM_SIZE - 8, ITEM_SIZE - 8, { fit: "contain" })
-                        .toBuffer();
-
-                    return {
-                        input: resized,
-                        top: coord.y + 4,
-                        left: coord.x + 4,
-                    };
-                } catch {
-                    // Fallback to empty slot
+                const localFile = path.join(ASSET_DIRS.items, `${iconId}.webp`);
+                if (!fs.existsSync(localFile)) {
+                    await siphonAndCompressImage(null, "items", iconId);
                 }
+                if (!fs.existsSync(localFile)) return null;
+
+                const resized = await sharp(localFile)
+                    .resize(STAT_ICON_SIZE, STAT_ICON_SIZE, {
+                        fit: "contain",
+                        background: { r: 0, g: 0, b: 0, alpha: 0 },
+                    })
+                    .toBuffer();
+
+                return {
+                    input: resized,
+                    top: coord.y + 4,
+                    left: coord.x + 4,
+                } as OverlayOptions;
+            } catch {
+                return null;
             }
-            return null;
         });
 
         const loadedItems = await Promise.all(fetchPromises);
@@ -160,69 +244,79 @@ export async function GET(
             if (itemOp) compositeOperations.push(itemOp);
         }
 
-        // 3. SVG Base Background with luxury slot sockets and pedistal
+        const statsSummary = buildStatsSummary(effective ?? pd);
+
+        // 3. Fond SVG (Gouache sombre, socle, slots, textes)
         const svgBackground = `
         <svg width="${CANVAS_WIDTH}" height="${CANVAS_HEIGHT}" viewBox="0 0 ${CANVAS_WIDTH} ${CANVAS_HEIGHT}" xmlns="http://www.w3.org/2000/svg">
             <defs>
-                <radialGradient id="bgGrad" cx="50%" cy="50%" r="50%">
-                    <stop offset="0%" stop-color="#181824" />
-                    <stop offset="100%" stop-color="#0a0a10" />
+                <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="#17332c" />
+                    <stop offset="55%" stop-color="#11261f" />
+                    <stop offset="100%" stop-color="#0a1613" />
+                </linearGradient>
+                <radialGradient id="stageGlow" cx="50%" cy="50%" r="50%">
+                    <stop offset="0%" stop-color="${escapeXml(classColor)}" stop-opacity="0.20" />
+                    <stop offset="100%" stop-color="${escapeXml(classColor)}" stop-opacity="0" />
                 </radialGradient>
-                <radialGradient id="pedestalGlow" cx="50%" cy="50%" r="50%">
-                    <stop offset="0%" stop-color="#10b981" stop-opacity="0.25" />
-                    <stop offset="100%" stop-color="#10b981" stop-opacity="0" />
-                </radialGradient>
-                <filter id="shadow" x="-10%" y="-10%" width="120%" height="120%">
-                    <feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#000" flood-opacity="0.5" />
+                <filter id="slotShadow" x="-10%" y="-10%" width="120%" height="140%">
+                    <feDropShadow dx="0" dy="3" stdDeviation="0" flood-color="#07100d" flood-opacity="0.85" />
                 </filter>
             </defs>
 
-            <!-- Main card background -->
-            <rect width="${CANVAS_WIDTH}" height="${CANVAS_HEIGHT}" rx="28" fill="url(#bgGrad)" stroke="#262837" stroke-width="2" />
+            <rect width="${CANVAS_WIDTH}" height="${CANVAS_HEIGHT}" rx="28" fill="url(#bgGrad)" />
+            <rect x="14" y="14" width="${CANVAS_WIDTH - 28}" height="${CANVAS_HEIGHT - 28}" rx="22" fill="none" stroke="#3f6a5c" stroke-width="4" />
 
-            <!-- Pedestal central circle -->
-            <circle cx="292" cy="190" r="85" fill="url(#pedestalGlow)" />
-            <circle cx="292" cy="190" r="68" fill="#141520" stroke="#2a2c3d" stroke-width="2" />
+            <!-- Halo du socle -->
+            <ellipse cx="600" cy="300" rx="290" ry="220" fill="url(#stageGlow)" />
 
-            <!-- 🟡 Tag « Variante » : posé **seulement** quand la variante a été appliquée -->
+            <!-- En-tête -->
+            <text x="124" y="82" font-family="Georgia, 'Times New Roman', serif" font-size="38" font-weight="700" fill="${escapeXml(classColor)}">${escapeXml(title)}</text>
+            <rect x="124" y="96" width="72" height="4" rx="2" fill="${escapeXml(classColor)}" />
+            <text x="124" y="124" font-family="Arial, Helvetica, sans-serif" font-size="20" fill="#a9c0b5">${escapeXml(subtitle)}</text>
+
             ${variantView.variantApplied ? `
                 <g>
-                    <rect x="217" y="9" width="150" height="28" rx="14" fill="#f59e0b" fill-opacity="0.14" stroke="#f59e0b" stroke-opacity="0.55" stroke-width="1.5" />
-                    <text x="292" y="28" text-anchor="middle" font-family="sans-serif" font-size="12.5" font-weight="800" fill="#f59e0b" letter-spacing="1.2">VARIANTE</text>
+                    <rect x="1040" y="40" width="112" height="34" rx="17" fill="#f0c06b" fill-opacity="0.16" stroke="#f0c06b" stroke-opacity="0.7" stroke-width="2" />
+                    <text x="1096" y="63" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="800" fill="#f0c06b" letter-spacing="1.6">VARIANTE</text>
                 </g>
             ` : ""}
 
-            <!-- Equipment slot frames -->
-            ${slotKeys.map(slot => {
+            <!-- Slots : uniquement les emplacements équipés (aucun cadre vide) -->
+            ${slotKeys.map((slot) => {
                 const c = SLOT_COORDINATES[slot];
+                const hasItem = Boolean(slot === "fa" ? (items["fa"] || items["mo"]) : items[slot]);
+                if (!hasItem) return "";
                 return `
-                    <g filter="url(#shadow)">
-                        <rect x="${c.x}" y="${c.y}" width="${ITEM_SIZE}" height="${ITEM_SIZE}" rx="14" fill="#141520" stroke="#2a2c3d" stroke-width="1.5" />
-                        <rect x="${c.x + 2}" y="${c.y + 2}" width="${ITEM_SIZE - 4}" height="${ITEM_SIZE - 4}" rx="12" fill="#171926" />
+                    <g filter="url(#slotShadow)">
+                        <rect x="${c.x}" y="${c.y}" width="${SLOT_SIZE}" height="${SLOT_SIZE}" rx="14" fill="#12241f" stroke="#2f5046" stroke-width="2" />
                     </g>
                 `;
             }).join("")}
 
-            <!-- SigilOS watermark -->
-            <text x="${CANVAS_WIDTH - 20}" y="${CANVAS_HEIGHT - 12}" text-anchor="end" font-family="sans-serif" font-size="11" font-weight="800" fill="#475569" letter-spacing="1">SIGILOS · DOFUSBOOK</text>
+            <!-- Pied : stats clés -->
+            <rect x="240" y="632" width="720" height="30" rx="15" fill="#0e1d18" stroke="#2f5046" stroke-width="1.5" />
+            <text x="600" y="653" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="700" fill="#efe4c8">${escapeXml(statsSummary)}</text>
+            <text x="48" y="653" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700" fill="#6f8d81" letter-spacing="2">SIGILOS</text>
         </svg>
         `;
 
-        // 4. Render and Composite
+        // 4. Rendu + composition
         const pngBuffer = await sharp(Buffer.from(svgBackground))
             .composite(compositeOperations)
             .png({ quality: 90 })
             .toBuffer();
 
-        return new NextResponse(pngBuffer as any, {
+        return new NextResponse(pngBuffer as unknown as BodyInit, {
             headers: {
                 "Content-Type": "image/png",
                 "Cache-Control": "public, max-age=86400, stale-while-revalidate=43200",
             },
         });
-    } catch (err: any) {
+    } catch (err: unknown) {
         // AUD-03 : jamais de détail interne dans la réponse publique.
-        logger.error("[OG Build] render failed", { error: err?.message || String(err) });
+        const message = err instanceof Error ? err.message : String(err);
+        logger.error("[OG Build] render failed", { error: message });
         return new NextResponse("Erreur de génération de l'image", { status: 500 });
     }
 }

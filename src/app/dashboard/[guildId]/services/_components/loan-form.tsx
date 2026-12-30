@@ -79,6 +79,8 @@ export function LoanForm({ open, onOpenChange, guildId, currentProfileId, isDisc
         setAmount("");
         setResourceQty("");
         setDueDate("");
+        setNoDueDate(false);
+        setResourceQty("");
         setNotes("");
         setLinkedItem(null);
         setProofFile(null);
@@ -141,7 +143,7 @@ export function LoanForm({ open, onOpenChange, guildId, currentProfileId, isDisc
                 if (file.type.startsWith("image/")) {
                     e.preventDefault();
                     processFile(file);
-                    toast.info("Image collée depuis le presse-papier ! 📋");
+                    toast.info("Image collée depuis le presse-papier");
                 }
             }
         };
@@ -164,14 +166,18 @@ export function LoanForm({ open, onOpenChange, guildId, currentProfileId, isDisc
                 proofFormData.set("file", proofFile);
             }
 
+            const amountLabel = [
+                amount.trim(),
+                type === "RESSOURCES" && resourceQty.trim() ? `Qté : ${resourceQty.trim()}` : "",
+            ].filter(Boolean).join(" — ") || null;
             const result = await createLoan(
                 guildId,
                 {
                     borrowerProfileId: borrower.id,
                     type,
                     description: description.trim(),
-                    amount: amount.trim() || null,
-                    dueDate: dueDate || null,
+                    amount: amountLabel,
+                    dueDate: noDueDate ? null : dueDate || null,
                     notes: notes.trim() || null,
                     linkedItemName: linkedItem?.name || null,
                     linkedItemIconUrl: linkedItem?.iconUrl || null,
@@ -213,7 +219,7 @@ export function LoanForm({ open, onOpenChange, guildId, currentProfileId, isDisc
                 <div className="da-modal-scrim absolute inset-0" onClick={() => onOpenChange(false)} />
 
                 {/* Panel */}
-                <div {...DA_DASHBOARD_SCOPE} className="da-modal da-portal relative z-10 flex max-h-[90dvh] w-full max-w-lg flex-col overflow-hidden">
+                <div {...DA_DASHBOARD_SCOPE} className="da-modal da-portal relative z-10 flex max-h-[calc(100dvh-2rem)] w-full max-w-lg flex-col overflow-hidden">
 
                     {/* Header */}
                     <div className="da-modal-head">
@@ -237,7 +243,7 @@ export function LoanForm({ open, onOpenChange, guildId, currentProfileId, isDisc
                     <div className="da-modal-body space-y-4">
 
                         {/* Type + Emprunteur */}
-                        <div className="grid grid-cols-2 gap-3">
+                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                             <div className="space-y-2">
                                 <Label className="text-muted-foreground text-xs font-bold">Type</Label>
                                 <Select value={type} onValueChange={(v) => setType(v as LoanType)}>
@@ -290,7 +296,7 @@ export function LoanForm({ open, onOpenChange, guildId, currentProfileId, isDisc
                         </div>
 
                         {/* Montant + Échéance */}
-                        <div className="grid grid-cols-2 gap-3">
+                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                             <div className="space-y-2">
                                 <Label className="text-muted-foreground text-xs font-bold">Montant / Qté</Label>
                                 <Input
@@ -469,7 +475,7 @@ export function LoanForm({ open, onOpenChange, guildId, currentProfileId, isDisc
                                 disabled={loading || !borrower || !description.trim()}
                                 className="bg-accent px-6 font-bold text-accent-foreground hover:bg-accent/90"
                             >
-                                {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : "🤝 Enregistrer le prêt"}
+                                {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Enregistrer le prêt"}
                             </Button>
                         </div>
                     </div>

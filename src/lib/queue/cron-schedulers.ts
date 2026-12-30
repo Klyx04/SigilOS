@@ -86,6 +86,26 @@ export const LADDER_CRON_SCHEDULERS: readonly CronSchedulerSpec[] = [
     },
 ];
 
+/** File `sigilos-stuff-refresh` (stuff-refresh-worker). */
+export const STUFF_REFRESH_CRON_SCHEDULERS: readonly CronSchedulerSpec[] = [
+    {
+        id: "stuff-refresh",
+        name: "stuff-refresh",
+        pattern: "*/15 * * * *",
+        opts: { removeOnComplete: 10, removeOnFail: 5 },
+    },
+];
+
+/** File `sigilos-skin-cleanup` (skin-cleanup-worker). */
+export const SKIN_CLEANUP_CRON_SCHEDULERS: readonly CronSchedulerSpec[] = [
+    {
+        id: "skin-cleanup",
+        name: "skin-cleanup",
+        pattern: "15 * * * *",
+        opts: { removeOnComplete: 5, removeOnFail: 3 },
+    },
+];
+
 /**
  * Enregistre (ou met à jour) les schedulers d'une file.
  *

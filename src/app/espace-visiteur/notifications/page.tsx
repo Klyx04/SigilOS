@@ -16,8 +16,17 @@ export const metadata = {
  * pouvoir lire ses notifications. La page ne dépend que de `User` (`userId`),
  * jamais d'un `guildId` ni d'un `UserProfile`.
  */
-export default async function AccountNotificationsPage() {
+export default async function AccountNotificationsPage({
+    searchParams,
+}: {
+    searchParams: Promise<{ focus?: string | string[] }>;
+}) {
     const { userId } = await requirePublicSession();
+    const params = await searchParams;
+    const rawFocus = Array.isArray(params.focus) ? params.focus[0] : params.focus;
+    const focusId = typeof rawFocus === "string" && rawFocus.length > 0 && rawFocus.length <= 64
+        ? rawFocus
+        : null;
     const [page, feedback] = await Promise.all([
         listAccountNotifications(userId),
         getMyVisitorFeedbackAction(),
@@ -36,6 +45,7 @@ export default async function AccountNotificationsPage() {
                 items={page.items}
                 unread={page.unread}
                 total={page.total}
+                focusId={focusId}
             />
 
             <VisitorFeedbackHistory items={feedback.success ? feedback.data : []} />

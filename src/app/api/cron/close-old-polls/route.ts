@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { autoCloseExpiredPolls } from '@/server/actions/poll-actions';
+import { autoCloseExpiredPolls } from '@/server/polls/auto-close-core';
 import { autoCloseExpiredPostDatePolls } from '@/server/polls/post-date-poll-service';
 import { autoCloseExpiredDiscordPolls } from '@/server/polls/discord-poll-service';
 import { verifyCronSecret } from "@/lib/cron-auth";

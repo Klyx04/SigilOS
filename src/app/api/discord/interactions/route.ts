@@ -318,6 +318,19 @@ async function handleStandByButton(args: {
     );
 }
 
+/**
+ * Compatibilité des sondages de dates : profil ACTIF + module `polls` +
+ * permission (via `resolvePollActor`), jamais un simple identifiant Discord.
+ */
+async function resolveActiveGuildProfile(
+    discordGuildId: string | null | undefined,
+    discordUserId: string | null | undefined,
+): Promise<{ ok: true; internalGuildId: string; profileId: string } | { ok: false; response: NextResponse }> {
+    const resolved = await resolvePollActor(discordGuildId, discordUserId);
+    if (!resolved.ok) return resolved;
+    return { ok: true, internalGuildId: resolved.internalGuildId, profileId: resolved.profileId };
+}
+
 /** Textes de refus partagés par les boutons **et** les modales (une source). */
 const DISCORD_ACCOUNT_REQUIRED =
     "❌ Tu dois t'être connecté au moins une fois sur le site pour utiliser ce bouton.";
@@ -456,45 +469,6 @@ async function resolvePollActor(
         return {
             ok: false,
             response: ephemeralDiscordRefusal("❌ Impossible de vérifier tes droits pour le moment. Réessaie dans un instant."),
-        };
-    }
-}
-
-/** Profil ACTIF dans la guilde (sondage de dates d'un post : l'éligibilité est vérifiée en aval). */
-async function resolveActiveGuildProfile(
-    discordGuildId: string | null | undefined,
-    discordUserId: string | null | undefined,
-): Promise<{ ok: true; internalGuildId: string; profileId: string } | { ok: false; response: NextResponse }> {
-    if (!discordGuildId || !discordUserId) {
-        return { ok: false, response: ephemeralDiscordRefusal("❌ Interaction utilisable uniquement dans un serveur Discord.") };
-    }
-    try {
-        const guild = await db.guildConfig.findUnique({
-            where: { discordGuildId },
-            select: { id: true },
-        });
-        if (!guild) return { ok: false, response: ephemeralDiscordRefusal("❌ Guilde introuvable sur SigilOS.") };
-        const account = await db.account.findFirst({
-            where: { provider: "discord", providerAccountId: discordUserId },
-            select: { userId: true },
-        });
-        if (!account) return { ok: false, response: ephemeralDiscordRefusal(DISCORD_ACCOUNT_REQUIRED) };
-        const profile = await db.userProfile.findFirst({
-            where: { userId: account.userId, guildId: guild.id, status: "ACTIVE" },
-            select: { id: true },
-        });
-        if (!profile) {
-            return {
-                ok: false,
-                response: ephemeralDiscordRefusal("❌ Tu n'as pas de profil SigilOS actif dans cette guilde."),
-            };
-        }
-        return { ok: true, internalGuildId: guild.id, profileId: profile.id };
-    } catch (error) {
-        logger.error("[PostDatePoll] résolution acteur en échec", { error: String(error) });
-        return {
-            ok: false,
-            response: ephemeralDiscordRefusal("❌ Impossible de vérifier ton profil pour le moment. Réessaie dans un instant."),
         };
     }
 }
@@ -986,6 +960,8 @@ export async function POST(request: NextRequest) {
                 });
             } else if (prefix === "datepoll") {
                 if (action === "vote") {
+                    // 🔒 Module `polls` + permission (community:access/admin) vérifiés
+                    // comme pour les autres votes de sondages Discord.
                     const resolved = await resolveActiveGuildProfile(guild_id, member.user.id);
                     if (!resolved.ok) return resolved.response;
                     const waitSecs = await consumeRateLimit(
@@ -1038,34 +1014,18 @@ export async function POST(request: NextRequest) {
                 }
             } else if (prefix === "poll") {
                 if (action === "vote") {
-                    // Find the internal guild config by discordGuildId (guild_id)
-                    const { processPollVote } = await import("@/server/actions/poll-actions");
-                    const guild = await (db as any).guildConfig.findFirst({
-                        where: {
-                            OR: [{ id: guild_id }, { discordGuildId: guild_id }],
-                        },
-                        select: { id: true },
+                    // 🔒 Même garde que les autres sondages Discord : module `polls`
+                    // actif + permission (communauté/admin), identité vérifiée par la
+                    // signature Ed25519 puis le compte Discord → `User.id`.
+                    const resolved = await resolvePollActor(guild_id, member.user.id);
+                    if (!resolved.ok) return resolved.response;
+
+                    const { processPollVoteCore } = await import("@/server/polls/poll-vote-core");
+                    result = await processPollVoteCore({
+                        discordGuildId: guild_id,
+                        userId: resolved.userId,
+                        optionId: entityId,
                     });
-
-                    if (!guild) {
-                        return NextResponse.json({
-                            type: 4,
-                            data: { content: "❌ Guilde introuvable sur SigilOS.", flags: 64 },
-                        });
-                    }
-
-                    const profile = await db.userProfile.findUnique({
-                        where: { userId_guildId: { userId: account!.userId, guildId: guild.id } }
-                    });
-
-                    if (!profile) {
-                        return NextResponse.json({
-                            type: 4,
-                            data: { content: "❌ Tu n'es pas membre de cette guilde sur SigilOS.", flags: 64 },
-                        });
-                    }
-
-                    result = await processPollVote(guild_id, profile.id, entityId, account!.userId);
 
                     if (result.success) {
                         const actionLabel = result.data?.action === "voted" ? "enregistré" : "retiré";
@@ -1074,6 +1034,7 @@ export async function POST(request: NextRequest) {
                             data: { content: `✅ Ton vote a été ${actionLabel} avec succès !`, flags: 64 },
                         });
                     }
+                    return ephemeralDiscordRefusal(`❌ ${result.error || "Vote impossible."}`);
                 }
             } else if (prefix === "dj") {
                 // Rate limit spécifique DJ : 3 actions (join/leave) par post par user / 30s
@@ -1219,18 +1180,23 @@ export async function POST(request: NextRequest) {
             }
             } else if (prefix === "svc") {
                 if (action === "contact") {
-                    const { internalContactService } = await import("@/server/actions/service-actions");
-                    result = await internalContactService(entityId, "", account!.userId);
-
-                    if (result?.success && result.data) {
-                        const lines = [`📩 **Prestataire :** ${result.data.pseudo}`];
-                        if (result.data.contactMethod) lines.push(`📌 **Contact :** ${result.data.contactMethod}`);
-                        lines.push(`\n_Envoie-lui un MP Discord ou en jeu pour organiser le service !_`);
-                        return NextResponse.json({
-                            type: 4,
-                            data: { content: lines.join("\n"), flags: 64 },
-                        });
-                    }
+                    const appUrl = getAppBaseUrl();
+                    return NextResponse.json({
+                        type: 4,
+                        data: {
+                            content: "Ouvre la fiche du service sur SigilOS pour choisir les options et envoyer ta demande.",
+                            components: [{
+                                type: 1,
+                                components: [{
+                                    type: 2,
+                                    style: 5,
+                                    label: "Ouvrir la demande sur SigilOS",
+                                    url: `${appUrl}/dashboard/${guild_id}/services?contact=${encodeURIComponent(entityId)}`,
+                                }],
+                            }],
+                            flags: 64,
+                        },
+                    });
                 } else if (action === "reply") {
                     const parts = custom_id.split(":");
                     const requesterUserId = parts[2];
@@ -1288,21 +1254,33 @@ export async function POST(request: NextRequest) {
                         });
                     }
 
-                    const { closeServiceRequestAction } = await import("@/server/actions/service-actions");
-                    const res = await closeServiceRequestAction(guild_id, requestId);
+                    const actor = await findUserByDiscordId(member.user.id);
+                    if (!actor) {
+                        return NextResponse.json({
+                            type: 4,
+                            data: { content: "Tu dois t'être connecté au moins une fois sur le site pour clôturer une demande.", flags: 64 },
+                        });
+                    }
+                    const { closeServiceRequestInternal } = await import("@/server/services/service-requests");
+                    const res = await closeServiceRequestInternal({
+                        guildId: guild_id,
+                        requestId,
+                        actorUserId: actor.userId,
+                        isAdmin: false,
+                    });
 
                     if (res.success) {
                         return NextResponse.json({
                             type: 4,
                             data: {
-                                content: "✅ **Demande clôturée avec succès !** Une notification et une invitation à évaluer la prestation ont été transmises au client.",
+                                content: "Demande clôturée. Une notification et une invitation à évaluer la prestation ont été transmises au client.",
                                 flags: 64,
                             },
                         });
                     } else {
                         return NextResponse.json({
                             type: 4,
-                            data: { content: `❌ ${res.error || "Impossible de clôturer la demande."}`, flags: 64 },
+                            data: { content: res.error || "Impossible de clôturer la demande.", flags: 64 },
                         });
                     }
                 } else if (action === "cancel") {
@@ -1314,21 +1292,33 @@ export async function POST(request: NextRequest) {
                         });
                     }
 
-                    const { cancelServiceRequestAction } = await import("@/server/actions/service-actions");
-                    const res = await cancelServiceRequestAction(guild_id, requestId, member.user.id);
+                    const actor = await findUserByDiscordId(member.user.id);
+                    if (!actor) {
+                        return NextResponse.json({
+                            type: 4,
+                            data: { content: "Tu dois t'être connecté au moins une fois sur le site pour annuler une demande.", flags: 64 },
+                        });
+                    }
+                    const { cancelServiceRequestInternal } = await import("@/server/services/service-requests");
+                    const res = await cancelServiceRequestInternal({
+                        guildId: guild_id,
+                        requestId,
+                        actorUserId: actor.userId,
+                        isAdmin: false,
+                    });
 
                     if (res.success) {
                         return NextResponse.json({
                             type: 4,
                             data: {
-                                content: "🗑️ **Demande de service annulée avec succès !** Le message a été retiré.",
+                                content: "Demande de service annulée. Le message Discord a été retiré.",
                                 flags: 64,
                             },
                         });
                     } else {
                         return NextResponse.json({
                             type: 4,
-                            data: { content: `❌ ${res.error || "Impossible d'annuler la demande."}`, flags: 64 },
+                            data: { content: res.error || "Impossible d'annuler la demande.", flags: 64 },
                         });
                     }
                 }
@@ -2848,18 +2838,24 @@ export async function POST(request: NextRequest) {
                     }
                 }
 
-                const { internalServiceReply } = await import("@/server/actions/service-actions");
-                const res = await internalServiceReply(guild_id, requesterUserId, listingId, replyMessage, account.userId);
+                const { sendServiceReplyInternal } = await import("@/server/services/service-requests");
+                const res = await sendServiceReplyInternal({
+                    guildId: guild_id,
+                    listingId,
+                    replyMessage,
+                    actorUserId: account.userId,
+                    toUserId: requesterUserId,
+                });
 
                 if (res.success) {
                     return NextResponse.json({
                         type: 4,
-                        data: { content: "✅ Votre réponse a été envoyée au client !", flags: 64 },
+                        data: { content: "Votre réponse a été envoyée au client.", flags: 64 },
                     });
                 } else {
                     return NextResponse.json({
                         type: 4,
-                        data: { content: `❌ ${res.error || "Impossible d'envoyer la réponse."}`, flags: 64 },
+                        data: { content: res.error || "Impossible d'envoyer la réponse.", flags: 64 },
                     });
                 }
             } else if (prefix === "userreq" && action === "submit_reply") {

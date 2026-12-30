@@ -11,6 +11,7 @@ import { describe, it, expect } from "vitest";
 import {
     buildRaidClosureAttestation,
     buildRaidPresenceRows,
+    isUserOnVacationAt,
     raidPresenceRetentionCutoff,
     summarizeRaidPresence,
     validateRaidAbsences,
@@ -76,6 +77,14 @@ describe("buildRaidPresenceRows — un statut par inscrit", () => {
             { userId: "u4", status: "NO_SHOW" },
         ]);
         expect(res).toMatchObject({ present: 1, absent: 3, warned: 1, excused: 1, noShows: 1 });
+    });
+
+    it("pré-détecte un membre en vacances à la date de l'événement", () => {
+        const eventDate = new Date("2026-12-28T20:00:00.000Z");
+        expect(isUserOnVacationAt("2026-12-25T00:00:00.000Z", "2026-12-30T23:59:59.000Z", eventDate)).toBe(true);
+        expect(isUserOnVacationAt("2026-12-29T00:00:00.000Z", "2027-01-05T00:00:00.000Z", eventDate)).toBe(false);
+        expect(isUserOnVacationAt(null, null, eventDate)).toBe(false);
+        expect(isUserOnVacationAt("2026-12-20T00:00:00.000Z", null, eventDate)).toBe(true);
     });
 
     it("un inscrit décoché SANS motif refuse la clôture (le no-show n'est pas un oubli)", () => {

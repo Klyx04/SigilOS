@@ -11,7 +11,7 @@ export type SearchResult = {
     id: string;
     title: string;
     subtitle?: string;
-    type: "MEMBER" | "MISSION" | "PAGE" | "GAME_DATA" | "SERVICE" | "VAULT" | "LOAN" | "SKIN" | "EVENT" | "ACTION";
+    type: "MEMBER" | "MISSION" | "PAGE" | "GAME_DATA" | "SERVICE" | "LOAN" | "SKIN" | "EVENT" | "ACTION";
     href: string;
     icon?: string;
 };
@@ -89,7 +89,7 @@ export async function globalSearch(query: string, guildId: string): Promise<Sear
         { title: "La Guilde (Hub)", href: `/dashboard/${guildId}/guild-hub`, perm: ctx.isMember, keywords: ["hub", "guilde", "kama", "banque"] },
         { title: "Ressources communautaires", href: `/dashboard/${guildId}/ressources`, perm: ctx.isMember, keywords: ["doc", "tuto", "aide", "ressource"] },
         { title: "Galerie de Stuff", href: `/dashboard/${guildId}/stuff-hub`, perm: ctx.isMember, keywords: ["stuff", "skin", "equipement", "mode"] },
-        { title: "Services & Artisans", href: `/dashboard/${guildId}/services`, perm: ctx.isMember, keywords: ["artisan", "metier", "craft", "passage", "coffre", "pret"] },
+        { title: "Services & Artisans", href: `/dashboard/${guildId}/services`, perm: ctx.isMember, keywords: ["artisan", "metier", "craft", "passage", "pret"] },
         { title: "Carte du Monde", href: `/dashboard/${guildId}/worldmap`, perm: ctx.isMember, keywords: ["carte", "map", "monde", "avis", "recherche"] },
         { title: "Mini-Jeux", href: `/dashboard/${guildId}/mini-jeux`, perm: ctx.isMember, keywords: ["jeu", "mini", "gartic", "geoguess"] },
         { title: "Validation", href: `/dashboard/${guildId}/admin/validation`, perm: ctx.canValidateMissions, keywords: ["valider", "admin"] },
@@ -233,21 +233,6 @@ export async function globalSearch(query: string, guildId: string): Promise<Sear
                 type: "SERVICE",
                 href: `/dashboard/${guildId}/services`,
             });
-        });
-
-        // Vault
-        const vaultEntries = await db.vaultEntry.findMany({
-            where: { guildId, action: "DEPOSIT", itemName: { contains: query, mode: "insensitive" } },
-            take: 2
-        });
-        vaultEntries.forEach(v => {
-             results.push({
-                 id: `vault-${v.id}`,
-                 title: v.itemName,
-                 subtitle: `Disponible dans le Coffre de Guilde (${v.quantity}x)`,
-                 type: "VAULT",
-                 href: `/dashboard/${guildId}/services`,
-             });
         });
 
         // Loans

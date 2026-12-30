@@ -48,6 +48,7 @@ import {
     Store,
     MessageCircle,
     ExternalLink,
+    Coffee,
 } from "lucide-react";
 import { SidebarSearch } from "./sidebar-search";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -66,10 +67,11 @@ import { signOut } from "next-auth/react";
 import { Separator } from "@/components/ui/separator";
 import { togglePinnedNavItem, toggleHiddenNavItem } from "@/server/actions/profile-actions";
 import { toast } from "sonner";
-import { getUnreadNotifications } from "@/server/actions/notification-actions";
+import { useUnreadNotifications } from "@/hooks/use-unread-notifications";
 import { isNavLockedDuringOnboarding } from "@/lib/onboarding-gating";
 import { navTelemetryId } from "@/lib/telemetry/normalize";
 import { DISCORD_INVITE_LABEL, DISCORD_INVITE_URL } from "@/lib/discord-invite";
+import { SUPPORT_URL } from "@/lib/support";
 
 interface AppSidebarProps {
     guildId: string;
@@ -91,7 +93,7 @@ export function AppSidebar({
     const [mounted, setMounted] = useState(false);
     const [localPinnedHrefs, setLocalPinnedHrefs] = useState<string[]>(user.pinnedNavItems || []);
     const [localHiddenHrefs, setLocalHiddenHrefs] = useState<string[]>(user.hiddenNavItems || []);
-    const [notifications, setNotifications] = useState<any[]>([]);
+    const { notifications } = useUnreadNotifications(guildId);
     const pathname = usePathname();
     const searchParams = useSearchParams();
 
@@ -103,19 +105,6 @@ export function AppSidebar({
 
     useEffect(() => {
         setMounted(true);
-        const fetchNotifs = async () => {
-            try {
-                const res = await getUnreadNotifications(guildId);
-                if (res.success && res.data) {
-                    setNotifications(res.data);
-                }
-            } catch (e) {
-                console.error("Failed to fetch sidebar notifications", e);
-            }
-        };
-        fetchNotifs();
-        const interval = setInterval(fetchNotifs, 10000);
-        return () => clearInterval(interval);
     }, []);
 
     const getUnreadCount = (href: string) => {
@@ -490,7 +479,7 @@ export function AppSidebar({
                                     ))}
                                 </div>
                                 <DropdownMenuSeparator className="bg-border mx-1" />
-                                <DropdownMenuItem disabled className="flex items-center gap-3 px-3 py-2 text-caption text-muted-foreground font-bold uppercase tracking-widest cursor-not-allowed opacity-50">
+                                <DropdownMenuItem disabled className="flex items-center gap-3 px-3 py-2 text-caption text-muted-foreground font-semibold uppercase tracking-wide cursor-not-allowed opacity-50">
                                     <Plus className="h-3.5 w-3.5" />
                                     Rejoindre une guilde
                                 </DropdownMenuItem>
@@ -875,7 +864,7 @@ export function AppSidebar({
             <div className="da-side-foot p-4 bg-surface/40 border-t border-border space-y-4 relative">
 
                 {!mounted ? (
-                    <div className="w-full h-24 bg-surface animate-pulse rounded-2xl" />
+                    <div className="h-24 w-full animate-pulse rounded-xl bg-surface" />
                 ) : (
                     <div className="space-y-4">
                         {/* Search Module */}
@@ -901,14 +890,24 @@ export function AppSidebar({
                                 <span className="text-caption font-medium">Discord</span>
                                 <ExternalLink className="w-3 h-3 opacity-60" aria-hidden="true" />
                             </a>
-                            <Link href={`/dashboard/${guildId}/changelog`} className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-surface transition-colors duration-150" title="Changelog">
-                                <History className="w-4 h-4" />
-                                <span className="text-caption font-medium">Maj</span>
+                            <Link href={`/dashboard/${guildId}/changelog`} className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-surface transition-colors duration-150" title="Nouveautés">
+                                <History className="w-4 h-4" aria-hidden="true" />
+                                <span className="text-caption font-medium">Nouveautés</span>
                             </Link>
-                            <Link href={`/dashboard/${guildId}/tracker`} className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-surface transition-colors duration-150" title="Tracker de bugs">
-                                <Bug className="w-4 h-4" />
-                                <span className="text-caption font-medium">Bugs</span>
+                            <Link href={`/dashboard/${guildId}/tracker`} className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-surface transition-colors duration-150" title="Signalements">
+                                <Bug className="w-4 h-4" aria-hidden="true" />
+                                <span className="text-caption font-medium">Signalements</span>
                             </Link>
+                            <a
+                                href={SUPPORT_URL}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-surface transition-colors duration-150"
+                                title="Soutenir SigilOS"
+                            >
+                                <Coffee className="w-4 h-4" aria-hidden="true" />
+                                <span className="text-caption font-medium">Soutenir</span>
+                            </a>
                         </div>
                     </div>
                 )}

@@ -3,7 +3,7 @@
  * partagé entre les routes d'ingestion, le worker et God.
  *
  * Une seule source de vérité pour :
- *   · la liste des 31 datasets extraits du client et leurs libellés FR ;
+ *   · la liste des datasets extraits du client (+ compléments) et leurs libellés FR ;
  *   · les bornes de transport (manifeste, fichiers gzip, changements) ;
  *   · les schémas Zod du manifeste et des lignes de `changes.ndjson` ;
  *   · la rétention (2 dernières versions complètes, brouillons expirés) ;
@@ -46,6 +46,12 @@ export const GAME_DATA_CLIENT_DATASET_NAMES = [
     "achievement_objectives",
     "achievements",
     "achievement_rewards",
+    "quest_step_rewards",
+    "jobs",
+    "skills",
+    "npcs",
+    "challenges",
+    "npc_shops",
 ] as const;
 
 export type GameDataClientDatasetName = (typeof GAME_DATA_CLIENT_DATASET_NAMES)[number];
@@ -83,6 +89,12 @@ export const GAME_DATA_CLIENT_DATASET_LABEL: Record<GameDataClientDatasetName, s
     achievement_objectives: "Objectifs de succès",
     achievements: "Succès",
     achievement_rewards: "Récompenses de succès",
+    quest_step_rewards: "Récompenses d'étapes de quêtes",
+    jobs: "Métiers",
+    skills: "Compétences des métiers",
+    npcs: "PNJ",
+    challenges: "Challenges",
+    npc_shops: "Échanges PNJ (complément)",
 };
 
 const CLIENT_DATASET_SET = new Set<string>(GAME_DATA_CLIENT_DATASET_NAMES);

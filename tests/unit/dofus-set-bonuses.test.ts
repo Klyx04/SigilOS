@@ -427,7 +427,7 @@ describe("branchement — les surfaces passent les panoplies du build", () => {
         expect(preview).toContain("variantResult.refusal");
         expect(preview).toContain("explainVariantRefusal(data, variants, resolvedItemSets)");
         expect(gallery).toContain("itemSets={build.itemSets}");
-        expect(buildsCard).toContain("itemSets={(link as any).itemSets}");
+        expect(buildsCard).toContain("itemSets={(selectedLink as any).itemSets}");
     });
 
     it("le serveur résout les panoplies avant d'enregistrer une variante", () => {

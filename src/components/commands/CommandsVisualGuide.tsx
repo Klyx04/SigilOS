@@ -1,22 +1,24 @@
 "use client";
 
 import { useState } from "react";
-import { 
-    Terminal, 
-    Search, 
-    Copy, 
-    Check, 
-    Sparkles, 
-    ShieldAlert, 
-    Hash, 
-    Users, 
-    Lock, 
-    CheckCircle2, 
-    ExternalLink,
-    HelpCircle
+import {
+    Check,
+    CheckCircle2,
+    Copy,
+    Hash,
+    Lock,
+    Search,
+    ShieldAlert,
+    Swords,
+    Terminal,
+    UserRound,
+    Users,
+    Zap,
+    type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
+import { Input } from "@/components/ui/input";
 import { type SlashCommandDefinition } from "@/lib/slash-commands-catalog";
 
 export interface CommandPermissionInfo {
@@ -35,110 +37,171 @@ interface CommandsVisualGuideProps {
     guildName: string;
 }
 
-const CATEGORY_CONFIG: Record<string, { label: string; color: string; icon: string }> = {
-    UTILITAIRE: { label: "Utilitaires", color: "text-amber-400 bg-amber-400/10 border-amber-400/20", icon: "⚡" },
-    DONJONS_QUETES: { label: "Donjons & Quêtes", color: "text-indigo-400 bg-indigo-400/10 border-indigo-400/20", icon: "⚔️" },
-    PROFIL: { label: "Profil & Badges", color: "text-purple-400 bg-purple-400/10 border-purple-400/20", icon: "👤" },
-    COMMUNAUTE: { label: "Communauté", color: "text-emerald-400 bg-emerald-400/10 border-emerald-400/20", icon: "🤝" }
+type Tone = "info" | "warning" | "success" | "danger" | "muted";
+
+const TONE_TEXT: Record<Tone, string> = {
+    info: "text-info",
+    warning: "text-warning",
+    success: "text-success",
+    danger: "text-danger",
+    muted: "text-muted-foreground",
 };
 
-// Simulation des embeds Discord réalistes par commande
-const EMBED_PREVIEWS: Record<string, {
-    color: string;
+const TONE_BADGE: Record<Tone, string> = {
+    info: "border-info/30 bg-info/10 text-info",
+    warning: "border-warning/30 bg-warning/10 text-warning",
+    success: "border-success/30 bg-success/10 text-success",
+    danger: "border-danger/30 bg-danger/10 text-danger",
+    muted: "border-border bg-elevated text-muted-foreground",
+};
+
+const TONE_BORDER: Record<Tone, string> = {
+    info: "border-l-info",
+    warning: "border-l-warning",
+    success: "border-l-success",
+    danger: "border-l-danger",
+    muted: "border-l-border-strong",
+};
+
+const CATEGORY_CONFIG: Record<string, { label: string; icon: LucideIcon; tone: Tone }> = {
+    UTILITAIRE: { label: "Utilitaires", icon: Zap, tone: "warning" },
+    DONJONS_QUETES: { label: "Donjons & Quêtes", icon: Swords, tone: "info" },
+    PROFIL: { label: "Profil & Badges", icon: UserRound, tone: "success" },
+    COMMUNAUTE: { label: "Communauté", icon: Users, tone: "info" },
+    STAFF: { label: "Staff", icon: ShieldAlert, tone: "muted" },
+};
+
+type EmbedPreview = {
+    tone: Tone;
     title: string;
     description: string;
-    fields?: { name: string; value: string; inline?: boolean }[];
+    fields?: { name: string; value: string }[];
     footer: string;
-}> = {
+};
+
+/** Aperçus Discord : contenu textuel propre, sans emoji-icône (règle docs/RULES.md § UI). */
+const EMBED_PREVIEWS: Record<string, EmbedPreview> = {
     almanax: {
-        color: "#F4A261",
-        title: "📅 Almanax du Jour",
-        description: "Offrande : 3x Plumes de Piou Bleu\nBonus : +50% d'XP sur les créatures des Plaines de Cania.\n\n👉 Consulte les prévisions de la semaine sur le Dashboard !",
-        footer: "SigilOS • Almanax • Aujourd'hui à 12:00"
-    },
-    dofus: {
-        color: "#7B5EA7",
-        title: "🥚 Dofus Ocre",
-        description: "Ce précieux œuf de dragon confère 1 PA supplémentaire à son porteur légendaire.",
+        tone: "warning",
+        title: "Almanax du Jour",
+        description: "Offrande du jour et bonus actif dans la guilde.",
         fields: [
-            { name: "Niveau Requis", value: "160", inline: true },
-            { name: "Rareté", value: "Primordial", inline: true },
-            { name: "Étapes de Quête", value: "34 étapes (Archimonstres)", inline: true }
+            { name: "Offrande", value: "3 Plumes de Piou Bleu" },
+            { name: "Bonus", value: "+50 % d'XP sur les Plaines de Cania" },
+            { name: "Date", value: "Aujourd'hui à 12:00" },
         ],
-        footer: "SigilOS • Guide des Dofus • Quêtes"
+        footer: "SigilOS • Almanax",
     },
     profil: {
-        color: "#5865F2",
-        title: "🎖️ Fiche Aventurier — @Klyx",
-        description: "Consulte les succès, statistiques et distinctions de ce membre au sein de la guilde.",
+        tone: "info",
+        title: "Fiche Aventurier",
+        description: "Classe, succès, métiers 200 et activités du membre.",
         fields: [
-            { name: "Rang Guilde", value: "Bras Droit", inline: true },
-            { name: "Classe & Niveau", value: "Iop 200 (Oméga 45)", inline: true },
-            { name: "Points Guilde", value: "1 450 pts", inline: true }
+            { name: "Classe & niveau", value: "Iop 200 (Oméga 45)" },
+            { name: "Succès", value: "1 450 points" },
+            { name: "Activités", value: "Donjons, Songes, Métiers" },
         ],
-        footer: "SigilOS • Profil Joueur • Aujourd'hui"
-    },
-    sorties: {
-        color: "#57F287",
-        title: "🚪 Sorties Donjons & Activités Ouvertes",
-        description: "Voici les rassemblements créés par les membres en attente de combattants :",
-        fields: [
-            { name: "👑 Donjon Vortex (3/4)", value: "Proposé par @Beyzagul — Départ 21h00", inline: false },
-            { name: "🌀 Songes Infinis Étage 280 (2/4)", value: "Proposé par @Aventurier — En cours", inline: false }
-        ],
-        footer: "SigilOS • Donjons & Quêtes • 2 sorties actives"
-    },
-    defi: {
-        color: "#ED4245",
-        title: "⚔️ Défi Double Boss de la Semaine",
-        description: "Terrassez les boss désignés en guilde pour remporter un bonus exceptionnel de 250 points !",
-        fields: [
-            { name: "Boss 1", value: "Comte Harebourg", inline: true },
-            { name: "Boss 2", value: "Klime", inline: true },
-            { name: "Fin du Défi", value: "Dimanche 23h59", inline: true }
-        ],
-        footer: "SigilOS • Événements & Défis"
+        footer: "SigilOS • Profil",
     },
     boss: {
-        color: "#ED4245",
-        title: "💀 Comte Harebourg (Niv. 200)",
-        description: "Maître de la Tour de la Clepsydre. Manipulateur temporel infligeant Confusion élémentaire.",
+        tone: "danger",
+        title: "Comte Harebourg (Niv. 200)",
+        description: "Maître de la Tour de la Clepsydre. Consultez ses sorts et sa tactique avant l'affrontement.",
         fields: [
-            { name: "❤️ PV", value: "28 000", inline: true },
-            { name: "⚡ PA / PM", value: "16 / 6", inline: true },
-            { name: "📍 Position", value: "[-68, -76]", inline: true },
-            { name: "🛡️ Résistances", value: "⚪ 25% • 🟤 20% • 🔴 30%\n🔵 15% • 🟢 25%", inline: false },
-            { name: "⚔️ Sorts majeurs", value: "• **Paradoxe Temporel** (4 PA • 1-8 PO)\n• **Crépuscule d'Hiver** (3 PA • CàC)\n• **Heure de Gloire** (2 PA • 0 PO)", inline: false }
+            { name: "PV", value: "28 000" },
+            { name: "PA / PM", value: "16 / 6" },
+            { name: "Résistances", value: "Neutre 25 % · Terre 20 % · Feu 30 % · Eau 15 % · Air 25 %" },
         ],
-        footer: "SigilOS • Bestiaire & Boss"
+        footer: "SigilOS • Bestiaire",
     },
     monstre: {
-        color: "#3498DB",
-        title: "👾 Mansot Royal (Niv. 140)",
-        description: "Chef incontesté de la colonie de Mansots. Gare à sa glissade étourdissante !",
+        tone: "info",
+        title: "Mansot Royal (Niv. 140)",
+        description: "Chef de la colonie de Mansots. Faiblesses et drops notables.",
         fields: [
-            { name: "❤️ PV", value: "8 400", inline: true },
-            { name: "⚡ PA / PM", value: "12 / 5", inline: true },
-            { name: "📍 Position", value: "[-61, -83]", inline: true },
-            { name: "🛡️ Résistances", value: "⚪ 15% • 🟤 10% • 🔴 35%\n🔵 0% • 🟢 20%", inline: false },
-            { name: "💎 Drops notables", value: "• Plume de Mansot Royal (14.5%)\n• Bec de Mansot (28%)", inline: false }
+            { name: "PV", value: "8 400" },
+            { name: "PA / PM", value: "12 / 5" },
+            { name: "Résistances", value: "Neutre 15 % · Terre 10 % · Feu 35 % · Eau 0 % · Air 20 %" },
         ],
-        footer: "SigilOS • Bestiaire & Monstres"
+        footer: "SigilOS • Bestiaire",
+    },
+    metiers: {
+        tone: "success",
+        title: "Artisans de la guilde",
+        description: "Membres équipés pour fabriquer ou transformer vos objets.",
+        fields: [
+            { name: "Métier", value: "Cordonnier" },
+            { name: "Niveau maximum", value: "200" },
+            { name: "Disponibles", value: "3 membres" },
+        ],
+        footer: "SigilOS • Métiers",
+    },
+    ocre: {
+        tone: "warning",
+        title: "Quête de l'Éternelle Moisson",
+        description: "Position et statut d'un archimonstre de la quête Ocre.",
+        fields: [
+            { name: "Archimonstre", value: "Tournade" },
+            { name: "Zone", value: "Île des Wabbits" },
+            { name: "Statut", value: "À vaincre" },
+        ],
+        footer: "SigilOS • Quête Ocre",
     },
     legendaire: {
-        color: "#F59E0B",
-        title: "✨ Clairvoyance de Mériana",
-        description: "Artisans disponibles sur la guilde pour fabriquer cet objet.",
+        tone: "warning",
+        title: "Clairvoyance de Mériana",
+        description: "Artisans disponibles en guilde pour fabriquer cet objet légendaire.",
         fields: [
-            { name: "🔨 Métier requis", value: "**Cordonnier** (Niv. 200)", inline: true },
-            { name: "📦 Catégorie", value: "Bottes", inline: true },
-            { name: "⭐ Niveau", value: "Niv. 200", inline: true },
-            { name: "🔮 Effet passif — Clairvoyance", value: "Au début du tour, augmente les dommages finaux.", inline: false },
-            { name: "✅ Artisans éligibles (2)", value: "• **ArtisanA** (<@123456789>)\n• **ArtisanB** (<@987654321>)", inline: false }
+            { name: "Métier requis", value: "Cordonnier (Niv. 200)" },
+            { name: "Catégorie", value: "Bottes" },
+            { name: "Artisans éligibles", value: "2 membres" },
         ],
-        footer: "SigilOS • Artisanat Légendaire"
-    }
+        footer: "SigilOS • Artisanat légendaire",
+    },
+    poll: {
+        tone: "info",
+        title: "Sondage de la guilde",
+        description: "Crée un sondage dans le salon courant : question, options, durée et votes multiples.",
+        fields: [
+            { name: "Question", value: "Quel donjon ce soir ?" },
+            { name: "Options", value: "3 choix" },
+            { name: "Durée", value: "24 heures" },
+        ],
+        footer: "SigilOS • Sondages",
+    },
 };
+
+const FALLBACK_PREVIEW: EmbedPreview = {
+    tone: "info",
+    title: "/commande",
+    description: "Description de la commande Discord.",
+    footer: "SigilOS • Discord",
+};
+
+function StatusBadge({ state }: { state: "disabled" | "allowed" | "role" }) {
+    if (state === "disabled") {
+        return (
+            <span className={cn("inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-semibold", TONE_BADGE.danger)}>
+                <Lock className="h-3 w-3" aria-hidden="true" /> Désactivée
+            </span>
+        );
+    }
+    if (state === "allowed") {
+        return (
+            <span className={cn("inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-semibold", TONE_BADGE.success)}>
+                <CheckCircle2 className="h-3 w-3" aria-hidden="true" /> Accessible
+            </span>
+        );
+    }
+    return (
+        <span
+            className={cn("inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-semibold", TONE_BADGE.warning)}
+            title="Tu ne possèdes pas le rôle requis"
+        >
+            <Lock className="h-3 w-3" aria-hidden="true" /> Rôle requis
+        </span>
+    );
+}
 
 export function CommandsVisualGuide({
     matrix,
@@ -146,321 +209,286 @@ export function CommandsVisualGuide({
     discordChannels,
     userRoleIds,
     isAdmin,
-    guildName
+    guildName,
 }: CommandsVisualGuideProps) {
     const [selectedCategory, setSelectedCategory] = useState<string>("ALL");
-    const [searchQuery, setSearchQuery] = useState<string>("");
+    const [searchQuery, setSearchQuery] = useState("");
     const [copiedCmd, setCopiedCmd] = useState<string | null>(null);
 
-    const rolesMap = new Map(discordRoles.map(r => [r.id, r]));
-    const channelsMap = new Map(discordChannels.map(c => [c.id, c.name]));
+    const rolesMap = new Map(discordRoles.map((r) => [r.id, r]));
+    const channelsMap = new Map(discordChannels.map((c) => [c.id, c.name]));
 
-    const filtered = matrix.filter(item => {
+    const filtered = matrix.filter((item) => {
         const matchesCategory = selectedCategory === "ALL" || item.command.category === selectedCategory;
-        const matchesSearch = item.command.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-            item.command.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
-            item.command.usage.toLowerCase().includes(searchQuery.toLowerCase());
+        const query = searchQuery.trim().toLowerCase();
+        const matchesSearch =
+            !query ||
+            item.command.name.toLowerCase().includes(query) ||
+            item.command.description.toLowerCase().includes(query) ||
+            item.command.usage.toLowerCase().includes(query);
         return matchesCategory && matchesSearch;
     });
 
+    const enabledCount = matrix.filter((m) => m.isEnabled).length;
+    const categories = Object.entries(CATEGORY_CONFIG).filter(([key]) =>
+        matrix.some((item) => item.command.category === key),
+    );
+
     const handleCopy = (text: string, name: string) => {
-        navigator.clipboard.writeText(text);
+        void navigator.clipboard.writeText(text);
         setCopiedCmd(name);
-        toast.success(`Commande ${text} copiée dans le presse-papier !`);
+        toast.success(`Commande ${text} copiée dans le presse-papier.`);
         setTimeout(() => setCopiedCmd(null), 2000);
     };
 
     return (
-        <div className="space-y-8">
-            {/* HÉRO BANNER */}
-            <div className="relative overflow-hidden rounded-3xl p-6 sm:p-8 bg-gradient-to-br from-surface via-surface to-accent/10 border border-border/80 shadow-2xl">
-                <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-                    <div className="space-y-2 max-w-2xl">
-                        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-accent/15 border border-accent/30 text-accent text-xs font-bold uppercase tracking-wider">
-                            <Terminal className="w-3.5 h-3.5" />
-                            Guide Officiel des Slash Commands
-                        </div>
-                        <h1 className="text-2xl sm:text-3xl font-black text-foreground tracking-tight">
-                            Commandes Discord de la guilde {guildName}
-                        </h1>
-                        <p className="text-sm text-muted-foreground leading-relaxed">
-                            Retrouvez la syntaxe complète, les aperçus en direct et les autorisations par salon et par rôle configurées par le staff. Tapez simplement <code className="text-accent font-mono font-bold bg-accent/10 px-1.5 py-0.5 rounded">/</code> dans Discord pour démarrer.
+        <div className="space-y-4">
+            <div className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex min-w-0 items-center gap-3">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-background text-info">
+                        <Terminal className="h-4 w-4" aria-hidden="true" />
+                    </div>
+                    <div className="min-w-0">
+                        <p className="text-sm font-bold text-foreground">Guide des commandes Discord</p>
+                        <p className="text-xs text-muted-foreground">
+                            Syntaxe, salons et rôles configurés pour la guilde {guildName}.
                         </p>
                     </div>
-
-                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-                        <div className="p-4 rounded-2xl bg-surface-raised border border-border flex items-center gap-3">
-                            <div className="w-3 h-3 rounded-full bg-emerald-500 animate-pulse" />
-                            <div className="text-left">
-                                <div className="text-xs font-bold text-foreground">Bot SigilOS Actif</div>
-                                <div className="text-[11px] text-muted-foreground font-mono">{matrix.filter(m => m.isEnabled).length} commandes en ligne</div>
-                            </div>
-                        </div>
-                    </div>
                 </div>
-
-                <div className="absolute right-0 top-0 w-96 h-96 bg-accent/5 rounded-full blur-3xl pointer-events-none" />
+                <div className="flex flex-wrap items-center gap-2 text-xs">
+                    <span className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-background px-2.5 py-1.5 text-muted-foreground">
+                        <span className="h-2 w-2 rounded-full bg-success" aria-hidden="true" />
+                        <span><strong className="font-bold text-foreground">{enabledCount}</strong> commandes actives</span>
+                    </span>
+                    <span className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-background px-2.5 py-1.5 text-muted-foreground">
+                        Tapez <code className="rounded border border-border bg-elevated px-1.5 py-0.5 font-mono text-[11px] font-bold text-foreground">/</code> dans Discord
+                    </span>
+                </div>
             </div>
 
-            {/* FILTRES & RECHERCHE */}
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
-                {/* Catégories */}
-                <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+                <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filtrer par catégorie">
                     <button
                         type="button"
                         onClick={() => setSelectedCategory("ALL")}
+                        aria-pressed={selectedCategory === "ALL"}
                         className={cn(
-                            "px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all",
+                            "inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors",
                             selectedCategory === "ALL"
-                                ? "bg-accent text-accent-foreground shadow-md"
-                                : "bg-surface text-muted-foreground hover:text-foreground border border-border"
+                                ? "border-border-strong bg-elevated text-foreground"
+                                : "border-border bg-surface text-muted-foreground hover:text-foreground",
                         )}
                     >
-                        Toutes ({matrix.length})
+                        Toutes
+                        <span className="text-[11px] text-muted-foreground">{matrix.length}</span>
                     </button>
-                    {Object.entries(CATEGORY_CONFIG).map(([catKey, config]) => {
-                        const count = matrix.filter(m => m.command.category === catKey).length;
+                    {categories.map(([key, config]) => {
+                        const Icon = config.icon;
+                        const count = matrix.filter((m) => m.command.category === key).length;
+                        const active = selectedCategory === key;
                         return (
                             <button
-                                key={catKey}
+                                key={key}
                                 type="button"
-                                onClick={() => setSelectedCategory(catKey)}
+                                onClick={() => setSelectedCategory(key)}
+                                aria-pressed={active}
                                 className={cn(
-                                    "px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5",
-                                    selectedCategory === catKey
-                                        ? "bg-accent text-accent-foreground shadow-md"
-                                        : "bg-surface text-muted-foreground hover:text-foreground border border-border"
+                                    "inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors",
+                                    active
+                                        ? "border-border-strong bg-elevated text-foreground"
+                                        : "border-border bg-surface text-muted-foreground hover:text-foreground",
                                 )}
                             >
-                                <span>{config.icon}</span>
-                                <span>{config.label}</span>
-                                <span className="opacity-60 text-[10px]">({count})</span>
+                                <Icon className={cn("h-3.5 w-3.5", active ? TONE_TEXT[config.tone] : "text-muted-foreground")} aria-hidden="true" />
+                                {config.label}
+                                <span className="text-[11px] text-muted-foreground">{count}</span>
                             </button>
                         );
                     })}
                 </div>
 
-                {/* Champ de recherche */}
-                <div className="relative w-full sm:w-72">
-                    <Search className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
-                    <input
+                <div className="relative w-full lg:w-72">
+                    <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+                    <Input
                         type="text"
                         placeholder="Rechercher une commande..."
+                        aria-label="Rechercher une commande Discord"
                         value={searchQuery}
-                        onChange={e => setSearchQuery(e.target.value)}
-                        className="w-full pl-9 pr-4 py-2 text-xs bg-surface border border-border rounded-xl focus:outline-none focus:border-accent text-foreground placeholder:text-muted-foreground/60 transition-colors"
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        className="h-9 border-border bg-surface pl-9 text-xs text-foreground"
                     />
                 </div>
             </div>
 
-            {/* LISTE DES COMMANDES */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                {filtered.map(item => {
-                    const preview = EMBED_PREVIEWS[item.command.name] || {
-                        color: "#5865F2",
-                        title: `/${item.command.name}`,
-                        description: item.command.description,
-                        footer: "SigilOS • Discord"
-                    };
+            {filtered.length === 0 ? (
+                <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-border bg-surface p-10 text-center">
+                    <Terminal className="h-8 w-8 text-muted-foreground" aria-hidden="true" />
+                    <p className="text-sm font-bold text-foreground">Aucune commande trouvée</p>
+                    <p className="text-xs text-muted-foreground">
+                        Modifiez vos filtres ou votre recherche pour afficher les commandes disponibles.
+                    </p>
+                </div>
+            ) : (
+                <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+                    {filtered.map((item) => {
+                        const preview = EMBED_PREVIEWS[item.command.name] ?? {
+                            ...FALLBACK_PREVIEW,
+                            title: `/${item.command.name}`,
+                            description: item.command.description,
+                        };
+                        const isUserRoleAllowed =
+                            isAdmin || item.roleIds.length === 0 || item.roleIds.some((r) => userRoleIds.includes(r));
+                        const canExecute = item.isEnabled && isUserRoleAllowed;
+                        const catInfo = CATEGORY_CONFIG[item.command.category] ?? {
+                            label: item.command.category,
+                            icon: Terminal,
+                            tone: "info" as Tone,
+                        };
+                        const CatIcon = catInfo.icon;
+                        const status = !item.isEnabled ? "disabled" : canExecute ? "allowed" : "role";
 
-                    const isUserRoleAllowed = isAdmin || item.roleIds.length === 0 || item.roleIds.some(r => userRoleIds.includes(r));
-                    const canExecute = item.isEnabled && isUserRoleAllowed;
-                    const catInfo = CATEGORY_CONFIG[item.command.category] || { label: item.command.category, color: "text-accent bg-accent/10", icon: "⚡" };
-
-                    return (
-                        <div
-                            key={item.command.name}
-                            className={cn(
-                                "group relative rounded-3xl border transition-all flex flex-col justify-between overflow-hidden",
-                                item.isEnabled 
-                                    ? "bg-surface border-border hover:border-accent/40 shadow-sm hover:shadow-xl" 
-                                    : "bg-elevated/30 border-border/40 opacity-70"
-                            )}
-                        >
-                            {/* Card Content */}
-                            <div className="p-6 space-y-5">
-                                {/* Header */}
-                                <div className="flex items-start justify-between gap-3">
-                                    <div className="space-y-1.5">
-                                        <div className="flex flex-wrap items-center gap-2">
-                                            <span className="text-base sm:text-lg font-black font-mono text-accent bg-accent/10 px-2.5 py-1 rounded-xl">
-                                                /{item.command.name}
-                                            </span>
-                                            <span className={cn("text-[10px] font-bold px-2 py-0.5 rounded-lg border", catInfo.color)}>
-                                                {catInfo.icon} {catInfo.label}
-                                            </span>
-                                        </div>
-                                        <p className="text-xs sm:text-sm text-muted-foreground font-medium">
-                                            {item.command.description}
-                                        </p>
-                                    </div>
-
-                                    {/* Statut Éligibilité */}
-                                    <div className="shrink-0">
-                                        {!item.isEnabled ? (
-                                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-rose-500/10 text-rose-500 border border-rose-500/20">
-                                                <Lock className="w-3 h-3" /> Désactivée
-                                            </span>
-                                        ) : canExecute ? (
-                                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">
-                                                <CheckCircle2 className="w-3 h-3" /> Accessible
-                                            </span>
-                                        ) : (
-                                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-500/10 text-amber-500 border border-amber-500/20" title="Tu ne possèdes pas le rôle requis">
-                                                <Lock className="w-3 h-3" /> Rôle requis
-                                            </span>
-                                        )}
-                                    </div>
-                                </div>
-
-                                {/* Usage & Copy */}
-                                <div className="space-y-1.5">
-                                    <div className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
-                                        Syntaxe d'utilisation
-                                    </div>
-                                    <div className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-background/80 border border-border font-mono text-xs text-foreground group/copy">
-                                        <span className="text-accent font-bold truncate select-all">{item.command.usage}</span>
-                                        <button
-                                            type="button"
-                                            onClick={() => handleCopy(item.command.usage, item.command.name)}
-                                            className="p-1.5 rounded-lg bg-surface border border-border hover:border-accent hover:text-accent text-muted-foreground transition-all shrink-0"
-                                            title="Copier la commande"
-                                        >
-                                            {copiedCmd === item.command.name ? (
-                                                <Check className="w-3.5 h-3.5 text-emerald-500" />
-                                            ) : (
-                                                <Copy className="w-3.5 h-3.5" />
-                                            )}
-                                        </button>
-                                    </div>
-                                </div>
-
-                                {/* Restriction Salons & Rôles */}
-                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-border/50">
-                                    {/* Salons */}
-                                    <div className="space-y-1.5">
-                                        <div className="text-[11px] font-bold text-muted-foreground flex items-center gap-1">
-                                            <Hash className="w-3 h-3 text-muted-foreground" />
-                                            Salons Discord
-                                        </div>
-                                        <div className="flex flex-wrap gap-1">
-                                            {item.channelIds.length === 0 ? (
-                                                <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">
-                                                    Partout (Tous les salons)
+                        return (
+                            <article
+                                key={item.command.name}
+                                className={cn(
+                                    "flex min-w-0 flex-col rounded-lg border border-border bg-surface",
+                                    !item.isEnabled && "opacity-70",
+                                )}
+                            >
+                                <div className="space-y-4 p-4">
+                                    <div className="flex items-start justify-between gap-3">
+                                        <div className="min-w-0 space-y-2">
+                                            <div className="flex flex-wrap items-center gap-2">
+                                                <span className="rounded-lg border border-border bg-elevated px-2.5 py-1 font-mono text-sm font-bold text-foreground">
+                                                    /{item.command.name}
                                                 </span>
-                                            ) : (
-                                                item.channelIds.map(cId => {
-                                                    const name = channelsMap.get(cId) || cId;
-                                                    return (
+                                                <span className={cn("inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 text-[11px] font-semibold", TONE_BADGE[catInfo.tone])}>
+                                                    <CatIcon className="h-3 w-3" aria-hidden="true" />
+                                                    {catInfo.label}
+                                                </span>
+                                            </div>
+                                            <p className="text-xs text-muted-foreground">{item.command.description}</p>
+                                        </div>
+                                        <div className="shrink-0">
+                                            <StatusBadge state={status} />
+                                        </div>
+                                    </div>
+
+                                    <div className="space-y-1.5">
+                                        <p className="text-[11px] font-semibold text-muted-foreground">Syntaxe d'utilisation</p>
+                                        <div className="flex items-center justify-between gap-2 rounded-lg border border-border bg-background px-3 py-2">
+                                            <code className="min-w-0 truncate font-mono text-xs font-semibold text-info select-all">
+                                                {item.command.usage}
+                                            </code>
+                                            <button
+                                                type="button"
+                                                onClick={() => handleCopy(item.command.usage, item.command.name)}
+                                                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border bg-surface text-muted-foreground transition-colors hover:border-border-strong hover:text-foreground"
+                                                title="Copier la commande"
+                                                aria-label={`Copier la commande ${item.command.name}`}
+                                            >
+                                                {copiedCmd === item.command.name ? (
+                                                    <Check className="h-3.5 w-3.5 text-success" aria-hidden="true" />
+                                                ) : (
+                                                    <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                                                )}
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    <div className="grid grid-cols-1 gap-3 border-t border-border pt-3 sm:grid-cols-2">
+                                        <div className="min-w-0 space-y-1.5">
+                                            <p className="flex items-center gap-1 text-[11px] font-semibold text-muted-foreground">
+                                                <Hash className="h-3 w-3" aria-hidden="true" />
+                                                Salons Discord
+                                            </p>
+                                            <div className="flex flex-wrap gap-1">
+                                                {item.channelIds.length === 0 ? (
+                                                    <span className={cn("rounded-lg border px-2 py-0.5 text-[11px] font-semibold", TONE_BADGE.success)}>
+                                                        Partout
+                                                    </span>
+                                                ) : (
+                                                    item.channelIds.map((cId) => (
                                                         <span
                                                             key={cId}
-                                                            className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-surface-raised border border-border text-foreground flex items-center gap-0.5"
+                                                            className="inline-flex max-w-full items-center gap-0.5 rounded-lg border border-border bg-elevated px-2 py-0.5 text-[11px] font-semibold text-foreground"
                                                         >
-                                                            <span className="opacity-50">#</span>
-                                                            <span>{name}</span>
+                                                            <span className="text-muted-foreground">#</span>
+                                                            <span className="truncate">{channelsMap.get(cId) || cId}</span>
                                                         </span>
-                                                    );
-                                                })
-                                            )}
-                                        </div>
-                                    </div>
-
-                                    {/* Rôles */}
-                                    <div className="space-y-1.5">
-                                        <div className="text-[11px] font-bold text-muted-foreground flex items-center gap-1">
-                                            <Users className="w-3 h-3 text-muted-foreground" />
-                                            Rôles Discord
-                                        </div>
-                                        <div className="flex flex-wrap gap-1">
-                                            {item.roleIds.length === 0 ? (
-                                                <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-accent/10 text-accent border border-accent/20">
-                                                    Tous les membres
-                                                </span>
-                                            ) : (
-                                                item.roleIds.map(rId => {
-                                                    const role = rolesMap.get(rId);
-                                                    const isPossessed = userRoleIds.includes(rId);
-                                                    return (
-                                                        <span
-                                                            key={rId}
-                                                            className={cn(
-                                                                "text-[10px] font-bold px-2 py-0.5 rounded-md border flex items-center gap-1",
-                                                                isPossessed
-                                                                    ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/30"
-                                                                    : "bg-surface-raised text-muted-foreground border-border"
-                                                            )}
-                                                        >
-                                                            <span>{role?.name || "Rôle Discord"}</span>
-                                                            {isPossessed && <span className="text-[9px]">✓</span>}
-                                                        </span>
-                                                    );
-                                                })
-                                            )}
-                                        </div>
-                                    </div>
-                                </div>
-
-                                {/* PRÉVISUALISATION DISCORD EMBED */}
-                                <div className="space-y-1.5 pt-2 border-t border-border/50">
-                                    <div className="text-[11px] font-bold text-muted-foreground flex items-center justify-between">
-                                        <span>Prévisualisation du Message Discord</span>
-                                        <span className="text-[10px] font-mono text-muted-foreground/60">Simulateur Live</span>
-                                    </div>
-
-                                    {/* Conteneur Discord Theme */}
-                                    <div className="rounded-2xl bg-[#2b2d31] p-3 text-[#dbdee1] font-sans text-xs border border-white/5 shadow-inner">
-                                        {/* Bot User Header */}
-                                        <div className="flex items-center gap-2 mb-2">
-                                            <div className="w-5 h-5 rounded-full bg-indigo-600 flex items-center justify-center text-[10px] font-black text-white">
-                                                S
+                                                    ))
+                                                )}
                                             </div>
-                                            <span className="font-bold text-white text-xs">SigilOS</span>
-                                            <span className="bg-[#5865f2] text-white text-[9px] font-bold px-1 rounded uppercase tracking-wider">
-                                                BOT
-                                            </span>
-                                            <span className="text-[#949ba4] text-[10px]">Aujourd'hui à 12:00</span>
                                         </div>
 
-                                        {/* Discord Embed Box */}
-                                        <div 
-                                            className="rounded-lg bg-[#232428] p-3 border-l-4 space-y-2"
-                                            style={{ borderLeftColor: preview.color }}
-                                        >
-                                            <div className="font-bold text-sm text-white">{preview.title}</div>
-                                            <div className="text-[#dbdee1] whitespace-pre-line text-xs leading-relaxed">
-                                                {preview.description}
+                                        <div className="min-w-0 space-y-1.5">
+                                            <p className="flex items-center gap-1 text-[11px] font-semibold text-muted-foreground">
+                                                <Users className="h-3 w-3" aria-hidden="true" />
+                                                Rôles Discord
+                                            </p>
+                                            <div className="flex flex-wrap gap-1">
+                                                {item.roleIds.length === 0 ? (
+                                                    <span className={cn("rounded-lg border px-2 py-0.5 text-[11px] font-semibold", TONE_BADGE.info)}>
+                                                        Tous les membres
+                                                    </span>
+                                                ) : (
+                                                    item.roleIds.map((rId) => {
+                                                        const role = rolesMap.get(rId);
+                                                        const isPossessed = userRoleIds.includes(rId);
+                                                        return (
+                                                            <span
+                                                                key={rId}
+                                                                className={cn(
+                                                                    "inline-flex max-w-full items-center gap-1 rounded-lg border px-2 py-0.5 text-[11px] font-semibold",
+                                                                    isPossessed
+                                                                        ? "border-success/30 bg-success/10 text-success"
+                                                                        : "border-border bg-elevated text-muted-foreground",
+                                                                )}
+                                                            >
+                                                                <span className="truncate">{role?.name || "Rôle Discord"}</span>
+                                                                {isPossessed && <Check className="h-3 w-3 shrink-0" aria-hidden="true" />}
+                                                            </span>
+                                                        );
+                                                    })
+                                                )}
                                             </div>
+                                        </div>
+                                    </div>
 
-                                            {preview.fields && preview.fields.length > 0 && (
-                                                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-1">
-                                                    {preview.fields.map((f, i) => (
-                                                        <div key={i} className="space-y-0.5">
-                                                            <div className="text-[10px] font-bold text-[#949ba4] uppercase">{f.name}</div>
-                                                            <div className="text-white text-xs font-medium">{f.value}</div>
-                                                        </div>
-                                                    ))}
+                                    <div className="space-y-1.5 border-t border-border pt-3">
+                                        <p className="text-[11px] font-semibold text-muted-foreground">Aperçu du message Discord</p>
+                                        <div className="rounded-lg border border-border bg-background p-3 text-xs">
+                                            <div className="mb-2 flex flex-wrap items-center gap-2">
+                                                <div className="flex h-5 w-5 items-center justify-center rounded-full border border-border bg-info/10 text-[10px] font-bold text-info">
+                                                    S
                                                 </div>
-                                            )}
-
-                                            <div className="text-[10px] text-[#949ba4] pt-1 border-t border-white/5">
-                                                {preview.footer}
+                                                <span className="text-xs font-bold text-foreground">SigilOS</span>
+                                                <span className="rounded border border-info/30 bg-info/10 px-1 text-[10px] font-semibold text-info">BOT</span>
+                                                <span className="text-[11px] text-muted-foreground">Aujourd'hui à 12:00</span>
+                                            </div>
+                                            <div className={cn("space-y-2 rounded-lg border border-border border-l-4 bg-surface p-3", TONE_BORDER[preview.tone])}>
+                                                <p className="text-sm font-bold text-foreground">{preview.title}</p>
+                                                <p className="whitespace-pre-line text-xs leading-relaxed text-muted-foreground">
+                                                    {preview.description}
+                                                </p>
+                                                {preview.fields && preview.fields.length > 0 && (
+                                                    <div className="grid grid-cols-1 gap-2 pt-1 sm:grid-cols-3">
+                                                        {preview.fields.map((field) => (
+                                                            <div key={field.name} className="min-w-0 space-y-0.5">
+                                                                <p className="text-[10px] font-semibold text-muted-foreground">{field.name}</p>
+                                                                <p className="break-words text-[11px] font-medium text-foreground">{field.value}</p>
+                                                            </div>
+                                                        ))}
+                                                    </div>
+                                                )}
+                                                <p className="border-t border-border pt-1 text-[10px] text-muted-foreground">{preview.footer}</p>
                                             </div>
                                         </div>
                                     </div>
                                 </div>
-                            </div>
-                        </div>
-                    );
-                })}
-            </div>
-
-            {filtered.length === 0 && (
-                <div className="p-12 text-center rounded-3xl bg-surface border border-border space-y-3">
-                    <Terminal className="w-10 h-10 text-muted-foreground/40 mx-auto" />
-                    <h3 className="text-base font-bold text-foreground">Aucune commande trouvée</h3>
-                    <p className="text-xs text-muted-foreground">
-                        Essayez de modifier vos filtres ou votre recherche pour afficher les commandes Discord disponibles.
-                    </p>
+                            </article>
+                        );
+                    })}
                 </div>
             )}
         </div>

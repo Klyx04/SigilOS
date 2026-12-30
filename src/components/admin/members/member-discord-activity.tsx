@@ -27,6 +27,13 @@ function formatDateTime(iso: string | null): string {
     return format(date, "dd MMM yyyy à HH:mm", { locale: fr });
 }
 
+function formatDayShort(iso: string | null): string {
+    if (!iso) return "—";
+    const date = new Date(iso);
+    if (Number.isNaN(date.getTime())) return "—";
+    return format(date, "dd/MM/yyyy", { locale: fr });
+}
+
 function Stat({
     icon: Icon,
     label,
@@ -148,7 +155,7 @@ export function MemberDiscordActivity({
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                     <Stat icon={MessageSquare} label="Messages" value={activity.messagesTotal.toLocaleString()} hint="Cumul mesuré par le bot, tous les membres" />
                     <Stat icon={Clock} label="Vocal · total" value={formatMinutes(activity.voiceMinutesTotal)} hint="Minutes cumulées mesurées par le bot (tous les membres)" />
-                    <Stat icon={CalendarClock} label="Première vue" value={formatDateTime(activity.firstSeenAt)} hint="Première activité observée par le bot" />
+                    <Stat icon={CalendarClock} label="Première activité mesurée" value={formatDateTime(activity.firstSeenAt)} hint="Première activité vue par le bot (pas la date d'arrivée sur Discord)" />
                     <Stat icon={Activity} label="Dernière activité" value={formatDateTime(activity.lastSeenAt)} hint="Dernier événement observé (message ou vocal)" />
                 </div>
 
@@ -168,8 +175,14 @@ export function MemberDiscordActivity({
                 </dl>
 
                 <p className="text-[11px] leading-relaxed text-muted-foreground">
+                    {data.measuredSinceAt && (
+                        <>
+                            <strong>Mesuré depuis le {formatDayShort(data.measuredSinceAt)}</strong> ·{" "}
+                        </>
+                    )}
                     Membre non inscrit : le bot mesure les <strong>compteurs bruts</strong> (messages,
                     vocal total) — pas de fenêtre hebdomadaire ni mensuelle, et aucune réaction suivie.
+                    Sessions sauvegardées toutes les 5 min et à la sortie (AFK et casque coupé exclus).
                     Lecture staff, jamais un blâme.
                 </p>
             </div>
@@ -222,9 +235,22 @@ export function MemberDiscordActivity({
                 ))}
             </dl>
 
+            {data.memberActivity && data.memberActivity.voiceMinutesTotal > data.voiceTotal && (
+                <p className="rounded-md border border-info/40 bg-surface p-3 text-xs text-info">
+                    <strong>+{formatMinutes(data.memberActivity.voiceMinutesTotal - data.voiceTotal)}</strong>{" "}
+                    mesurées <strong>avant l&apos;inscription</strong> au dashboard (total tous membres :{" "}
+                    {formatMinutes(data.memberActivity.voiceMinutesTotal)}).
+                </p>
+            )}
+
             <p className={cn("text-[11px] leading-relaxed text-muted-foreground")}>
-                Mesuré par le bot en temps réel · minutes arrondies (moins d&apos;une minute = invisible) ·
-                réactions émises non comptées · données de lecture staff, jamais un blâme.
+                {data.measuredSinceAt && (
+                    <>
+                        <strong>Mesuré depuis le {formatDayShort(data.measuredSinceAt)}</strong> ·{" "}
+                    </>
+                )}
+                Sessions vocales sauvegardées toutes les 5 min, au changement de salon et à la sortie (AFK et casque coupé exclus) ·
+                réactions émises non comptées · lecture staff, jamais un blâme.
             </p>
 
             {/* Lot 7 — la mesure « tous membres » complète le profil : départ du serveur Discord. */}

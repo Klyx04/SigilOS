@@ -57,7 +57,10 @@ export function QuestPicker({ onSelect, value, disabled = false, showSubCategory
 
     function handleQueryChange(val: string) {
         setQuery(val);
-        setSelected(null);
+        if (selected) {
+            setSelected(null);
+            onSelect(null);
+        }
         if (debounceRef.current) clearTimeout(debounceRef.current);
         debounceRef.current = setTimeout(() => doSearch(val), 350);
     }
@@ -109,7 +112,7 @@ export function QuestPicker({ onSelect, value, disabled = false, showSubCategory
     }
 
     return (
-        <div ref={containerRef} className="space-y-3">
+        <div ref={containerRef} className="relative space-y-3">
             {/* Search */}
             <div className="relative">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
@@ -133,7 +136,7 @@ export function QuestPicker({ onSelect, value, disabled = false, showSubCategory
             {selected && (
                 <div className="flex items-center gap-2 flex-wrap">
                     <Badge variant="outline" className={selected.isManual ? "border-warning/30 text-warning text-caption" : "border-info/30 text-info text-caption"}>
-                        {selected.isManual ? "Saisie libre" : "DofusDB ✓"}
+                        {selected.isManual ? "Saisie libre" : "Quête reconnue"}
                     </Badge>
                     {selected.dofusdbUrl && (
                         <a
@@ -143,7 +146,7 @@ export function QuestPicker({ onSelect, value, disabled = false, showSubCategory
                             className="flex items-center gap-1 text-xs text-info transition-colors hover:text-info/80"
                         >
                             <ExternalLink className="h-3 w-3" />
-                            Voir sur DofusDB
+                            Voir la fiche
                         </a>
                     )}
                 </div>
@@ -154,7 +157,7 @@ export function QuestPicker({ onSelect, value, disabled = false, showSubCategory
                 <div className="space-y-1.5">
                     <p className="text-caption font-bold text-muted-foreground">Type de combat (optionnel)</p>
                     <div className="flex gap-2">
-                        {([["COMBAT", "⚔️ Combat de quête"], ["TACTIQUE", "🧩 Combat tactique"]] as const).map(([val, label]) => (
+                        {([["COMBAT", "Combat de quête"], ["TACTIQUE", "Combat tactique"]] as const).map(([val, label]) => (
                             <button
                                 key={val}
                                 type="button"
@@ -208,7 +211,7 @@ export function QuestPicker({ onSelect, value, disabled = false, showSubCategory
 
                         {results.length === 0 && !loading && (
                             <li className="px-3 py-4 text-center text-sm text-muted-foreground">
-                                {query.length >= 2 ? `Aucune quête trouvée sur DofusDB` : "Tapez pour rechercher..."}
+                                {query.length >= 2 ? "Aucune quête trouvée" : "Tapez pour rechercher..."}
                             </li>
                         )}
                     </ul>

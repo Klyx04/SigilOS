@@ -94,7 +94,7 @@ Même protocole, `Accept-Encoding: gzip`, après déploiement de la PR #1476.
 - `getUserGuilds()` (`user-actions.ts:1518`) fait `auth()` + une requête profils/guildes, sans `cache()`.
 - `donationsEnabled` (`layout.tsx:69`) est calculé mais **jamais utilisé**.
 - `loading.tsx` du dashboard est un **spinner** (`backdrop-blur`, `font-bold`) et non un squelette.
-- Illustration calendrier `calendar_dungeon_farm.png` : **913 Ko** (Sentry : 1,3 s p95 sur l'accueil).
+- Illustration calendrier `calendar_dungeon_farm.png` : **913 Ko** (Sentry : 1,3 s p95 sur l'accueil) — ancien raster IA supprimé le 28/12/2026, remplacé par `event-donjon.webp` (~4 Ko).
 - `getGuildModules` est déjà mémoïsé en mémoire (`module-actions.ts:96-113`) ; la requête `modules`
   supplémentaire (`layout.tsx:302-305`) sert le **brut** à l'onboarding — ne pas exposer `readGuildModules`
   (pas d'auth) comme action serveur.
@@ -183,7 +183,10 @@ Sous-spans : `userContext.redis.get`, `userContext.guildConfig.read`, `userConte
 Objectif : ne plus envoyer au navigateur les PNG source pleine résolution. Les **mêmes fichiers**
 restent la source des embeds Discord (`calendar-event-images.ts`), seul le rendu change.
 
-| Source | Taille | Rendu | WebP (q75) |
+> Mesure historique (21/11/2026) : ces anciens rasters IA ont été supprimés le 28/12/2026 et
+> remplacés par les visuels Gouache `public/assets/calendar/event-*.webp` (3–9 Ko chacun).
+
+| Source (ancien asset, supprimé) | Taille | Rendu | WebP (q75) |
 |---|---:|---|---:|
 | `calendar_kralamour.png` | 8,2 Mo | 512 px | **31 Ko** |
 | `calendar_dungeon_farm.png` | 892 Ko | 512 px | **47 Ko** |

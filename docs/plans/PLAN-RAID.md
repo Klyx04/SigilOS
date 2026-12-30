@@ -184,7 +184,7 @@ le chemin générique, quatre audits écrits. **Aucune migration** ⇒ pas d'arr
 ### R7 — Dashboard vie : vignettes raid/event (consigne §15)
 - Agenda fade (`upcoming-events-widget.tsx`) : 7 j / 6 events **sans image** alors que le référentiel `calendar-event-images.ts` + `calendar-event-theme.ts` existe ⇒ brancher `resolveEventImagePath` + picto de type.
 - `RaidHeroBanner` : ✅ **visuel réel** depuis le 31/10/2026 (`resolveEventImagePath` par `metadata.raidType`,
-  repli `calendar_raid_official.png`) — la carte ne montre plus de glyphe générique.
+  repli `event-raid.webp`) — la carte ne montre plus de glyphe générique.
 - Activité guilde : la source actuelle ignore DJ, marché, succès ⇒ ajouter 3 requêtes (DJ `CLOSED`, marché `SOLD`, succès `VALIDATED`) + mapping (labels morts `ACHIEVEMENT/DJ_POST/STUFF` jamais émis).
 
 ## 5. Effleurent le raid (R8 → R10)

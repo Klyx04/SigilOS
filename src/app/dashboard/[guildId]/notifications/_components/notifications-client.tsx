@@ -1,12 +1,12 @@
 "use client";
 
-import { useState, useEffect, useTransition } from "react";
+import { useState, useEffect } from "react";
 import { getAllNotifications, markAllAsRead, deleteNotification } from "@/server/actions/notification-actions";
-import { replyToServiceRequestAction } from "@/server/actions/service-actions";
+import { sendServiceReplyAction } from "@/server/actions/service-actions";
 import { NotificationType, NotificationCategory } from "@prisma/client";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
-import { Bell, CheckCircle2, X, Check, MessageSquare, Loader2, Filter } from "lucide-react";
+import { Bell, CheckCircle2, X, Check, MessageSquare, Loader2, Filter, ArrowUpRight } from "lucide-react";
 import { CategoryIcon, NotificationThumb } from "@/components/notifications/notification-bell";
 import {
     buildNotificationFilters,
@@ -25,7 +25,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import Link from "next/link";
 import { toast } from "sonner";
-import { useRouter } from "next/navigation";
+import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
 
 // Type definition tailored for UI
 type Notification = {
@@ -50,8 +50,6 @@ export function NotificationsClient({ guildId }: { guildId: string }) {
     const [activeTab, setActiveTab] = useState<NotificationCategory | "ALL">("ALL");
     const [statusFilter, setStatusFilter] = useState<"ALL" | "UNREAD" | "READ">("UNREAD");
     const [loading, setLoading] = useState(true);
-    const [isPending, startTransition] = useTransition();
-    const router = useRouter();
 
     const [replyNotif, setReplyNotif] = useState<Notification | null>(null);
     const [replyText, setReplyText] = useState("");
@@ -71,12 +69,11 @@ export function NotificationsClient({ guildId }: { guildId: string }) {
                 return;
             }
 
-            const res = await replyToServiceRequestAction(
+            const res = await sendServiceReplyAction(
                 guildId,
-                replyTo,
                 listingId,
                 replyText.trim(),
-                ""
+                { toUserId: replyTo }
             );
 
             if (res.success) {
@@ -163,13 +160,13 @@ export function NotificationsClient({ guildId }: { guildId: string }) {
     );
 
     return (
-        <div className="container max-w-4xl mx-auto py-8 px-4">
-            <div className="flex flex-col md:flex-row md:items-end justify-between mb-8 gap-4">
-                <div className="flex flex-col gap-1">
-                    <h1 className="text-3xl font-black italic uppercase tracking-tighter text-foreground">
+        <div {...DA_DASHBOARD_SCOPE} className="da-portal da-notif-page container mx-auto max-w-4xl px-4 py-8">
+            <div className="mb-8 flex flex-col justify-between gap-4 md:flex-row md:items-end">
+                <div className="flex min-w-0 flex-col gap-1">
+                    <h1 className="da-title text-2xl sm:text-3xl">
                         Centre de Notifications
                     </h1>
-                    <p className="text-muted-foreground">
+                    <p className="break-words text-sm text-muted-foreground">
                         {unreadCount > 0
                             ? `Vous avez ${unreadCount} notification${unreadCount > 1 ? "s" : ""} non lue${unreadCount > 1 ? "s" : ""}.`
                             : "Aucune nouvelle notification non lue."}
@@ -178,12 +175,13 @@ export function NotificationsClient({ guildId }: { guildId: string }) {
                 <div className="flex items-center gap-3">
                     {unreadCount > 0 && (
                         <Button
-                            variant="ghost"
+                            type="button"
+                            variant="outline"
                             size="sm"
-                            className="text-muted-foreground hover:text-foreground hover:bg-surface"
+                            className="min-h-11 gap-2 text-muted-foreground hover:text-foreground"
                             onClick={handleDismissAll}
                         >
-                            <Check className="mr-2 h-4 w-4 text-success" />
+                            <Check className="h-4 w-4 text-success" aria-hidden="true" />
                             Tout marquer comme lu
                         </Button>
                     )}
@@ -191,7 +189,7 @@ export function NotificationsClient({ guildId }: { guildId: string }) {
             </div>
 
             {/* Status Filter (Unread / Read / All) */}
-            <div className="flex flex-wrap items-center gap-2 mb-4 p-1.5 bg-surface/50 border border-border rounded-2xl">
+            <div className="da-notif-panel mb-4 flex flex-wrap items-center gap-2 p-1.5">
                 {[
                     { id: "UNREAD", label: "Non lues", count: unreadCount, icon: Bell },
                     { id: "READ", label: "Historique (Lues)", count: notifications.filter(n => n.read).length, icon: CheckCircle2 },
@@ -199,20 +197,24 @@ export function NotificationsClient({ guildId }: { guildId: string }) {
                 ].map((st) => (
                     <button
                         key={st.id}
+                        type="button"
+                        aria-pressed={statusFilter === st.id}
                         onClick={() => setStatusFilter(st.id as any)}
                         className={cn(
-                            "flex-1 min-w-[120px] flex items-center justify-center gap-2 py-2 px-3.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-colors",
+                            "da-notif-chip flex min-h-11 min-w-[120px] flex-1 items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors",
                             statusFilter === st.id
-                                ? "bg-surface text-foreground border border-border shadow-xs"
-                                : "text-muted-foreground hover:text-foreground hover:bg-surface/60"
+                                ? "bg-elevated text-foreground"
+                                : "text-muted-foreground hover:bg-elevated/60 hover:text-foreground"
                         )}
                     >
-                        <st.icon className={cn("w-3.5 h-3.5 shrink-0", statusFilter === st.id ? "text-info" : "text-muted-foreground")} />
+                        <st.icon className={cn("h-3.5 w-3.5 shrink-0", statusFilter === st.id ? "text-foreground" : "text-muted-foreground")} aria-hidden="true" />
                         <span className="whitespace-nowrap">{st.label}</span>
-                        <span className={cn(
-                            "min-w-[24px] text-center px-1.5 py-0.5 rounded-full text-caption font-bold tabular-nums",
-                            statusFilter === st.id ? "bg-info/15 text-info border border-info/25" : "bg-muted/40 text-muted-foreground"
-                        )}>
+                        <span
+                            className={cn(
+                                "min-w-[24px] rounded-[4px] px-1.5 py-0.5 text-center text-caption font-semibold tabular-nums",
+                                statusFilter === st.id ? "border border-border-strong bg-surface text-foreground" : "bg-surface text-muted-foreground"
+                            )}
+                        >
                             {st.count}
                         </span>
                     </button>
@@ -220,7 +222,7 @@ export function NotificationsClient({ guildId }: { guildId: string }) {
             </div>
 
             {/* Filtres catégories */}
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-1.5 mb-6 p-2 bg-surface/30 border border-border rounded-[4px]">
+            <div className="da-notif-panel mb-6 grid grid-cols-2 gap-1.5 p-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
                 {categories.map((cat) => {
                     const count = cat.id === "ALL"
                         ? statusFiltered.length
@@ -229,20 +231,24 @@ export function NotificationsClient({ guildId }: { guildId: string }) {
                     return (
                         <button
                             key={cat.id}
+                            type="button"
+                            aria-pressed={activeTab === cat.id}
                             onClick={() => setActiveTab(cat.id)}
                             className={cn(
-                                "inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-[4px] text-xs font-bold transition-colors border cursor-pointer min-w-0",
+                                "da-notif-chip inline-flex min-h-11 min-w-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors",
                                 activeTab === cat.id
-                                    ? "bg-info/15 text-info border-info/30"
-                                    : "bg-surface border-border text-muted-foreground hover:text-foreground hover:bg-elevated"
+                                    ? "bg-elevated text-foreground"
+                                    : "text-muted-foreground hover:bg-elevated hover:text-foreground"
                             )}
                         >
                             <CategoryIcon category={cat.id} size={14} />
                             <span className="truncate">{cat.label}</span>
-                            <span className={cn(
-                                "min-w-[20px] text-center px-1.5 py-0.5 rounded-[4px] text-caption font-black tabular-nums",
-                                activeTab === cat.id ? "bg-info/20 text-info" : "bg-muted/30 text-muted-foreground"
-                            )}>
+                            <span
+                                className={cn(
+                                    "min-w-[20px] rounded-[4px] px-1.5 py-0.5 text-center text-caption font-semibold tabular-nums",
+                                    activeTab === cat.id ? "bg-surface text-foreground" : "bg-surface text-muted-foreground"
+                                )}
+                            >
                                 {count}
                             </span>
                         </button>
@@ -250,167 +256,158 @@ export function NotificationsClient({ guildId }: { guildId: string }) {
                 })}
             </div>
 
-            <div className="min-h-[55vh]">
-            {loading ? (
-                <div className="space-y-3">
-                    {[1, 2, 3].map((i) => (
-                        <div key={i} className="h-24 bg-surface/50 rounded-xl animate-pulse" />
-                    ))}
-                </div>
-            ) : filteredNotifications.length === 0 ? (
-                <Card className="flex flex-col items-center justify-center py-20 bg-surface/30 border-border border-dashed">
-                    <div className="h-16 w-16 rounded-[4px] bg-elevated/50 flex items-center justify-center mb-4 border border-border overflow-hidden">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src="/assets/dofus/game-icons/bell-off.png" alt="" aria-hidden="true" width={40} height={40} loading="lazy" className="object-contain opacity-80" />
+            <div className="min-h-[55dvh]">
+                {loading ? (
+                    <div className="space-y-3">
+                        {[1, 2, 3].map((i) => (
+                            <div key={i} className="da-notif-item h-24 animate-pulse" />
+                        ))}
                     </div>
-                    <p className="text-muted-foreground font-medium">
-                        {activeTab === "ALL"
-                            ? "Vous êtes à jour !"
-                            : `Aucune notification dans la catégorie ${notificationCategoryLabel(activeTab)}.`}
-                    </p>
-                    {activeTab !== "ALL" && (
-                        <Button
-                            variant="link"
-                            className="text-primary mt-2"
-                            onClick={() => setActiveTab("ALL")}
-                        >
-                            Voir toutes les notifications
-                        </Button>
-                    )}
-                </Card>
-            ) : (
-                <div className="grid gap-3">
-                    {filteredNotifications.map((notif) => (
-                        <div
-                            key={notif.id}
-                            className="group relative flex items-start gap-4 p-4 rounded-[4px] bg-surface border border-border hover:border-border-strong hover:bg-elevated/30 transition-colors shadow-xs"
-                        >
-                            {/* Category-colored border-left hint */}
-                            <div className={cn(
-                                "absolute left-0 top-3 bottom-3 w-1 rounded-r-full opacity-60",
-                                notif.category === "MISSION" && "bg-info",
-                                notif.category === "SUCCESS" && "bg-warning",
-                                notif.category === "SONGES" && "bg-success",
-                                notif.category === "EVENT" && "bg-info",
-                                notif.category === "POLL" && "bg-warning",
-                                notif.category === "ADMIN_ALERT" && "bg-danger",
-                                notif.category === "DONJONS" && "bg-info",
-                                notif.category === "OCRE" && "bg-success",
-                                notif.category === "MARKET" && "bg-primary",
-                                notif.category === "SYSTEM" && "bg-muted",
-                            )} />
-
-                            {/* Pastille : asset de l'objet annoncé → avatar de l'émetteur → picto de catégorie */}
-                            <NotificationThumb notification={notif} size={40} />
-
-                            {/* Content */}
-                            <div className="flex-1 min-w-0 pt-0.5 pr-8">
-                                <div className="flex items-center gap-2 mb-1">
-                                    <span className="text-caption font-black uppercase tracking-wider text-muted-foreground group-hover:text-muted-foreground">
-                                        {notificationCategoryLabel(notif.category)}
-                                    </span>
-                                    <span className="text-caption text-muted-foreground">
-                                        • {format(new Date(notif.createdAt), "d MMMM 'à' HH:mm", { locale: fr })}
-                                    </span>
-                                </div>
-                                <h3 className="font-bold text-sm text-foreground group-hover:text-foreground transition-colors">
-                                    {notif.title}
-                                </h3>
-                                <p className="text-sm text-muted-foreground mt-0.5 line-clamp-2 group-hover:text-foreground">
-                                    {notif.message}
-                                </p>
-
-                                {notif.link && (() => {
-                                    const isServiceReply = notif.link.includes("replyTo=") && notif.link.includes("listingId=");
-                                    return (
-                                        <div className="flex items-center gap-3 mt-3">
-                                            <Link
-                                                href={notif.link}
-                                                className="inline-flex items-center gap-1.5 text-xs font-bold text-info hover:text-info transition-colors"
-                                            >
-                                                Accéder
-                                                <div className="w-4 h-4 rounded-full bg-info/10 flex items-center justify-center">
-                                                    <Check className="w-2.5 h-2.5" />
-                                                </div>
-                                            </Link>
-                                            {isServiceReply && (
-                                                <Button
-                                                    onClick={(e) => {
-                                                        e.stopPropagation();
-                                                        setReplyNotif(notif);
-                                                    }}
-                                                    className="h-7 px-3 bg-info hover:bg-info text-info-foreground text-xs font-black uppercase tracking-widest rounded-lg flex items-center gap-1.5 transition-all"
-                                                >
-                                                    <MessageSquare className="w-3.5 h-3.5" />
-                                                    Répondre
-                                                </Button>
-                                            )}
-                                        </div>
-                                    );
-                                })()}
-                            </div>
-
-                            {/* Supprimer */}
-                            <div className="absolute right-2 top-2 opacity-100 md:opacity-0 md:group-hover:opacity-100 md:focus-within:opacity-100 transition-opacity">
-                                <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    className="h-8 w-8 text-muted-foreground hover:text-danger hover:bg-danger/10 rounded-[4px]"
-                                    onClick={() => handleDismiss(notif.id)}
-                                    title="Supprimer cette notification"
-                                    aria-label="Supprimer cette notification"
-                                >
-                                    <X className="h-4 w-4" />
-                                </Button>
-                            </div>
+                ) : filteredNotifications.length === 0 ? (
+                    <Card className="da-notif-empty flex flex-col items-center justify-center border-dashed py-20">
+                        <div className="mb-4 flex h-16 w-16 items-center justify-center overflow-hidden rounded-lg border border-border bg-surface">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img src="/assets/dofus/game-icons/bell-off.png" alt="" aria-hidden="true" width={40} height={40} loading="lazy" className="object-contain opacity-80" />
                         </div>
-                    ))}
-                </div>
-            )}
+                        <p className="font-medium text-muted-foreground">
+                            {activeTab === "ALL"
+                                ? "Vous êtes à jour !"
+                                : `Aucune notification dans la catégorie ${notificationCategoryLabel(activeTab)}.`}
+                        </p>
+                        {activeTab !== "ALL" && (
+                            <Button
+                                type="button"
+                                variant="link"
+                                className="mt-2 min-h-11 text-primary"
+                                onClick={() => setActiveTab("ALL")}
+                            >
+                                Voir toutes les notifications
+                            </Button>
+                        )}
+                    </Card>
+                ) : (
+                    <div className="grid gap-3">
+                        {filteredNotifications.map((notif) => (
+                            <div
+                                key={notif.id}
+                                className="da-notif-item group relative flex items-start gap-4 border border-border p-4 transition-colors hover:border-border-strong"
+                            >
+                                {/* Pastille : asset de l'objet annoncé → avatar de l'émetteur → picto de catégorie */}
+                                <NotificationThumb notification={notif} size={40} />
+
+                                {/* Content */}
+                                <div className="min-w-0 flex-1 pt-0.5 pr-10 md:pr-8">
+                                    <div className="mb-1 flex flex-wrap items-center gap-2">
+                                        <span className="text-caption font-semibold text-muted-foreground">
+                                            {notificationCategoryLabel(notif.category)}
+                                        </span>
+                                        <span className="text-caption text-muted-foreground">
+                                            • {format(new Date(notif.createdAt), "d MMMM 'à' HH:mm", { locale: fr })}
+                                        </span>
+                                    </div>
+                                    <h3 className="text-sm font-semibold text-foreground transition-colors group-hover:text-foreground">
+                                        {notif.title}
+                                    </h3>
+                                    <p className="mt-0.5 line-clamp-2 text-sm text-muted-foreground group-hover:text-foreground">
+                                        {notif.message}
+                                    </p>
+
+                                    {notif.link && (() => {
+                                        const isServiceReply = notif.link.includes("replyTo=") && notif.link.includes("listingId=");
+                                        return (
+                                            <div className="mt-3 flex flex-wrap items-center gap-3">
+                                                <Link
+                                                    href={notif.link}
+                                                    className="inline-flex min-h-11 items-center gap-1.5 text-xs font-semibold text-primary transition-colors hover:underline"
+                                                >
+                                                    Accéder
+                                                    <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                                                </Link>
+                                                {isServiceReply && (
+                                                    <Button
+                                                        type="button"
+                                                        onClick={(e) => {
+                                                            e.stopPropagation();
+                                                            setReplyNotif(notif);
+                                                        }}
+                                                        className="min-h-11 gap-1.5 rounded-lg px-3 text-xs"
+                                                    >
+                                                        <MessageSquare className="h-3.5 w-3.5" aria-hidden="true" />
+                                                        Répondre
+                                                    </Button>
+                                                )}
+                                            </div>
+                                        );
+                                    })()}
+                                </div>
+
+                                {/* Supprimer */}
+                                <div className="absolute right-2 top-2 opacity-100 transition-opacity md:opacity-0 md:group-hover:opacity-100 md:focus-within:opacity-100">
+                                    <Button
+                                        variant="ghost"
+                                        size="icon"
+                                        className="h-11 w-11 rounded-lg text-muted-foreground hover:bg-danger/10 hover:text-danger"
+                                        onClick={() => handleDismiss(notif.id)}
+                                        title="Supprimer cette notification"
+                                        aria-label="Supprimer cette notification"
+                                    >
+                                        <X className="h-4 w-4" aria-hidden="true" />
+                                    </Button>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                )}
             </div>
 
             <Dialog open={!!replyNotif} onOpenChange={(open) => !open && setReplyNotif(null)}>
-                <DialogContent className="max-w-md bg-background border border-border shadow-2xl rounded-3xl text-foreground p-6 backdrop-blur-xl">
-                    <DialogHeader>
-                        <DialogTitle className="text-lg font-black flex items-center gap-3">
-                            <div className="w-8 h-8 rounded-xl bg-info/20 border border-info/30 flex items-center justify-center shrink-0">
-                                <MessageSquare className="w-4 h-4 text-info" />
-                            </div>
+                <DialogContent
+                    {...DA_DASHBOARD_SCOPE}
+                    className="da-modal da-portal max-h-[calc(100dvh-2rem)] w-[min(calc(100vw-2rem),28rem)] overflow-y-auto p-0"
+                >
+                    <DialogHeader className="da-modal-head flex-row items-center gap-3 pr-10">
+                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border bg-surface">
+                            <MessageSquare className="h-4 w-4" aria-hidden="true" />
+                        </span>
+                        <DialogTitle className="da-modal-title">
                             Répondre à la demande
                         </DialogTitle>
                     </DialogHeader>
 
-                    <div className="space-y-4 py-4">
+                    <div className="da-modal-body min-h-0 space-y-4 overflow-y-auto">
                         {replyNotif && (
-                            <div className="p-3 bg-surface border border-border rounded-xl text-xs text-muted-foreground italic">
-                                "{replyNotif.message}"
+                            <div className="rounded-lg border border-border bg-surface p-3 text-xs text-muted-foreground">
+                                &quot;{replyNotif.message}&quot;
                             </div>
                         )}
 
                         <div className="space-y-2">
-                            <Label className="text-muted-foreground text-xs font-black uppercase tracking-widest">Votre réponse</Label>
+                            <Label htmlFor="service-reply-text" className="text-xs font-semibold text-muted-foreground">Votre réponse</Label>
                             <Textarea
+                                id="service-reply-text"
                                 value={replyText}
                                 onChange={(e) => setReplyText(e.target.value)}
                                 placeholder="Saisissez votre message pour le client..."
-                                className="bg-muted/30 border-border text-foreground rounded-xl placeholder:text-muted-foreground focus:border-info/50 resize-none h-28 text-xs leading-relaxed"
+                                className="h-28 resize-none text-xs leading-relaxed"
                                 maxLength={500}
                             />
                         </div>
                     </div>
 
-                    <div className="flex gap-3 pt-2">
+                    <div className="da-modal-foot flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
                         <Button
+                            type="button"
                             variant="ghost"
                             onClick={() => setReplyNotif(null)}
-                            className="flex-1 border border-border bg-surface text-foreground hover:text-foreground hover:bg-surface font-bold h-10 transition-all rounded-xl"
+                            className="min-h-11 flex-1 border border-border bg-surface text-foreground hover:bg-elevated hover:text-foreground"
                         >
                             Annuler
                         </Button>
                         <Button
+                            type="button"
                             onClick={handleSendReply}
                             disabled={replyPending || !replyText.trim()}
-                            className="flex-1 bg-info hover:bg-info text-info-foreground font-black h-10 shadow-lg shadow-cyan-900/20 rounded-xl transition-all"
+                            className="min-h-11 flex-1 gap-2"
                         >
                             {replyPending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Envoyer"}
                         </Button>

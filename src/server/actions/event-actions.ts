@@ -188,51 +188,47 @@ export async function getUpcomingGuildEvents(guildId: string, limit = 5): Promis
         participantsCount: k.participants_count || 0
     }));
 
-    // 6. Fetch Active Game Sessions from Redis
-    const [skribblRooms, garticRooms, geoRooms] = await Promise.all([
-        redis.get(`guild:${guildId}:skribbl:rooms`),
-        redis.get(`guild:${guildId}:gartic:rooms`),
-        redis.get(`guild:${guildId}:geoguesser:rooms`),
-    ]);
+    // 6. Salons Sigil-Guesser actifs : cache lobby réel (lobby:guild:v2:<guildId>),
+    // alimenté par `getActiveGeoguesserSessions` — les anciennes clés skribbl/gartic
+    // et `guild:<id>:geoguesser:rooms` n'ont plus d'écrivain.
+    const geoRoomsRaw = await redis
+        .get(`lobby:guild:v2:${guildId}`)
+        .catch(() => null);
 
     const sessions: UpcomingEvent[] = [];
 
-
-
-    const getGameTitle = (type: string, hostName: string) => {
-        switch (type) {
-            case 'SKRIBBL': return `🎨 Skribbl (${hostName})`;
-            case 'GARTIC': return `📱 Phone (${hostName})`;
-            case 'GEOGUESSER': return `🌍 Guesser (${hostName})`;
-            default: return `🎮 ${type} (${hostName})`;
-        }
-    };
-
-    const parseGameRooms = (rawData: string | null, type: string) => {
+    const parseGeoRooms = (rawData: string | null) => {
         if (!rawData) return;
         try {
             const rooms = JSON.parse(rawData);
+            if (!Array.isArray(rooms)) return;
             rooms.forEach((r: any) => {
-                const roomId = r.roomId || r.id; // Support both naming variants
+                const roomId = r.roomId || r.id;
+                if (!roomId) return;
+                const participantsCount = Array.isArray(r.participants)
+                    ? r.participants.filter((p: any) => !p.isSpectator).length
+                    : Number(r.playerCount) || 0;
                 sessions.push({
-                    id: `game-${type}-${roomId}`,
-                    title: getGameTitle(type, r.hostName || 'Inconnu'),
+                    id: `game-GEOGUESSER-${roomId}`,
+                    title: `🌍 Guesser (${r.hostName || 'Inconnu'})`,
                     startDate: new Date().toISOString(), // Active now
-                    type: `GAME_${type}`,
-                    participantsCount: r.playerCount || 0,
+                    type: "GAME_GEOGUESSER",
+                    participantsCount,
                     metadata: {
-                        roomId: roomId,
+                        roomId,
                         isLive: true,
-                        state: r.state || 'LOBBY', // Needed to know if we can join or just spec
+                        state: r.status || r.state || 'LOBBY', // Needed to know if we can join or just spec
                     }
                 });
             });
-        } catch (e) {}
+        } catch (e) {
+            logger.warn("[getUpcomingGuildEvents] Salons Geoguesser illisibles", {
+                error: e instanceof Error ? e.message : String(e),
+            });
+        }
     };
 
-    parseGameRooms(skribblRooms, 'SKRIBBL');
-    parseGameRooms(garticRooms, 'GARTIC');
-    parseGameRooms(geoRooms, 'GEOGUESSER');
+    parseGeoRooms(geoRoomsRaw);
 
     // 7. Combine, Deduplicate and Sort (Prioritize live games)
     // Map DB events by their Metamob ID for easy lookup

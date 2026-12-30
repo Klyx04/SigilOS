@@ -8,7 +8,7 @@ import { verifyCronSecret } from "@/lib/cron-auth";
 
 // ---------------------------------------------------------------------------
 // CLEANUP: supprime les screenshots de preuve
-//  - Prêts/Coffre : après 7 jours
+//  - Prêts : après 7 jours
 //  - Missions / Succès / Kamas PENDING : après 24h (auto-suppression si non validé)
 // Route sécurisée par CRON_SECRET (appelée par le cron nightly du serveur)
 //
@@ -48,7 +48,6 @@ export async function POST(request: NextRequest) {
 
     const stats = {
         loansProcessed: 0,
-        vaultProcessed: 0,
         filesDeleted: 0,
         notificationsSent: 0,
         errors: [] as string[],
@@ -162,96 +161,7 @@ export async function POST(request: NextRequest) {
     }
 
     // ---------------------------------------------------------------------------
-    // 2. VAULT — proofUrl expirés
-    // ---------------------------------------------------------------------------
-    try {
-        const expiredVault = await db.vaultEntry.findMany({
-            where: {
-                createdAt: { lt: cutoff },
-                proofUrl: { not: null },
-            },
-            select: {
-                id: true,
-                proofUrl: true,
-                itemName: true,
-                action: true,
-                guildId: true,
-                discordChannelId: true,
-                discordMessageId: true,
-                guild: {
-                    select: {
-                        discordGuildId: true,
-                        loansNotifyChannelId: true,
-                    },
-                },
-                profile: {
-                    select: {
-                        userId: true,
-                        pseudoDofus: true,
-                        discordNickname: true,
-                        user: { select: { name: true } },
-                    },
-                },
-            },
-        });
-
-        for (const entry of expiredVault) {
-            stats.vaultProcessed++;
-            try {
-                // #201 — supprimer l'embed Discord avant le fichier (sinon image noire)
-                if (entry.discordChannelId && entry.discordMessageId) {
-                    try {
-                        const { deleteChannelMessage } = await import("@/server/discord");
-                        await deleteChannelMessage(entry.discordChannelId, entry.discordMessageId);
-                    } catch (discordErr) {
-                        stats.errors.push(`VaultEntry ${entry.id} embed delete: ${discordErr}`);
-                    }
-                }
-
-                if (entry.proofUrl) {
-                    await deleteProofFile(entry.proofUrl);
-                    stats.filesDeleted++;
-                }
-
-                await db.vaultEntry.update({
-                    where: { id: entry.id },
-                    data: { proofUrl: null },
-                });
-
-                // Discord ping notification
-                if (entry.guild.loansNotifyChannelId) {
-                    const memberDiscordId = await getDiscordId(entry.profile.userId);
-                    const memberName = getDisplayName(entry.profile);
-                    const mention = memberDiscordId ? `<@${memberDiscordId}>` : memberName;
-                    const actionLabel = entry.action === "DEPOSIT" ? "Dépôt" : "Retrait";
-
-                    await sendChannelMessage(
-                        entry.guild.loansNotifyChannelId,
-                        mention,
-                        {
-                            embedTitle: "🗑️ Screenshot coffre expiré",
-                            embedColor: 0x71717a,
-                            embedFooter: "SigilOS • Rétention 7 jours",
-                            fields: [
-                                { name: "📦 Item", value: entry.itemName, inline: true },
-                                { name: "⚡ Action", value: actionLabel, inline: true },
-                                { name: "👤 Membre", value: memberName, inline: true },
-                                { name: "⏰ Info", value: `Screenshot supprimé automatiquement après ${PROOF_EXPIRY_DAYS} jours.`, inline: false },
-                            ],
-                        }
-                    );
-                    stats.notificationsSent++;
-                }
-            } catch (err) {
-                stats.errors.push(`VaultEntry ${entry.id}: ${err}`);
-            }
-        }
-    } catch (err) {
-        stats.errors.push(`Vault batch error: ${err}`);
-    }
-
-    // ---------------------------------------------------------------------------
-    // 3. LOANS ARCHIVÉS — suppression hard après 30 jours
+    // 2. LOANS ARCHIVÉS — suppression hard après 30 jours
     //    Cible : status RETURNED ou CANCELLED avec returnedAt (ou lentAt) > 30j
     // ---------------------------------------------------------------------------
     const ARCHIVE_EXPIRY_DAYS = 30;

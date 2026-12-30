@@ -39,6 +39,7 @@ import { resolveDofusImageUrl } from "@/lib/dofus-image-url";
 import { PREFERRED_ACTIVITY_IDS } from "@/lib/profile-activities";
 import { metierIds } from "@/lib/metiers";
 import { postChannelMessage } from "@/server/discord";
+import { availabilityInputSchema, getWeekKey, isVacationRangeValid } from "@/lib/planning-availability";
 
 
 /**
@@ -91,12 +92,10 @@ const UpdateProfileSchema = z.object({
     targetUserId: z.string().optional(),
 });
 
-// Schema allows both legacy map (for validation) and new GlobalAvailability structure
+// Schema borné strict : accepte GlobalAvailability (template/weeks) ET l'ancien format plat.
 const UpdateAvailabilitySchema = z.object({
     guildId: z.string(),
-    // We accept any JSON structure here, validation will happen in component/render logic
-    // primarily to allow the flexible "weeks" structure without complex Zod recursion
-    availability: z.any(),
+    availability: availabilityInputSchema,
     targetUserId: z.string().optional(),
 });
 
@@ -107,6 +106,15 @@ const UpdateVacationSchema = z.object({
     vacationNotify: z.boolean().optional(),
     vacationReason: z.string().max(100, "Motif trop long").nullable().optional(),
     targetUserId: z.string().optional(),
+}).superRefine((data, ctx) => {
+    // Fin null autorisée (absence ouverte) ; sinon fin >= début obligatoire.
+    if (!isVacationRangeValid(data.vacationStart ?? null, data.vacationEnd ?? null)) {
+        ctx.addIssue({
+            code: "custom",
+            path: ["vacationEnd"],
+            message: "La date de fin doit être postérieure ou égale à la date de début",
+        });
+    }
 });
 
 const UpdateForgemagieSchema = z.object({
@@ -131,6 +139,12 @@ const UpdateNotificationPrefsSchema = z.object({
         songes: z.boolean().optional(),
         events: z.boolean().optional(),
         ladder: z.boolean().optional(),
+        // Clés exposées par le profil (`user-settings.tsx`) et/ou lues par les annonces
+        // d'activité de guilde (`guild-activity.ts`) — sans elles, Zod les supprimait.
+        objectifs: z.boolean().optional(),
+        paliers: z.boolean().optional(),
+        dofus: z.boolean().optional(),
+        succes: z.boolean().optional(),
         polls: z.boolean().optional(),
         admin_validations: z.boolean().optional(),
         ocre: z.boolean().optional(),
@@ -608,9 +622,7 @@ export async function getMemberProfile(guildId: string, profileId: string): Prom
                         });
                         const rolesMapping = (guildConfig?.rolesMapping as Record<string, string[]>) || {};
                         const isAdmin = member.roles.some(rid => {
-                            const hasSigilAdmin =
-                                rolesMapping[rid]?.includes("admin:access") ||
-                                rolesMapping[rid]?.includes(PERMISSIONS.SYSTEM_GOD);
+                            const hasSigilAdmin = rolesMapping[rid]?.includes(PERMISSIONS.SYSTEM_GOD);
                             const role = guildRoles.find(r => r.id === rid);
                             const hasDiscordAdmin = role ? (BigInt(role.permissions) & 0x8n) === 0x8n : false;
                             return hasSigilAdmin || hasDiscordAdmin;
@@ -976,6 +988,11 @@ export async function updateAvailability(rawData: z.infer<typeof UpdateAvailabil
     if (!validation.success) return { success: false, error: "Données invalides" };
     const { guildId, availability, targetUserId } = validation.data;
 
+    const limiter = await rateLimit(`availability:${session.user.id}`, 20, 60 * 1000);
+    if (!limiter.success) {
+        return { success: false, error: "Trop de requêtes. Veuillez patienter un instant." };
+    }
+
     try {
         const guildConfig = await db.guildConfig.findUnique({ 
             where: { discordGuildId: guildId },
@@ -986,6 +1003,7 @@ export async function updateAvailability(rawData: z.infer<typeof UpdateAvailabil
         // --- SECURITY: RBAC / OWNERSHIP CHECK ---
         const user = await getUserContext(guildId);
         if (!user.isAuthenticated) return { success: false, error: "Unauthorized" };
+        if (!user.isMember) return { success: false, error: "Forbidden: Member access required" };
 
         const effectiveUserId = (user.isSuperAdmin && targetUserId) ? targetUserId : session.user.id;
         const isOwner = effectiveUserId === session.user.id;
@@ -1010,6 +1028,8 @@ export async function updateAvailability(rawData: z.infer<typeof UpdateAvailabil
         const { invalidateUserContextCache } = await import("./user-actions");
         await invalidateUserContextCache(effectiveUserId, guildConfig.id, guildId);
 
+        revalidatePath(`/dashboard/${guildId}/profile`);
+        revalidatePath(`/dashboard/${guildId}/planning`);
         return { success: true };
     } catch (error) {
         logger.error("Update Availability Error", { error });
@@ -1033,8 +1053,7 @@ export async function dismissAvailabilityReminder(guildId: string): Promise<Acti
         });
         if (!currentProfile) return { success: false, error: "Profil introuvable" };
 
-        const now = new Date();
-        const weekKey = `${now.getFullYear()}-W${String(getISOWeek(now)).padStart(2, "0")}`;
+        const weekKey = getWeekKey(new Date());
         const existing = (currentProfile.availability as Record<string, any>) || {};
 
         await db.userProfile.update({
@@ -1063,6 +1082,11 @@ export async function updateVacationMode(rawData: z.infer<typeof UpdateVacationS
     if (!validation.success) return { success: false, error: "Données invalides" };
     const { guildId, vacationStart, vacationEnd, vacationNotify, vacationReason, targetUserId } = validation.data;
 
+    const limiter = await rateLimit(`vacation:${session.user.id}`, 20, 60 * 1000);
+    if (!limiter.success) {
+        return { success: false, error: "Trop de requêtes. Veuillez patienter un instant." };
+    }
+
     try {
         const guildConfig = await db.guildConfig.findUnique({ 
             where: { discordGuildId: guildId },
@@ -1073,6 +1097,7 @@ export async function updateVacationMode(rawData: z.infer<typeof UpdateVacationS
         // --- SECURITY: RBAC / OWNERSHIP CHECK ---
         const user = await getUserContext(guildId);
         if (!user.isAuthenticated) return { success: false, error: "Unauthorized" };
+        if (!user.isMember) return { success: false, error: "Forbidden: Member access required" };
 
         const canEditOthers = user.canEditVacation || user.isSuperAdmin;
         const effectiveUserId = (canEditOthers && targetUserId) ? targetUserId : session.user.id;
@@ -1101,6 +1126,7 @@ export async function updateVacationMode(rawData: z.infer<typeof UpdateVacationS
         await invalidateUserContextCache(effectiveUserId, guildConfig.id, guildId);
 
         revalidatePath(`/dashboard/${guildId}/profile`);
+        revalidatePath(`/dashboard/${guildId}/planning`);
         return { success: true };
     } catch (error) {
         logger.error("Update Vacation Error", { error });
@@ -1459,7 +1485,7 @@ export async function updateDofusBookLinks(rawData: z.infer<typeof UpdateDofusBo
         // Optimization: fetch existing links once
         const existingProfile = await db.userProfile.findUnique({
             where: { userId_guildId: { userId: effectiveUserId, guildId: guildConfig.id } },
-            select: { dofusBookLinks: true }
+            select: { id: true, dofusBookLinks: true, classe: true }
         });
         const existingLinks = (existingProfile?.dofusBookLinks as any[]) || [];
 
@@ -1533,6 +1559,14 @@ export async function updateDofusBookLinks(rawData: z.infer<typeof UpdateDofusBo
                 userUpdatedAt: new Date()
             }
         });
+
+        // Galerie Stuff (6b) : double écriture table dédiée (lecture paginée SQL).
+        if (existingProfile?.id) {
+            const { syncProfileGalleryBuilds } = await import("@/server/gallery-builds");
+            await syncProfileGalleryBuilds(existingProfile.id, guildConfig.id, filteredLinks, {
+                profileClass: existingProfile.classe ?? null,
+            }).catch(() => undefined);
+        }
 
         // 🛡️ CRITICAL: Invalidate Server-side memory cache
         const { invalidateUserContextCache } = await import("./user-actions");
@@ -1732,7 +1766,7 @@ export async function getGuildMembers(
     try {
         const guildConfig = await (db.guildConfig as any).findUnique({
             where: { discordGuildId: guildId },
-            select: { id: true, rolesMapping: true, usersMapping: true }
+            select: { id: true, rolesMapping: true, usersMapping: true, ownerId: true }
         });
         if (!guildConfig) return { success: false, error: "Guilde introuvable" };
 
@@ -1780,18 +1814,18 @@ export async function getGuildMembers(
             fetchGuildRoles(guildId, { excludeManaged: false }).catch(() => [] as any[])
         ]);
 
-        // Identify roles that grant admin rights (Discord bit 0x8, system:god ou alias
-        // historique admin:access) et rôles staff (toute permission de la console staff).
+        // Rôles admin (bit Discord 0x8 ou system:god — même règle que getUserContext) et
+        // rôles staff (permissions staff/system canoniques uniquement, cf. STAFF_PERMISSION_IDS).
         const adminRoleIds = new Set<string>();
         const staffRoleIds = new Set<string>();
         const rolesMapping = (guildConfig?.rolesMapping as Record<string, string[]>) || {};
         const usersMapping = (guildConfig?.usersMapping as Record<string, string[]>) || {};
+        const ownerId = typeof guildConfig?.ownerId === "string" ? guildConfig.ownerId : null;
 
         for (const role of allRoles) {
             const rolePerms = rolesMapping[role.id];
             const hasDiscordAdmin = (BigInt(role.permissions) & 0x8n) === 0x8n;
-            const hasSigilAdmin =
-                rolePerms?.includes("admin:access") || rolePerms?.includes("system:god");
+            const hasSigilAdmin = Boolean(rolePerms?.includes(PERMISSIONS.SYSTEM_GOD));
             if (hasDiscordAdmin || hasSigilAdmin) {
                 adminRoleIds.add(role.id);
             }
@@ -1814,14 +1848,16 @@ export async function getGuildMembers(
             const discordId = userDiscordIdMap.get(p.userId as string);
             const discordMember = discordId ? discordMemberMap.get(discordId as string) : null;
 
-            // Real-time admin check if we found the member (admin Discord, system:god ou
-            // alias historique admin:access) + statut staff (toute permission staff RBAC).
+            // Même source que getUserContext : admin Discord, propriétaire ou system:god.
+            // Staff = admin ou permission staff/system canonique (jamais les rôles de module).
             const personalPerms = discordId ? usersMapping[discordId] : undefined;
+            const isOwner = Boolean(ownerId && ownerId === p.userId);
             const isAdmin =
+                isOwner ||
                 (discordMember
                     ? (discordMember as any).roles.some((rid: string) => adminRoleIds.has(rid))
                     : false) ||
-                Boolean(personalPerms?.some((perm) => perm === "admin:access" || perm === PERMISSIONS.SYSTEM_GOD));
+                Boolean(personalPerms?.some((perm) => perm === PERMISSIONS.SYSTEM_GOD));
             const isStaff =
                 isAdmin ||
                 (discordMember

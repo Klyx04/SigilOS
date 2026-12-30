@@ -96,6 +96,8 @@ export default async function AdminMembersPage({ params, searchParams }: AdminMe
             comments: member.comments,
             vacationStart: member.vacationStart,
             vacationEnd: member.vacationEnd,
+            welcomeSentAt: member.welcomeSentAt,
+            welcomeSentByName: member.welcomeSentByName,
         })),
         discordOnly: (indexData?.discordOnly ?? []).map((member) => ({
             discordId: member.discordId,
@@ -111,6 +113,8 @@ export default async function AdminMembersPage({ params, searchParams }: AdminMe
                       guildJoinedAt: member.entry.guildJoinedAt,
                       trialValidated: member.entry.trialValidated,
                       trialEndsAt: member.entry.trialEndsAt,
+                      welcomeSentAt: member.entry.welcomeSentAt,
+                      welcomeSentByName: member.entry.welcomeSentByName,
                       mules: member.entry.mules,
                       comments: member.entry.comments,
                   }

@@ -2,8 +2,10 @@
 // Songes — surfaces et actions sur les TOKENS du thème (accent unique : info) ; contrat : src/lib/songes/ui.ts
 
 import { useState, useEffect, useMemo, useRef } from "react";
+import { createPortal } from "react-dom";
 import { Search, X, Star, Swords, Shield, Wind, BookOpen, Lightbulb, ChevronDown, Dice5 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
 
 // ============================================
 // TYPES
@@ -31,17 +33,14 @@ interface BossData {
 // VIABILITY BAR
 // ============================================
 
-function ViabilityBar({ value, max = 10, color }: { value: number; max?: number; color: string }) {
+function ViabilityBar({ value, max = 10, tone }: { value: number; max?: number; tone: "danger" | "info" | "success" }) {
+    const active = tone === "danger" ? "bg-danger" : tone === "info" ? "bg-info" : "bg-success";
     return (
         <div className="flex items-center gap-1">
             {Array.from({ length: max }).map((_, i) => (
                 <div
                     key={i}
-                    className={cn(
-                        "h-4 w-3 rounded-sm transition-all duration-300",
-                        i < value ? "" : "bg-surface"
-                    )}
-                    style={i < value ? { backgroundColor: color } : undefined}
+                    className={cn("h-3.5 w-2.5 rounded-sm", i < value ? active : "bg-surface border border-border")}
                 />
             ))}
         </div>
@@ -87,7 +86,7 @@ function renderMarkdown(text: string) {
                 // Bold: **text**
                 content = content.replace(/\*\*(.+?)\*\*/g, '<strong class="text-foreground font-semibold">$1</strong>');
                 // Underline: <u>text</u>
-                content = content.replace(/<u>(.*?)<\/u>/g, '<span class="underline decoration-amber-400/60">$1</span>');
+                content = content.replace(/<u>(.*?)<\/u>/g, '<span class="underline decoration-warning/60">$1</span>');
                 // Italic: *text*
                 content = content.replace(/(?<!\*)\*([^*]+?)\*(?!\*)/g, '<em class="text-foreground/50 not-italic text-xs">$1</em>');
 
@@ -158,15 +157,15 @@ function BossDetail({ boss, shortVersion }: { boss: BossData; shortVersion: bool
                     <div className="md:hidden space-y-1.5 mt-1">
                         <div className="flex items-center gap-2">
                             <Swords className="w-3.5 h-3.5 text-danger" />
-                            <ViabilityBar value={boss.ImmediateFocus} color="#f87171" />
+                            <ViabilityBar value={boss.ImmediateFocus} tone="danger" />
                         </div>
                         <div className="flex items-center gap-2">
                             <Wind className="w-3.5 h-3.5 text-info" />
-                            <ViabilityBar value={boss.Evasion} color="#60a5fa" />
+                            <ViabilityBar value={boss.Evasion} tone="info" />
                         </div>
                         <div className="flex items-center gap-2">
                             <Shield className="w-3.5 h-3.5 text-success" />
-                            <ViabilityBar value={boss.Tanking} color="#34d399" />
+                            <ViabilityBar value={boss.Tanking} tone="success" />
                         </div>
                     </div>
                 </div>
@@ -175,7 +174,7 @@ function BossDetail({ boss, shortVersion }: { boss: BossData; shortVersion: bool
                 <div className="flex-1 min-w-0">
                     <h3 className="text-xl md:text-2xl font-semibold text-foreground tracking-tight truncate">{boss.Name}</h3>
                     <div className="flex items-center gap-2 mt-1">
-                        <span className="text-caption uppercase tracking-wider text-foreground/30 font-bold">Difficulté</span>
+                        <span className="text-caption text-foreground/30 font-bold">Difficulté</span>
                         <DifficultyStars difficulty={boss.Difficulty} />
                     </div>
 
@@ -184,23 +183,23 @@ function BossDetail({ boss, shortVersion }: { boss: BossData; shortVersion: bool
                         <div className="flex items-center gap-3">
                             <div className="flex items-center gap-1.5 w-16 shrink-0">
                                 <Swords className="w-3.5 h-3.5 text-danger" />
-                                <span className="text-caption uppercase tracking-wider text-foreground/40">Focus</span>
+                                <span className="text-caption text-foreground/40">Focus</span>
                             </div>
-                            <ViabilityBar value={boss.ImmediateFocus} color="#f87171" />
+                            <ViabilityBar value={boss.ImmediateFocus} tone="danger" />
                         </div>
                         <div className="flex items-center gap-3">
                             <div className="flex items-center gap-1.5 w-16 shrink-0">
                                 <Wind className="w-3.5 h-3.5 text-info" />
-                                <span className="text-caption uppercase tracking-wider text-foreground/40">Esquive</span>
+                                <span className="text-caption text-foreground/40">Esquive</span>
                             </div>
-                            <ViabilityBar value={boss.Evasion} color="#60a5fa" />
+                            <ViabilityBar value={boss.Evasion} tone="info" />
                         </div>
                         <div className="flex items-center gap-3">
                             <div className="flex items-center gap-1.5 w-16 shrink-0">
                                 <Shield className="w-3.5 h-3.5 text-success" />
-                                <span className="text-caption uppercase tracking-wider text-foreground/40">Tank</span>
+                                <span className="text-caption text-foreground/40">Tank</span>
                             </div>
-                            <ViabilityBar value={boss.Tanking} color="#34d399" />
+                            <ViabilityBar value={boss.Tanking} tone="success" />
                         </div>
                     </div>
                 </div>
@@ -230,7 +229,7 @@ function BossDetail({ boss, shortVersion }: { boss: BossData; shortVersion: bool
                     <div className="rounded-lg border border-info/20 bg-info/5 p-4 h-fit">
                         <div className="flex items-center gap-2 mb-2">
                             <BookOpen className="w-4 h-4 text-info" />
-                            <span className="text-xs font-bold uppercase tracking-wider text-info">Informations</span>
+                            <span className="text-xs font-bold text-info">Informations</span>
                         </div>
                         <div className="text-foreground/70 overflow-hidden">
                             {renderMarkdown(info)}
@@ -242,7 +241,7 @@ function BossDetail({ boss, shortVersion }: { boss: BossData; shortVersion: bool
                         <div className="rounded-lg border border-warning/20 bg-warning/5 p-4 h-fit">
                             <div className="flex items-center gap-2 mb-2">
                                 <Swords className="w-4 h-4 text-warning" />
-                                <span className="text-xs font-bold uppercase tracking-wider text-warning">Mécaniques</span>
+                                <span className="text-xs font-bold text-warning">Mécaniques</span>
                             </div>
                             <div className="text-foreground/70 overflow-hidden">
                                 {renderMarkdown(mechanic)}
@@ -256,7 +255,7 @@ function BossDetail({ boss, shortVersion }: { boss: BossData; shortVersion: bool
                     <div className="rounded-lg border border-success/20 bg-success/5 p-4 h-fit">
                         <div className="flex items-center gap-2 mb-2">
                             <Lightbulb className="w-4 h-4 text-success" />
-                            <span className="text-xs font-bold uppercase tracking-wider text-success">Conseils</span>
+                            <span className="text-xs font-bold text-success">Conseils</span>
                         </div>
                         <div className="text-foreground/70 overflow-hidden">
                             {renderMarkdown(advice)}
@@ -318,36 +317,44 @@ export function BossGuide({ isOpen, onClose }: { isOpen: boolean; onClose: () =>
 
     if (!isOpen) return null;
 
-    return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+    const modal = (
+        <div
+            {...DA_DASHBOARD_SCOPE}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Guide des Boss des Songes"
+            className="da-portal da-songes-boss-guide fixed inset-0 z-[100] flex items-center justify-center p-4"
+        >
             {/* Backdrop */}
             <div
-                className="absolute inset-0 bg-background/80 duration-200"
+                className="da-modal-scrim absolute inset-0"
                 onClick={onClose}
             />
 
             {/* Modal */}
             <div className={cn(
-                "relative w-full max-h-[85vh] bg-surface border border-border rounded-lg overflow-hidden flex flex-col",
+                "da-modal da-songes-modal relative w-full max-w-[min(48rem,calc(100vw-2rem))] max-h-[88dvh] overflow-hidden",
                 selectedBoss ? (WIDTH_EXCEPTIONS[selectedBoss.Name] || "max-w-2xl") : "max-w-2xl"
             )}>
                 {/* Header */}
-                <div className="sticky top-0 z-10 bg-surface/95 border-b border-border px-6 py-5">
+                <div className="da-modal-head sticky top-0 z-10 pr-12">
                     <div className="flex items-center justify-between mb-4">
                         <div className="flex items-center gap-3">
                             <div className="p-2 rounded-lg bg-warning/10 border border-warning/20">
                                 <BookOpen className="w-6 h-6 text-warning" />
                             </div>
                             <div>
-                                <h2 className="text-xl font-semibold text-foreground tracking-tight">Guide des Boss</h2>
-                                <p className="text-xs text-muted-foreground mt-0.5">Songes Pour Les Noobs — par Volcasaurus</p>
+                                <h2 className="da-modal-title">Guide des Boss</h2>
+                                <p className="da-modal-sub mt-0.5">Songes Pour Les Noobs — par Volcasaurus</p>
                             </div>
                         </div>
                         <button
+                            type="button"
                             onClick={onClose}
-                            className="p-2 rounded-lg bg-surface hover:bg-surface text-foreground/50 hover:text-foreground transition-colors"
+                            aria-label="Fermer le guide des boss"
+                            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-background text-muted-foreground transition-colors hover:text-foreground"
                         >
-                            <X className="w-5 h-5" />
+                            <X className="w-4 h-4" aria-hidden="true" />
                         </button>
                     </div>
 
@@ -360,7 +367,7 @@ export function BossGuide({ isOpen, onClose }: { isOpen: boolean; onClose: () =>
                             placeholder="Rechercher un boss..."
                             value={search}
                             onChange={e => { setSearch(e.target.value); setSelectedBoss(null); }}
-                            className="w-full pl-12 pr-4 py-3 rounded-lg bg-surface border border-border text-foreground text-base placeholder:text-foreground/30 focus:outline-none focus:border-warning/40 focus:ring-1 focus:ring-warning/20 transition-all"
+                            className="h-11 w-full rounded-lg border border-border bg-background pl-11 pr-10 text-sm text-foreground placeholder:text-muted-foreground focus:border-border-strong focus:outline-none"
                         />
                         {search && (
                             <button
@@ -394,10 +401,10 @@ export function BossGuide({ isOpen, onClose }: { isOpen: boolean; onClose: () =>
                 </div>
 
                 {/* Content */}
-                <div className="flex-1 overflow-y-auto px-6 py-5">
+                <div className="da-modal-body flex-1 overflow-y-auto">
                     {loading ? (
                         <div className="flex items-center justify-center py-20">
-                            <div className="w-8 h-8 border-2 border-warning/30 border-t-amber-400 rounded-full animate-spin" />
+                            <div className="w-8 h-8 border-2 border-warning/30 border-t-warning rounded-full animate-spin" />
                         </div>
                     ) : selectedBoss ? (
                         <>
@@ -450,4 +457,6 @@ export function BossGuide({ isOpen, onClose }: { isOpen: boolean; onClose: () =>
             </div>
         </div>
     );
+
+    return typeof document !== "undefined" ? createPortal(modal, document.body) : null;
 }

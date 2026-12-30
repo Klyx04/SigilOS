@@ -96,8 +96,9 @@ export function RunCardGrid({ runs: initialRuns, currentUserId, canJoinSonges, i
                             key={tier}
                             onClick={() => setTierFilter(tier)}
                             aria-pressed={isActive}
+                            data-active={isActive}
                             className={`
- flex items-center gap-2 px-4 py-2 rounded-lg border text-sm font-bold transition-all duration-200
+ da-songes-filter flex items-center gap-2 px-4 py-2 rounded-lg border text-sm font-bold transition-all duration-200
  ${isActive ? config.activeColor : config.color}
  `}
                         >

@@ -68,7 +68,7 @@ export function RaidHeroBanner({
                         height={56}
                         sizes="56px"
                         className="h-14 w-14 rounded-lg border border-border object-cover"
-                        onError={(e) => { e.currentTarget.src = "/assets/calendar/calendar_raid_official.png"; }}
+                        onError={(e) => { e.currentTarget.src = "/assets/calendar/event-raid.webp"; }}
                     />
                     <div className="md:hidden">
                         <span className="text-caption font-semibold text-danger block">Raid officiel</span>

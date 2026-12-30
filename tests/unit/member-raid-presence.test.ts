@@ -20,7 +20,7 @@ const PANEL = readFileSync(
 
 describe("fiche membre — onglet Présences", () => {
     it("la fiche membre propose l'onglet et monte le panneau", () => {
-        expect(DIALOG).toContain('{ id: "presences" as const, label: "Présences" }');
+        expect(DIALOG).toContain('{ id: "presences" as const, label: "Présences raids" }');
         expect(DIALOG).toContain("<MemberRaidPresence");
     });
 

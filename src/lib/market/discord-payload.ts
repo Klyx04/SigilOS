@@ -127,6 +127,9 @@ export type MarketDiscordPayloadInput = {
      */
     transcended?: boolean;
     transcendenceLabel?: string | null;
+    dracoruneType?: string | null;
+    dracoruneLabel?: string | null;
+    dracoruneTo?: string | null;
     strikeElement?: string | null;
     elementPotionTier?: number | null;
     huntingWeapon?: string | null;
@@ -188,7 +191,7 @@ export type MarketDiscordStatLine = {
 export function formatMarketStatLine(stat: MarketDiscordStatLine): string {
     const sign = stat.actualValue >= 0 ? "+" : "";
     const range = formatNativeRangeText(stat.naturalMin, stat.naturalMax);
-    const exoPrefix = stat.origin === "EXO" ? "✦ Exo " : "";
+    const exoPrefix = stat.origin === "EXO" ? "Exo " : "";
     return `${exoPrefix}**${sign}${stat.actualValue}** ${stat.label}${range ? ` ${range}` : ""}`;
 }
 
@@ -261,7 +264,7 @@ export function pickMarketEmbedImage(options: {
 /** Phrase de jet dérivée des exos éventuels (jamais de jugement de faisabilité). */
 function buildExoBadge(exoLabels: string[] | undefined): string | null {
     if (!exoLabels || exoLabels.length === 0) return null;
-    return `★ Exo ${exoLabels.join(" · ")}`;
+    return `Exo ${exoLabels.join(" · ")}`;
 }
 
 /**
@@ -287,6 +290,9 @@ export function resolvePotionTierLabel(tier: number | null | undefined): string 
 export function buildMarketStatusLines(input: {
     transcended?: boolean;
     transcendenceLabel?: string | null;
+    dracoruneType?: string | null;
+    dracoruneLabel?: string | null;
+    dracoruneTo?: string | null;
     strikeElement?: string | null;
     elementPotionTier?: number | null;
     huntingWeapon?: string | null;
@@ -295,6 +301,9 @@ export function buildMarketStatusLines(input: {
     const lines = describeSmithmagicStatus({
         transcended: input.transcended,
         transcendenceLabel: input.transcendenceLabel,
+        dracoruneType: input.dracoruneType,
+        dracoruneLabel: input.dracoruneLabel,
+        dracoruneTo: input.dracoruneTo,
         strikeElement: input.strikeElement,
         huntingWeapon: input.huntingWeapon,
     }).map((line) => {
@@ -340,6 +349,9 @@ export function buildMarketDiscordPayload(input: MarketDiscordPayloadInput): Mar
         itemIconUrl,
         transcended,
         transcendenceLabel,
+        dracoruneType,
+        dracoruneLabel,
+        dracoruneTo,
         strikeElement,
         elementPotionTier,
         huntingWeapon,
@@ -363,7 +375,7 @@ export function buildMarketDiscordPayload(input: MarketDiscordPayloadInput): Mar
     // Correction 13/09 — sans prix, le titre ne doit PAS finir par « — — »
     // (constat user) : `formatKamas(null)` renvoie un tiret de remplacement.
     const embedTitle = isWanted
-        ? `🔍 Rech. : ${headName}${wantedQuantity ? ` ×${wantedQuantity.toLocaleString("fr-FR")}` : ""} — Budget ${priceLabel}`
+        ? `Recherche : ${headName}${wantedQuantity ? ` ×${wantedQuantity.toLocaleString("fr-FR")}` : ""} — Budget ${priceLabel}`
         : priceKamas != null ? `${headName} — ${priceLabel}` : headName;
 
     const descriptionLines: string[] = [];
@@ -373,7 +385,7 @@ export function buildMarketDiscordPayload(input: MarketDiscordPayloadInput): Mar
         } else if (itemTypeName) {
             descriptionLines.push(`**${itemTypeName}**`);
         }
-        if (wantedTranscendenceLabel) descriptionLines.push(`🔨 ${wantedTranscendenceLabel}`);
+        if (wantedTranscendenceLabel) descriptionLines.push(wantedTranscendenceLabel);
         if (wantedCriteria && wantedCriteria.length > 0) {
             const visible = wantedCriteria.slice(0, 8);
             descriptionLines.push(`**Critères :**\n${visible.map((c) => `• ${c}`).join("\n")}`);
@@ -395,6 +407,9 @@ export function buildMarketDiscordPayload(input: MarketDiscordPayloadInput): Mar
     const statusLines = buildMarketStatusLines({
         transcended,
         transcendenceLabel,
+        dracoruneType,
+        dracoruneLabel,
+        dracoruneTo,
         strikeElement,
         elementPotionTier,
         huntingWeapon,
@@ -418,7 +433,7 @@ export function buildMarketDiscordPayload(input: MarketDiscordPayloadInput): Mar
     if (status === "RESERVED" && reservedByLabel) {
         const until = formatMarketDateTime(reservedUntil);
         descriptionLines.push(
-            `🔒 **Réservé par ${reservedByLabel}**${until === "—" ? "" : ` — jusqu'au ${until}`}`
+            `**Réservé par ${reservedByLabel}**${until === "—" ? "" : ` — jusqu'au ${until}`}`
         );
     }
 

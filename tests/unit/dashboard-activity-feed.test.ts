@@ -24,7 +24,6 @@ describe("libellés d'activité", () => {
         for (const legacy of [
             "SERVICE",
             "LOAN",
-            "VAULT",
             "MISSION_VALIDATED",
             "ACHIEVEMENT_VALIDATED",
             "OCRE_TRADE",

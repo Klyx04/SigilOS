@@ -178,6 +178,20 @@ describe("public-api-guard — quotas distribués coûtés + ticket de passage",
         expect(minimap).toMatchObject({ cost: 10, limitPerMinute: 180, passRequired: false });
     });
 
+    it("tuile de round Sigil-Guesser : coût 1, 60/min, sans ticket de passage", () => {
+        const plan = planPublicApiRequest("GET", "/api/games/geoguesser/round/v1.abc.def.ghi", {
+            hasSession: false,
+            hasValidPass: false,
+        });
+        expect(plan).toMatchObject({
+            bucket: "games",
+            cost: 1,
+            limitPerMinute: 60,
+            passRequired: false,
+            passSatisfied: true,
+        });
+    });
+
     it("les assets et le stockage ne passent pas par le quota Redis (haute fréquence, filet mémoire + Caddy)", () => {
         expect(planPublicApiRequest("GET", "/api/assets-dofus/items/1", { hasSession: false, hasValidPass: true })).toBeNull();
         expect(planPublicApiRequest("GET", "/api/storage/guilds/1/x.webp", { hasSession: false, hasValidPass: true })).toBeNull();

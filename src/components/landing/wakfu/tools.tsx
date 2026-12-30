@@ -53,6 +53,15 @@ export function LandingTools() {
             tag: tags.cartography,
         },
         {
+            id: "guesser",
+            name: cards.guesserTitle,
+            gain: cards.guesserGain,
+            cta: cards.guesserCta,
+            href: "/sigil-guesser",
+            icon: "/assets/dofus/game-icons/treasure-map.png",
+            tag: tags.game,
+        },
+        {
             id: "elevage",
             name: cards.elevageTitle,
             gain: cards.elevageGain,

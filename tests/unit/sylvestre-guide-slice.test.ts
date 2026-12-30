@@ -239,11 +239,14 @@ describe("Guide Sylvestre — données du guide complet", () => {
         ]);
     });
 
-    it("relie le guide depuis l'index /guides avec son icône officielle", () => {
+    it("relie le guide depuis l'index /guides sous forme de tuile standard de la grille", () => {
         const indexPage = readFileSync(path.join(ROOT, "src/app/guides/page.tsx"), "utf8");
         expect(indexPage).toContain('href="/guides/obtenir-dofus-sylvestre"');
         expect(indexPage).toContain("/module-dofus/Dofus_Sylvestre.png");
         expect(indexPage).toContain("Dofus Sylvestre : comment l'obtenir");
         expect(indexPage).toContain("28 étapes expliquées");
+        // Une seule carte dans la grille (pas de bloc vedette empilé au-dessus de Rush).
+        expect(indexPage.match(/href="\/guides\/obtenir-dofus-sylvestre"/g)).toHaveLength(1);
+        expect(indexPage).toMatch(/<ul[\s\S]*href="\/guides\/obtenir-dofus-sylvestre"[\s\S]*guides\.map/);
     });
 });

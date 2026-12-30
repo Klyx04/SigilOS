@@ -50,13 +50,9 @@ export default async function QuetesDofusPage({ params, searchParams }: Props) {
     }
 
     // Fetch data in parallel — uniquement ce que le hub affiche (L2 : props mortes retirées).
-    const [dofusResult, guildStatsResult, rushGuide, rushDetail, rushGuildProgress, presenceResult] = await Promise.all([
+    const [dofusResult, guildStatsResult, rushDetail, rushGuildProgress, presenceResult] = await Promise.all([
         getDofusListWithProgress(guildId, character),
         getGuildDofusStats(guildId),
-        db.optimizedGuide.findUnique({
-            where: { slug: "rush-sylvestre" },
-            select: { isUnderConstruction: true, isActive: true },
-        }).catch(() => null),
         getOptimizedGuideDetail("rush-sylvestre", guildId, altPseudo).catch((error) => {
             logger.warn("[Quest Page] Rush detail fetch failed (non-fatal)", { error });
             return null;
@@ -67,6 +63,19 @@ export default async function QuetesDofusPage({ params, searchParams }: Props) {
 
     const dofusList = dofusResult.success ? (dofusResult.data ?? []) : [];
     const guildStats = guildStatsResult.success ? guildStatsResult.data ?? null : null;
+
+    // Le détail du guide porte déjà les scalaires du guide (include complet) :
+    // aucune seconde lecture en cas normal. Si le détail échoue (ou sans profil),
+    // on relit uniquement les deux drapeaux pour préserver le badge « en construction ».
+    let rushGuide: { isUnderConstruction: boolean; isActive: boolean } | null;
+    if (rushDetail?.success && rushDetail.guide) {
+        rushGuide = {
+            isUnderConstruction: (rushDetail.guide as { isUnderConstruction?: boolean }).isUnderConstruction ?? false,
+            isActive: (rushDetail.guide as { isActive?: boolean }).isActive ?? false,
+        };
+    } else {
+        rushGuide = await loadRushGuideFallbackFlags();
+    }
 
     const rushMilestones: RushHubMilestoneLike[] =
         rushDetail?.success && rushDetail.guide
@@ -120,6 +129,20 @@ export default async function QuetesDofusPage({ params, searchParams }: Props) {
             </div>
         </div>
     );
+}
+
+/** Repli hors chemin nominal : uniquement les drapeaux affichés par le hub Rush. */
+async function loadRushGuideFallbackFlags() {
+    const guide = await db.optimizedGuide.findUnique({
+        where: { slug: "rush-sylvestre" },
+        select: { isUnderConstruction: true, isActive: true },
+    }).catch(() => null);
+    return guide
+        ? {
+            isUnderConstruction: guide.isUnderConstruction ?? false,
+            isActive: guide.isActive ?? false,
+        }
+        : null;
 }
 
 function EmptyState({ isAdmin }: { guildId: string; isAdmin: boolean }) {

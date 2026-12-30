@@ -370,26 +370,13 @@ export async function getOptimizedGuideDetail(slug: string, guildId: string, alt
       }
     }
   }
-  if (allDungeonIds.size > 0) {
-    const dungeons = await db.dungeon.findMany({
-      where: { id: { in: Array.from(allDungeonIds) } },
-      select: { id: true, name: true, bossName: true, imageUrl: true, level: true, isOcreQuest: true }
-    });
-    const dungeonMap = new Map(dungeons.map(d => [d.id, d]));
-    for (const ms of guide.milestones) {
-      for (const seq of ms.sequences) {
-        const ids = (seq as any).dungeonIds as string[] | undefined;
-        // Idem côté dashboard : le drapeau « optionnel » voyage avec le donjon.
-        const optionalIds = new Set(((seq as any).dungeonOptionalIds as string[] | undefined) ?? []);
-        if (ids && ids.length > 0) {
-          (seq as any).dungeons = ids
-            .map(id => dungeonMap.get(id))
-            .filter(Boolean)
-            .map(d => ({ ...d, isOptional: optionalIds.has(d!.id) }));
-        }
-      }
-    }
-  }
+  // Lecture des donjons lancée tôt : elle chevauche la normalisation et l'enrichissement PNJ.
+  const dungeonsPromise = allDungeonIds.size > 0
+    ? db.dungeon.findMany({
+        where: { id: { in: Array.from(allDungeonIds) } },
+        select: { id: true, name: true, bossName: true, imageUrl: true, level: true, isOcreQuest: true }
+      })
+    : null;
 
   // ── Normalisation Rush : exposer `completedStepIds` & `bookmarkedSeqId` (seq-id) ──
   // Le module Rush raisonne par `seq.id` ; la base stocke `completedSteps` / `currentStep`
@@ -431,6 +418,25 @@ export async function getOptimizedGuideDetail(slug: string, guildId: string, alt
   }
 
   await enrichRushSequencesNpc(guide.milestones.flatMap((ms) => ms.sequences as Array<{ activityTags?: unknown; questDbIds?: unknown }>));
+
+  if (dungeonsPromise) {
+    const dungeons = await dungeonsPromise;
+    const dungeonMap = new Map(dungeons.map(d => [d.id, d]));
+    for (const ms of guide.milestones) {
+      for (const seq of ms.sequences) {
+        const ids = (seq as any).dungeonIds as string[] | undefined;
+        // Idem côté dashboard : le drapeau « optionnel » voyage avec le donjon.
+        const optionalIds = new Set(((seq as any).dungeonOptionalIds as string[] | undefined) ?? []);
+        if (ids && ids.length > 0) {
+          (seq as any).dungeons = ids
+            .map(id => dungeonMap.get(id))
+            .filter(Boolean)
+            .map(d => ({ ...d, isOptional: optionalIds.has(d!.id) }));
+        }
+      }
+    }
+  }
+
   return { success: true, guide: normalizeGuideConstraints(guide), resolvedProfileId: profileId };
 }
 

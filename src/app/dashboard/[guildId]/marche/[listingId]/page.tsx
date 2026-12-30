@@ -9,6 +9,7 @@ import AccessDenied from "@/components/access-denied";
 import { UnifiedModuleHeader } from "@/components/layout/unified-module-header";
 import { MarketListingClient } from "../_components/market-listing-client";
 import { Store } from "lucide-react";
+import { serializeDates } from "@/lib/serialize-dates";
 
 export const dynamic = "force-dynamic";
 
@@ -33,30 +34,35 @@ export default async function MarketListingPage({
         redirect(`/dashboard/${guildId}/marche`);
     }
 
-    const listing = JSON.parse(JSON.stringify(listingRes.data));
-    const isOwner = listing.profileId === user.profileId;
+    const rawListing = listingRes.data;
+    const isOwner = rawListing.profileId === user.profileId;
     // Correctif 10/10/2026 — la fiche consomme le jet **par objet**
     // (`component.stats`) : on projette `componentStats` (nom Prisma) vers le
     // contrat d'affichage, sans toucher au reste de la fiche.
-    if (Array.isArray(listing.components)) {
-        listing.components = listing.components.map(
-            (component: {
-                componentStats?: {
-                    effectId: number;
-                    characteristic: number | null;
-                    label: string;
-                    actualValue: number;
-                    quality: string;
-                    origin: string;
-                    naturalMin: number | null;
-                    naturalMax: number | null;
-                }[];
-            }) => {
+    type RawListingComponentWithStats = (typeof rawListing.components)[number] & {
+        componentStats?: {
+            effectId: number;
+            characteristic: number | null;
+            label: string;
+            actualValue: number;
+            quality: string;
+            origin: string;
+            naturalMin: number | null;
+            naturalMax: number | null;
+        }[];
+    };
+    const listing = serializeDates({
+        ...rawListing,
+        publishedAt: rawListing.publishedAt ? rawListing.publishedAt.toISOString() : null,
+        expiresAt: rawListing.expiresAt ? rawListing.expiresAt.toISOString() : null,
+        reservedUntil: rawListing.reservedUntil ? rawListing.reservedUntil.toISOString() : null,
+        components: Array.isArray(rawListing.components)
+            ? (rawListing.components as RawListingComponentWithStats[]).map((component) => {
                 const { componentStats, ...rest } = component;
                 return { ...rest, stats: componentStats ?? [] };
-            }
-        );
-    }
+            })
+            : rawListing.components,
+    });
 
     // S2.15/S2.18 — carte d'item (métadonnées catalogue + prix moyen guilde) et
     // S3.8 — état de synchronisation Discord (bandeau « à resynchroniser »).

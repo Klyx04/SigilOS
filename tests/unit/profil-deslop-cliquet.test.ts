@@ -79,6 +79,7 @@ const BUDGET: Record<string, Record<Counter, number>> = {
     "src/components/profile/user-request-modal.tsx": { palette: 0, slop: 0, rayon: 0 },
     "src/components/profile/user-settings.tsx": { palette: 0, slop: 0, rayon: 0 },
     "src/components/profile/vacation-mode.tsx": { palette: 0, slop: 0, rayon: 0 },
+    "src/app/dashboard/[guildId]/profile/loading.tsx": { palette: 0, slop: 0, rayon: 0 },
     "src/app/dashboard/[guildId]/profile/page.tsx": { palette: 0, slop: 0, rayon: 0 },
 };
 

@@ -48,6 +48,7 @@ poste de travail, ni empreinte machine (chemin local, ID Discord, métadonnée d
 | **Toute UI** (layout, composant, correctif d'affichage) | skill `.agents/skills/responsive/` + `docs/RULES.md` § Responsive (4 largeurs, `svh`/`dvh`, cliquet) |
 | **Toute illustration / visuel d'ambiance** (landing, pages publiques, modules internes) | skill `.agents/skills/illustrations-gouache/` — originaux uniquement (jamais d'art Ankama), formats et tailles variés selon le support, WebP sans métadonnées |
 | **Toute décision SEO / acquisition** (GSC, indexation, robots/sitemap, titres/CTR, migration beta→prod) | skill `.agents/skills/seo/` + `docs/plans/SEO_REPRISE.md` — mesure d'abord, pas de liens cachés ni de noindex lié |
+| **Toute évolution du copilote de recherche (Ctrl+K, recherche globale)** | skill `.agents/skills/copilote-recherche/` + `docs/plans/PLAN-COPILOTE-RECHERCHE.md` + `src/lib/search/contract.ts` — contrat, outils, routeur, sécurité et tests du module |
 | Index complet de la doc | `docs/README.md` |
 
 **Ne lis pas par défaut** : l'historique long, les rapports d'audit (`docs/audits/`, non versionnés), les

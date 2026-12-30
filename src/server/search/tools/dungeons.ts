@@ -42,7 +42,7 @@ type DjRow = {
     message: string | null;
     targetDate: Date | null;
     status: string;
-    maxParticipants: number;
+    maxMembers: number;
     defiName: string | null;
     titanName: string | null;
     dungeon: { name: string; bossName: string } | null;
@@ -82,7 +82,7 @@ const DJ_SELECT = {
     message: true,
     targetDate: true,
     status: true,
-    maxParticipants: true,
+    maxMembers: true,
     defiName: true,
     titanName: true,
     dungeon: { select: { name: true, bossName: true } },
@@ -136,7 +136,7 @@ function djCard(row: DjRow, guildId: string): CopilotCard {
     const facts: CopilotFact[] = [
         { label: "Mode", value: MODE_LABELS[row.mode] ?? truncateText(row.mode, 30) },
         { label: "Statut", value: DJ_STATUS_LABELS[row.status] ?? truncateText(row.status, 30) },
-        { label: "Participants", value: `${row._count.participants}/${row.maxParticipants}` },
+        { label: "Participants", value: `${row._count.participants}/${row.maxMembers}` },
         { label: "Organisateur", value: profileName(row.profile) },
     ];
     return {

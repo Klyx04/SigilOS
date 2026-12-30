@@ -156,7 +156,7 @@
 | 60 | `standby-etendu` | Marché (`market-expire`), services (`cleanup-inactive-service-requests`), sondages (`close-old-polls`) : aucune pause | mesuré 05/11/2026 (3 modèles `standBy`) | si demandé : `standBy` sur 3 modèles (**migration**) + bouton + gardes cron | `docs/MAINTENANCE.md` § Stand-by | — |
 | 78 | `events-recurrents` | Événements récurrents | — | — | — | — |
 | 79 | `refonte-modules-27-12` | Refonte 5 lots : Dashboard, Guilde, Annuaire, Essai, Ressources | Livrés : lots 1-5, profil, retours 28/12, PR #1771 | - | décisions 27/12 | - |
-| 80 | `copilote-recherche` | Copilote de recherche conversationnel (Ctrl+K) | **Vague 0 contrat (#1886) + vagues 1–2c** : routeur d'intention FR/Dofus, 22 outils typés (RBAC + guildId), exécuteur borné RRF/timeout/plafonds, route POST avec quota, UI chat Gouache, zéro stockage serveur | contrôle visuel bêta 390/768/1024/1440 clair/sombre ; vague 3 index statique client ; vague 4 durcissement/charge ; vague 5 sémantique on-device (option) | `docs/plans/PLAN-COPILOTE-RECHERCHE.md` | - |
+| 80 | `copilote-recherche` | Copilote de recherche (Ctrl+K) | **Vagues 0–2c + correctif événements/DJ + harnais** : routeur FR/Dofus, 22 outils RBAC/guildId, exécuteur borné RRF, route POST quota, UI chat Gouache, zéro stockage ; skill `copilote-recherche` | contrôle bêta 4 largeurs ; vague 3 index client ; vagues 4–5 | `docs/plans/PLAN-COPILOTE-RECHERCHE.md` + skill | - |
 ## 3 bis. File d'exécution — Rush Sylvestre + espace visiteur
 
 > **Seul ordre pour ces deux périmètres.** Le **détail des restes** vit dans **une seule** section :

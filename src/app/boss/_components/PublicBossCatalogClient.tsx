@@ -205,7 +205,7 @@ export function PublicBossCatalogClient({
                     {t.bossPage.noResults}
                 </div>
             ) : (
-                <div className="grid grid-cols-2 gap-2.5 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
+                <div className="grid grid-cols-2 gap-2.5 md:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5">
                     {pagination.items.map((boss) => {
                         const bossName = boss.bossName || boss.name;
                         const dungeonName = boss.name;
@@ -227,12 +227,12 @@ export function PublicBossCatalogClient({
                                 href={`/boss/${boss.slug ?? boss.id}`}
                                 className="da-public-card da-boss-card group flex min-w-0 items-center gap-2.5 p-2.5"
                             >
-                                <div className="da-boss-card-art flex h-24 w-[72px] shrink-0 items-center justify-center overflow-hidden lg:w-24">
+                                <div className="da-boss-card-art flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden sm:h-20 sm:w-20">
                                     <img
                                         src={src ?? "/assets/dofus/icons/boss.png"}
                                         alt={bossName}
-                                        width={72}
-                                        height={72}
+                                        width={80}
+                                        height={80}
                                         loading="lazy"
                                         decoding="async"
                                         className="h-full w-full object-contain"
@@ -244,10 +244,10 @@ export function PublicBossCatalogClient({
                                 </div>
 
                                 <div className="min-w-0 flex-1">
-                                    <h3 className="truncate text-[13px] font-semibold text-foreground transition-colors group-hover:text-warning">
+                                    <h3 className="line-clamp-2 break-words text-[13px] font-semibold text-foreground transition-colors group-hover:text-warning">
                                         {bossName}
                                     </h3>
-                                    <p className="truncate text-[11px] text-muted-foreground">
+                                    <p className="line-clamp-1 text-[11px] text-muted-foreground">
                                         {dungeonName}
                                     </p>
                                     <div className="mt-1.5 flex flex-wrap items-center gap-1">
@@ -258,7 +258,7 @@ export function PublicBossCatalogClient({
                                             {typeLabel(boss.type)}
                                         </span>
                                     </div>
-                                    <span className="mt-1 inline-flex items-center gap-1 text-[11px] font-semibold text-muted-foreground transition-colors group-hover:text-warning">
+                                    <span className="mt-1 inline-flex items-center gap-1 whitespace-nowrap text-[11px] font-semibold text-muted-foreground transition-colors group-hover:text-warning">
                                         {t.bossPage.tacticalSheet}
                                         <ArrowRight className="h-3 w-3" />
                                     </span>

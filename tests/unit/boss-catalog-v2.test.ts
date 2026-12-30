@@ -433,18 +433,22 @@ describe("câblage page /boss V2 et composant client", () => {
         expect(client).toContain("reset");
     });
 
-    it("grille compacte 2/3/4–6 colonnes, artwork 72–96 px, lazy et pas de motifs interdits", () => {
+    it("grille compacte 2/3/4–5 colonnes, artwork 64–80 px, noms sur 2 lignes et pas de motifs interdits", () => {
         expect(client).toContain("grid-cols-2");
         expect(client).toContain("md:grid-cols-3");
         expect(client).toContain("lg:grid-cols-4");
-        expect(client).toContain("xl:grid-cols-5");
-        expect(client).toContain("2xl:grid-cols-6");
+        expect(client).toContain("2xl:grid-cols-5");
+        // Retour capture bêta : plus de 6 colonnes ni de noms tronqués sur une ligne.
+        expect(client).not.toContain("grid-cols-6");
+        expect(client).not.toContain(" xl:grid-cols-5");
+        expect(client).toContain("line-clamp-2");
+        expect(client).toContain("whitespace-nowrap");
+        expect(client).not.toContain("truncate");
         expect(client).toContain('loading="lazy"');
-        expect(client).toContain("width={72}");
-        expect(client).toContain("height={72}");
-        expect(client).toContain("w-[72px]");
-        expect(client).toContain("lg:w-24");
-        expect(client).toContain("h-24");
+        expect(client).toContain("width={80}");
+        expect(client).toContain("height={80}");
+        expect(client).toContain("h-16 w-16");
+        expect(client).toContain("sm:h-20 sm:w-20");
         // Aucun motif visuel interdit dans le composant V2.
         for (const forbidden of [
             "rounded-2xl",

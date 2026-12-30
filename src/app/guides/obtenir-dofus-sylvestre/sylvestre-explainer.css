@@ -1,0 +1,1137 @@
+/* Guide Sylvestre — composants explicatifs (onglets, schéma, pièges, gain de temps).
+   Complète sylvestre-guide.css ; tokens --da-* uniquement. */
+
+.syl-explainer-section {
+  padding-block: clamp(2.75rem, 6vw, 4.75rem);
+  background: var(--da-bg);
+}
+
+.syl-timeline-section {
+  background: var(--da-bg);
+  border-block: 0;
+}
+
+.syl-next-section {
+  border-top: 1.5px solid var(--da-ln);
+}
+
+.syl-chapter-question {
+  margin: .1rem 0 0;
+  color: var(--da-ink);
+  font-size: .87rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.syl-chapter-summary {
+  margin-top: .15rem;
+}
+
+.syl-next-question {
+  margin: .2rem 0 0;
+  color: var(--da-ink);
+  font-size: .82rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+/* ── Onglets « Comment ça se construit / Pièges / Pas obligatoire » ─────────── */
+
+.syl-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .15rem .35rem;
+  margin-bottom: 1.1rem;
+  padding-bottom: .35rem;
+  border-bottom: 1.5px solid var(--da-ln);
+}
+
+.syl-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  min-height: 2.75rem;
+  padding: .5rem .75rem;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 4px 4px 0 0;
+  background: transparent;
+  color: var(--da-muted);
+  font-family: var(--da-font-text);
+  font-size: .82rem;
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: left;
+  cursor: pointer;
+  transition: color .15s ease, background-color .15s ease, border-color .15s ease;
+}
+
+.syl-tab:hover {
+  color: var(--da-ink);
+  background: color-mix(in srgb, var(--da-tint) 24%, transparent);
+}
+
+.syl-tab[data-active="true"] {
+  border-bottom-color: var(--da-acc);
+  background: var(--da-field);
+  color: var(--da-ink);
+}
+
+.syl-explainer-panel {
+  animation: syl-rise .28s ease-out both;
+}
+
+/* ── Étages de construction ─────────────────────────────────────────────────── */
+
+.syl-chain {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+}
+
+.syl-chain-layer {
+  min-width: 0;
+  padding: 1rem;
+  border: 1.5px solid var(--da-ln);
+  border-top: 3px solid var(--da-acc2);
+  border-radius: 4px 12px 4px 12px;
+  background: var(--da-card);
+}
+
+.syl-chain-step {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: .15rem .4rem;
+  border: 1.5px solid var(--da-ln);
+  border-radius: 3px;
+  background: var(--da-field);
+  font-family: var(--da-font-mono);
+  font-size: .6rem;
+  font-weight: 600;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--da-acc-ink);
+}
+
+.syl-chain-head h3 {
+  margin: .45rem 0 0;
+  font-family: var(--da-font-title);
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.02;
+  letter-spacing: .025em;
+  text-transform: uppercase;
+  color: var(--da-ink);
+  text-wrap: balance;
+}
+
+.syl-chain-head p {
+  margin: .45rem 0 0;
+  color: var(--da-muted);
+  font-size: .83rem;
+  line-height: 1.5;
+}
+
+.syl-chain-items {
+  display: flex;
+  flex-direction: column;
+  gap: .55rem;
+  margin: .85rem 0 0;
+  padding: .65rem 0 0;
+  border-top: 1.5px solid var(--da-ln);
+  list-style: none;
+}
+
+.syl-chain-item {
+  display: flex;
+  align-items: flex-start;
+  gap: .55rem;
+  min-width: 0;
+}
+
+.syl-chain-icon {
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  object-fit: contain;
+}
+
+.syl-chain-bullet {
+  flex: none;
+  width: .5rem;
+  height: .5rem;
+  margin-top: .4rem;
+  border-radius: 1px 3px 1px 3px;
+  background: var(--da-acc2);
+}
+
+.syl-chain-item strong {
+  display: block;
+  color: var(--da-ink);
+  font-size: .84rem;
+  line-height: 1.3;
+}
+
+.syl-chain-item p {
+  margin: .15rem 0 0;
+  color: var(--da-muted);
+  font-size: .78rem;
+  line-height: 1.45;
+}
+
+/* ── Pièges ─────────────────────────────────────────────────────────────────── */
+
+.syl-trap-grid,
+.syl-gain-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+  gap: 1rem;
+  align-items: start;
+}
+
+.syl-trap-card,
+.syl-gain-card {
+  display: flex;
+  flex-direction: column;
+  gap: .5rem;
+  min-width: 0;
+  padding: 1rem;
+  border: 1.5px solid var(--da-ln);
+  border-radius: 4px 12px 4px 12px;
+  background: var(--da-card);
+}
+
+.syl-trap-badge {
+  width: fit-content;
+  padding: .15rem .4rem;
+  border: 1.5px solid var(--da-warn);
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--da-warn) 10%, var(--da-card));
+  font-family: var(--da-font-mono);
+  font-size: .6rem;
+  font-weight: 600;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--da-warn);
+}
+
+.syl-trap-card h3,
+.syl-gain-card h3 {
+  margin: 0;
+  font-family: var(--da-font-title);
+  font-size: 1.2rem;
+  font-weight: 700;
+  line-height: 1.04;
+  letter-spacing: .025em;
+  text-transform: uppercase;
+  color: var(--da-ink);
+}
+
+.syl-trap-consequence {
+  margin: 0;
+  color: var(--da-ink);
+  font-size: .86rem;
+  line-height: 1.55;
+}
+
+.syl-trap-avoid {
+  margin-top: .1rem;
+  padding-top: .55rem;
+  border-top: 1.5px dashed var(--da-ln);
+}
+
+.syl-trap-avoid strong {
+  display: block;
+  font-family: var(--da-font-mono);
+  font-size: .62rem;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--da-acc-ink);
+}
+
+.syl-trap-avoid p {
+  margin: .25rem 0 0;
+  color: var(--da-ink);
+  font-size: .83rem;
+  line-height: 1.5;
+}
+
+/* ── Idées reçues / gain de temps ───────────────────────────────────────────── */
+
+.syl-gain-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: .4rem .6rem;
+}
+
+.syl-gain-badge {
+  width: fit-content;
+  padding: .15rem .45rem;
+  border: 1.5px solid var(--da-ok);
+  border-radius: 3px;
+  background: var(--da-ok-soft);
+  font-family: var(--da-font-mono);
+  font-size: .6rem;
+  font-weight: 600;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--da-ok);
+  white-space: nowrap;
+}
+
+.syl-gain-row {
+  padding-top: .55rem;
+  border-top: 1.5px solid var(--da-ln);
+}
+
+.syl-gain-label {
+  display: block;
+  font-family: var(--da-font-mono);
+  font-size: .6rem;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--da-muted);
+}
+
+.syl-gain-myth {
+  margin: .25rem 0 0;
+  color: var(--da-muted);
+  font-size: .83rem;
+  line-height: 1.5;
+}
+
+.syl-gain-reality {
+  margin: .25rem 0 0;
+  color: var(--da-ink);
+  font-size: .88rem;
+  line-height: 1.55;
+}
+
+/* ── Explication dans la timeline et le dialogue ────────────────────────────── */
+
+.syl-step-summary {
+  margin: 0;
+}
+
+.syl-step-why {
+  display: flex;
+  flex-direction: column;
+  gap: .2rem;
+  padding-left: .75rem;
+  border-left: 2.5px solid var(--da-acc2);
+}
+
+.syl-step-why-label {
+  font-family: var(--da-font-mono);
+  font-size: .61rem;
+  font-weight: 600;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+  color: var(--da-acc-ink);
+}
+
+.syl-step-why p {
+  margin: 0;
+  color: var(--da-ink);
+  font-size: .86rem;
+  line-height: 1.55;
+}
+
+.syl-rail-hint {
+  margin: .15rem 0 .35rem;
+}
+
+.syl-rail-card {
+  gap: .45rem;
+}
+
+.syl-dialog-why {
+  padding: .75rem .85rem;
+  border: 1.5px solid var(--da-ln);
+  border-radius: 4px 8px 4px 8px;
+  background: var(--da-field);
+}
+
+.syl-dialog-why > span {
+  display: block;
+  font-family: var(--da-font-mono);
+  font-size: .62rem;
+  font-weight: 600;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--da-acc-ink);
+}
+
+.syl-dialog-why p {
+  margin: .3rem 0 0;
+  color: var(--da-ink);
+  font-size: .88rem;
+  line-height: 1.55;
+}
+
+.syl-dialog-text {
+  margin: .45rem 0 0;
+  color: var(--da-ink);
+  font-size: .86rem;
+  line-height: 1.55;
+}
+
+.syl-dialog-block .syl-dialog-subhead {
+  margin-top: .85rem;
+}
+
+@media (min-width: 1024px) {
+  .syl-chain {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 639px) {
+  .syl-tabs {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: .15rem;
+  }
+
+  .syl-tab {
+    width: 100%;
+    justify-content: flex-start;
+  }
+}
+
+/* ── Galerie : tous les Dofus de la route ──────────────────────────────────── */
+
+.syl-gallery-section {
+  padding-block: clamp(2.75rem, 6vw, 4.75rem);
+  background: color-mix(in srgb, var(--da-tint) 16%, var(--da-bg));
+  border-bottom: 1.5px solid var(--da-ln);
+}
+
+.syl-gallery-intro {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+  align-items: center;
+  margin-bottom: 1.5rem;
+}
+
+.syl-gallery-art {
+  position: relative;
+  min-height: 11rem;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  border: 1.5px solid var(--da-ln);
+  border-radius: 4px 12px 4px 12px;
+  background: var(--da-field);
+}
+
+.syl-gallery-art-img {
+  object-fit: cover;
+}
+
+.syl-gallery-art-caption {
+  position: absolute;
+  left: .65rem;
+  bottom: .65rem;
+  padding: .25rem .5rem;
+  border: 1.5px solid var(--da-ln);
+  border-radius: 3px;
+  background: var(--da-card);
+  color: var(--da-ink);
+  font-family: var(--da-font-mono);
+  font-size: .6rem;
+  font-weight: 600;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+}
+
+.syl-gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: .7rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.syl-dofus-card {
+  display: flex;
+  align-items: flex-start;
+  gap: .65rem;
+  min-width: 0;
+  height: 100%;
+  padding: .75rem;
+  border: 1.5px solid var(--da-ln);
+  border-radius: 4px 10px 4px 10px;
+  background: var(--da-card);
+}
+
+.syl-dofus-icon {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  border: 1.5px solid var(--da-ln);
+  border-radius: 4px 9px 4px 9px;
+  background: var(--da-field);
+}
+
+.syl-dofus-img {
+  width: 3rem;
+  height: 3rem;
+  object-fit: contain;
+}
+
+.syl-dofus-copy {
+  min-width: 0;
+}
+
+.syl-dofus-role {
+  font-family: var(--da-font-mono);
+  font-size: .58rem;
+  font-weight: 600;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--da-acc-ink);
+}
+
+.syl-dofus-card[data-role="Secondaire"] .syl-dofus-role { color: var(--da-amber-ink); }
+.syl-dofus-card[data-role="Objet"] .syl-dofus-role { color: var(--da-warn); }
+.syl-dofus-card[data-role="Final"] .syl-dofus-role { color: var(--da-ok); }
+.syl-dofus-card[data-role="Facultatif"] .syl-dofus-role { color: var(--da-muted); }
+
+.syl-dofus-copy h3 {
+  margin: .2rem 0 0;
+  color: var(--da-ink);
+  font-family: var(--da-font-title);
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.04;
+  letter-spacing: .025em;
+  text-transform: uppercase;
+}
+
+.syl-dofus-copy p {
+  margin: .25rem 0 0;
+  color: var(--da-muted);
+  font-size: .75rem;
+  line-height: 1.42;
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 900px) {
+  .syl-gallery-intro {
+    grid-template-columns: minmax(0, .82fr) minmax(0, 1.18fr);
+    gap: 1.75rem;
+  }
+}
+
+/* ── Alignement : Bonta / Brâkmar + Ordres ─────────────────────────────────── */
+
+.syl-align-section {
+  padding-block: clamp(2.75rem, 6vw, 4.75rem);
+  background: color-mix(in srgb, var(--da-tint) 22%, var(--da-bg));
+  border-block: 1.5px solid var(--da-ln);
+}
+
+.syl-align {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  padding: clamp(1rem, 2.5vw, 1.5rem);
+  border: 1.5px solid var(--da-ln);
+  border-radius: 4px 12px 4px 12px;
+  background: var(--da-card);
+  color: var(--da-ink);
+}
+
+.syl-align-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 1rem;
+  padding-bottom: 1rem;
+  border-bottom: 1.5px solid var(--da-ln);
+}
+
+.syl-align-emblem {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .25rem;
+  width: 5.4rem;
+  padding: .5rem .35rem .4rem;
+  border: 1.5px solid var(--da-acc2);
+  border-radius: 4px 10px 4px 10px;
+  background: var(--da-field);
+  text-align: center;
+}
+
+.syl-align-emblem-img {
+  width: 3.4rem;
+  height: 3.4rem;
+  object-fit: contain;
+}
+
+.syl-align-emblem span {
+  font-family: var(--da-font-mono);
+  font-size: .54rem;
+  font-weight: 600;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+  color: var(--da-muted);
+}
+
+.syl-align-choice {
+  flex: 1;
+  min-width: min(100%, 15rem);
+  display: flex;
+  flex-direction: column;
+  gap: .55rem;
+}
+
+.syl-align-lead {
+  margin: 0;
+  color: var(--da-ink);
+  font-size: .9rem;
+  line-height: 1.55;
+}
+
+.syl-align-lead strong {
+  color: var(--da-acc-ink);
+}
+
+.syl-align-switch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .45rem;
+}
+
+.syl-align-city-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: .3rem;
+  min-height: 2.75rem;
+  padding: .4rem .8rem;
+  border: 1.5px solid var(--da-ln);
+  border-radius: 4px 8px 4px 8px;
+  background: var(--da-field);
+  color: var(--da-muted);
+  font-family: var(--da-font-title);
+  font-size: 1.1rem;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background-color .15s ease, border-color .15s ease, color .15s ease;
+}
+
+.syl-align-city-btn:hover {
+  border-color: var(--da-acc2);
+  color: var(--da-ink);
+}
+
+.syl-align-city-btn[data-active="true"] {
+  border-color: var(--da-acc2);
+  background: var(--da-tint);
+  color: var(--da-ink);
+}
+
+.syl-align-city-summary {
+  display: flex;
+  flex-direction: column;
+  gap: .15rem;
+}
+
+.syl-align-city-summary p {
+  margin: 0;
+}
+
+.syl-align-city-title {
+  color: var(--da-ink);
+  font-size: .92rem;
+  line-height: 1.4;
+}
+
+.syl-align-city-title strong {
+  color: var(--da-acc-ink);
+}
+
+.syl-align-city-meta {
+  color: var(--da-muted);
+  font-size: .8rem;
+  line-height: 1.45;
+}
+
+.syl-align-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.35rem;
+  align-items: start;
+}
+
+.syl-align-h3 {
+  margin: 0 0 .55rem;
+  color: var(--da-ink);
+  font-family: var(--da-font-title);
+  font-size: 1.2rem;
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: .025em;
+  text-transform: uppercase;
+}
+
+.syl-order-list {
+  display: flex;
+  flex-direction: column;
+  gap: .55rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.syl-order-card {
+  display: flex;
+  flex-direction: column;
+  gap: .35rem;
+  padding: .75rem .8rem;
+  border: 1.5px solid var(--da-ln);
+  border-radius: 4px 9px 4px 9px;
+  background: var(--da-field);
+}
+
+.syl-order-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .35rem .5rem;
+}
+
+.syl-order-title {
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+  min-width: 0;
+}
+
+.syl-order-icon {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  overflow: hidden;
+  border: 1.5px solid var(--da-acc2);
+  border-radius: 4px 9px 4px 9px;
+  background: var(--da-card);
+}
+
+.syl-order-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.syl-order-head strong {
+  color: var(--da-ink);
+  font-family: var(--da-font-title);
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: .03em;
+  text-transform: uppercase;
+}
+
+.syl-order-head span {
+  color: var(--da-acc-ink);
+  font-family: var(--da-font-mono);
+  font-size: .58rem;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+}
+
+.syl-order-card p {
+  margin: 0;
+  color: var(--da-muted);
+  font-size: .78rem;
+  line-height: 1.45;
+}
+
+.syl-order-paliers {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: .25rem;
+  margin: .15rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.syl-order-paliers li {
+  min-width: 0;
+}
+
+.syl-order-paliers span {
+  display: block;
+  padding: .2rem .1rem;
+  border: 1.5px solid var(--da-ln);
+  border-radius: 3px;
+  background: var(--da-card);
+  color: var(--da-ink);
+  font-family: var(--da-font-mono);
+  font-size: .62rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.syl-align-note {
+  display: flex;
+  align-items: flex-start;
+  gap: .45rem;
+  margin: .75rem 0 0;
+  color: var(--da-muted);
+  font-size: .77rem;
+  line-height: 1.45;
+}
+
+.syl-stage-list {
+  display: flex;
+  flex-direction: column;
+  gap: .5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.syl-stage-item {
+  display: flex;
+  align-items: flex-start;
+  gap: .65rem;
+  padding: .55rem .65rem;
+  border: 1.5px solid var(--da-ln);
+  border-radius: 4px 9px 4px 9px;
+  background: var(--da-field);
+}
+
+.syl-stage-icon {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  overflow: hidden;
+  border: 1.5px solid var(--da-acc2);
+  border-radius: 4px 9px 4px 9px;
+  background: var(--da-card);
+}
+
+.syl-stage-icon img {
+  width: 2.5rem;
+  height: 2.5rem;
+  object-fit: contain;
+}
+
+.syl-stage-step {
+  display: inline-block;
+  margin-right: .3rem;
+  padding: .05rem .3rem;
+  border: 1.5px solid var(--da-acc2);
+  border-radius: 3px;
+  background: var(--da-card);
+  color: var(--da-acc-ink);
+  font-family: var(--da-font-mono);
+  font-size: .62rem;
+  font-weight: 700;
+  vertical-align: middle;
+}
+
+.syl-stage-item strong {
+  display: block;
+  color: var(--da-ink);
+  font-size: .86rem;
+  line-height: 1.35;
+}
+
+.syl-stage-item p {
+  margin: .15rem 0 0;
+  color: var(--da-muted);
+  font-size: .78rem;
+  line-height: 1.45;
+}
+
+.syl-align-visual {
+  position: relative;
+  min-height: 9.5rem;
+  aspect-ratio: 16 / 9;
+  margin-top: .75rem;
+  overflow: hidden;
+  border: 1.5px solid var(--da-ln);
+  border-radius: 4px 10px 4px 10px;
+  background: var(--da-field);
+}
+
+.syl-align-visual-img {
+  object-fit: cover;
+}
+
+.syl-align-visual p {
+  position: absolute;
+  right: .65rem;
+  bottom: .65rem;
+  left: .65rem;
+  margin: 0;
+  padding: .45rem .55rem;
+  border: 1.5px solid var(--da-ln);
+  border-radius: 3px;
+  background: var(--da-card);
+  color: var(--da-ink);
+  font-size: .75rem;
+  line-height: 1.4;
+}
+
+@media (min-width: 1024px) {
+  .syl-align-body {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.5rem;
+  }
+}
+
+/* ── Route complète : 6 chapitres, 29 étapes ───────────────────────────────── */
+
+.syl-roadmap {
+  min-width: 0;
+}
+
+.syl-chapter-block {
+  scroll-margin-top: 5rem;
+  min-width: 0;
+}
+
+.syl-chapter-block + .syl-chapter-block {
+  margin-top: 2.75rem;
+  padding-top: 2.5rem;
+  border-top: 1.5px solid var(--da-ln);
+}
+
+.syl-chapter-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: .75rem 1rem;
+  margin-bottom: 1.1rem;
+}
+
+.syl-chapter-head-copy {
+  max-width: 62ch;
+  min-width: 0;
+}
+
+.syl-chapter-head-kicker {
+  margin: 0;
+  color: var(--da-acc-ink);
+  font-family: var(--da-font-mono);
+  font-size: .62rem;
+  font-weight: 600;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+
+.syl-chapter-head-title {
+  margin: .4rem 0 0;
+  color: var(--da-ink);
+  font-family: var(--da-font-title);
+  font-size: clamp(1.55rem, 3vw, 2.15rem);
+  font-weight: 700;
+  line-height: .98;
+  letter-spacing: .025em;
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+
+.syl-chapter-head-question {
+  margin: .5rem 0 0;
+  color: var(--da-ink);
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.syl-chapter-head-summary {
+  margin: .25rem 0 0;
+  color: var(--da-muted);
+  font-size: .86rem;
+  line-height: 1.5;
+}
+
+.syl-chapter-head-icons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .35rem;
+  flex: none;
+}
+
+.syl-chapter-head-icons .syl-chapter-icon {
+  width: 2.5rem;
+  height: 2.5rem;
+}
+
+.syl-rail-count {
+  flex: none;
+  margin-left: auto;
+  color: var(--da-muted);
+  font-family: var(--da-font-mono);
+  font-size: .62rem;
+}
+
+.syl-step-icon,
+.syl-dialog-icon {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  border: 1.5px solid var(--da-acc2);
+  border-radius: 4px 9px 4px 9px;
+  background: var(--da-field);
+}
+
+.syl-step-icon {
+  width: 3rem;
+  height: 3rem;
+}
+
+.syl-step-icon img {
+  width: 2.4rem;
+  height: 2.4rem;
+  object-fit: contain;
+}
+
+.syl-dialog-heading {
+  display: flex;
+  align-items: flex-start;
+  gap: .75rem;
+  min-width: 0;
+}
+
+.syl-dialog-icon {
+  width: 3.25rem;
+  height: 3.25rem;
+}
+
+.syl-dialog-icon img {
+  width: 2.6rem;
+  height: 2.6rem;
+  object-fit: contain;
+}
+
+.syl-step-status[data-status="dofus"],
+.syl-step-status[data-status="final"] {
+  border-color: var(--da-ok);
+  background: var(--da-ok-soft);
+  color: var(--da-ok);
+}
+
+.syl-step-status[data-status="secondaire"] {
+  border-color: var(--da-amber);
+  background: var(--da-amber-soft);
+  color: var(--da-amber-ink);
+}
+
+/* ── Icônes des cartes pièges / gain ───────────────────────────────────────── */
+
+.syl-card-icon {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 2.9rem;
+  height: 2.9rem;
+  border: 1.5px solid var(--da-ln);
+  border-radius: 4px 9px 4px 9px;
+  background: var(--da-field);
+}
+
+.syl-card-icon img {
+  width: 2.25rem;
+  height: 2.25rem;
+  object-fit: contain;
+}
+
+.syl-trap-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+}
+
+.syl-gain-title {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  min-width: 0;
+}
+
+.syl-gain-title h3 {
+  margin: 0;
+}
+
+.syl-gain-head {
+  align-items: flex-start;
+}
+
+/* ── Visuels des étapes (donjons, boss, zones) ─────────────────────────────── */
+
+.syl-step-thumb {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 3.1rem;
+  height: 3.1rem;
+  overflow: hidden;
+  border: 1.5px solid var(--da-ln);
+  border-radius: 4px 9px 4px 9px;
+  background: var(--da-field);
+}
+
+.syl-step-thumb img {
+  width: 2.6rem;
+  height: 2.6rem;
+  object-fit: contain;
+}
+
+.syl-dialog-media {
+  margin: 0;
+  padding: .55rem;
+  border: 1.5px solid var(--da-ln);
+  border-radius: 4px 10px 4px 10px;
+  background: var(--da-field);
+}
+
+.syl-dialog-media-frame {
+  position: relative;
+  height: clamp(8rem, 24vw, 11rem);
+  overflow: hidden;
+  border-radius: 3px 8px 3px 8px;
+  background:
+    radial-gradient(circle at 50% 55%, color-mix(in srgb, var(--da-tint) 55%, transparent), transparent 70%),
+    var(--da-card);
+}
+
+.syl-dialog-media-img {
+  object-fit: contain;
+  padding: .5rem;
+}
+
+.syl-dialog-media figcaption {
+  margin-top: .4rem;
+  color: var(--da-muted);
+  font-family: var(--da-font-mono);
+  font-size: .62rem;
+  letter-spacing: .05em;
+  text-align: center;
+  text-transform: uppercase;
+}

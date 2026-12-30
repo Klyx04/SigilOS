@@ -6,6 +6,7 @@
  * dates françaises, nettoyage HTML du règlement, fenêtres de période).
  */
 import { COPILOT_LIMITS } from "@/lib/search/contract";
+import { normalizeSearchText } from "@/lib/search/normalize";
 
 /** Plafond de cartes effectif d'un outil : jamais plus de `perDomainCards`, jamais 0. */
 export function clampToolLimit(limit: number): number {
@@ -35,15 +36,10 @@ export function truncateText(value: string | null | undefined, max: number): str
     return `${clean.slice(0, max - 1).trimEnd()}…`;
 }
 
-/** Normalisation FR de recherche : minuscules, sans accents, alphanumérique uniquement. */
+/** Normalisation FR de recherche — délègue à la source unique `@/lib/search/normalize`. */
 export function normalizeForSearch(value: string | null | undefined): string {
     if (typeof value !== "string") return "";
-    return value
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "")
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, " ")
-        .trim();
+    return normalizeSearchText(value);
 }
 
 function tokenize(value: string): string[] {

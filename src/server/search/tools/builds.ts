@@ -2,7 +2,7 @@
  * Outil `builds` du copilote de recherche — builds de la galerie de stuff.
  *
  * Source : table `GalleryBuild` (double écrite depuis `UserProfile.dofusBookLinks`),
- * filtrée **côté serveur** par `scope.guildId` et profil ACTIF. Les filtres
+ * filtrée **côté serveur** par guilde du profil (`guild.discordGuildId` = `scope.guildId`) et profil ACTIF. Les filtres
  * élément / niveau / stats / auteur sont résolus par la logique pure
  * `src/lib/search/build-filters.ts`. Aucune URL externe (Dofusbook) n'est exposée
  * dans les cartes : le lien pointe uniquement vers la galerie interne.
@@ -148,7 +148,12 @@ function buildEmptySuggestions(criteria: BuildSearchCriteria): string[] {
 }
 
 function buildWhere(input: CopilotToolInput, criteria: BuildSearchCriteria): Prisma.GalleryBuildWhereInput {
-    const profileWhere: Prisma.UserProfileWhereInput = { status: "ACTIVE" };
+    // `GalleryBuild.guildId` stocke l'identifiant interne `GuildConfig.id`, jamais le
+    // snowflake Discord : le cloisonnement passe par la relation profile → guild.
+    const profileWhere: Prisma.UserProfileWhereInput = {
+        status: "ACTIVE",
+        guild: { discordGuildId: input.scope.guildId },
+    };
     if (criteria.author) {
         const authorQuery = criteria.author.slice(0, 80);
         profileWhere.OR = [
@@ -157,7 +162,6 @@ function buildWhere(input: CopilotToolInput, criteria: BuildSearchCriteria): Pri
         ];
     }
     const where: Prisma.GalleryBuildWhereInput = {
-        guildId: input.scope.guildId,
         profile: { is: profileWhere },
     };
     if (criteria.classId) where.classId = criteria.classId;

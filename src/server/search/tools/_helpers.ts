@@ -6,6 +6,7 @@
  * de l'identifiant interne de guilde (`GuildConfig.id`).
  */
 import type { SearchIntent } from "@/lib/search/contract";
+import { normalizeSearchText as normalizeSearchTextFr } from "@/lib/search/normalize";
 import { db } from "@/lib/prisma";
 
 const MAX_SEARCH_TERM_LENGTH = 120;
@@ -33,17 +34,9 @@ function decodeEntity(entity: string): string {
     return " ";
 }
 
-/** Normalise pour la recherche : minuscules, sans accents, ponctuation en espaces. */
+/** Normalise pour la recherche — délègue à la source unique `@/lib/search/normalize`. */
 export function normalizeSearchText(value: string | null | undefined): string {
-    return String(value ?? "")
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "")
-        .replace(/œ/gi, "oe")
-        .replace(/æ/gi, "ae")
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, " ")
-        .replace(/\s+/g, " ")
-        .trim();
+    return normalizeSearchTextFr(String(value ?? ""));
 }
 
 /** Retire un HTML borné (scripts, styles, balises, entités) sans l'interpréter. */

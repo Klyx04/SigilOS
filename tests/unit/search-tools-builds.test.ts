@@ -160,12 +160,14 @@ function makeInput(
     };
 }
 
-/** Simule le filtrage SQL minimal (guildId + statut) pour prouver l'isolation. */
+/** Simule le filtrage SQL minimal (guilde du profil + statut) pour prouver l'isolation. */
 function mockRows(rows: Row[]): void {
-    findMany.mockImplementation(async (args: { where?: { guildId?: string } }) => {
-        const guildId = args?.where?.guildId;
+    findMany.mockImplementation(async (args: {
+        where?: { guildId?: string; profile?: { is?: { guild?: { discordGuildId?: string } } } };
+    }) => {
+        const discordGuildId = args?.where?.profile?.is?.guild?.discordGuildId;
         return rows
-            .filter((row) => row.guildId === guildId)
+            .filter((row) => row.guildId === discordGuildId)
             .map((row) => ({
                 id: row.id,
                 name: row.name,
@@ -193,13 +195,14 @@ describe("garde et métadonnées de l'outil builds", () => {
 });
 
 describe("requête Prisma et isolation de guilde", () => {
-    it("filtre par guildId du scope, profil ACTIF, select minimal et take borné", async () => {
+    it("filtre par guilde du profil (discordGuildId du scope), profil ACTIF, select minimal et take borné", async () => {
         mockRows([makeRow("b1", { preview: { ch: 800 } })]);
         const result = await buildsTool.run(makeInput(makeIntent("stuff eau", { elements: ["eau"] })));
 
         expect(findMany).toHaveBeenCalledTimes(1);
         const args = findMany.mock.calls[0][0];
-        expect(args.where.guildId).toBe(GUILD_ID);
+        expect(args.where.profile.is.guild.discordGuildId).toBe(GUILD_ID);
+        expect(args.where.guildId).toBeUndefined();
         expect(args.where.profile.is.status).toBe("ACTIVE");
         expect(args.take).toBe(BUILD_SCAN_LIMIT);
         expect(BUILD_SCAN_LIMIT).toBeLessThanOrEqual(200);
@@ -223,7 +226,7 @@ describe("requête Prisma et isolation de guilde", () => {
             { guildId: GUILD_ID },
         ));
         expect(result.cards.map((card) => card.id)).toEqual(["builds:b-own"]);
-        expect(findMany.mock.calls[0][0].where.guildId).toBe(GUILD_ID);
+        expect(findMany.mock.calls[0][0].where.profile.is.guild.discordGuildId).toBe(GUILD_ID);
     });
 
     it("pousse la classe et l'auteur dans le where Prisma quand ils sont résolus", async () => {
@@ -235,7 +238,7 @@ describe("requête Prisma et isolation de guilde", () => {
 
         const where = findMany.mock.calls[0][0].where;
         expect(where.classId).toBe("8");
-        expect(where.guildId).toBe(GUILD_ID);
+        expect(where.profile.is.guild.discordGuildId).toBe(GUILD_ID);
         expect(where.profile.is.OR).toEqual([
             { pseudoDofus: { contains: "Wylan", mode: "insensitive" } },
             { discordNickname: { contains: "Wylan", mode: "insensitive" } },

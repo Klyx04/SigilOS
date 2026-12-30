@@ -5,8 +5,10 @@ import Image from "next/image";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import {
+    AlertTriangle,
     ArrowLeft,
     CheckCircle2,
+    Globe2,
     Loader2,
     MapPin,
     RotateCcw,
@@ -19,6 +21,7 @@ import { useReducedMotion } from "@/lib/use-reduced-motion";
 import {
     startPublicGuesserRound,
     submitPublicGuesserGuess,
+    type PublicGuesserMode,
 } from "@/server/actions/public-guesser-actions";
 import type { Dungeon, MapNode, SubArea, WorldData, WorldInfo } from "@/types/worldmap";
 
@@ -42,14 +45,46 @@ const LeafletMapCore = dynamic<any>(() => import("@/components/worldmap/leaflet-
 });
 
 const TOTAL_ROUNDS = 5;
-const ROUND_TIME_SECONDS = 30;
+const NORMAL_TIME_SECONDS = 30;
+const SPECIAL_TIME_SECONDS = 10;
 const NORMAL_WORLD_ID = 1;
+/** Mondes exclus du mode Spécial (mêmes règles que `WorldMapService.getRandomMaps`). */
+const SPECIAL_EXCLUDED_WORLDS = new Set([1, 3, 19, 29]);
 const MAX_SCORE_TOTAL = 6250;
 /** Position hors monde pour une expiration sans choix : distance > 100 ⇒ 0 point. */
 const TIMEOUT_GUESS = { x: -10_000, y: -10_000 } as const;
 const EMPTY_DUNGEONS_BY_MAP = new Map<number, unknown[]>();
 
+type GameMode = PublicGuesserMode;
 type Phase = "ready" | "loading" | "playing" | "result" | "finished" | "error";
+type TileStatus = "idle" | "loading" | "ready" | "error";
+
+const MODE_CONFIG: Record<GameMode, { label: string; seconds: number }> = {
+    NORMAL: { label: "Normal", seconds: NORMAL_TIME_SECONDS },
+    SPECIAL: { label: "Spécial", seconds: SPECIAL_TIME_SECONDS },
+};
+
+const MODE_OPTIONS: ReadonlyArray<{
+    id: GameMode;
+    label: string;
+    tag: string;
+    description: string;
+}> = [
+    {
+        id: "NORMAL",
+        label: "Normal",
+        tag: "Monde des Douze · 30 s",
+        description:
+            "Cinq manches sur le Monde des Douze (monde 1), trente secondes par manche. Le mode idéal pour apprendre la carte.",
+    },
+    {
+        id: "SPECIAL",
+        label: "Spécial",
+        tag: "Multi-mondes · 10 s",
+        description:
+            "Cinq manches de dix secondes : la carte cible peut se cacher hors du Monde des Douze. Change de monde sur la carte avant de valider.",
+    },
+];
 
 interface GuessPosition {
     x: number;
@@ -67,6 +102,7 @@ interface PublicTarget {
 interface RoundResult {
     round: number;
     guess: GuessPosition | null;
+    guessWorldId: number;
     timedOut: boolean;
     distance: number;
     score: number;
@@ -100,11 +136,15 @@ export function PublicGuesserClient() {
     const [mapError, setMapError] = useState<string | null>(null);
     const [mapReloadKey, setMapReloadKey] = useState(0);
 
+    const [mode, setMode] = useState<GameMode>("NORMAL");
+    const [selectedWorldId, setSelectedWorldId] = useState<number>(NORMAL_WORLD_ID);
     const [phase, setPhase] = useState<Phase>("ready");
     const [currentRound, setCurrentRound] = useState(0);
     const [token, setToken] = useState<string | null>(null);
+    const [tileStatus, setTileStatus] = useState<TileStatus>("idle");
+    const [tileAttempt, setTileAttempt] = useState(0);
     const [deadline, setDeadline] = useState<number | null>(null);
-    const [timeLeft, setTimeLeft] = useState(ROUND_TIME_SECONDS);
+    const [timeLeft, setTimeLeft] = useState(NORMAL_TIME_SECONDS);
     const [guess, setGuess] = useState<GuessPosition | null>(null);
     const [result, setResult] = useState<RoundResult | null>(null);
     const [history, setHistory] = useState<RoundResult[]>([]);
@@ -169,11 +209,43 @@ export function PublicGuesserClient() {
     }, [mapReloadKey]);
 
     const worlds = useMemo(() => worldMap?.worlds ?? [], [worldMap?.worlds]);
-    const activeWorld = useMemo(
-        () => worlds.find((world) => world.id === NORMAL_WORLD_ID) ?? null,
-        [worlds],
-    );
     const allMaps = useMemo(() => worldMap?.maps ?? [], [worldMap?.maps]);
+    const specialWorlds = useMemo(() => {
+        const idsWithMaps = new Set<number>();
+        allMaps.forEach((map) => {
+            if (map.outdoor && !SPECIAL_EXCLUDED_WORLDS.has(map.worldMap)) {
+                idsWithMaps.add(map.worldMap);
+            }
+        });
+        return worlds.filter((world) => idsWithMaps.has(world.id));
+    }, [allMaps, worlds]);
+    const guessWorlds = useMemo(
+        () =>
+            mode === "NORMAL"
+                ? worlds.filter((world) => world.id === NORMAL_WORLD_ID)
+                : specialWorlds,
+        [mode, specialWorlds, worlds],
+    );
+    const activeWorld = useMemo(
+        () => worlds.find((world) => world.id === selectedWorldId) ?? null,
+        [selectedWorldId, worlds],
+    );
+    const roundTimeSeconds = MODE_CONFIG[mode].seconds;
+
+    // En mode Spécial, garde un monde valide sélectionné (le premier monde jouable par défaut).
+    useEffect(() => {
+        if (phase !== "ready") return;
+        if (mode === "NORMAL") {
+            if (selectedWorldId !== NORMAL_WORLD_ID) setSelectedWorldId(NORMAL_WORLD_ID);
+            return;
+        }
+        if (
+            specialWorlds.length > 0 &&
+            !specialWorlds.some((world) => world.id === selectedWorldId)
+        ) {
+            setSelectedWorldId(specialWorlds[0].id);
+        }
+    }, [mode, phase, selectedWorldId, specialWorlds]);
 
     const activeMaps = useMemo(() => {
         const dungeonMapIds = new Set<number>();
@@ -182,11 +254,19 @@ export function PublicGuesserClient() {
             if (typeof mapId === "number" && mapId > 0) dungeonMapIds.add(mapId);
         });
         return allMaps.filter((map) => {
-            if (map.worldMap !== NORMAL_WORLD_ID) return false;
+            if (map.worldMap !== selectedWorldId) return false;
             if (map.outdoor === false && !dungeonMapIds.has(map.id)) return false;
             return true;
         });
-    }, [allMaps, worldMap?.dungeons]);
+    }, [allMaps, selectedWorldId, worldMap?.dungeons]);
+
+    const worldLabel = useCallback(
+        (worldId: number) => {
+            const world = worlds.find((item) => item.id === worldId);
+            return localizedName(world?.name) ?? `Monde ${worldId}`;
+        },
+        [worlds],
+    );
 
     const mapsByCoords = useMemo(() => {
         const index = new Map<string, MapNode>();
@@ -243,18 +323,26 @@ export function PublicGuesserClient() {
         roundRef.current = roundNumber;
         setToken(null);
         tokenRef.current = null;
+        setTileStatus("idle");
+        setTileAttempt(0);
         setGuess(null);
         guessRef.current = null;
         setResult(null);
         setError(null);
         setDeadline(null);
-        setTimeLeft(ROUND_TIME_SECONDS);
+        setTimeLeft(roundTimeSeconds);
         setSubmitting(false);
         submittingRef.current = false;
         timeoutFiredRef.current = false;
+        if (mode === "SPECIAL") {
+            const defaultWorldId = specialWorlds[0]?.id ?? 2;
+            setSelectedWorldId(defaultWorldId);
+        } else {
+            setSelectedWorldId(NORMAL_WORLD_ID);
+        }
 
         try {
-            const response = await startPublicGuesserRound();
+            const response = await startPublicGuesserRound(mode);
             if ("error" in response) {
                 setError(response.error);
                 setPhase("error");
@@ -263,9 +351,11 @@ export function PublicGuesserClient() {
             }
             tokenRef.current = response.token;
             setToken(response.token);
-            const nextDeadline = Date.now() + ROUND_TIME_SECONDS * 1000;
+            setTileStatus("loading");
+            setTileAttempt(0);
+            const nextDeadline = Date.now() + roundTimeSeconds * 1000;
             setDeadline(nextDeadline);
-            setTimeLeft(ROUND_TIME_SECONDS);
+            setTimeLeft(roundTimeSeconds);
             setPhase("playing");
             phaseRef.current = "playing";
         } catch {
@@ -273,7 +363,7 @@ export function PublicGuesserClient() {
             setPhase("error");
             phaseRef.current = "error";
         }
-    }, []);
+    }, [mode, roundTimeSeconds, specialWorlds]);
 
     const startGame = useCallback(async () => {
         setHistory([]);
@@ -288,6 +378,7 @@ export function PublicGuesserClient() {
         const currentGuess = guessRef.current;
         if (!auto && !currentGuess) return;
         const payloadGuess = currentGuess ?? TIMEOUT_GUESS;
+        const guessWorldId = mode === "NORMAL" ? NORMAL_WORLD_ID : selectedWorldId;
 
         submittingRef.current = true;
         setSubmitting(true);
@@ -297,7 +388,7 @@ export function PublicGuesserClient() {
                 token: activeToken,
                 x: payloadGuess.x,
                 y: payloadGuess.y,
-                worldId: NORMAL_WORLD_ID,
+                worldId: guessWorldId,
             });
             if ("error" in response) {
                 setError(response.error);
@@ -306,6 +397,7 @@ export function PublicGuesserClient() {
             const roundResult: RoundResult = {
                 round: roundRef.current,
                 guess: currentGuess,
+                guessWorldId,
                 timedOut: auto && !currentGuess,
                 distance: response.distance,
                 score: response.score,
@@ -319,7 +411,10 @@ export function PublicGuesserClient() {
             );
             tokenRef.current = null;
             setToken(null);
+            setTileStatus("idle");
             setDeadline(null);
+            // En mode Spécial, montre le monde de la solution (le choix peut être sur un autre monde).
+            if (mode === "SPECIAL") setSelectedWorldId(response.target.worldId);
             setPhase("result");
             phaseRef.current = "result";
         } catch {
@@ -328,14 +423,14 @@ export function PublicGuesserClient() {
             submittingRef.current = false;
             setSubmitting(false);
         }
-    }, []);
+    }, [mode, selectedWorldId]);
 
     const submitGuessRef = useRef(submitGuess);
     useEffect(() => {
         submitGuessRef.current = submitGuess;
     }, [submitGuess]);
 
-    // Minuteur 30 s par round — géré côté client, le serveur ne pousse aucun tick.
+    // Minuteur par round (30 s en Normal, 10 s en Spécial) — géré côté client, le serveur ne pousse aucun tick.
     useEffect(() => {
         if (phase !== "playing" || deadline === null) return;
         const tick = () => {
@@ -369,6 +464,27 @@ export function PublicGuesserClient() {
         guessRef.current = next;
     }, []);
 
+    const handleWorldChange = useCallback((event: { target: { value: string } }) => {
+        if (phaseRef.current !== "playing") return;
+        const nextWorldId = Number(event.target.value);
+        if (!Number.isSafeInteger(nextWorldId) || nextWorldId <= 0) return;
+        setSelectedWorldId(nextWorldId);
+        setGuess(null);
+        guessRef.current = null;
+    }, []);
+
+    const handleModeSelect = useCallback(
+        (nextMode: GameMode) => {
+            if (phase !== "ready" || mapLoading || submitting) return;
+            setMode(nextMode);
+            setError(null);
+            setSelectedWorldId(
+                nextMode === "NORMAL" ? NORMAL_WORLD_ID : (specialWorlds[0]?.id ?? 2),
+            );
+        },
+        [mapLoading, phase, specialWorlds, submitting],
+    );
+
     const mapGuessResult = useMemo(() => {
         if (phase !== "result" || !result) return null;
         return {
@@ -382,7 +498,7 @@ export function PublicGuesserClient() {
                 ? {
                       x: result.guess.x,
                       y: result.guess.y,
-                      worldId: NORMAL_WORLD_ID,
+                      worldId: result.guessWorldId,
                       distance: result.distance,
                   }
                 : null,
@@ -398,7 +514,11 @@ export function PublicGuesserClient() {
         if (error) return error;
         if (phase === "loading") return `Préparation du round ${Math.max(1, currentRound)}.`;
         if (phase === "playing") {
-            return `Round ${currentRound} sur ${TOTAL_ROUNDS}. Choisis une position sur la carte puis valide.`;
+            const tilePrefix =
+                tileStatus === "error"
+                    ? "Tuile HD indisponible. Réessaie ou tire une nouvelle carte. "
+                    : "";
+            return `${tilePrefix}Round ${currentRound} sur ${TOTAL_ROUNDS}, mode ${MODE_CONFIG[mode].label}. Choisis une position sur la carte puis valide.`;
         }
         if (phase === "result" && result) {
             const distanceLabel = result.guess ? `${result.distance} cases` : "aucune position";
@@ -408,9 +528,12 @@ export function PublicGuesserClient() {
             return `Partie terminée. Score total ${totalScore} points sur ${MAX_SCORE_TOTAL}.`;
         }
         return "";
-    }, [currentRound, error, phase, result, totalScore]);
+    }, [currentRound, error, mode, phase, result, tileStatus, totalScore]);
 
-    const timerPercent = Math.max(0, Math.min(100, (timeLeft / ROUND_TIME_SECONDS) * 100));
+    const timerPercent = Math.max(
+        0,
+        Math.min(100, (timeLeft / roundTimeSeconds) * 100),
+    );
     const showGameBoard =
         (phase === "playing" || phase === "result") && worldMap !== null && activeWorld !== null;
 
@@ -434,9 +557,11 @@ export function PublicGuesserClient() {
                                 Devinez la carte du Monde des Douze
                             </h1>
                             <p className="da-worldmap-lead">
-                                Cinq manches, trente secondes chacune. Observe la tuile HD, place ta
-                                position sur la carte interactive et découvre la distance et le score
-                                calculés côté serveur. Gratuit, sans compte, aucune donnée enregistrée.
+                                Deux modes solo sans compte : Normal (cinq manches de trente secondes
+                                sur le Monde des Douze) ou Spécial (cinq manches de dix secondes,
+                                la cible peut se cacher sur un autre monde). Observe la tuile HD,
+                                place ta position sur la carte interactive et découvre la distance
+                                et le score calculés côté serveur. Aucune donnée enregistrée.
                             </p>
                         </div>
 
@@ -445,10 +570,21 @@ export function PublicGuesserClient() {
                                 <span className="da-guesser-chip">
                                     Round {currentRound} / {TOTAL_ROUNDS}
                                 </span>
+                                <span className="da-guesser-chip">
+                                    {mode === "SPECIAL" ? (
+                                        <Globe2 className="h-4 w-4" aria-hidden="true" />
+                                    ) : (
+                                        <MapPin className="h-4 w-4" aria-hidden="true" />
+                                    )}
+                                    {MODE_CONFIG[mode].label}
+                                </span>
                                 <span
                                     className="da-guesser-chip"
                                     data-tone={
-                                        phase === "playing" && timeLeft <= 10 ? "warn" : undefined
+                                        phase === "playing" &&
+                                        timeLeft <= Math.min(10, Math.ceil(roundTimeSeconds / 3))
+                                            ? "warn"
+                                            : undefined
                                     }
                                     role="timer"
                                     aria-label={`Temps restant : ${timeLeft} secondes`}
@@ -465,48 +601,99 @@ export function PublicGuesserClient() {
                     </div>
 
                     {phase === "ready" && (
-                        <div className="da-worldmap-cta-box da-guesser-intro mt-4">
-                            <div className="min-w-0 space-y-1.5">
-                                <h2 className="da-worldmap-section-title">Prêt à jouer ?</h2>
-                                <p className="da-worldmap-lead">
-                                    Chaque round tire une carte du Monde des Douze. Le numéro de la
-                                    carte reste scellé jusqu'à ta validation.
-                                </p>
-                                {mapError && (
-                                    <p className="da-guesser-error" role="alert">
-                                        {mapError}{" "}
-                                        <button
-                                            type="button"
-                                            className="da-map-cta"
-                                            onClick={() => setMapReloadKey((key) => key + 1)}
-                                        >
-                                            Réessayer
-                                        </button>
+                        <div className="da-guesser-ready mt-4">
+                            <div className="da-guesser-mode-head">
+                                <div className="min-w-0 space-y-1.5">
+                                    <h2 className="da-worldmap-section-title">
+                                        Choisis ton mode de jeu
+                                    </h2>
+                                    <p className="da-worldmap-lead">
+                                        Le tirage de la carte et le calcul du score restent côté
+                                        serveur : le numéro de la carte n'est révélé qu'après ta
+                                        validation.
                                     </p>
-                                )}
+                                </div>
                             </div>
-                            <div className="da-worldmap-cta-actions">
-                                <button
-                                    type="button"
-                                    className="da-map-cta"
-                                    data-variant="main"
-                                    onClick={() => void startGame()}
-                                    disabled={mapLoading || !activeWorld || submitting}
-                                >
-                                    {mapLoading ? (
-                                        <Loader2
-                                            className="h-4 w-4 animate-spin"
-                                            aria-hidden="true"
-                                        />
-                                    ) : (
-                                        <MapPin className="h-4 w-4" aria-hidden="true" />
+                            <div
+                                className="da-guesser-modes"
+                                role="group"
+                                aria-label="Mode de jeu"
+                            >
+                                {MODE_OPTIONS.map((option) => {
+                                    const selected = mode === option.id;
+                                    return (
+                                        <button
+                                            key={option.id}
+                                            type="button"
+                                            className="da-guesser-mode"
+                                            data-selected={selected ? "true" : undefined}
+                                            aria-pressed={selected}
+                                            onClick={() => handleModeSelect(option.id)}
+                                            disabled={mapLoading || submitting}
+                                        >
+                                            <span className="da-worldmap-kicker">
+                                                {option.tag}
+                                            </span>
+                                            <strong className="da-guesser-mode-title">
+                                                {option.label}
+                                            </strong>
+                                            <span className="da-worldmap-note">
+                                                {option.description}
+                                            </span>
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                            <div className="da-worldmap-cta-box da-guesser-intro">
+                                <div className="min-w-0 space-y-1.5">
+                                    <h2 className="da-worldmap-section-title">
+                                        {mode === "NORMAL"
+                                            ? "Prêt pour le Monde des Douze ?"
+                                            : "Prêt pour le défi multi-mondes ?"}
+                                    </h2>
+                                    <p className="da-worldmap-lead">
+                                        {mode === "NORMAL"
+                                            ? "Cinq manches de trente secondes sur la carte du Monde des Douze."
+                                            : "Cinq manches de dix secondes : change de monde sur la carte avant de valider."}
+                                    </p>
+                                    {mapError && (
+                                        <p className="da-guesser-error" role="alert">
+                                            {mapError}{" "}
+                                            <button
+                                                type="button"
+                                                className="da-map-cta"
+                                                onClick={() => setMapReloadKey((key) => key + 1)}
+                                            >
+                                                Réessayer
+                                            </button>
+                                        </p>
                                     )}
-                                    {mapLoading ? "Chargement de la carte…" : "Lancer la partie"}
-                                </button>
-                                <Link href="/carte-du-monde" className="da-map-cta">
-                                    <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-                                    Carte du monde
-                                </Link>
+                                </div>
+                                <div className="da-worldmap-cta-actions">
+                                    <button
+                                        type="button"
+                                        className="da-map-cta"
+                                        data-variant="main"
+                                        onClick={() => void startGame()}
+                                        disabled={mapLoading || !activeWorld || submitting}
+                                    >
+                                        {mapLoading ? (
+                                            <Loader2
+                                                className="h-4 w-4 animate-spin"
+                                                aria-hidden="true"
+                                            />
+                                        ) : (
+                                            <MapPin className="h-4 w-4" aria-hidden="true" />
+                                        )}
+                                        {mapLoading
+                                            ? "Chargement de la carte…"
+                                            : `Lancer la partie (${MODE_CONFIG[mode].label})`}
+                                    </button>
+                                    <Link href="/carte-du-monde" className="da-map-cta">
+                                        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                                        Carte du monde
+                                    </Link>
+                                </div>
                             </div>
                         </div>
                     )}
@@ -549,23 +736,80 @@ export function PublicGuesserClient() {
                                 {phase === "playing" && token && (
                                     <>
                                         <div className="da-guesser-tile-frame">
-                                            <Image
-                                                key={token}
-                                                src={`/api/games/geoguesser/round/${token}`}
-                                                alt="Tuile HD du round à localiser sur la carte du Monde des Douze"
-                                                width={900}
-                                                height={563}
-                                                unoptimized
-                                                priority
-                                                className="da-guesser-tile-img"
-                                            />
+                                            {tileStatus === "error" ? (
+                                                <div
+                                                    className="da-guesser-tile-fallback"
+                                                    role="alert"
+                                                >
+                                                    <AlertTriangle
+                                                        className="h-5 w-5"
+                                                        aria-hidden="true"
+                                                    />
+                                                    <p className="da-guesser-error">
+                                                        Impossible de charger la tuile HD de ce
+                                                        round. Vérifie ta connexion puis réessaie.
+                                                    </p>
+                                                    <div className="da-guesser-actions">
+                                                        <button
+                                                            type="button"
+                                                            className="da-map-cta"
+                                                            data-variant="main"
+                                                            onClick={() => {
+                                                                setTileStatus("loading");
+                                                                setTileAttempt(
+                                                                    (attempt) => attempt + 1,
+                                                                );
+                                                            }}
+                                                        >
+                                                            <RotateCcw
+                                                                className="h-4 w-4"
+                                                                aria-hidden="true"
+                                                            />
+                                                            Réessayer la tuile
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            className="da-map-cta"
+                                                            onClick={() =>
+                                                                void startRound(currentRound)
+                                                            }
+                                                            disabled={submitting}
+                                                        >
+                                                            Nouvelle carte
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            ) : (
+                                                <>
+                                                    <Image
+                                                        key={`${token}-${tileAttempt}`}
+                                                        src={`/api/games/geoguesser/round/${token}`}
+                                                        alt="Tuile HD du round à localiser sur la carte"
+                                                        width={900}
+                                                        height={563}
+                                                        unoptimized
+                                                        priority
+                                                        className="da-guesser-tile-img"
+                                                        onLoad={() => setTileStatus("ready")}
+                                                        onError={() => setTileStatus("error")}
+                                                    />
+                                                    {tileStatus === "loading" && (
+                                                        <p
+                                                            className="da-guesser-tile-loading"
+                                                            role="status"
+                                                        >
+                                                            Chargement de la tuile HD…
+                                                        </p>
+                                                    )}
+                                                </>
+                                            )}
                                         </div>
                                         <div
                                             className="da-guesser-timerbar"
                                             role="progressbar"
                                             aria-label="Temps restant dans le round"
                                             aria-valuemin={0}
-                                            aria-valuemax={ROUND_TIME_SECONDS}
+                                            aria-valuemax={roundTimeSeconds}
                                             aria-valuenow={timeLeft}
                                         >
                                             <span
@@ -574,8 +818,12 @@ export function PublicGuesserClient() {
                                             />
                                         </div>
                                         <p className="da-worldmap-note">
-                                            Clique sur la carte pour placer ta position, puis valide
-                                            avant la fin du chronomètre.
+                                            Clique sur la carte
+                                            {mode === "SPECIAL"
+                                                ? " (choisis le bon monde si besoin)"
+                                                : ""}{" "}
+                                            pour placer ta position, puis valide avant la fin du
+                                            chronomètre.
                                         </p>
                                     </>
                                 )}
@@ -608,6 +856,11 @@ export function PublicGuesserClient() {
                                                         ? `(${result.guess.x}, ${result.guess.y})`
                                                         : "Aucune position"}
                                                 </strong>
+                                                {result.guess && mode === "SPECIAL" && (
+                                                    <span className="da-worldmap-note">
+                                                        {worldLabel(result.guessWorldId)}
+                                                    </span>
+                                                )}
                                             </div>
                                             <div
                                                 className="da-guesser-result-card"
@@ -622,8 +875,21 @@ export function PublicGuesserClient() {
                                                         {targetZoneName}
                                                     </span>
                                                 )}
+                                                {mode === "SPECIAL" && (
+                                                    <span className="da-worldmap-note">
+                                                        {worldLabel(result.target.worldId)}
+                                                    </span>
+                                                )}
                                             </div>
                                         </div>
+                                        {mode === "SPECIAL" &&
+                                            result.guess &&
+                                            result.guessWorldId !== result.target.worldId && (
+                                                <p className="da-worldmap-note">
+                                                    Ton choix était sur un autre monde : la
+                                                    distance compte comme 1 000 cases.
+                                                </p>
+                                            )}
                                         <dl className="da-guesser-stats">
                                             <div>
                                                 <dt>Distance</dt>
@@ -673,11 +939,33 @@ export function PublicGuesserClient() {
                             </div>
 
                             <div className="da-guesser-panel da-guesser-map-panel">
+                                {mode === "SPECIAL" && (
+                                    <label className="da-guesser-world-picker">
+                                        <span className="da-worldmap-kicker">
+                                            <Globe2 className="h-4 w-4" aria-hidden="true" />
+                                            Monde de la carte
+                                        </span>
+                                        <select
+                                            className="da-guesser-world-select"
+                                            value={selectedWorldId}
+                                            onChange={handleWorldChange}
+                                            disabled={phase !== "playing"}
+                                            aria-label="Choisir le monde à explorer pour ta réponse"
+                                        >
+                                            {guessWorlds.map((world) => (
+                                                <option key={world.id} value={world.id}>
+                                                    {localizedName(world.name) ??
+                                                        `Monde ${world.id}`}
+                                                </option>
+                                            ))}
+                                        </select>
+                                    </label>
+                                )}
                                 <div className="da-guesser-map">
                                     <LeafletMapCore
-                                        key={`${currentRound}-${phase}`}
+                                        key={`${currentRound}-${phase}-${selectedWorldId}`}
                                         activeWorld={activeWorld}
-                                        selectedWorldId={NORMAL_WORLD_ID}
+                                        selectedWorldId={selectedWorldId}
                                         activeMaps={activeMaps}
                                         mapsByCoords={mapsByCoords}
                                         subAreasById={subAreasById}
@@ -762,7 +1050,9 @@ export function PublicGuesserClient() {
 
                     {phase === "finished" && (
                         <div className="da-guesser-panel da-guesser-finished mt-4">
-                            <p className="da-worldmap-kicker">Partie terminée</p>
+                            <p className="da-worldmap-kicker">
+                                Partie terminée · Mode {MODE_CONFIG[mode].label}
+                            </p>
                             <h2 className="da-worldmap-section-title">
                                 Score total : {totalScore} pts / {MAX_SCORE_TOTAL}
                             </h2>
@@ -798,6 +1088,28 @@ export function PublicGuesserClient() {
                                 >
                                     <RotateCcw className="h-4 w-4" aria-hidden="true" />
                                     Rejouer
+                                </button>
+                                <button
+                                    type="button"
+                                    className="da-map-cta"
+                                    onClick={() => {
+                                        setPhase("ready");
+                                        phaseRef.current = "ready";
+                                        setResult(null);
+                                        setError(null);
+                                        setHistory([]);
+                                        setToken(null);
+                                        setTileStatus("idle");
+                                        setSelectedWorldId(
+                                            mode === "NORMAL"
+                                                ? NORMAL_WORLD_ID
+                                                : (specialWorlds[0]?.id ?? 2),
+                                        );
+                                    }}
+                                    disabled={submitting}
+                                >
+                                    <Globe2 className="h-4 w-4" aria-hidden="true" />
+                                    Changer de mode
                                 </button>
                                 <Link href="/carte-du-monde" className="da-map-cta">
                                     <ArrowLeft className="h-4 w-4" aria-hidden="true" />

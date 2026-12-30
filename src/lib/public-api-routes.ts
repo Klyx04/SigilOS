@@ -52,6 +52,11 @@ export const PUBLIC_API_ROUTES: readonly PublicApiRoute[] = [
 
     // Géométrie / cartes publiques
     { method: "GET", pattern: /^\/api\/worldmap\/location\/?$/, note: "géométrie des zones", cost: 1, passRequired: true, distributedQuota: true },
+    // Tuile HD d'un round Sigil-Guesser public : le jeton opaque (AES-GCM, TTL 5 min)
+    // est la seule clé d'accès ; sans cette entrée, le proxy renvoie 401 à un visiteur
+    // anonyme et l'image du round reste cassée. Pas de ticket de passage requis : une
+    // image doit charger même si le cookie éphémère a expiré entre deux manches.
+    { method: "GET", pattern: /^\/api\/games\/geoguesser\/round\/[A-Za-z0-9._-]{1,512}\/?$/, note: "tuile HD scellée d'un round Sigil-Guesser", cost: 1, distributedQuota: true },
     { method: "GET", pattern: /^\/api\/rush\/map-at\/?$/, note: "carte HD Rush par coordonnées", cost: 1, passRequired: true, distributedQuota: true },
     // Images d'embed Discord : pas de ticket possible (appel serveur), quota coûté par IP.
     { method: "GET", pattern: /^\/api\/dj\/minimap\/?$/, note: "capture de zone (embed Discord)", cost: 10, distributedQuota: true },

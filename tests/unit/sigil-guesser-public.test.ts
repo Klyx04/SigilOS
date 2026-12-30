@@ -30,6 +30,7 @@ import {
     submitPublicGuesserGuess,
 } from "@/server/actions/public-guesser-actions";
 import { openRoundMapId, sealRoundMapId } from "@/lib/geoguesser-round-token";
+import { isPublicApiRoute } from "@/lib/public-api-routes";
 import { isPublicRoute } from "@/lib/public-routes";
 
 process.env.AUTH_SECRET =
@@ -116,6 +117,25 @@ describe("startPublicGuesserRound — jeton scellé, aucune fuite", () => {
         }
         expect(worldMapMock.loadData).toHaveBeenCalled();
         expect(worldMapMock.getRandomMaps).toHaveBeenCalledWith(1, "NORMAL");
+    });
+
+    it("accepte le mode Spécial (tirage multi-mondes) et valide le mode par Zod", async () => {
+        const response = await startPublicGuesserRound("SPECIAL");
+        expect(response).toEqual({
+            token: expect.any(String),
+            expiresAt: expect.any(Number),
+        });
+        expect(worldMapMock.getRandomMaps).toHaveBeenCalledWith(1, "SPECIAL");
+        if ("token" in response) {
+            expect(openRoundMapId(response.token)).toBe(MAP_ID);
+        }
+
+        worldMapMock.getRandomMaps.mockClear();
+        const invalid = await startPublicGuesserRound(
+            "TRICHE" as unknown as Parameters<typeof startPublicGuesserRound>[0],
+        );
+        expect(invalid).toEqual({ error: expect.any(String) });
+        expect(worldMapMock.getRandomMaps).not.toHaveBeenCalled();
     });
 
     it("limite par IP (x-real-ip) sans jamais journaliser l'IP", async () => {
@@ -274,10 +294,26 @@ describe("page publique /sigil-guesser — SEO, JSON-LD, routes", () => {
         expect(read("src/app/sitemap.ts")).toContain("${baseUrl}/sigil-guesser");
     });
 
+    it("la tuile du round public est autorisée sans session par la liste blanche API", () => {
+        expect(isPublicApiRoute("GET", "/api/games/geoguesser/round/v1.abc.def.ghi")).toBe(true);
+        expect(isPublicApiRoute("POST", "/api/games/geoguesser/round/v1.abc.def.ghi")).toBe(false);
+        expect(isPublicApiRoute("GET", "/api/games/geoguesser/round/")).toBe(false);
+    });
+
     it("la carte publique propose un CTA vers /sigil-guesser", () => {
         const landing = read(LANDING);
         expect(landing).toContain('href="/sigil-guesser"');
         expect(landing).toContain("Sigil-Guesser");
+    });
+
+    it("est découvrable depuis le header, le footer et le hub d'outils de la landing", () => {
+        expect(read("src/components/layout/public-header.tsx")).toContain('href: "/sigil-guesser"');
+        expect(read("src/components/layout/galactic-footer.tsx")).toContain('href: "/sigil-guesser"');
+        expect(read("src/components/landing/wakfu/tools.tsx")).toContain('href: "/sigil-guesser"');
+        const page = read(PAGE);
+        expect(page).toContain('activePage="sigil-guesser"');
+        expect(page).toContain("robots:");
+        expect(page).toContain("siteName");
     });
 });
 
@@ -299,6 +335,19 @@ describe("client public — anti-triche, accessibilité, style", () => {
         expect(code).not.toContain("currentMapId");
         expect(code).not.toContain("targetMapId");
         expect(code).not.toContain("localStorage");
+    });
+
+    it("propose les modes Normal et Spécial et gère ouvertement l'échec de la tuile HD", () => {
+        const code = codeOf(CLIENT);
+        expect(code).toContain('id: "NORMAL"');
+        expect(code).toContain('id: "SPECIAL"');
+        expect(code).toContain("startPublicGuesserRound(mode)");
+        expect(code).toContain("onError");
+        expect(code).toContain("da-guesser-tile-fallback");
+        expect(code).toContain("Réessayer la tuile");
+        expect(code).toContain("Nouvelle carte");
+        expect(code).toContain("da-guesser-world-select");
+        expect(code).not.toContain("hd_maps/");
     });
 
     it("respecte la DA Gouache et les motifs interdits sur la page + le client", () => {
@@ -339,6 +388,9 @@ describe("client public — anti-triche, accessibilité, style", () => {
             ".da-guesser-timerfill",
             ".da-guesser-result-card",
             ".da-guesser-history-row",
+            ".da-guesser-mode",
+            ".da-guesser-tile-fallback",
+            ".da-guesser-world-select",
         ]) {
             expect(section, selector).toContain(selector);
         }

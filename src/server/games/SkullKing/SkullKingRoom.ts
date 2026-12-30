@@ -4,6 +4,9 @@
  * Orchestre le moteur pur `src/lib/games/skull-king/**` : identité et guilde
  * fournies par `SkullKingManager`, aucune donnée secrète n'est jamais émise
  * (chaque socket reçoit `viewFor(state, userId)`, les spectateurs `viewFor(state, null)`).
+ *
+ * Chronos serveur : un seul minuteur par phase/salon, calculé depuis une échéance
+ * absolue (`deadlineAt`, horloge injectable). Aucun `setInterval` par joueur.
  */
 
 import { randomInt } from "node:crypto";
@@ -11,8 +14,11 @@ import type { Socket } from "socket.io";
 import { logger } from "@/lib/logger";
 import {
     applyAction,
+    chooseBid,
     chooseCaptainAction,
     chooseMousseAction,
+    chooseSmallestLegalPlay,
+    chooseTimeoutAbilityAction,
     createGame,
     DEFAULT_SKULL_KING_CONFIG,
     normalizeRng,
@@ -33,11 +39,15 @@ import {
 } from "@/lib/games/skull-king";
 import {
     SKULL_KING_ERROR_MESSAGES,
+    SKULL_KING_TEMPO_FACTORS,
     type BotLevel,
+    type SkullKingActiveRoomMessage,
     type SkullKingLobbyPlayerMessage,
     type SkullKingPrivatePayload,
     type SkullKingRoomSummary,
     type SkullKingStateMessage,
+    type SkullKingTempo,
+    type SkullKingTimerMessage,
 } from "@/lib/games/skull-king/protocol";
 
 const BOT_NAMES: Record<BotLevel, string> = {
@@ -53,6 +63,32 @@ const CONFIG_KEYS = new Set([
     "piratePowers",
 ]);
 
+/** Durées de base (ms) avant application du facteur de rythme du salon. */
+export interface SkullKingTimings {
+    /** Phase de mise (tous les joueurs). */
+    bidMs: number;
+    /** Tour de carte : base par tour. */
+    cardMs: number;
+    /** Réserve de temps par joueur et par partie (consommée par dépassement du base). */
+    cardReserveMs: number;
+    /** Pouvoir de pirate / choix Grapeshot-Cannonball. */
+    abilityMs: number;
+    /** Écran des scores. */
+    scoreMs: number;
+}
+
+export const SKULL_KING_DEFAULT_TIMINGS: SkullKingTimings = Object.freeze({
+    bidMs: 30_000,
+    cardMs: 20_000,
+    cardReserveMs: 30_000,
+    abilityMs: 20_000,
+    scoreMs: 20_000,
+});
+
+export const SKULL_KING_DEFAULT_TRICK_PAUSE_MS = 1_800;
+export const SKULL_KING_DEFAULT_DISCONNECT_GRACE_MS = 60_000;
+export const SKULL_KING_BOT_DELAY_MIN_MS = 800;
+export const SKULL_KING_BOT_DELAY_MAX_MS = 1_400;
 export const MAX_SPECTATORS_PER_ROOM = 20;
 
 export class SkullKingRoomError extends Error {
@@ -124,6 +160,10 @@ export function maxPlayersForConfig(config: SkullKingConfig): number {
     return config.includeExtension ? 9 : 8;
 }
 
+function isTempo(value: unknown): value is SkullKingTempo {
+    return value === "tranquille" || value === "normal" || value === "rapide";
+}
+
 export interface SkullKingRoomHost {
     userId: string;
     userName: string;
@@ -142,9 +182,17 @@ export interface SkullKingRoomOptions {
     host: SkullKingRoomHost;
     config?: Partial<SkullKingConfig>;
     rng?: RngInput;
-    /** Délai simulé des bots (ms) ; 0 dans les tests. */
+    /** Délai fixe des bots (ms, 0 dans les tests) ; absent = 0,8–1,4 s variable via le RNG. */
     botDelayMs?: number;
     now?: () => number;
+    /** Pause d'affichage du dernier pli en TRICK_RESOLVE (ms) ; 0 dans les tests synchrones. */
+    trickPauseMs?: number;
+    /** Durées de base injectables (ms, avant facteur de rythme). */
+    timings?: Partial<SkullKingTimings>;
+    /** Grâce après déconnexion en partie avant remplacement par un bot (ms). */
+    disconnectGraceMs?: number;
+    /** Rythme initial du salon. */
+    tempo?: SkullKingTempo;
 }
 
 interface RoomPlayer {
@@ -156,6 +204,14 @@ interface RoomPlayer {
     botLevel?: BotLevel;
     ready: boolean;
     connected: boolean;
+    /** Absent : un bot joue à sa place jusqu'à « Je reviens ». */
+    absent: boolean;
+    /** Départ volontaire en partie : bot définitif jusqu'à la fin. */
+    left: boolean;
+    /** Réserve de temps restante (ms, déjà multipliée par le rythme). */
+    reserveMs: number;
+    /** Oublis consécutifs de tour de carte (remis à 0 sur pose manuelle). */
+    consecutiveOmissions: number;
 }
 
 interface AttachedSocket {
@@ -201,14 +257,26 @@ export class SkullKingRoom {
     public readonly id: string;
     private readonly guildId: string;
     private readonly rng: Rng;
-    private readonly botDelayMs: number;
+    private readonly botDelayOption: number | null;
     private readonly now: () => number;
+    private readonly trickPauseMs: number;
+    private readonly disconnectGraceMs: number;
+    private readonly timings: SkullKingTimings;
     private readonly sockets = new Map<string, AttachedSocket>();
+    private tempo: SkullKingTempo;
     private config: SkullKingConfig;
     private hostUserId: string;
     private players: RoomPlayer[] = [];
     private game: GameState | null = null;
+    private phaseTimer: NodeJS.Timeout | null = null;
     private botTimer: NodeJS.Timeout | null = null;
+    private trickTimer: NodeJS.Timeout | null = null;
+    private activeTimer: SkullKingTimerMessage | null = null;
+    private phaseKey: string | null = null;
+    private phaseStartedAt: number | null = null;
+    private scoringKey: string | null = null;
+    private scoreConfirmations = new Set<string>();
+    private readonly graceTimers = new Map<string, NodeJS.Timeout>();
     private botCounter = 0;
     private destroyed = false;
 
@@ -219,11 +287,35 @@ export class SkullKingRoom {
         if (!options || typeof options !== "object") {
             throw new SkullKingRoomError("INVALID_CONFIG", "Salon invalide.");
         }
+        const tempo = options.tempo ?? "normal";
+        if (!isTempo(tempo)) {
+            throw new SkullKingRoomError("INVALID_CONFIG", "Rythme de salon invalide.");
+        }
+        const timings: SkullKingTimings = { ...SKULL_KING_DEFAULT_TIMINGS };
+        for (const key of Object.keys(timings) as Array<keyof SkullKingTimings>) {
+            const override = options.timings?.[key];
+            if (override === undefined) continue;
+            if (!Number.isFinite(override) || override < 0) {
+                throw new SkullKingRoomError("INVALID_CONFIG", "Durée de chrono invalide.");
+            }
+            timings[key] = Math.trunc(override);
+        }
         this.id = options.id;
         this.guildId = options.guildId;
         this.rng = normalizeRng(options.rng ?? createCryptoRng());
-        this.botDelayMs = Math.max(0, Math.trunc(options.botDelayMs ?? 420));
+        this.botDelayOption =
+            options.botDelayMs === undefined ? null : Math.max(0, Math.trunc(options.botDelayMs));
         this.now = options.now ?? (() => Date.now());
+        this.trickPauseMs = Math.max(
+            0,
+            Math.trunc(options.trickPauseMs ?? SKULL_KING_DEFAULT_TRICK_PAUSE_MS),
+        );
+        this.disconnectGraceMs = Math.max(
+            0,
+            Math.trunc(options.disconnectGraceMs ?? SKULL_KING_DEFAULT_DISCONNECT_GRACE_MS),
+        );
+        this.timings = timings;
+        this.tempo = tempo;
         this.hostUserId = options.host.userId;
         this.config = mergeRoomConfig({ ...DEFAULT_SKULL_KING_CONFIG }, options.config);
         this.players.push({
@@ -234,6 +326,10 @@ export class SkullKingRoom {
             isBot: false,
             ready: true,
             connected: true,
+            absent: false,
+            left: false,
+            reserveMs: 0,
+            consecutiveOmissions: 0,
         });
     }
 
@@ -251,6 +347,10 @@ export class SkullKingRoom {
 
     public isHost(userId: string): boolean {
         return this.hostUserId === userId;
+    }
+
+    public getTempo(): SkullKingTempo {
+        return this.tempo;
     }
 
     public hasConnectedHumans(): boolean {
@@ -297,6 +397,20 @@ export class SkullKingRoom {
             maxPlayers: this.getMaxPlayers(),
             status: "LOBBY",
             config: { ...this.config },
+        };
+    }
+
+    /** Salon actif du joueur (bandeau de reprise) ; jamais les données d'un autre joueur. */
+    public getActiveInfoFor(userId: string): SkullKingActiveRoomMessage | null {
+        if (this.destroyed) return null;
+        const player = this.players.find((entry) => !entry.isBot && entry.id === userId);
+        if (!player || player.left) return null;
+        return {
+            roomId: this.id,
+            status: this.game ? "IN_GAME" : "LOBBY",
+            round: this.game?.round ?? null,
+            totalRounds: this.game?.totalRounds ?? null,
+            absent: player.absent,
         };
     }
 
@@ -363,23 +477,60 @@ export class SkullKingRoom {
                 isBot: false,
                 ready: false,
                 connected: true,
+                absent: false,
+                left: false,
+                reserveMs: 0,
+                consecutiveOmissions: 0,
             };
             this.players.push(existing);
         } else {
+            if (existing.left) {
+                throw new SkullKingRoomError(
+                    "PLAYER_LEFT",
+                    "Vous avez quitté cette partie : le siège est tenu par un bot jusqu'à la fin.",
+                );
+            }
+            const wasAbsent = existing.absent;
+            const wasUnavailable = !existing.connected || existing.absent;
             existing.connected = true;
             existing.name = identity.userName;
             if (identity.userAvatar !== undefined) existing.avatar = identity.userAvatar;
+            this.clearGraceTimer(identity.userId);
+            if (wasUnavailable) {
+                existing.absent = false;
+                existing.consecutiveOmissions = 0;
+                if (wasAbsent) {
+                    // Retour après remplacement par un bot : le siège reprend un tour neuf.
+                    // Une simple reconnexion dans la grâce conserve l'échéance d'origine.
+                    const seat = this.seatOfUser(identity.userId);
+                    if (seat !== null && this.isPersonalDeadlineForSeat(seat)) {
+                        this.phaseKey = null;
+                        this.phaseStartedAt = null;
+                    }
+                    if (this.game?.phase === "ROUND_SCORING") {
+                        this.scoreConfirmations.delete(identity.userId);
+                    }
+                }
+            }
         }
         this.sockets.set(socket.id, { socket, userId: identity.userId, spectator: false });
+        if (this.game) this.scheduleTimers();
         this.broadcastState();
     }
 
-    /** Détache un socket (quitter / déconnexion) ; conserve le siège en partie. */
-    public detachSocket(socketId: string): void {
-        this.removeSocketEntry(socketId, true);
+    /**
+     * Détache un socket. En partie : simple déconnexion = 60 s de grâce puis bot ;
+     * `voluntary: true` (événement `room:leave`) = départ définitif remplacé par un bot.
+     */
+    public detachSocket(socketId: string, options: { voluntary?: boolean } = {}): void {
+        this.removeSocketEntry(socketId, true, options);
     }
 
-    private removeSocketEntry(socketId: string, broadcast: boolean): void {
+    private removeSocketEntry(
+        socketId: string,
+        broadcast: boolean,
+        options: { voluntary?: boolean } = {},
+    ): void {
         const entry = this.sockets.get(socketId);
         if (!entry) return;
         this.sockets.delete(socketId);
@@ -388,21 +539,53 @@ export class SkullKingRoom {
             return;
         }
         const userId = entry.userId;
-        const stillAttached = Array.from(this.sockets.values()).some(
-            (other) => !other.spectator && other.userId === userId,
-        );
-        if (stillAttached) return;
         const player = this.players.find((candidate) => !candidate.isBot && candidate.id === userId);
         if (!player) {
             if (broadcast) this.broadcastState();
             return;
         }
+        if (options.voluntary && this.game !== null) {
+            // Départ volontaire en partie : tous les onglets du joueur sont détachés,
+            // le siège reste tenu par un bot jusqu'à la fin (définitif).
+            for (const [otherId, other] of Array.from(this.sockets.entries())) {
+                if (!other.spectator && other.userId === userId) {
+                    other.socket.emit("skullking:error", {
+                        code: "PLAYER_LEFT",
+                        message: "Vous avez quitté cette partie : le siège est tenu par un bot jusqu'à la fin.",
+                    });
+                    this.sockets.delete(otherId);
+                }
+            }
+            player.connected = false;
+            player.absent = true;
+            player.left = true;
+            player.consecutiveOmissions = 0;
+            this.clearGraceTimer(userId);
+            if (this.hostUserId === userId) this.transferHost();
+            const seat = this.seatOfUser(userId);
+            if (seat !== null && this.isPersonalDeadlineForSeat(seat)) {
+                this.phaseKey = null;
+                this.phaseStartedAt = null;
+            }
+            this.finalizeStateChange(this.game.events.length);
+            return;
+        }
+        const stillAttached = Array.from(this.sockets.values()).some(
+            (other) => !other.spectator && other.userId === userId,
+        );
+        if (stillAttached) return;
         player.connected = false;
         if (this.game === null) {
             const index = this.players.indexOf(player);
             if (index >= 0) this.players.splice(index, 1);
+            if (this.hostUserId === userId) this.transferHost();
+            this.broadcastState();
+            return;
         }
+        // Déconnexion en partie : 60 s de grâce, tour personnel suspendu, puis bot.
+        this.armGraceTimer(userId);
         if (this.hostUserId === userId) this.transferHost();
+        this.scheduleTimers();
         if (broadcast) this.broadcastState();
     }
 
@@ -423,8 +606,22 @@ export class SkullKingRoom {
         if (this.game !== null) {
             throw new SkullKingRoomError("ROOM_NOT_IN_LOBBY", "La partie a déjà commencé.");
         }
-        const player = this.requireHumanPlayer(userId);
+        const player = this.requireRoomPlayer(userId);
         player.ready = player.id === this.hostUserId ? true : ready;
+        this.broadcastState();
+    }
+
+    public setTempo(userId: string, tempo: SkullKingTempo): void {
+        if (userId !== this.hostUserId) {
+            throw new SkullKingRoomError("NOT_HOST", "Seul l'hôte peut choisir le rythme.");
+        }
+        if (this.game !== null) {
+            throw new SkullKingRoomError("ROOM_NOT_IN_LOBBY", "Le rythme est figé en partie.");
+        }
+        if (!isTempo(tempo)) {
+            throw new SkullKingRoomError("INVALID_CONFIG", "Rythme de salon invalide.");
+        }
+        this.tempo = tempo;
         this.broadcastState();
     }
 
@@ -470,6 +667,10 @@ export class SkullKingRoom {
             botLevel: level,
             ready: true,
             connected: true,
+            absent: false,
+            left: false,
+            reserveMs: 0,
+            consecutiveOmissions: 0,
         });
         this.broadcastState();
     }
@@ -487,6 +688,79 @@ export class SkullKingRoom {
         }
         this.players.splice(index, 1);
         this.broadcastState();
+    }
+
+    /** L'hôte exclut un invité humain du salon (jamais l'hôte, jamais un bot). */
+    public kick(userId: string, targetId: string): string[] {
+        if (userId !== this.hostUserId) {
+            throw new SkullKingRoomError("NOT_HOST", "Seul l'hôte peut exclure un invité.");
+        }
+        if (this.game !== null) {
+            throw new SkullKingRoomError("ROOM_NOT_IN_LOBBY", "Impossible d'exclure un joueur en partie.");
+        }
+        if (targetId === userId || targetId === this.hostUserId) {
+            throw new SkullKingRoomError("INVALID_TARGET", "L'hôte ne peut pas s'exclure lui-même.");
+        }
+        const index = this.players.findIndex(
+            (player) => !player.isBot && player.id === targetId,
+        );
+        if (index < 0) {
+            throw new SkullKingRoomError("INVALID_TARGET", "Invité introuvable.");
+        }
+        const target = this.players[index];
+        if (target.isBot) {
+            throw new SkullKingRoomError("INVALID_TARGET", "Un bot se retire, il ne s'exclut pas.");
+        }
+        this.players.splice(index, 1);
+        const detached: string[] = [];
+        for (const [socketId, entry] of Array.from(this.sockets.entries())) {
+            if (!entry.spectator && entry.userId === targetId) {
+                entry.socket.emit("skullking:error", {
+                    code: "KICKED",
+                    message: "Vous avez été exclu du salon par l'hôte.",
+                });
+                this.sockets.delete(socketId);
+                detached.push(socketId);
+            }
+        }
+        this.clearGraceTimer(targetId);
+        this.broadcastState();
+        return detached;
+    }
+
+    /** Reprend le contrôle de son siège après une absence (« Je reviens »), idempotent. */
+    public reclaim(userId: string): void {
+        if (this.destroyed) {
+            throw new SkullKingRoomError("ROOM_NOT_FOUND", SKULL_KING_ERROR_MESSAGES.ROOM_NOT_FOUND);
+        }
+        const player = this.requireRoomPlayer(userId);
+        const wasAbsent = player.absent;
+        let changed = false;
+        if (!player.connected) {
+            player.connected = true;
+            changed = true;
+        }
+        if (player.absent) {
+            player.absent = false;
+            player.consecutiveOmissions = 0;
+            changed = true;
+        }
+        this.clearGraceTimer(userId);
+        if (!changed) return;
+        if (wasAbsent) {
+            const seat = this.seatOfUser(userId);
+            if (seat !== null && this.isPersonalDeadlineForSeat(seat)) {
+                this.phaseKey = null;
+                this.phaseStartedAt = null;
+            }
+            if (this.game?.phase === "ROUND_SCORING") {
+                this.scoreConfirmations.delete(userId);
+            }
+        }
+        if (this.game) {
+            this.scheduleTimers();
+            this.broadcastState();
+        }
     }
 
     public start(userId: string): void {
@@ -517,6 +791,9 @@ export class SkullKingRoom {
         }
         const ordered = [host, ...this.players.filter((player) => player !== host)];
         this.players = ordered;
+        this.clearActionTimers();
+        this.resetGameTracking();
+        this.resetPlayersForNewGame();
         let state: GameState;
         try {
             state = createGame({
@@ -534,29 +811,26 @@ export class SkullKingRoom {
             throw new SkullKingRoomError("INVALID_PHASE", "Impossible de lancer la partie.");
         }
         this.game = state;
-        this.runAutoTransitions();
-        const finalState = this.game;
-        const allEvents = [...finalState.events];
-        this.emitEvents(allEvents, finalState);
-        this.emitPrivateForEvents(allEvents, finalState);
-        this.broadcastState();
-        this.scheduleBots();
+        this.finalizeStateChange(0);
     }
 
     public handleBid(userId: string, input: SkullKingBidInput): void {
-        this.requireHumanPlayer(userId);
+        this.requireActiveHuman(userId);
         this.requireGame();
-        this.applyAndBroadcast({
+        const action: SkullKingAction = {
             type: "SUBMIT_BID",
             playerId: userId,
             bid: input.value,
-            ...this.metaOf(input),
-        });
+        };
+        // Idempotence conservée ; `expectedVersion` est ignoré pour la mise :
+        // deux joueurs qui misent avec la même version de vue réussissent.
+        if (input.actionId !== undefined) action.actionId = input.actionId;
+        this.applyAndBroadcast(action);
     }
 
     public handlePlayCard(userId: string, input: SkullKingPlayCardInput): void {
-        this.requireHumanPlayer(userId);
-        this.requireGame();
+        const player = this.requireActiveHuman(userId);
+        const state = this.requireGame();
         const action: SkullKingAction & { type: "PLAY_CARD" } = {
             type: "PLAY_CARD",
             playerId: userId,
@@ -566,11 +840,17 @@ export class SkullKingRoom {
         if (input.tigress !== undefined) action.tigress = input.tigress;
         if (input.zeroFourteen !== undefined) action.zeroFourteen = input.zeroFourteen;
         if (input.wildSuit !== undefined) action.wildSuit = input.wildSuit;
-        this.applyAndBroadcast(action);
+        const overrun = this.computeTurnOverrun(state, userId);
+        this.applyAndBroadcast(action, () => {
+            player.consecutiveOmissions = 0;
+            if (overrun !== null && overrun > 0) {
+                player.reserveMs = Math.max(0, player.reserveMs - overrun);
+            }
+        });
     }
 
     public handleStance(userId: string, input: SkullKingStanceInput): void {
-        this.requireHumanPlayer(userId);
+        this.requireActiveHuman(userId);
         this.requireGame();
         this.applyAndBroadcast({
             type: "CHOOSE_STANCE",
@@ -581,7 +861,7 @@ export class SkullKingRoom {
     }
 
     public handleAbility(userId: string, input: SkullKingAbilityInput): void {
-        this.requireHumanPlayer(userId);
+        this.requireActiveHuman(userId);
         this.requireGame();
         const meta = this.metaOf(input);
         let action: SkullKingAction;
@@ -655,14 +935,30 @@ export class SkullKingRoom {
         this.applyAndBroadcast(action);
     }
 
+    /**
+     * Confirme l'écran des scores : chaque humain actif confirme (les bots/absents
+     * sont confirmés automatiquement) ; `CONTINUE_ROUND` n'est appliqué qu'une fois
+     * toutes les confirmations réunies (ou à l'expiration du chrono de score).
+     */
     public handleContinueRound(userId: string, metaInput: SkullKingActionMeta = {}): void {
-        this.requireHumanPlayer(userId);
-        this.requireGame();
-        this.applyAndBroadcast({
-            type: "CONTINUE_ROUND",
-            playerId: userId,
-            ...this.metaOf(metaInput),
-        });
+        this.requireActiveHuman(userId);
+        const state = this.requireGame();
+        if (state.phase !== "ROUND_SCORING") {
+            if (metaInput.actionId && state.appliedActionIds.includes(metaInput.actionId)) return;
+            throw new SkullKingRoomError("INVALID_PHASE", "La manche n'est pas en scoring.");
+        }
+        this.syncScoreConfirmations(state);
+        if (this.scoreConfirmations.has(userId)) return;
+        this.scoreConfirmations.add(userId);
+        if (this.allHumansConfirmed(state)) {
+            const action: SkullKingAction = { type: "CONTINUE_ROUND", playerId: userId };
+            // `expectedVersion` ignoré pour la confirmation (clics simultanés tolérés).
+            if (metaInput.actionId !== undefined) action.actionId = metaInput.actionId;
+            this.applyAndBroadcast(action);
+            if (this.game?.phase !== "ROUND_SCORING") this.scoreConfirmations.clear();
+        } else {
+            this.broadcastState();
+        }
     }
 
     public rematch(userId: string): void {
@@ -672,9 +968,12 @@ export class SkullKingRoom {
         if (!this.game || this.game.phase !== "GAME_END") {
             throw new SkullKingRoomError("GAME_NOT_ENDED", "La partie n'est pas terminée.");
         }
-        this.clearBotTimer();
+        this.clearActionTimers();
+        this.resetGameTracking();
         this.game = null;
-        this.players = this.players.filter((player) => player.isBot || player.connected);
+        this.players = this.players.filter(
+            (player) => player.isBot || (player.connected && !player.left),
+        );
         for (const player of this.players) {
             if (player.isBot) {
                 player.ready = true;
@@ -682,6 +981,10 @@ export class SkullKingRoom {
             } else {
                 player.ready = player.id === this.hostUserId;
             }
+            player.absent = false;
+            player.left = false;
+            player.consecutiveOmissions = 0;
+            player.reserveMs = 0;
         }
         if (!this.players.some((player) => !player.isBot && player.id === this.hostUserId)) {
             this.transferHost();
@@ -691,28 +994,53 @@ export class SkullKingRoom {
 
     public destroy(): void {
         this.destroyed = true;
-        this.clearBotTimer();
+        this.clearActionTimers();
+        this.clearGraceTimers();
+        this.scoreConfirmations.clear();
+        this.activeTimer = null;
         this.game = null;
         this.sockets.clear();
         this.players = [];
     }
 
+    // ------------------------------------------------------------------
+    // Internes : joueurs, hôtes, erreurs
+    // ------------------------------------------------------------------
+
     private transferHost(): void {
         const next =
-            this.players.find((player) => !player.isBot && player.connected) ??
-            this.players.find((player) => !player.isBot);
+            this.players.find((player) => !player.isBot && player.connected && !player.left) ??
+            this.players.find((player) => !player.isBot && !player.left);
         if (next) {
             this.hostUserId = next.id;
             next.ready = true;
         }
     }
 
-    private requireHumanPlayer(userId: string): RoomPlayer {
+    private requireRoomPlayer(userId: string): RoomPlayer {
         const player = this.players.find((candidate) => !candidate.isBot && candidate.id === userId);
         if (!player) {
             throw new SkullKingRoomError(
                 "SPECTATOR_READONLY",
                 SKULL_KING_ERROR_MESSAGES.SPECTATOR_READONLY,
+            );
+        }
+        return player;
+    }
+
+    /** Action de jeu : refuse un siège quitté ou joué par un bot de remplacement. */
+    private requireActiveHuman(userId: string): RoomPlayer {
+        const player = this.requireRoomPlayer(userId);
+        if (player.left) {
+            throw new SkullKingRoomError(
+                "PLAYER_LEFT",
+                "Vous avez quitté cette partie : le siège est tenu par un bot jusqu'à la fin.",
+            );
+        }
+        if (player.absent) {
+            throw new SkullKingRoomError(
+                "PLAYER_ABSENT",
+                "Vous êtes absent : reprenez le contrôle avec « Je reviens ».",
             );
         }
         return player;
@@ -732,7 +1060,54 @@ export class SkullKingRoom {
         return meta;
     }
 
-    private applyAndBroadcast(action: SkullKingAction): GameEvent[] {
+    private seatOfUser(userId: string): number | null {
+        const enginePlayer = this.game?.players.find((player) => player.id === userId);
+        return enginePlayer ? enginePlayer.seat : null;
+    }
+
+    private isPersonalDeadlineForSeat(seat: number): boolean {
+        const state = this.game;
+        if (!state) return false;
+        if (state.phase === "TRICK_PLAY" && state.turnSeat === seat) return true;
+        if (state.phase === "ABILITY_PENDING" && state.pendingAbility?.playerId === seat) return true;
+        return false;
+    }
+
+    private isBotControlled(player: RoomPlayer): boolean {
+        return player.isBot || player.absent || player.left;
+    }
+
+    private resetGameTracking(): void {
+        this.clearGraceTimers();
+        this.scoreConfirmations.clear();
+        this.scoringKey = null;
+        this.phaseKey = null;
+        this.phaseStartedAt = null;
+        this.activeTimer = null;
+    }
+
+    private resetPlayersForNewGame(): void {
+        const reserveMs = this.timings.cardReserveMs * SKULL_KING_TEMPO_FACTORS[this.tempo];
+        for (const player of this.players) {
+            player.reserveMs = reserveMs;
+            player.consecutiveOmissions = 0;
+            player.absent = false;
+            player.left = false;
+            if (player.isBot) {
+                player.connected = true;
+                player.ready = true;
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // Internes : application des actions, transitions, événements
+    // ------------------------------------------------------------------
+
+    private applyAndBroadcast(
+        action: SkullKingAction,
+        beforeFinalize?: (applied: GameState) => void,
+    ): GameEvent[] {
         const current = this.requireGame();
         const previousEventCount = current.events.length;
         const next = applyAction(current, action, this.rng);
@@ -741,20 +1116,31 @@ export class SkullKingRoom {
             return [];
         }
         this.game = next;
-        this.runAutoTransitions();
+        beforeFinalize?.(next);
+        this.finalizeStateChange(previousEventCount);
         const finalState = this.game ?? next;
+        return finalState.events.slice(previousEventCount);
+    }
+
+    private finalizeStateChange(previousEventCount: number): void {
+        this.runAutoTransitions();
+        const finalState = this.game;
+        if (!finalState) {
+            this.scheduleTimers();
+            this.broadcastState();
+            return;
+        }
         const newEvents = finalState.events.slice(previousEventCount);
         this.emitEvents(newEvents, finalState);
         this.emitPrivateForEvents(newEvents, finalState);
+        this.scheduleTimers();
         this.broadcastState();
-        this.scheduleBots();
-        return newEvents;
     }
 
-    /** Transitions sans décision : début des plis et résolution automatique du pli. */
+    /** Transitions sans décision : plis, résolution, score (confirmation auto ou pause). */
     private runAutoTransitions(): void {
         let guard = 0;
-        while (this.game && guard < 16) {
+        while (this.game && guard < 32) {
             guard += 1;
             const state = this.game;
             if (
@@ -768,82 +1154,598 @@ export class SkullKingRoom {
                 );
                 continue;
             }
+            if (state.phase === "ROUND_SCORING") {
+                this.syncScoreConfirmations(state);
+                if (this.allHumansConfirmed(state)) {
+                    this.game = applyAction(
+                        state,
+                        { type: "CONTINUE_ROUND", playerId: state.hostPlayerId },
+                        this.rng,
+                    );
+                    this.scoreConfirmations.clear();
+                    continue;
+                }
+                break;
+            }
             if (state.phase === "TRICK_RESOLVE") {
-                this.game = applyAction(
-                    state,
-                    { type: "RESOLVE_TRICK", playerId: state.hostPlayerId },
-                    this.rng,
-                );
-                continue;
+                if (this.trickPauseMs <= 0) {
+                    this.game = applyAction(
+                        state,
+                        { type: "RESOLVE_TRICK", playerId: state.hostPlayerId },
+                        this.rng,
+                    );
+                    continue;
+                }
+                break;
             }
             break;
         }
     }
 
+    private syncScoreConfirmations(state: GameState): void {
+        const key = `score:${state.round}`;
+        if (this.scoringKey !== key) {
+            this.scoringKey = key;
+            this.scoreConfirmations.clear();
+        }
+        for (const enginePlayer of state.players) {
+            const roomPlayer = this.players.find((player) => player.id === enginePlayer.id);
+            if (
+                enginePlayer.isBot ||
+                !roomPlayer ||
+                roomPlayer.isBot ||
+                roomPlayer.absent ||
+                roomPlayer.left
+            ) {
+                this.scoreConfirmations.add(enginePlayer.id);
+            }
+        }
+    }
+
+    private allHumansConfirmed(state: GameState): boolean {
+        return state.players.every((enginePlayer) => {
+            const roomPlayer = this.players.find((player) => player.id === enginePlayer.id);
+            if (
+                enginePlayer.isBot ||
+                !roomPlayer ||
+                roomPlayer.isBot ||
+                roomPlayer.absent ||
+                roomPlayer.left
+            ) {
+                return true;
+            }
+            return this.scoreConfirmations.has(enginePlayer.id);
+        });
+    }
+
+    // ------------------------------------------------------------------
+    // Internes : bots de remplacement et délais
+    // ------------------------------------------------------------------
+
+    private botDelay(): number {
+        if (this.botDelayOption !== null) return this.botDelayOption;
+        const span = SKULL_KING_BOT_DELAY_MAX_MS - SKULL_KING_BOT_DELAY_MIN_MS + 1;
+        return SKULL_KING_BOT_DELAY_MIN_MS + this.rng.nextInt(span);
+    }
+
     private pickBotActor(state: GameState): RoomPlayer | null {
+        const findRoomPlayer = (playerId: string) =>
+            this.players.find((entry) => entry.id === playerId) ?? null;
         if (state.phase === "BIDDING") {
             for (const player of state.players) {
-                if (!player.isBot || player.bidSubmitted) continue;
-                return this.players.find((entry) => entry.id === player.id) ?? null;
+                if (player.bidSubmitted) continue;
+                const roomPlayer = findRoomPlayer(player.id);
+                if (player.isBot || (roomPlayer && this.isBotControlled(roomPlayer))) {
+                    return roomPlayer;
+                }
             }
             return null;
         }
         if (state.phase === "BID_REVEAL") {
             if (!(state.config.scoringMode === "rascal" && state.config.cannonball)) return null;
             for (const player of state.players) {
-                if (!player.isBot || player.stanceChosen) continue;
-                return this.players.find((entry) => entry.id === player.id) ?? null;
+                if (player.stanceChosen) continue;
+                const roomPlayer = findRoomPlayer(player.id);
+                if (player.isBot || (roomPlayer && this.isBotControlled(roomPlayer))) {
+                    return roomPlayer;
+                }
             }
             return null;
         }
         if (state.phase === "TRICK_PLAY") {
             if (state.turnSeat === null) return null;
             const current = state.players.find((player) => player.seat === state.turnSeat);
-            if (!current || !current.isBot) return null;
-            return this.players.find((entry) => entry.id === current.id) ?? null;
+            if (!current) return null;
+            const roomPlayer = findRoomPlayer(current.id);
+            if (current.isBot || (roomPlayer && this.isBotControlled(roomPlayer))) {
+                return roomPlayer;
+            }
+            return null;
         }
         if (state.phase === "ABILITY_PENDING") {
             const prompt = state.pendingAbility;
             if (!prompt) return null;
             const current = state.players.find((player) => player.seat === prompt.playerId);
-            if (!current || !current.isBot) return null;
-            return this.players.find((entry) => entry.id === current.id) ?? null;
+            if (!current) return null;
+            const roomPlayer = findRoomPlayer(current.id);
+            if (current.isBot || (roomPlayer && this.isBotControlled(roomPlayer))) {
+                return roomPlayer;
+            }
+            return null;
         }
         return null;
     }
 
-    private scheduleBots(): void {
-        this.clearBotTimer();
-        if (this.destroyed || !this.game || this.botDelayMs < 0) return;
-        const state = this.game;
-        const bot = this.pickBotActor(state);
-        if (!bot) return;
-        const action =
-            bot.botLevel === "capitaine"
-                ? chooseCaptainAction(state, bot.id, this.rng)
-                : chooseMousseAction(state, bot.id, this.rng);
-        if (!action) return;
-        this.botTimer = setTimeout(() => {
-            this.botTimer = null;
-            if (this.destroyed || !this.game) return;
-            try {
-                this.applyAndBroadcast(action);
-            } catch (error) {
-                logger.warn("[SkullKing] Action de bot ignorée", {
-                    roomId: this.id,
-                    code: error instanceof SkullKingError ? error.code : "UNKNOWN",
-                });
-            }
-        }, this.botDelayMs);
-        this.botTimer.unref?.();
+    private chooseActionForBot(state: GameState, actor: RoomPlayer): SkullKingAction | null {
+        const level: BotLevel = actor.isBot ? (actor.botLevel ?? "mousse") : "capitaine";
+        if (level === "capitaine") return chooseCaptainAction(state, actor.id, this.rng);
+        return chooseMousseAction(state, actor.id, this.rng);
     }
 
-    private clearBotTimer(): void {
+    // ------------------------------------------------------------------
+    // Internes : chronos (un seul minuteur par phase, échéance absolue)
+    // ------------------------------------------------------------------
+
+    private clearActionTimers(): void {
+        if (this.phaseTimer) {
+            clearTimeout(this.phaseTimer);
+            this.phaseTimer = null;
+        }
         if (this.botTimer) {
             clearTimeout(this.botTimer);
             this.botTimer = null;
         }
+        if (this.trickTimer) {
+            clearTimeout(this.trickTimer);
+            this.trickTimer = null;
+        }
     }
+
+    private scheduleTimers(): void {
+        this.clearActionTimers();
+        this.activeTimer = null;
+        const state = this.game;
+        if (this.destroyed || !state) {
+            this.phaseKey = null;
+            this.phaseStartedAt = null;
+            return;
+        }
+        const factor = SKULL_KING_TEMPO_FACTORS[this.tempo];
+        const now = this.now();
+        const anchor = (key: string): number => {
+            if (this.phaseKey !== key || this.phaseStartedAt === null) {
+                this.phaseKey = key;
+                this.phaseStartedAt = now;
+            }
+            return this.phaseStartedAt;
+        };
+        const armPhase = (callback: () => void, deadlineAt: number) => {
+            const delay = Math.max(0, deadlineAt - this.now());
+            this.phaseTimer = setTimeout(() => {
+                this.phaseTimer = null;
+                callback();
+            }, delay);
+            this.phaseTimer.unref?.();
+        };
+        const armTrick = (callback: () => void, delayMs: number) => {
+            this.trickTimer = setTimeout(() => {
+                this.trickTimer = null;
+                callback();
+            }, Math.max(0, delayMs));
+            this.trickTimer.unref?.();
+        };
+        const armBot = (delayMs: number) => {
+            this.botTimer = setTimeout(() => {
+                this.botTimer = null;
+                this.handleBotTimer();
+            }, Math.max(0, delayMs));
+            this.botTimer.unref?.();
+        };
+
+        switch (state.phase) {
+            case "BIDDING": {
+                const deadlineAt = anchor(`bid:${state.round}`) + this.timings.bidMs * factor;
+                this.activeTimer = { kind: "bid", deadlineAt, seat: null };
+                armPhase(() => this.handleBidTimeout(), deadlineAt);
+                if (this.pickBotActor(state)) armBot(this.botDelay());
+                break;
+            }
+            case "BID_REVEAL": {
+                if (state.config.scoringMode === "rascal" && state.config.cannonball) {
+                    const deadlineAt =
+                        anchor(`stance:${state.round}`) + this.timings.abilityMs * factor;
+                    this.activeTimer = { kind: "ability", deadlineAt, seat: null };
+                    armPhase(() => this.handleStanceTimeout(), deadlineAt);
+                    if (this.pickBotActor(state)) armBot(this.botDelay());
+                }
+                break;
+            }
+            case "TRICK_PLAY": {
+                if (state.turnSeat === null) break;
+                const enginePlayer = state.players.find((player) => player.seat === state.turnSeat);
+                if (!enginePlayer) break;
+                const roomPlayer = this.players.find((player) => player.id === enginePlayer.id);
+                if (!roomPlayer) break;
+                if (this.isBotControlled(roomPlayer)) {
+                    const delay = this.botDelay();
+                    this.activeTimer = { kind: "card", deadlineAt: now + delay, seat: enginePlayer.seat };
+                    armBot(delay);
+                    break;
+                }
+                if (!roomPlayer.connected) {
+                    // Grâce de déconnexion : le tour personnel est suspendu.
+                    this.activeTimer = null;
+                    break;
+                }
+                const reserveMs = Math.max(0, roomPlayer.reserveMs);
+                const deadlineAt =
+                    anchor(`card:${state.version}:${enginePlayer.seat}`) +
+                    this.timings.cardMs * factor +
+                    reserveMs;
+                this.activeTimer = {
+                    kind: "card",
+                    deadlineAt,
+                    seat: enginePlayer.seat,
+                    reserveMs,
+                };
+                armPhase(() => this.handleCardTimeout(), deadlineAt);
+                break;
+            }
+            case "ABILITY_PENDING": {
+                const prompt = state.pendingAbility;
+                if (!prompt) break;
+                const roomPlayer = this.players.find(
+                    (player) =>
+                        player.id ===
+                        state.players.find((enginePlayer) => enginePlayer.seat === prompt.playerId)?.id,
+                );
+                if (roomPlayer && this.isBotControlled(roomPlayer)) {
+                    const delay = this.botDelay();
+                    this.activeTimer = { kind: "ability", deadlineAt: now + delay, seat: prompt.playerId };
+                    armBot(delay);
+                    break;
+                }
+                if (roomPlayer && !roomPlayer.connected) {
+                    this.activeTimer = null;
+                    break;
+                }
+                const deadlineAt =
+                    anchor(`ability:${state.version}`) + this.timings.abilityMs * factor;
+                this.activeTimer = { kind: "ability", deadlineAt, seat: prompt.playerId };
+                armPhase(() => this.handleAbilityTimeout(), deadlineAt);
+                break;
+            }
+            case "TRICK_RESOLVE": {
+                if (this.trickPauseMs > 0) {
+                    armTrick(() => this.handleResolveTimeout(), this.trickPauseMs);
+                }
+                break;
+            }
+            case "ROUND_SCORING": {
+                const deadlineAt = anchor(`score:${state.round}`) + this.timings.scoreMs * factor;
+                this.activeTimer = { kind: "score", deadlineAt, seat: null };
+                armPhase(() => this.handleScoreTimeout(), deadlineAt);
+                break;
+            }
+            default: {
+                this.phaseKey = null;
+                this.phaseStartedAt = null;
+                break;
+            }
+        }
+    }
+
+    private computeTurnOverrun(state: GameState, userId: string): number | null {
+        if (state.phase !== "TRICK_PLAY") return null;
+        const enginePlayer = state.players.find((player) => player.id === userId);
+        if (!enginePlayer || state.turnSeat !== enginePlayer.seat) return null;
+        const key = `card:${state.version}:${enginePlayer.seat}`;
+        if (this.phaseKey !== key || this.phaseStartedAt === null) return null;
+        const baseDeadline =
+            this.phaseStartedAt + this.timings.cardMs * SKULL_KING_TEMPO_FACTORS[this.tempo];
+        return Math.max(0, this.now() - baseDeadline);
+    }
+
+    private handleBidTimeout(): void {
+        const state = this.game;
+        if (this.destroyed || !state || state.phase !== "BIDDING") return;
+        const previousEventCount = state.events.length;
+        let current = state;
+        for (const enginePlayer of state.players) {
+            if (enginePlayer.bidSubmitted) continue;
+            const bid = chooseBid(current, enginePlayer.id);
+            try {
+                const next = applyAction(
+                    current,
+                    { type: "SUBMIT_BID", playerId: enginePlayer.id, bid },
+                    this.rng,
+                );
+                if (next !== current) current = next;
+            } catch (error) {
+                logger.warn("[SkullKing] Mise automatique ignorée", {
+                    roomId: this.id,
+                    code: error instanceof SkullKingError ? error.code : "UNKNOWN",
+                });
+            }
+        }
+        if (current === state || current.phase === "BIDDING") {
+            logger.warn("[SkullKing] Mise automatique incomplète", { roomId: this.id });
+            this.retryTimers();
+            return;
+        }
+        this.game = current;
+        this.finalizeStateChange(previousEventCount);
+    }
+
+    private handleCardTimeout(): void {
+        const state = this.game;
+        if (this.destroyed || !state || state.phase !== "TRICK_PLAY" || state.turnSeat === null) {
+            return;
+        }
+        const enginePlayer = state.players.find((player) => player.seat === state.turnSeat);
+        if (!enginePlayer) return;
+        const roomPlayer = this.players.find((player) => player.id === enginePlayer.id);
+        if (!roomPlayer || this.isBotControlled(roomPlayer) || !roomPlayer.connected) {
+            if (roomPlayer && !this.isBotControlled(roomPlayer) && !roomPlayer.connected) {
+                this.scheduleTimers();
+            }
+            return;
+        }
+        const action = chooseSmallestLegalPlay(state, enginePlayer.id);
+        if (!action) {
+            logger.warn("[SkullKing] Aucune carte légale au timeout", { roomId: this.id });
+            this.retryTimers();
+            return;
+        }
+        const previousEventCount = state.events.length;
+        // L'échéance inclut toute la réserve : un timeout la consomme intégralement.
+        roomPlayer.reserveMs = 0;
+        roomPlayer.consecutiveOmissions += 1;
+        if (roomPlayer.consecutiveOmissions >= 2) {
+            roomPlayer.absent = true;
+            logger.info("[SkullKing] Joueur absent après deux oublis consécutifs", {
+                roomId: this.id,
+            });
+        }
+        try {
+            const next = applyAction(state, action, this.rng);
+            if (next === state) {
+                logger.warn("[SkullKing] Carte automatique sans effet", { roomId: this.id });
+                this.retryTimers();
+                return;
+            }
+            this.game = next;
+        } catch (error) {
+            logger.warn("[SkullKing] Carte automatique ignorée", {
+                roomId: this.id,
+                code: error instanceof SkullKingError ? error.code : "UNKNOWN",
+            });
+            this.retryTimers();
+            return;
+        }
+        this.finalizeStateChange(previousEventCount);
+    }
+
+    private handleStanceTimeout(): void {
+        const state = this.game;
+        if (this.destroyed || !state || state.phase !== "BID_REVEAL") return;
+        if (!(state.config.scoringMode === "rascal" && state.config.cannonball)) return;
+        const previousEventCount = state.events.length;
+        let current = state;
+        for (const enginePlayer of state.players) {
+            if (enginePlayer.stanceChosen) continue;
+            try {
+                const next = applyAction(
+                    current,
+                    { type: "CHOOSE_STANCE", playerId: enginePlayer.id, stance: "grapeshot" },
+                    this.rng,
+                );
+                if (next !== current) current = next;
+            } catch (error) {
+                logger.warn("[SkullKing] Choix de stance automatique ignoré", {
+                    roomId: this.id,
+                    code: error instanceof SkullKingError ? error.code : "UNKNOWN",
+                });
+            }
+        }
+        if (current === state || current.phase === "BID_REVEAL") {
+            logger.warn("[SkullKing] Choix de stance automatique incomplet", { roomId: this.id });
+            this.retryTimers();
+            return;
+        }
+        this.game = current;
+        this.finalizeStateChange(previousEventCount);
+    }
+
+    private handleAbilityTimeout(): void {
+        const state = this.game;
+        if (this.destroyed || !state || state.phase !== "ABILITY_PENDING" || !state.pendingAbility) {
+            return;
+        }
+        const enginePlayer = state.players.find(
+            (player) => player.seat === state.pendingAbility!.playerId,
+        );
+        if (!enginePlayer) return;
+        const roomPlayer = this.players.find((player) => player.id === enginePlayer.id);
+        if (roomPlayer && (this.isBotControlled(roomPlayer) || !roomPlayer.connected)) return;
+        const action = chooseTimeoutAbilityAction(state, enginePlayer.id, this.rng);
+        if (!action) {
+            logger.warn("[SkullKing] Aucun choix de pouvoir légal au timeout", { roomId: this.id });
+            this.retryTimers();
+            return;
+        }
+        const previousEventCount = state.events.length;
+        try {
+            const next = applyAction(state, action, this.rng);
+            if (next === state) {
+                logger.warn("[SkullKing] Pouvoir automatique sans effet", { roomId: this.id });
+                this.retryTimers();
+                return;
+            }
+            this.game = next;
+        } catch (error) {
+            logger.warn("[SkullKing] Pouvoir automatique ignoré", {
+                roomId: this.id,
+                code: error instanceof SkullKingError ? error.code : "UNKNOWN",
+            });
+            this.retryTimers();
+            return;
+        }
+        this.finalizeStateChange(previousEventCount);
+    }
+
+    private handleScoreTimeout(): void {
+        const state = this.game;
+        if (this.destroyed || !state || state.phase !== "ROUND_SCORING") return;
+        const actor =
+            state.players.find((player) => player.id === state.hostPlayerId) ?? state.players[0];
+        if (!actor) {
+            this.retryTimers();
+            return;
+        }
+        const previousEventCount = state.events.length;
+        try {
+            const next = applyAction(
+                state,
+                { type: "CONTINUE_ROUND", playerId: actor.id },
+                this.rng,
+            );
+            if (next === state) {
+                logger.warn("[SkullKing] Manche suivante automatique sans effet", {
+                    roomId: this.id,
+                });
+                this.retryTimers();
+                return;
+            }
+            this.game = next;
+        } catch (error) {
+            logger.warn("[SkullKing] Manche suivante automatique ignorée", {
+                roomId: this.id,
+                code: error instanceof SkullKingError ? error.code : "UNKNOWN",
+            });
+            this.retryTimers();
+            return;
+        }
+        this.finalizeStateChange(previousEventCount);
+    }
+
+    private handleResolveTimeout(): void {
+        const state = this.game;
+        if (this.destroyed || !state || state.phase !== "TRICK_RESOLVE") return;
+        const previousEventCount = state.events.length;
+        try {
+            const next = applyAction(
+                state,
+                { type: "RESOLVE_TRICK", playerId: state.hostPlayerId },
+                this.rng,
+            );
+            if (next === state) {
+                logger.warn("[SkullKing] Résolution automatique du pli sans effet", {
+                    roomId: this.id,
+                });
+                this.retryTimers();
+                return;
+            }
+            this.game = next;
+        } catch (error) {
+            logger.warn("[SkullKing] Résolution automatique du pli ignorée", {
+                roomId: this.id,
+                code: error instanceof SkullKingError ? error.code : "UNKNOWN",
+            });
+            this.retryTimers();
+            return;
+        }
+        this.finalizeStateChange(previousEventCount);
+    }
+
+    private handleBotTimer(): void {
+        const state = this.game;
+        if (this.destroyed || !state) return;
+        const actor = this.pickBotActor(state);
+        if (!actor) {
+            this.scheduleTimers();
+            return;
+        }
+        const action = this.chooseActionForBot(state, actor);
+        if (!action) {
+            logger.warn("[SkullKing] Aucune action de bot générée", { roomId: this.id });
+            this.scheduleTimers();
+            return;
+        }
+        const previousEventCount = state.events.length;
+        try {
+            const next = applyAction(state, action, this.rng);
+            if (next === state) {
+                logger.warn("[SkullKing] Action de bot sans effet", { roomId: this.id });
+                this.scheduleTimers();
+                return;
+            }
+            this.game = next;
+        } catch (error) {
+            logger.warn("[SkullKing] Action de bot ignorée", {
+                roomId: this.id,
+                code: error instanceof SkullKingError ? error.code : "UNKNOWN",
+            });
+            this.scheduleTimers();
+            return;
+        }
+        this.finalizeStateChange(previousEventCount);
+    }
+
+    /** Fail-safe : après un échec de timeout, réarme un cycle neuf sans boucler à 0 ms. */
+    private retryTimers(): void {
+        this.phaseKey = null;
+        this.phaseStartedAt = null;
+        this.scheduleTimers();
+    }
+
+    // ------------------------------------------------------------------
+    // Internes : grâce de déconnexion
+    // ------------------------------------------------------------------
+
+    private armGraceTimer(userId: string): void {
+        this.clearGraceTimer(userId);
+        if (this.destroyed || !this.game) return;
+        const timer = setTimeout(() => {
+            this.graceTimers.delete(userId);
+            this.handleGraceExpired(userId);
+        }, this.disconnectGraceMs);
+        timer.unref?.();
+        this.graceTimers.set(userId, timer);
+    }
+
+    private clearGraceTimer(userId: string): void {
+        const timer = this.graceTimers.get(userId);
+        if (timer) {
+            clearTimeout(timer);
+            this.graceTimers.delete(userId);
+        }
+    }
+
+    private clearGraceTimers(): void {
+        for (const timer of this.graceTimers.values()) clearTimeout(timer);
+        this.graceTimers.clear();
+    }
+
+    private handleGraceExpired(userId: string): void {
+        if (this.destroyed || !this.game) return;
+        const player = this.players.find((entry) => !entry.isBot && entry.id === userId);
+        if (!player || player.connected || player.left) return;
+        const stillAttached = Array.from(this.sockets.values()).some(
+            (entry) => !entry.spectator && entry.userId === userId,
+        );
+        if (stillAttached) return;
+        player.absent = true;
+        player.consecutiveOmissions = 0;
+        logger.info("[SkullKing] Joueur remplacé par un bot (grâce expirée)", {
+            roomId: this.id,
+        });
+        this.finalizeStateChange(this.game.events.length);
+    }
+
+    // ------------------------------------------------------------------
+    // Internes : émission
+    // ------------------------------------------------------------------
 
     private emitEvents(events: GameEvent[], state: GameState): void {
         if (events.length === 0) return;
@@ -912,6 +1814,8 @@ export class SkullKingRoom {
             ready: player.isBot || player.id === this.hostUserId ? true : player.ready,
             connected: player.isBot ? true : player.connected,
             isHost: player.id === this.hostUserId,
+            absent: player.isBot ? false : player.absent,
+            left: player.isBot ? false : player.left,
         }));
         const hostExists = this.players.some((player) => !player.isBot && player.id === this.hostUserId);
         const humansReady = this.players
@@ -953,10 +1857,14 @@ export class SkullKingRoom {
                 players,
                 spectators: this.countSpectators(),
                 config: { ...this.config },
+                tempo: this.tempo,
                 maxPlayers,
                 canStart,
                 you,
             },
+            timer: this.activeTimer ? { ...this.activeTimer } : null,
+            scoreConfirmations:
+                state?.phase === "ROUND_SCORING" ? Array.from(this.scoreConfirmations) : [],
             serverTime: this.now(),
         };
     }

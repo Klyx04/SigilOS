@@ -4,6 +4,8 @@ import {
     chooseCaptainAction,
     chooseCard,
     chooseMousseAction,
+    chooseSmallestLegalPlay,
+    chooseTimeoutAbilityAction,
 } from "@/lib/games/skull-king/bots";
 import { buildDeck } from "@/lib/games/skull-king/catalog";
 import { GHOST_SEAT } from "@/lib/games/skull-king/deck";
@@ -1214,5 +1216,109 @@ describe("Skull King — bots purs (RNG injecté)", () => {
         if (mousseBid?.type === "SUBMIT_BID") {
             expect(mousseBid.bid).toBe(chooseBid(bidding.state, "p0"));
         }
+    });
+
+    it("Capitaine vise sa mise : prend un pli quand il en a besoin et se couche quand la mise est atteinte", () => {
+        // p2 entame G10, p0 (Capitaine) a G14 (gagnant) et G02 (perdant) à fournir.
+        const needs = prepareRound({
+            hands: [["G14", "G02"], ["G11", "G04"], ["G10", "G03"]],
+            bids: [1, 0, 0],
+            roundLeaderSeat: 2,
+        });
+        let stateNeeds = applyAction(
+            needs.state,
+            { type: "PLAY_CARD", playerId: "p2", cardId: "G10" },
+            needs.rng,
+        );
+        expect(stateNeeds.turnSeat).toBe(0);
+        const winning = chooseCaptainAction(stateNeeds, "p0", createSeededRng("cap-needs"));
+        expect(winning).toMatchObject({ type: "PLAY_CARD", playerId: "p0", cardId: "G14" });
+        stateNeeds = applyAction(stateNeeds, winning!, needs.rng);
+
+        const met = prepareRound({
+            hands: [["G14", "G02"], ["G11", "G04"], ["G10", "G03"]],
+            bids: [0, 0, 0],
+            roundLeaderSeat: 2,
+        });
+        let stateMet = applyAction(
+            met.state,
+            { type: "PLAY_CARD", playerId: "p2", cardId: "G10" },
+            met.rng,
+        );
+        expect(stateMet.turnSeat).toBe(0);
+        const ducking = chooseCaptainAction(stateMet, "p0", createSeededRng("cap-met"));
+        expect(ducking).toMatchObject({ type: "PLAY_CARD", playerId: "p0", cardId: "G02" });
+        stateMet = applyAction(stateMet, ducking!, met.rng);
+        expect(stateMet.trick?.plays.at(-1)?.cardId).toBe("G02");
+    });
+
+    it("chooseSmallestLegalPlay choisit la plus petite carte légale avec des déclarations valides", () => {
+        const numbers = prepareRound({
+            hands: [["G09", "G02"], ["G11", "G04"], ["G10", "G03"]],
+            bids: [0, 0, 0],
+            roundLeaderSeat: 2,
+        });
+        const afterLead = applyAction(
+            numbers.state,
+            { type: "PLAY_CARD", playerId: "p2", cardId: "G10" },
+            numbers.rng,
+        );
+        const smallest = chooseSmallestLegalPlay(afterLead, "p0");
+        expect(smallest).toMatchObject({ type: "PLAY_CARD", playerId: "p0", cardId: "G02" });
+        expect(() => applyAction(afterLead, smallest!, numbers.rng)).not.toThrow();
+
+        const tigress = prepareRound({
+            hands: [["X_TIGER", "G05"], ["G11", "G04"], ["Y10", "G03"]],
+            bids: [0, 0, 0],
+            roundLeaderSeat: 2,
+        });
+        const afterTigressLead = applyAction(
+            tigress.state,
+            { type: "PLAY_CARD", playerId: "p2", cardId: "Y10" },
+            tigress.rng,
+        );
+        const escape = chooseSmallestLegalPlay(afterTigressLead, "p0");
+        expect(escape).toMatchObject({
+            type: "PLAY_CARD",
+            playerId: "p0",
+            cardId: "X_TIGER",
+            tigress: "escape",
+        });
+        expect(() => applyAction(afterTigressLead, escape!, tigress.rng)).not.toThrow();
+    });
+
+    it("chooseTimeoutAbilityAction passe un pouvoir optionnel et choisit une action légale pour un pouvoir obligatoire", () => {
+        const offer = prepareRound({
+            hands: [["P_ROSIE", "G07"], ["G01", "G08"], ["G02", "G09"]],
+            bids: [1, 0, 0],
+            config: { piratePowers: true },
+        });
+        let ability = applyAction(
+            offer.state,
+            { type: "PLAY_CARD", playerId: "p0", cardId: "P_ROSIE" },
+            offer.rng,
+        );
+        ability = applyAction(ability, { type: "PLAY_CARD", playerId: "p1", cardId: "G01" }, offer.rng);
+        ability = applyAction(ability, { type: "PLAY_CARD", playerId: "p2", cardId: "G02" }, offer.rng);
+        expect(ability.phase).toBe("TRICK_RESOLVE");
+        ability = applyAction(ability, { type: "RESOLVE_TRICK", playerId: "p0" }, offer.rng);
+        expect(ability.phase).toBe("ABILITY_PENDING");
+        expect(ability.pendingAbility?.kind).toBe("offer");
+        const skip = chooseTimeoutAbilityAction(ability, "p0", createSeededRng("ability-skip"));
+        expect(skip).toMatchObject({ type: "ABILITY_SKIP", playerId: "p0" });
+        expect(() => applyAction(ability, skip!, offer.rng)).not.toThrow();
+
+        const used = applyAction(
+            ability,
+            { type: "ABILITY_USE", playerId: "p0", power: "rosie" },
+            offer.rng,
+        );
+        expect(used.pendingAbility?.kind).toBe("rosieLeader");
+        const forced = chooseTimeoutAbilityAction(used, "p0", createSeededRng("ability-forced"));
+        expect(forced?.type).toBe("ABILITY_CHOOSE_LEADER");
+        if (forced?.type === "ABILITY_CHOOSE_LEADER") {
+            expect([0, 1, 2]).toContain(forced.targetSeat);
+        }
+        expect(() => applyAction(used, forced!, offer.rng)).not.toThrow();
     });
 });

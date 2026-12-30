@@ -18,6 +18,7 @@ vi.mock("@/lib/logger", () => ({ logger: m.logger }));
 import {
     MAX_ACTIVE_ROOMS_PER_MEMBER,
     MAX_ROOMS_PER_GUILD,
+    SKULL_KING_EMPTY_ROOM_MS,
     SkullKingManager,
 } from "@/server/games/SkullKing/SkullKingManager";
 import {
@@ -27,6 +28,8 @@ import {
 import { invalidateMiniGamesStatusCache } from "@/server/games/mini-games-status";
 import {
     applyAction,
+    chooseBid,
+    chooseSmallestLegalPlay,
     createGame,
     createSeededRng,
     getLegalActions,
@@ -119,6 +122,25 @@ async function waitForError(socket: any): Promise<any> {
 
 const nextTick = () => new Promise((resolveTick) => setTimeout(resolveTick, 0));
 
+const sleep = (ms: number) => new Promise((resolveSleep) => setTimeout(resolveSleep, ms));
+
+async function waitUntil(predicate: () => boolean, timeout = 3000): Promise<void> {
+    await vi.waitFor(() => expect(predicate()).toBe(true), { timeout, interval: 5 });
+}
+
+function errorCodeOf(fn: () => unknown): string | null {
+    try {
+        fn();
+        return null;
+    } catch (error) {
+        if (error instanceof SkullKingError) return error.code;
+        if (error && typeof error === "object" && "code" in error) {
+            return String((error as { code: unknown }).code);
+        }
+        return "OTHER";
+    }
+}
+
 function playFromAction(room: SkullKingRoom, userId: string, state: GameState): boolean {
     const actions = getLegalActions(state, userId);
     const play = actions.find(
@@ -178,6 +200,10 @@ describe("Skull King — garde-fous statiques serveur", () => {
             "skullking:room:remove-bot",
             "skullking:room:start",
             "skullking:room:rematch",
+            "skullking:room:tempo",
+            "skullking:room:kick",
+            "skullking:room:reclaim",
+            "skullking:room:active",
             "skullking:bid",
             "skullking:play-card",
             "skullking:ability",
@@ -204,6 +230,8 @@ describe("Skull King — garde-fous statiques serveur", () => {
         }
         expect(room).toContain("chooseMousseAction");
         expect(room).toContain("chooseCaptainAction");
+        expect(room).toContain("chooseSmallestLegalPlay");
+        expect(room).toContain("chooseTimeoutAbilityAction");
         expect(room).not.toContain("console.log");
         expect(room).not.toContain("Math.random");
         const server = codeOnly(read("src/server/websocket/server.ts"));
@@ -512,12 +540,13 @@ describe("Skull King — salons, hôte, bots, spectateur et vues filtrées", () 
 });
 
 describe("Skull King — tours, idempotence, version et flux complet", () => {
-    it("applique les tours, refuse hors tour/carte absente, idempotence actionId et version périmée", () => {
+    it("applique les tours, refuse hors tour/carte absente, idempotence actionId, mises simultanées et version périmée sur carte", () => {
         const room = new SkullKingRoom(makeIo(), {
             id: "SK-TURN1",
             guildId: "guild-1",
             host: { userId: "user-1", userName: "Alice" },
             rng: createSeededRng("turns"),
+            trickPauseMs: 0,
         });
         try {
             const host = makeSocket("s-host", "user-1", "guild-1");
@@ -549,16 +578,13 @@ describe("Skull King — tours, idempotence, version et flux complet", () => {
             ).not.toThrow();
             expect(room.getGameState()!.version).toBe(versionAfter);
 
-            // Une nouvelle action avec une version périmée est refusée.
-            expect(() =>
-                room.handleBid("user-1", {
-                    value: 0,
-                    actionId: "bid-stale",
-                    expectedVersion: versionBefore,
-                }),
-            ).toThrow(SkullKingError);
-
-            room.handleBid("user-2", { value: 0, actionId: "bid-2" });
+            // Mises simultanées : user-2 mise avec la même version de vue que user-1,
+            // la mise n'exige plus `expectedVersion` et réussit sans STALE_VERSION.
+            room.handleBid("user-2", {
+                value: 0,
+                actionId: "bid-2",
+                expectedVersion: versionBefore,
+            });
             state = room.getGameState()!;
             expect(state.phase).toBe("TRICK_PLAY");
             expect(state.turnSeat).toBe(0);
@@ -573,6 +599,19 @@ describe("Skull King — tours, idempotence, version et flux complet", () => {
                 room.handlePlayCard("user-1", { cardId: fakeCard, actionId: "not-in-hand" }),
             ).toThrow(SkullKingError);
 
+            // Hors mise, une carte avec une version périmée est toujours refusée.
+            let staleCode: string | null = null;
+            try {
+                room.handlePlayCard("user-1", {
+                    cardId: hostHand,
+                    actionId: "stale-card",
+                    expectedVersion: state.version - 1,
+                });
+            } catch (error) {
+                staleCode = error instanceof SkullKingError ? error.code : "OTHER";
+            }
+            expect(staleCode).toBe("STALE_VERSION");
+
             expect(playFromAction(room, "user-1", state)).toBe(true);
             // Le fantôme joue automatiquement en second : c'est au tour de user-2.
             state = room.getGameState()!;
@@ -581,8 +620,17 @@ describe("Skull King — tours, idempotence, version et flux complet", () => {
             expect(playFromAction(room, "user-2", state)).toBe(true);
             state = room.getGameState()!;
             expect(state.phase).toBe("ROUND_SCORING");
+            // Première confirmation partielle : la manche ne doit PAS avancer.
             room.handleContinueRound("user-1", {
                 actionId: "continue-1",
+                expectedVersion: state.version,
+            });
+            expect(room.getGameState()!.phase).toBe("ROUND_SCORING");
+            expect(lastState(host.socket)?.scoreConfirmations).toContain("user-1");
+            expect(lastState(guest.socket)?.scoreConfirmations).not.toContain("user-2");
+            // Toutes les confirmations humaines réunies : la manche avance.
+            room.handleContinueRound("user-2", {
+                actionId: "continue-2",
                 expectedVersion: state.version,
             });
             state = room.getGameState()!;
@@ -595,12 +643,15 @@ describe("Skull King — tours, idempotence, version et flux complet", () => {
     });
 
     it("joue une partie complète contre un bot Mousse jusqu'à GAME_END, puis rematch", async () => {
+        let clock = 1_000_000;
         const room = new SkullKingRoom(makeIo(), {
             id: "SK-FULL1",
             guildId: "guild-1",
             host: { userId: "user-1", userName: "Alice" },
             rng: createSeededRng("full-game"),
             botDelayMs: 0,
+            trickPauseMs: 0,
+            now: () => clock,
         });
         try {
             const host = makeSocket("s-host", "user-1", "guild-1");
@@ -609,6 +660,7 @@ describe("Skull King — tours, idempotence, version et flux complet", () => {
             room.start("user-1");
 
             let guard = 0;
+            let overrunDone = false;
             while (room.getGameState()?.phase !== "GAME_END" && guard < 2000) {
                 guard += 1;
                 const state = room.getGameState();
@@ -632,6 +684,11 @@ describe("Skull King — tours, idempotence, version et flux complet", () => {
                         await nextTick();
                     }
                 } else if (state.phase === "TRICK_PLAY" && state.turnSeat === hostPlayer.seat) {
+                    // Un dépassement de 5 s consomme 5 s de réserve sur le premier tour joué.
+                    if (!overrunDone) {
+                        overrunDone = true;
+                        clock += 25_000;
+                    }
                     if (!playFromAction(room, "user-1", state)) await nextTick();
                 } else if (state.phase === "ABILITY_PENDING") {
                     const prompt = state.pendingAbility;
@@ -670,6 +727,10 @@ describe("Skull King — tours, idempotence, version et flux complet", () => {
             expect(finalState.round).toBe(10);
             expect(finalState.winnerIds).toBeTruthy();
             expect(finalState.winnerIds!.length).toBeGreaterThanOrEqual(1);
+            // La réserve a été entamée par le dépassement de 5 s.
+            expect(
+                (room as any).players.find((player: any) => player.id === "user-1").reserveMs,
+            ).toBe(25_000);
             const endState = lastState(host.socket)!;
             expect(endState.view?.phase).toBe("GAME_END");
             expect(endState.view?.roundHistory).toHaveLength(10);
@@ -690,6 +751,18 @@ describe("Skull King — tours, idempotence, version et flux complet", () => {
                 "bot-1",
             ]);
             expect(lobbyState.lobby.canStart).toBe(true);
+            expect((room as any).players.find((player: any) => player.id === "user-1").reserveMs).toBe(0);
+
+            // Nouvelle partie : réserve et compteurs remis à zéro.
+            room.start("user-1");
+            expect((room as any).players.find((player: any) => player.id === "user-1").reserveMs).toBe(30_000);
+            expect(
+                (room as any).players.find((player: any) => player.id === "user-1").consecutiveOmissions,
+            ).toBe(0);
+            expect(lastState(host.socket)?.timer).toMatchObject({
+                kind: "bid",
+                deadlineAt: clock + 30_000,
+            });
         } finally {
             room.destroy();
         }
@@ -722,6 +795,1278 @@ describe("Skull King — tours, idempotence, version et flux complet", () => {
         expect([...fromView].sort()).toEqual([...fromEngine].sort());
         const otherId = state.players.find((player) => player.id !== currentId)!.id;
         expect(getPlayableCardIdsFromView(viewFor(state, otherId))).toEqual([]);
+    });
+});
+
+describe("Skull King — chronos serveur, rythme et réserve", () => {
+    it("le rythme du salon (choisi par l'hôte seul) multiplie les échéances envoyées", () => {
+        const now = () => 1_000;
+        const makeRoom = (tempo?: "tranquille" | "normal" | "rapide") =>
+            new SkullKingRoom(makeIo(), {
+                id: "SK-TEMPO",
+                guildId: "guild-1",
+                host: { userId: "user-1", userName: "Alice" },
+                rng: createSeededRng("tempo"),
+                botDelayMs: 60_000,
+                now,
+                trickPauseMs: 0,
+                ...(tempo ? { tempo } : {}),
+            });
+        for (const [tempo, expectedBid, expectedCard] of [
+            ["normal", 31_000, 51_000],
+            ["tranquille", 61_000, 101_000],
+            ["rapide", 19_000, 31_000],
+        ] as const) {
+            const room = makeRoom(tempo);
+            try {
+                const host = makeSocket("s-h", "user-1");
+                const guest = makeSocket("s-g", "user-2");
+                room.attachSocket(host.socket, { userId: "user-1", userName: "Alice" }, false);
+                room.attachSocket(guest.socket, { userId: "user-2", userName: "Bob" }, false);
+                room.setReady("user-2", true);
+                room.start("user-1");
+                const msg = lastState(host.socket)!;
+                expect(msg.lobby.tempo).toBe(tempo);
+                expect(msg.timer).toMatchObject({ kind: "bid", seat: null, deadlineAt: expectedBid });
+                room.handleBid("user-1", { value: 0, actionId: `t-${tempo}-h` });
+                room.handleBid("user-2", { value: 0, actionId: `t-${tempo}-g` });
+                expect(room.getGameState()!.phase).toBe("TRICK_PLAY");
+                // Carte : (20 s de base + 30 s de réserve) × facteur du rythme.
+                expect(lastState(host.socket)?.timer).toMatchObject({
+                    kind: "card",
+                    seat: 0,
+                    deadlineAt: expectedCard,
+                });
+            } finally {
+                room.destroy();
+            }
+        }
+        const room = makeRoom();
+        try {
+            const host = makeSocket("s-h", "user-1");
+            const guest = makeSocket("s-g", "user-2");
+            room.attachSocket(host.socket, { userId: "user-1", userName: "Alice" }, false);
+            room.attachSocket(guest.socket, { userId: "user-2", userName: "Bob" }, false);
+            expect(lastState(host.socket)?.lobby.tempo).toBe("normal");
+            expect(errorCodeOf(() => room.setTempo("user-2", "rapide"))).toBe("NOT_HOST");
+            room.setTempo("user-1", "rapide");
+            expect(lastState(guest.socket)?.lobby.tempo).toBe("rapide");
+            room.setReady("user-2", true);
+            room.start("user-1");
+            expect(lastState(host.socket)?.timer?.deadlineAt).toBe(19_000);
+            expect(errorCodeOf(() => room.setTempo("user-1", "tranquille"))).toBe("ROOM_NOT_IN_LOBBY");
+        } finally {
+            room.destroy();
+        }
+    });
+
+    it("réserve de 30 s : incluse dans l'échéance du tour et déduite du dépassement de la base", () => {
+        let clock = 1_000;
+        const room = new SkullKingRoom(makeIo(), {
+            id: "SK-RESERVE",
+            guildId: "guild-1",
+            host: { userId: "user-1", userName: "Alice" },
+            rng: createSeededRng("reserve"),
+            now: () => clock,
+            trickPauseMs: 0,
+            botDelayMs: 60_000,
+            timings: { bidMs: 60_000, cardMs: 20_000, cardReserveMs: 30_000, scoreMs: 60_000 },
+        });
+        try {
+            const host = makeSocket("s-h", "user-1");
+            const guest = makeSocket("s-g", "user-2");
+            room.attachSocket(host.socket, { userId: "user-1", userName: "Alice" }, false);
+            room.attachSocket(guest.socket, { userId: "user-2", userName: "Bob" }, false);
+            room.setReady("user-2", true);
+            room.start("user-1");
+            expect(lastState(host.socket)?.timer).toMatchObject({
+                kind: "bid",
+                deadlineAt: 1_000 + 60_000,
+            });
+            room.handleBid("user-1", { value: 0, actionId: "b1-h" });
+            room.handleBid("user-2", { value: 0, actionId: "b1-g" });
+            let state = room.getGameState()!;
+            expect(state.phase).toBe("TRICK_PLAY");
+            expect(state.turnSeat).toBe(0);
+            // Tour de user-1 : 20 s de base + 30 s de réserve.
+            expect(lastState(host.socket)?.timer).toMatchObject({
+                kind: "card",
+                seat: 0,
+                deadlineAt: 1_000 + 50_000,
+                reserveMs: 30_000,
+            });
+            // Joue dans les 20 s de base : la réserve reste intacte.
+            clock = 11_000;
+            expect(playFromAction(room, "user-1", state)).toBe(true);
+            state = room.getGameState()!;
+            expect(state.phase).toBe("TRICK_PLAY");
+            expect(state.turnSeat).toBe(1);
+            expect(lastState(host.socket)?.timer).toMatchObject({
+                kind: "card",
+                seat: 1,
+                deadlineAt: 11_000 + 50_000,
+                reserveMs: 30_000,
+            });
+            expect(playFromAction(room, "user-2", state)).toBe(true);
+            expect(room.getGameState()!.phase).toBe("ROUND_SCORING");
+            room.handleContinueRound("user-1", { actionId: "c1-h" });
+            room.handleContinueRound("user-2", { actionId: "c1-g" });
+            state = room.getGameState()!;
+            expect(state.phase).toBe("BIDDING");
+            expect(state.round).toBe(2);
+            room.handleBid("user-1", { value: 0, actionId: "b2-h" });
+            room.handleBid("user-2", { value: 0, actionId: "b2-g" });
+            state = room.getGameState()!;
+            expect(state.phase).toBe("TRICK_PLAY");
+            expect(state.turnSeat).toBe(1);
+            clock = 12_000;
+            expect(playFromAction(room, "user-2", state)).toBe(true);
+            state = room.getGameState()!;
+            expect(state.phase).toBe("TRICK_PLAY");
+            expect(state.turnSeat).toBe(0);
+            // Tour de user-1 : base 20 s ; il joue avec 5 s de dépassement (25 s).
+            expect(lastState(host.socket)?.timer).toMatchObject({
+                kind: "card",
+                seat: 0,
+                deadlineAt: 12_000 + 50_000,
+            });
+            clock = 37_000;
+            const hostTurnState = state;
+            if (!playFromAction(room, "user-1", hostTurnState)) {
+                throw new Error("user-1 aurait dû pouvoir jouer");
+            }
+            expect(
+                (room as any).players.find((player: any) => player.id === "user-1").reserveMs,
+            ).toBe(25_000);
+            // Au prochain tour de user-1 (2e pli de la manche 2), la réserve restante est de 25 s.
+            let guard = 0;
+            while (guard < 12) {
+                guard += 1;
+                state = room.getGameState()!;
+                if (state.phase === "TRICK_PLAY" && state.turnSeat === 0) break;
+                if (state.phase === "TRICK_PLAY" && state.turnSeat !== null) {
+                    const actor = state.players.find((player) => player.seat === state.turnSeat);
+                    if (!actor || !playFromAction(room, actor.id, state)) break;
+                    continue;
+                }
+                break;
+            }
+            state = room.getGameState()!;
+            expect(state.phase).toBe("TRICK_PLAY");
+            expect(state.turnSeat).toBe(0);
+            expect(lastState(host.socket)?.timer).toMatchObject({
+                kind: "card",
+                seat: 0,
+                deadlineAt: 37_000 + 20_000 + 25_000,
+                reserveMs: 25_000,
+            });
+        } finally {
+            room.destroy();
+        }
+    });
+
+    it("délai des bots par défaut : 0,8 à 1,4 s (RNG injecté), botDelayMs explicite conservé pour les tests", () => {
+        let room: SkullKingRoom | null = null;
+        vi.useFakeTimers();
+        try {
+            room = new SkullKingRoom(makeIo(), {
+                id: "SK-BOTDELAY",
+                guildId: "guild-1",
+                host: { userId: "user-1", userName: "Alice" },
+                rng: createSeededRng("bot-delay"),
+                trickPauseMs: 0,
+            });
+            const host = makeSocket("s-h", "user-1");
+            room.attachSocket(host.socket, { userId: "user-1", userName: "Alice" }, false);
+            room.addBot("user-1", "mousse");
+            room.start("user-1");
+            expect(room.getGameState()!.players[1].bidSubmitted).toBe(false);
+            vi.advanceTimersByTime(700);
+            expect(room.getGameState()!.players[1].bidSubmitted).toBe(false);
+            vi.advanceTimersByTime(800);
+            expect(room.getGameState()!.players[1].bidSubmitted).toBe(true);
+        } finally {
+            room?.destroy();
+            vi.useRealTimers();
+        }
+    });
+
+    it("à l'expiration de la mise, le serveur mise pour chaque humain avec chooseBid puis lance les plis", async () => {
+        const room = new SkullKingRoom(makeIo(), {
+            id: "SK-BIDTIME",
+            guildId: "guild-1",
+            host: { userId: "user-1", userName: "Alice" },
+            rng: createSeededRng("bid-timeout"),
+            now: () => 5_000,
+            timings: { bidMs: 40, cardMs: 60_000, abilityMs: 60_000, scoreMs: 60_000 },
+            trickPauseMs: 0,
+        });
+        try {
+            const host = makeSocket("s-h", "user-1");
+            const guest = makeSocket("s-g", "user-2");
+            room.attachSocket(host.socket, { userId: "user-1", userName: "Alice" }, false);
+            room.attachSocket(guest.socket, { userId: "user-2", userName: "Bob" }, false);
+            room.setReady("user-2", true);
+            room.start("user-1");
+            const bidding = room.getGameState()!;
+            expect(bidding.phase).toBe("BIDDING");
+            const expectedHost = chooseBid(bidding, "user-1");
+            const expectedGuest = chooseBid(bidding, "user-2");
+            expect(lastState(host.socket)?.timer).toMatchObject({
+                kind: "bid",
+                deadlineAt: 5_000 + 40,
+            });
+            const game = await waitForState(host.socket, (p) => p.view?.phase === "TRICK_PLAY");
+            const full = room.getGameState()!;
+            expect(full.players[0].bid).toBe(expectedHost);
+            expect(full.players[1].bid).toBe(expectedGuest);
+            expect(full.players.every((player) => player.bidSubmitted)).toBe(true);
+            expect(game.timer).toMatchObject({ kind: "card", seat: 0 });
+        } finally {
+            room.destroy();
+        }
+    });
+
+    it("tour de carte expiré : plus petite carte légale, deux oublis = absent, bot joue, « Je reviens » reprend le contrôle", async () => {
+        const room = new SkullKingRoom(makeIo(), {
+            id: "SK-ABSENT",
+            guildId: "guild-1",
+            host: { userId: "user-1", userName: "Alice" },
+            rng: createSeededRng("absence-flow"),
+            now: () => 9_000,
+            timings: {
+                bidMs: 60_000,
+                cardMs: 40,
+                cardReserveMs: 1,
+                abilityMs: 60_000,
+                scoreMs: 60_000,
+            },
+            trickPauseMs: 0,
+            botDelayMs: 0,
+        });
+        try {
+            const host = makeSocket("s-h", "user-1");
+            const guest = makeSocket("s-g", "user-2");
+            room.attachSocket(host.socket, { userId: "user-1", userName: "Alice" }, false);
+            room.attachSocket(guest.socket, { userId: "user-2", userName: "Bob" }, false);
+            room.setReady("user-2", true);
+            room.start("user-1");
+            room.handleBid("user-1", { value: 0, actionId: "b1-h" });
+            room.handleBid("user-2", { value: 0, actionId: "b1-g" });
+            let state = room.getGameState()!;
+            expect(state.phase).toBe("TRICK_PLAY");
+            expect(state.turnSeat).toBe(0);
+            const expected = chooseSmallestLegalPlay(state, "user-1");
+            expect(expected?.type).toBe("PLAY_CARD");
+            if (expected?.type !== "PLAY_CARD") throw new Error("action attendue");
+            // 1er oubli : timeout → plus petite carte légale jouée automatiquement.
+            await waitForState(host.socket, (p) => p.view?.phase === "TRICK_PLAY" && p.view.turnSeat === 1);
+            let full = room.getGameState()!;
+            const autoPlay = full.trick?.plays.find((play) => play.seat === 0);
+            expect(autoPlay?.cardId).toBe(expected.cardId);
+            expect(autoPlay?.tigress).toBe(expected.tigress);
+            expect(autoPlay?.zeroFourteen).toBe(expected.zeroFourteen);
+            expect(autoPlay?.wildSuit).toBe(expected.wildSuit);
+            expect(
+                (room as any).players.find((player: any) => player.id === "user-1").consecutiveOmissions,
+            ).toBe(1);
+            // Le timeout est survenu après base + réserve : la réserve est consommée.
+            expect(
+                (room as any).players.find((player: any) => player.id === "user-1").reserveMs,
+            ).toBe(0);
+            expect(lastState(host.socket)?.lobby.players.find((p) => p.id === "user-1")?.absent).toBe(false);
+
+            // Fin manche 1 puis manche 2.
+            expect(playFromAction(room, "user-2", full)).toBe(true);
+            await waitForState(host.socket, (p) => p.view?.phase === "ROUND_SCORING");
+            room.handleContinueRound("user-1", { actionId: "c1-h" });
+            room.handleContinueRound("user-2", { actionId: "c1-g" });
+            await waitForState(host.socket, (p) => p.view?.phase === "BIDDING" && p.view.round === 2);
+            room.handleBid("user-1", { value: 0, actionId: "b2-h" });
+            room.handleBid("user-2", { value: 0, actionId: "b2-g" });
+            full = room.getGameState()!;
+            expect(full.phase).toBe("TRICK_PLAY");
+            expect(full.round).toBe(2);
+            expect(full.turnSeat).toBe(1);
+            expect(playFromAction(room, "user-2", full)).toBe(true);
+            full = room.getGameState()!;
+            expect(full.phase).toBe("TRICK_PLAY");
+            expect(full.turnSeat).toBe(0);
+            // 2e oubli consécutif : timeout → carte auto + passage « absent ».
+            await waitUntil(
+                () => lastState(host.socket)?.lobby.players.find((p) => p.id === "user-1")?.absent === true,
+            );
+            expect(
+                (room as any).players.find((player: any) => player.id === "user-1").consecutiveOmissions,
+            ).toBe(2);
+            expect(
+                errorCodeOf(() =>
+                    room.handlePlayCard("user-1", { cardId: "G01", actionId: "absent-refused" }),
+                ),
+            ).toBe("PLAYER_ABSENT");
+
+            // Le bot de remplacement termine la main de user-1 sans action humaine.
+            let sawAbsent = false;
+            let reachedScoring = false;
+            const deadline = Date.now() + 3000;
+            while (Date.now() < deadline) {
+                if (lastState(host.socket)?.lobby.players.find((p) => p.id === "user-1")?.absent) {
+                    sawAbsent = true;
+                }
+                const current = room.getGameState();
+                if (!current) break;
+                if (current.phase === "ROUND_SCORING" && current.round === 2) {
+                    reachedScoring = true;
+                    break;
+                }
+                if (current.phase === "TRICK_PLAY" && current.turnSeat === 1) {
+                    playFromAction(room, "user-2", current);
+                } else if (current.phase === "ROUND_SCORING" && current.round === 1) {
+                    room.handleContinueRound("user-1", { actionId: "c-loop-h" });
+                    room.handleContinueRound("user-2", { actionId: "c-loop-g" });
+                }
+                await sleep(5);
+            }
+            expect(sawAbsent).toBe(true);
+            expect(reachedScoring).toBe(true);
+            const scoring = room.getGameState()!;
+            expect(scoring.players.find((player) => player.id === "user-1")?.hand).toHaveLength(0);
+
+            // « Je reviens » rend le contrôle, idempotent.
+            room.reclaim("user-1");
+            expect(lastState(host.socket)?.lobby.players.find((p) => p.id === "user-1")?.absent).toBe(false);
+            expect(() => room.reclaim("user-1")).not.toThrow();
+            expect(
+                (room as any).players.find((player: any) => player.id === "user-1").consecutiveOmissions,
+            ).toBe(0);
+        } finally {
+            room.destroy();
+        }
+    });
+
+    it("une pose manuelle remet les oublis consécutifs à zéro", async () => {
+        const room = new SkullKingRoom(makeIo(), {
+            id: "SK-RESET",
+            guildId: "guild-1",
+            host: { userId: "user-1", userName: "Alice" },
+            rng: createSeededRng("omission-reset"),
+            now: () => 3_000,
+            timings: { bidMs: 60_000, cardMs: 35, cardReserveMs: 1, scoreMs: 60_000 },
+            trickPauseMs: 0,
+            botDelayMs: 0,
+        });
+        try {
+            const host = makeSocket("s-h", "user-1");
+            const guest = makeSocket("s-g", "user-2");
+            room.attachSocket(host.socket, { userId: "user-1", userName: "Alice" }, false);
+            room.attachSocket(guest.socket, { userId: "user-2", userName: "Bob" }, false);
+            room.setReady("user-2", true);
+            room.start("user-1");
+            room.handleBid("user-1", { value: 0, actionId: "r1-h" });
+            room.handleBid("user-2", { value: 0, actionId: "r1-g" });
+            // Manche 1 : oubli n°1.
+            await waitForState(host.socket, (p) => p.view?.phase === "TRICK_PLAY" && p.view.turnSeat === 1);
+            expect(
+                (room as any).players.find((player: any) => player.id === "user-1").consecutiveOmissions,
+            ).toBe(1);
+            expect(playFromAction(room, "user-2", room.getGameState()!)).toBe(true);
+            await waitForState(host.socket, (p) => p.view?.phase === "ROUND_SCORING");
+            room.handleContinueRound("user-1", { actionId: "r1-c-h" });
+            room.handleContinueRound("user-2", { actionId: "r1-c-g" });
+            await waitForState(host.socket, (p) => p.view?.phase === "BIDDING" && p.view.round === 2);
+            room.handleBid("user-1", { value: 0, actionId: "r2-h" });
+            room.handleBid("user-2", { value: 0, actionId: "r2-g" });
+            let state = room.getGameState()!;
+            expect(state.turnSeat).toBe(1);
+            expect(playFromAction(room, "user-2", state)).toBe(true);
+            state = room.getGameState()!;
+            expect(state.turnSeat).toBe(0);
+            // Pose manuelle avant le timeout : le compteur retombe à 0.
+            expect(playFromAction(room, "user-1", state)).toBe(true);
+            expect(
+                (room as any).players.find((player: any) => player.id === "user-1").consecutiveOmissions,
+            ).toBe(0);
+        } finally {
+            room.destroy();
+        }
+    });
+
+    it("la pause TRICK_RESOLVE garde le dernier pli lisible avant de résoudre", async () => {
+        const room = new SkullKingRoom(makeIo(), {
+            id: "SK-PAUSE",
+            guildId: "guild-1",
+            host: { userId: "user-1", userName: "Alice" },
+            rng: createSeededRng("trick-pause"),
+            now: () => 4_000,
+            timings: { bidMs: 60_000, cardMs: 60_000, scoreMs: 60_000 },
+            trickPauseMs: 50,
+            botDelayMs: 60_000,
+        });
+        try {
+            const host = makeSocket("s-h", "user-1");
+            const guest = makeSocket("s-g", "user-2");
+            room.attachSocket(host.socket, { userId: "user-1", userName: "Alice" }, false);
+            room.attachSocket(guest.socket, { userId: "user-2", userName: "Bob" }, false);
+            room.setReady("user-2", true);
+            room.start("user-1");
+            room.handleBid("user-1", { value: 0, actionId: "p-h" });
+            room.handleBid("user-2", { value: 0, actionId: "p-g" });
+            let state = room.getGameState()!;
+            expect(playFromAction(room, "user-1", state)).toBe(true);
+            state = room.getGameState()!;
+            expect(playFromAction(room, "user-2", state)).toBe(true);
+            state = room.getGameState()!;
+            expect(state.phase).toBe("TRICK_RESOLVE");
+            const held = lastState(host.socket)!;
+            expect(held.view?.phase).toBe("TRICK_RESOLVE");
+            expect(held.view?.trick?.plays.length).toBeGreaterThanOrEqual(2);
+            expect(held.timer).toBeNull();
+            const resolved = await waitForState(host.socket, (p) => p.view?.phase === "ROUND_SCORING");
+            expect(resolved.view?.lastResolution).toBeTruthy();
+        } finally {
+            room.destroy();
+        }
+    });
+
+    it("écran des scores : bots confirmés automatiquement, chrono de score écoulé = manche suivante", async () => {
+        const room = new SkullKingRoom(makeIo(), {
+            id: "SK-SCORE",
+            guildId: "guild-1",
+            host: { userId: "user-1", userName: "Alice" },
+            rng: createSeededRng("score-timer"),
+            now: () => 7_000,
+            timings: { bidMs: 60_000, cardMs: 60_000, abilityMs: 60_000, scoreMs: 200 },
+            trickPauseMs: 0,
+            botDelayMs: 0,
+        });
+        try {
+            const host = makeSocket("s-h", "user-1");
+            room.attachSocket(host.socket, { userId: "user-1", userName: "Alice" }, false);
+            room.addBot("user-1", "mousse");
+            room.addBot("user-1", "mousse");
+            room.start("user-1");
+            room.handleBid("user-1", { value: 0, actionId: "s-h-bid" });
+            await waitForState(host.socket, (p) => p.view?.phase === "TRICK_PLAY");
+            const deadline = Date.now() + 3000;
+            while (Date.now() < deadline) {
+                const current = room.getGameState();
+                if (!current) break;
+                if (current.phase === "ROUND_SCORING" && current.round === 1) break;
+                if (current.phase === "TRICK_PLAY" && current.turnSeat === 0) {
+                    playFromAction(room, "user-1", current);
+                }
+                await sleep(5);
+            }
+            const scoringMsg = await waitForState(
+                host.socket,
+                (p) => p.view?.phase === "ROUND_SCORING" && p.view.round === 1,
+            );
+            expect(scoringMsg.scoreConfirmations).toEqual(expect.arrayContaining(["bot-1", "bot-2"]));
+            expect(scoringMsg.scoreConfirmations).not.toContain("user-1");
+            expect(scoringMsg.timer).toMatchObject({
+                kind: "score",
+                seat: null,
+                deadlineAt: 7_000 + 200,
+            });
+            // Personne ne clique : le chrono de score avance la manche.
+            const nextRound = await waitForState(
+                host.socket,
+                (p) => p.view?.phase === "BIDDING" && p.view.round === 2,
+            );
+            expect(nextRound.view?.round).toBe(2);
+        } finally {
+            room.destroy();
+        }
+    });
+
+    it("pouvoir expiré : passe le pouvoir si possible, sinon action légale (room)", async () => {
+        const room = new SkullKingRoom(makeIo(), {
+            id: "SK-ABILITY",
+            guildId: "guild-1",
+            host: { userId: "user-1", userName: "Alice" },
+            rng: createSeededRng("ability-room"),
+            now: () => 8_000,
+            timings: {
+                bidMs: 60_000,
+                cardMs: 60_000,
+                cardReserveMs: 0,
+                abilityMs: 200,
+                scoreMs: 60_000,
+            },
+            trickPauseMs: 0,
+            botDelayMs: 0,
+        });
+        try {
+            const host = makeSocket("s-h", "user-1");
+            const guest = makeSocket("s-g", "user-2");
+            room.attachSocket(host.socket, { userId: "user-1", userName: "Alice" }, false);
+            room.attachSocket(guest.socket, { userId: "user-2", userName: "Bob" }, false);
+            room.addBot("user-1", "mousse");
+            room.setReady("user-2", true);
+            room.start("user-1");
+            // État de pli maîtrisé : P_ROSIE gagne le 1er pli (pas le dernier) → offre de pouvoir.
+            const rng = createSeededRng("ability-custom");
+            let custom = createGame({
+                players: [
+                    { id: "user-1", name: "Alice" },
+                    { id: "user-2", name: "Bob" },
+                    { id: "bot-1", name: "Mousse", isBot: true },
+                ],
+                config: { piratePowers: true },
+                rng,
+            });
+            custom = applyAction(custom, { type: "START_GAME", playerId: "user-1" }, rng);
+            custom.round = 1;
+            custom.cardsDealt = 2;
+            custom.roundTricks = [];
+            custom.tricksCompleted = 0;
+            custom.trick = null;
+            custom.turnSeat = null;
+            custom.skipFinalTrickSeats = [];
+            custom.forcedCards = {};
+            custom.peeksBySeat = {};
+            custom.pendingAbility = null;
+            custom.pendingNextLeaderSeat = null;
+            custom.lastResolution = null;
+            custom.roundScore = null;
+            custom.roundLeaderSeat = 0;
+            const hands = [
+                ["P_ROSIE", "G07"],
+                ["G01", "G08"],
+                ["G02", "G09"],
+            ];
+            custom.players.forEach((player, index) => {
+                player.hand = [...hands[index]];
+                player.bid = null;
+                player.bidSubmitted = false;
+                player.tricksWon = 0;
+                player.rascalBet = null;
+                player.stance = null;
+                player.stanceChosen = false;
+                player.harryAdjusted = false;
+            });
+            custom.drawPile = ["K14", "Y14", "B14"];
+            custom.discardPile = [];
+            custom.bidsRevealed = false;
+            custom.phase = "BIDDING";
+            custom = applyAction(custom, { type: "SUBMIT_BID", playerId: "user-1", bid: 1 }, rng);
+            custom = applyAction(custom, { type: "SUBMIT_BID", playerId: "user-2", bid: 0 }, rng);
+            custom = applyAction(custom, { type: "SUBMIT_BID", playerId: "bot-1", bid: 0 }, rng);
+            custom = applyAction(custom, { type: "BEGIN_TRICKS", playerId: "user-1" }, rng);
+            (room as any).game = custom;
+            (room as any).phaseKey = null;
+            (room as any).phaseStartedAt = null;
+            room.handlePlayCard("user-1", { cardId: "P_ROSIE", actionId: "ability-p1" });
+            room.handlePlayCard("user-2", { cardId: "G01", actionId: "ability-p2" });
+            const promptState = await waitForState(host.socket, (p) => p.view?.phase === "ABILITY_PENDING");
+            expect(promptState.timer).toMatchObject({
+                kind: "ability",
+                seat: 0,
+                deadlineAt: 8_000 + 200,
+            });
+            expect(promptState.view?.pendingAbility?.kind).toBe("offer");
+            // À l'expiration : ABILITY_SKIP légal → pouvoir passé, pli suivant.
+            const after = await waitForState(host.socket, (p) => p.view?.phase === "TRICK_PLAY");
+            expect(after.view?.round).toBe(1);
+            const events = emitted(host.socket, "skullking:event").map((p: any) => p.event);
+            expect(events.some((event: any) => event.type === "POWER_DECLINED" && event.seat === 0)).toBe(true);
+        } finally {
+            room.destroy();
+        }
+    });
+});
+
+describe("Skull King — absences, déconnexions, reprise, exclusion et maintenance", () => {
+    it("deux onglets du même joueur restent synchronisés ; la déconnexion n'est effective qu'au dernier onglet", () => {
+        const room = new SkullKingRoom(makeIo(), {
+            id: "SK-TABS",
+            guildId: "guild-1",
+            host: { userId: "user-1", userName: "Alice" },
+            rng: createSeededRng("tabs"),
+            now: () => 6_000,
+            trickPauseMs: 0,
+            botDelayMs: 60_000,
+            timings: { bidMs: 60_000, cardMs: 60_000, scoreMs: 60_000 },
+        });
+        try {
+            const tab1 = makeSocket("s-tab1", "user-1");
+            const tab2 = makeSocket("s-tab2", "user-1");
+            const guest = makeSocket("s-g", "user-2");
+            room.attachSocket(tab1.socket, { userId: "user-1", userName: "Alice" }, false);
+            room.attachSocket(tab2.socket, { userId: "user-1", userName: "Alice" }, false);
+            room.attachSocket(guest.socket, { userId: "user-2", userName: "Bob" }, false);
+            room.setReady("user-2", true);
+            room.start("user-1");
+            room.handleBid("user-1", { value: 0, actionId: "tabs-h" });
+            room.handleBid("user-2", { value: 0, actionId: "tabs-g" });
+            expect(lastState(tab1.socket)?.view?.phase).toBe("TRICK_PLAY");
+            expect(lastState(tab2.socket)?.view?.phase).toBe("TRICK_PLAY");
+            // Fermer un onglet ne déconnecte pas le joueur tant que l'autre reste attaché.
+            room.detachSocket("s-tab1");
+            expect(
+                room.buildStateMessage("user-1", false).lobby.players.find((p) => p.id === "user-1")
+                    ?.connected,
+            ).toBe(true);
+            expect((room as any).graceTimers.size).toBe(0);
+            // Dernier onglet fermé : déconnexion visible et grâce armée.
+            room.detachSocket("s-tab2");
+            expect(lastState(guest.socket)?.lobby.players.find((p) => p.id === "user-1")).toMatchObject({
+                connected: false,
+                absent: false,
+            });
+            expect((room as any).graceTimers.has("user-1")).toBe(true);
+            // Retour sur un nouvel onglet : la grâce est annulée.
+            const tab3 = makeSocket("s-tab3", "user-1");
+            room.attachSocket(tab3.socket, { userId: "user-1", userName: "Alice" }, false);
+            expect((room as any).graceTimers.has("user-1")).toBe(false);
+            expect(lastState(tab3.socket)?.lobby.players.find((p) => p.id === "user-1")?.connected).toBe(
+                true,
+            );
+        } finally {
+            room.destroy();
+        }
+    });
+
+    it("déconnexion en partie : 60 s de grâce (configurable), tour suspendu puis bot ; le retour reprend le siège", async () => {
+        const room = new SkullKingRoom(makeIo(), {
+            id: "SK-GRACE",
+            guildId: "guild-1",
+            host: { userId: "user-1", userName: "Alice" },
+            rng: createSeededRng("grace-flow"),
+            now: () => 10_000,
+            timings: {
+                bidMs: 60_000,
+                cardMs: 35,
+                cardReserveMs: 0,
+                abilityMs: 60_000,
+                scoreMs: 60_000,
+            },
+            trickPauseMs: 0,
+            botDelayMs: 0,
+            disconnectGraceMs: 220,
+        });
+        try {
+            const host = makeSocket("s-h", "user-1");
+            const guest = makeSocket("s-g", "user-2");
+            room.attachSocket(host.socket, { userId: "user-1", userName: "Alice" }, false);
+            room.attachSocket(guest.socket, { userId: "user-2", userName: "Bob" }, false);
+            room.setReady("user-2", true);
+            room.start("user-1");
+            room.handleBid("user-1", { value: 0, actionId: "g-h" });
+            room.handleBid("user-2", { value: 0, actionId: "g-g" });
+            expect(room.getGameState()!.phase).toBe("TRICK_PLAY");
+            expect(room.getGameState()!.turnSeat).toBe(0);
+            // Déconnexion du joueur actif : tour suspendu pendant la grâce.
+            room.detachSocket("s-h");
+            expect(lastState(guest.socket)?.lobby.players.find((p) => p.id === "user-1")).toMatchObject({
+                connected: false,
+                absent: false,
+            });
+            await sleep(90);
+            expect(room.getGameState()!.phase).toBe("TRICK_PLAY");
+            expect(room.getGameState()!.turnSeat).toBe(0);
+            expect(room.getGameState()!.trick?.plays ?? []).toHaveLength(0);
+            expect(lastState(guest.socket)?.timer).toBeNull();
+            // Grâce écoulée : absent, le bot joue à sa place.
+            await waitUntil(
+                () => lastState(guest.socket)?.lobby.players.find((p) => p.id === "user-1")?.absent === true,
+            );
+            await waitUntil(() => (room.getGameState()!.trick?.plays.length ?? 0) >= 1 || room.getGameState()!.turnSeat === 1);
+            expect(room.getGameState()!.trick?.plays.some((play) => play.seat === 0)).toBe(true);
+            expect(room.getGameState()!.turnSeat).toBe(1);
+
+            // Retour avec une nouvelle connexion : la grâce est annulée, le siège repris.
+            const host2 = makeSocket("s-h2", "user-1");
+            room.attachSocket(host2.socket, { userId: "user-1", userName: "Alice" }, false);
+            const back = lastState(host2.socket)!;
+            expect(back.lobby.players.find((p) => p.id === "user-1")).toMatchObject({
+                connected: true,
+                absent: false,
+            });
+            expect(lastState(guest.socket)?.lobby.players.find((p) => p.id === "user-1")?.absent).toBe(false);
+        } finally {
+            room.destroy();
+        }
+    });
+
+    it("retour dans la grâce : annule le remplacement et réarme le chrono humain (pas de bot)", async () => {
+        const room = new SkullKingRoom(makeIo(), {
+            id: "SK-GRACE2",
+            guildId: "guild-1",
+            host: { userId: "user-1", userName: "Alice" },
+            rng: createSeededRng("grace-return"),
+            now: () => 11_000,
+            timings: {
+                bidMs: 60_000,
+                cardMs: 40,
+                cardReserveMs: 0,
+                abilityMs: 60_000,
+                scoreMs: 60_000,
+            },
+            trickPauseMs: 0,
+            botDelayMs: 0,
+            disconnectGraceMs: 200,
+        });
+        try {
+            const host = makeSocket("s-h", "user-1");
+            const guest = makeSocket("s-g", "user-2");
+            room.attachSocket(host.socket, { userId: "user-1", userName: "Alice" }, false);
+            room.attachSocket(guest.socket, { userId: "user-2", userName: "Bob" }, false);
+            room.setReady("user-2", true);
+            room.start("user-1");
+            room.handleBid("user-1", { value: 0, actionId: "g2-h" });
+            room.handleBid("user-2", { value: 0, actionId: "g2-g" });
+            room.detachSocket("s-h");
+            await sleep(90);
+            expect(room.getGameState()!.trick?.plays ?? []).toHaveLength(0);
+            const host2 = makeSocket("s-h2", "user-1");
+            room.attachSocket(host2.socket, { userId: "user-1", userName: "Alice" }, false);
+            expect(lastState(host2.socket)?.timer).toMatchObject({ kind: "card", seat: 0 });
+            // Le chrono humain réarmé expire après 40 ms → pose automatique (oubli 1), sans passage absent.
+            await waitUntil(() => (room.getGameState()!.trick?.plays.length ?? 0) >= 1);
+            expect(
+                (room as any).players.find((player: any) => player.id === "user-1").consecutiveOmissions,
+            ).toBe(1);
+            await sleep(140);
+            expect(lastState(host2.socket)?.lobby.players.find((p) => p.id === "user-1")?.absent).toBe(false);
+        } finally {
+            room.destroy();
+        }
+    });
+
+    it("reconnexion dans la grâce : conserve l'échéance d'origine et le timeout consomme la réserve", async () => {
+        let clock = 20_000;
+        const room = new SkullKingRoom(makeIo(), {
+            id: "SK-GRACE3",
+            guildId: "guild-1",
+            host: { userId: "user-1", userName: "Alice" },
+            rng: createSeededRng("grace-reconnect-deadline"),
+            now: () => clock,
+            timings: {
+                bidMs: 60_000,
+                cardMs: 40,
+                cardReserveMs: 20,
+                abilityMs: 60_000,
+                scoreMs: 60_000,
+            },
+            trickPauseMs: 0,
+            botDelayMs: 60_000,
+            disconnectGraceMs: 500,
+        });
+        try {
+            const host = makeSocket("s-h", "user-1");
+            const guest = makeSocket("s-g", "user-2");
+            room.attachSocket(host.socket, { userId: "user-1", userName: "Alice" }, false);
+            room.attachSocket(guest.socket, { userId: "user-2", userName: "Bob" }, false);
+            room.setReady("user-2", true);
+            room.start("user-1");
+            room.handleBid("user-1", { value: 0, actionId: "g3-h" });
+            room.handleBid("user-2", { value: 0, actionId: "g3-g" });
+            const initialDeadline = clock + 40 + 20;
+            expect(lastState(host.socket)?.timer).toMatchObject({
+                kind: "card",
+                seat: 0,
+                deadlineAt: initialDeadline,
+                reserveMs: 20,
+            });
+            room.detachSocket("s-h");
+            clock = 20_030;
+            const host2 = makeSocket("s-h2", "user-1");
+            room.attachSocket(host2.socket, { userId: "user-1", userName: "Alice" }, false);
+            // Pas de délai plein offert par la reconnexion : l'échéance d'origine est conservée.
+            expect(lastState(host2.socket)?.timer).toMatchObject({
+                kind: "card",
+                seat: 0,
+                deadlineAt: initialDeadline,
+                reserveMs: 20,
+            });
+            await waitUntil(() => (room.getGameState()!.trick?.plays.length ?? 0) >= 1);
+            const seat = (room as any).players.find((player: any) => player.id === "user-1");
+            expect(seat.reserveMs).toBe(0);
+            expect(seat.consecutiveOmissions).toBe(1);
+            expect(seat.absent).toBe(false);
+        } finally {
+            room.destroy();
+        }
+    });
+
+    it("ROUND_SCORING : le reclaim d'un absent retire sa confirmation automatique", () => {
+        const room = new SkullKingRoom(makeIo(), {
+            id: "SK-SCORE-RECLAIM",
+            guildId: "guild-1",
+            host: { userId: "user-1", userName: "Alice" },
+            rng: createSeededRng("score-reclaim"),
+            now: () => 30_000,
+            timings: { bidMs: 60_000, cardMs: 60_000, scoreMs: 60_000 },
+            trickPauseMs: 0,
+            botDelayMs: 60_000,
+        });
+        try {
+            const host = makeSocket("s-h", "user-1");
+            const guest = makeSocket("s-g", "user-2");
+            room.attachSocket(host.socket, { userId: "user-1", userName: "Alice" }, false);
+            room.attachSocket(guest.socket, { userId: "user-2", userName: "Bob" }, false);
+            room.setReady("user-2", true);
+            room.start("user-1");
+            room.handleBid("user-1", { value: 0, actionId: "sr-h" });
+            room.handleBid("user-2", { value: 0, actionId: "sr-g" });
+            let state = room.getGameState()!;
+            expect(playFromAction(room, "user-1", state)).toBe(true);
+            state = room.getGameState()!;
+            expect(playFromAction(room, "user-2", state)).toBe(true);
+            expect(room.getGameState()!.phase).toBe("ROUND_SCORING");
+            const player2 = (room as any).players.find((player: any) => player.id === "user-2");
+            player2.absent = true;
+            (room as any).syncScoreConfirmations(room.getGameState());
+            expect(Array.from((room as any).scoreConfirmations)).toContain("user-2");
+            expect((room as any).scoreConfirmations.has("user-1")).toBe(false);
+            room.reclaim("user-2");
+            expect(player2.absent).toBe(false);
+            expect((room as any).scoreConfirmations.has("user-2")).toBe(false);
+            room.handleContinueRound("user-1", { actionId: "sr-c-h" });
+            expect(room.getGameState()!.phase).toBe("ROUND_SCORING");
+            room.handleContinueRound("user-2", { actionId: "sr-c-g" });
+            expect(room.getGameState()!.phase).toBe("BIDDING");
+            expect(room.getGameState()!.round).toBe(2);
+        } finally {
+            room.destroy();
+        }
+    });
+
+    it("ROUND_SCORING : un départ volontaire réévalue les confirmations et lance la suite", () => {
+        const room = new SkullKingRoom(makeIo(), {
+            id: "SK-SCORE-LEAVE",
+            guildId: "guild-1",
+            host: { userId: "user-1", userName: "Alice" },
+            rng: createSeededRng("score-leave"),
+            now: () => 31_000,
+            timings: { bidMs: 60_000, cardMs: 60_000, scoreMs: 60_000 },
+            trickPauseMs: 0,
+            botDelayMs: 60_000,
+        });
+        try {
+            const host = makeSocket("s-h", "user-1");
+            const guest = makeSocket("s-g", "user-2");
+            room.attachSocket(host.socket, { userId: "user-1", userName: "Alice" }, false);
+            room.attachSocket(guest.socket, { userId: "user-2", userName: "Bob" }, false);
+            room.setReady("user-2", true);
+            room.start("user-1");
+            room.handleBid("user-1", { value: 0, actionId: "sl-h" });
+            room.handleBid("user-2", { value: 0, actionId: "sl-g" });
+            let state = room.getGameState()!;
+            expect(playFromAction(room, "user-1", state)).toBe(true);
+            state = room.getGameState()!;
+            expect(playFromAction(room, "user-2", state)).toBe(true);
+            expect(room.getGameState()!.phase).toBe("ROUND_SCORING");
+            room.handleContinueRound("user-1", { actionId: "sl-c-h" });
+            expect(room.getGameState()!.phase).toBe("ROUND_SCORING");
+            room.detachSocket("s-g", { voluntary: true });
+            expect(room.getGameState()!.phase).toBe("BIDDING");
+            expect(room.getGameState()!.round).toBe(2);
+        } finally {
+            room.destroy();
+        }
+    });
+
+    it("départ volontaire en partie : les autres onglets du joueur sont retirés des maps du manager", async () => {
+        const manager = new SkullKingManager(makeIo(), {
+            roomOptions: { botDelayMs: 60_000, trickPauseMs: 0, now: () => 12_000 },
+        });
+        try {
+            const host = makeSocket("s-host", "user-1", "guild-1");
+            const tab1 = makeSocket("s-g1", "user-2", "guild-1");
+            const tab2 = makeSocket("s-g2", "user-2", "guild-1");
+            manager.registerSocket(host.socket);
+            manager.registerSocket(tab1.socket);
+            manager.registerSocket(tab2.socket);
+            await host.handlers.get("skullking:room:create")!({});
+            const created = await waitForState(host.socket);
+            const roomId = created.roomId;
+            await tab1.handlers.get("skullking:room:join")!({ roomId });
+            await tab2.handlers.get("skullking:room:join")!({ roomId });
+            await waitForState(host.socket, (p) => p.lobby.players.length === 2);
+            await tab1.handlers.get("skullking:room:ready")!({ ready: true });
+            await waitForState(host.socket, (p) => p.lobby.canStart === true);
+            await host.handlers.get("skullking:room:start")!({});
+            await waitForState(host.socket, (p) => p.status === "IN_GAME");
+            await waitForState(tab2.socket, (p) => p.status === "IN_GAME");
+            expect((manager as any).socketToRoom.has("s-g1")).toBe(true);
+            expect((manager as any).socketToRoom.has("s-g2")).toBe(true);
+
+            await tab1.handlers.get("skullking:room:leave")!({});
+            await waitForState(
+                host.socket,
+                (p) => p.lobby.players.find((player) => player.id === "user-2")?.left === true,
+            );
+            expect((manager as any).socketToRoom.has("s-g1")).toBe(false);
+            expect((manager as any).socketToRoom.has("s-g2")).toBe(false);
+            expect(lastError(tab2.socket)?.code).toBe("PLAYER_LEFT");
+        } finally {
+            manager.destroy();
+        }
+    });
+
+    it("départ volontaire en partie (room:leave) : siège tenu par un bot jusqu'à la fin, partie continue", async () => {
+        const manager = new SkullKingManager(makeIo(), {
+            roomOptions: { botDelayMs: 0, trickPauseMs: 0, now: () => 12_000 },
+        });
+        try {
+            const host = makeSocket("s-host", "user-1", "guild-1");
+            const guest = makeSocket("s-guest", "user-2", "guild-1");
+            manager.registerSocket(host.socket);
+            manager.registerSocket(guest.socket);
+            await host.handlers.get("skullking:room:create")!({});
+            const created = await waitForState(host.socket);
+            const roomId = created.roomId;
+            await guest.handlers.get("skullking:room:join")!({ roomId });
+            await waitForState(guest.socket, (p) => p.lobby.players.length === 2);
+            await guest.handlers.get("skullking:room:ready")!({ ready: true });
+            await waitForState(host.socket, (p) => p.lobby.canStart === true);
+            await host.handlers.get("skullking:room:start")!({});
+            await waitForState(host.socket, (p) => p.status === "IN_GAME");
+            await guest.handlers.get("skullking:room:leave")!({});
+            const leftState = await waitForState(
+                host.socket,
+                (p) => p.lobby.players.find((player) => player.id === "user-2")?.left === true,
+            );
+            expect(leftState.status).toBe("IN_GAME");
+            expect(leftState.lobby.players.find((player) => player.id === "user-2")).toMatchObject({
+                connected: false,
+                absent: true,
+                left: true,
+            });
+            const room = (manager as any).rooms.get(roomId) as SkullKingRoom;
+            // Le bot de remplacement mise pour le siège quitté.
+            await waitUntil(() => room.getGameState()!.players.find((p) => p.id === "user-2")!.bidSubmitted === true);
+            expect(host.socket.emit.mock.calls.some((call: any[]) => call[0] === "skullking:state" && call[1].lobby.players.some((p: any) => p.id === "user-2" && p.left))).toBe(true);
+            // Le joueur parti ne peut plus agir ni reprendre son siège.
+            await guest.handlers.get("skullking:bid")!({ value: 0, actionId: "left-bid" });
+            await vi.waitFor(() => expect(lastError(guest.socket)?.code).toBe("NOT_IN_ROOM"));
+            const guest2 = makeSocket("s-guest2", "user-2", "guild-1");
+            manager.registerSocket(guest2.socket);
+            await guest2.handlers.get("skullking:room:join")!({ roomId });
+            await vi.waitFor(() => expect(lastError(guest2.socket)?.code).toBe("PLAYER_LEFT"));
+        } finally {
+            manager.destroy();
+        }
+    });
+
+    it("l'hôte exclut un invité humain (jamais hôte ni bot) ; le client exclu reçoit KICKED et les maps sont nettoyées", async () => {
+        const manager = new SkullKingManager(makeIo());
+        try {
+            const host = makeSocket("s-host", "user-1", "guild-1");
+            const guest = makeSocket("s-guest", "user-2", "guild-1");
+            manager.registerSocket(host.socket);
+            manager.registerSocket(guest.socket);
+            await host.handlers.get("skullking:room:create")!({});
+            const created = await waitForState(host.socket);
+            const roomId = created.roomId;
+            await guest.handlers.get("skullking:room:join")!({ roomId });
+            await waitForState(guest.socket, (p) => p.lobby.players.length === 2);
+            await host.handlers.get("skullking:room:add-bot")!({ level: "mousse" });
+            await waitForState(host.socket, (p) => p.lobby.players.length === 3);
+
+            await guest.handlers.get("skullking:room:kick")!({ playerId: "user-1" });
+            await vi.waitFor(() => expect(lastError(guest.socket)?.code).toBe("NOT_HOST"));
+
+            await host.handlers.get("skullking:room:kick")!({ playerId: "user-1" });
+            await vi.waitFor(() =>
+                expect(
+                    emitted(host.socket, "skullking:error").some((error: any) => error?.code === "INVALID_TARGET"),
+                ).toBe(true),
+            );
+
+            await host.handlers.get("skullking:room:kick")!({ playerId: "bot-1" });
+            await vi.waitFor(() =>
+                expect(
+                    emitted(host.socket, "skullking:error").filter((error: any) => error?.code === "INVALID_TARGET").length,
+                ).toBeGreaterThanOrEqual(2),
+            );
+
+            await host.handlers.get("skullking:room:kick")!({ playerId: "user-2" });
+            await vi.waitFor(() =>
+                expect(emitted(guest.socket, "skullking:error").some((error: any) => error?.code === "KICKED")).toBe(true),
+            );
+            const afterKick = await waitForState(
+                host.socket,
+                (p) => !p.lobby.players.some((player) => player.id === "user-2"),
+            );
+            expect(afterKick.lobby.players.map((player) => player.id)).toEqual(["user-1", "bot-1"]);
+            expect((manager as any).socketToRoom.has("s-guest")).toBe(false);
+            await guest.handlers.get("skullking:room:ready")!({ ready: true });
+            await vi.waitFor(() => expect(lastError(guest.socket)?.code).toBe("NOT_IN_ROOM"));
+
+            // Payload strict : champ inconnu refusé.
+            await host.handlers.get("skullking:room:kick")!({ playerId: "bot-1", forged: true });
+            await vi.waitFor(() =>
+                expect(
+                    emitted(host.socket, "skullking:error").some((error: any) => error?.code === "INVALID_PAYLOAD"),
+                ).toBe(true),
+            );
+        } finally {
+            manager.destroy();
+        }
+    });
+
+    it("room:list expose le salon actif du joueur (reprise) sans jamais exposer les autres", async () => {
+        const manager = new SkullKingManager(makeIo());
+        try {
+            const host = makeSocket("s-host", "user-1", "guild-1");
+            const guest = makeSocket("s-guest", "user-2", "guild-1");
+            const other = makeSocket("s-other", "user-3", "guild-1");
+            manager.registerSocket(host.socket);
+            manager.registerSocket(guest.socket);
+            manager.registerSocket(other.socket);
+            await host.handlers.get("skullking:room:create")!({});
+            const created = await waitForState(host.socket);
+            const roomId = created.roomId;
+            await guest.handlers.get("skullking:room:join")!({ roomId });
+            await waitForState(guest.socket, (p) => p.lobby.players.length === 2);
+
+            await guest.handlers.get("skullking:room:list")!({});
+            await vi.waitFor(() => {
+                const active = emitted(guest.socket, "skullking:room:active").at(-1);
+                expect(active).toEqual({
+                    roomId,
+                    status: "LOBBY",
+                    round: null,
+                    totalRounds: null,
+                    absent: false,
+                });
+            });
+            await other.handlers.get("skullking:room:list")!({});
+            await vi.waitFor(() => {
+                expect(emitted(other.socket, "skullking:room:active").at(-1)).toBeNull();
+            });
+
+            await guest.handlers.get("skullking:room:ready")!({ ready: true });
+            await waitForState(host.socket, (p) => p.lobby.canStart === true);
+            await host.handlers.get("skullking:room:start")!({});
+            await waitForState(host.socket, (p) => p.status === "IN_GAME");
+            await waitForState(guest.socket, (p) => p.status === "IN_GAME");
+            manager.handleDisconnect(guest.socket);
+            const guest2 = makeSocket("s-guest2", "user-2", "guild-1");
+            manager.registerSocket(guest2.socket);
+            await guest2.handlers.get("skullking:room:list")!({});
+            await vi.waitFor(() => {
+                const active = emitted(guest2.socket, "skullking:room:active").at(-1);
+                expect(active).toEqual({
+                    roomId,
+                    status: "IN_GAME",
+                    round: 1,
+                    totalRounds: 10,
+                    absent: false,
+                });
+                expect(JSON.stringify(active)).not.toContain("user-1");
+                expect(JSON.stringify(active)).not.toContain("Alice");
+            });
+
+            // Reconnexion du joueur inscrit, puis reclaim idempotent + payload strict.
+            await guest2.handlers.get("skullking:room:join")!({ roomId });
+            await waitForState(guest2.socket, (p) => p.roomId === roomId && p.status === "IN_GAME");
+            await guest2.handlers.get("skullking:room:reclaim")!({});
+            await vi.waitFor(() => {
+                const state = lastState(guest2.socket);
+                expect(state?.lobby.players.find((player) => player.id === "user-2")?.connected).toBe(true);
+            });
+            await guest2.handlers.get("skullking:room:reclaim")!({ forged: true });
+            await vi.waitFor(() =>
+                expect(
+                    emitted(guest2.socket, "skullking:error").some((error: any) => error?.code === "INVALID_PAYLOAD"),
+                ).toBe(true),
+            );
+        } finally {
+            manager.destroy();
+        }
+    });
+
+    it("salon sans humain : nettoyage après 5 min par défaut (configurable), annulé au retour, réarmé au départ suivant", async () => {
+        expect(SKULL_KING_EMPTY_ROOM_MS).toBe(300_000);
+        const manager = new SkullKingManager(makeIo(), { emptyRoomMs: 70 });
+        try {
+            const host = makeSocket("s-host", "user-1", "guild-1");
+            manager.registerSocket(host.socket);
+            await host.handlers.get("skullking:room:create")!({});
+            const created = await waitForState(host.socket);
+            const roomId = created.roomId;
+            manager.handleDisconnect(host.socket);
+            await sleep(25);
+            expect((manager as any).rooms.has(roomId)).toBe(true);
+            // Retour avant l'échéance : le minuteur de nettoyage est annulé.
+            const host2 = makeSocket("s-host2", "user-1", "guild-1");
+            manager.registerSocket(host2.socket);
+            await host2.handlers.get("skullking:room:join")!({ roomId });
+            await waitForState(host2.socket, (p) => p.roomId === roomId);
+            await sleep(110);
+            expect((manager as any).rooms.has(roomId)).toBe(true);
+            // Nouveau départ : un minuteur neuf est armé et détruit le salon.
+            manager.handleDisconnect(host2.socket);
+            await waitUntil(() => !(manager as any).rooms.has(roomId), 1500);
+            expect((manager as any).cleanupTimers.has(roomId)).toBe(false);
+        } finally {
+            manager.destroy();
+        }
+    });
+
+    it("maintenance en cours de partie : les parties en cours finissent, créations/entrées/lancement/rematch refusés", async () => {
+        const manager = new SkullKingManager(makeIo(), {
+            roomOptions: { botDelayMs: 0, trickPauseMs: 0, now: () => 13_000 },
+        });
+        try {
+            const host = makeSocket("s-host", "user-1", "guild-1");
+            const guest = makeSocket("s-guest", "user-2", "guild-1");
+            const outsider = makeSocket("s-outsider", "user-3", "guild-1");
+            manager.registerSocket(host.socket);
+            manager.registerSocket(guest.socket);
+            manager.registerSocket(outsider.socket);
+            await host.handlers.get("skullking:room:create")!({});
+            const created = await waitForState(host.socket);
+            const roomId = created.roomId;
+            await guest.handlers.get("skullking:room:join")!({ roomId });
+            await waitForState(guest.socket, (p) => p.lobby.players.length === 2);
+            await guest.handlers.get("skullking:room:ready")!({ ready: true });
+            await waitForState(host.socket, (p) => p.lobby.canStart === true);
+            await host.handlers.get("skullking:room:start")!({});
+            await waitForState(host.socket, (p) => p.status === "IN_GAME");
+            await waitForState(guest.socket, (p) => p.status === "IN_GAME");
+
+            m.db.miniGameStatus.findUnique.mockResolvedValue({
+                isEnabled: false,
+                maintenanceMsg: "Roi des Crânes en maintenance",
+            });
+            invalidateMiniGamesStatusCache();
+
+            // Actions de jeu autorisées pour les joueurs inscrits.
+            await host.handlers.get("skullking:bid")!({ value: 0, actionId: "m-bid-h" });
+            await guest.handlers.get("skullking:bid")!({ value: 0, actionId: "m-bid-g" });
+            const playing = await waitForState(host.socket, (p) => p.view?.phase === "TRICK_PLAY");
+            const errors = emitted(host.socket, "skullking:error").map((error: any) => error?.code);
+            expect(errors).not.toContain("MAINTENANCE");
+            expect(playing.view?.phase).toBe("TRICK_PLAY");
+
+            const room = (manager as any).rooms.get(roomId) as SkullKingRoom;
+            let state = room.getGameState()!;
+            const hostPlay = getLegalActions(state, "user-1").find((action) => action.type === "PLAY_CARD");
+            expect(hostPlay?.type).toBe("PLAY_CARD");
+            if (hostPlay?.type === "PLAY_CARD") {
+                await host.handlers.get("skullking:play-card")!({
+                    cardId: hostPlay.cardId,
+                    ...(hostPlay.tigress !== undefined ? { tigress: hostPlay.tigress } : {}),
+                    ...(hostPlay.zeroFourteen !== undefined ? { zeroFourteen: hostPlay.zeroFourteen } : {}),
+                    ...(hostPlay.wildSuit !== undefined ? { wildSuit: hostPlay.wildSuit } : {}),
+                    actionId: "m-play-h",
+                });
+            }
+            await waitForState(host.socket, (p) => p.view?.turnSeat === 1);
+            const guestState = room.getGameState()!;
+            const guestPlay = getLegalActions(guestState, "user-2").find((action) => action.type === "PLAY_CARD");
+            expect(guestPlay?.type).toBe("PLAY_CARD");
+            if (guestPlay?.type === "PLAY_CARD") {
+                await guest.handlers.get("skullking:play-card")!({
+                    cardId: guestPlay.cardId,
+                    ...(guestPlay.tigress !== undefined ? { tigress: guestPlay.tigress } : {}),
+                    ...(guestPlay.zeroFourteen !== undefined ? { zeroFourteen: guestPlay.zeroFourteen } : {}),
+                    ...(guestPlay.wildSuit !== undefined ? { wildSuit: guestPlay.wildSuit } : {}),
+                    actionId: "m-play-g",
+                });
+            }
+            await waitForState(host.socket, (p) => p.view?.phase === "ROUND_SCORING");
+            await host.handlers.get("skullking:continue-round")!({ actionId: "m-cont-h" });
+            await guest.handlers.get("skullking:continue-round")!({ actionId: "m-cont-g" });
+            await waitForState(host.socket, (p) => p.view?.phase === "BIDDING" && p.view.round === 2);
+            expect(emitted(host.socket, "skullking:error").map((error: any) => error?.code)).not.toContain(
+                "MAINTENANCE",
+            );
+
+            // Pouvoir / stance ne sont pas bloqués par la maintenance (erreur métier, pas MAINTENANCE).
+            await host.handlers.get("skullking:ability")!({ kind: "skip", actionId: "m-ability" });
+            await vi.waitFor(() =>
+                expect(
+                    emitted(host.socket, "skullking:error").some(
+                        (error: any) => error?.code === "INVALID_PHASE",
+                    ),
+                ).toBe(true),
+            );
+            await host.handlers.get("skullking:stance")!({ stance: "grapeshot", actionId: "m-stance" });
+            await vi.waitFor(() =>
+                expect(
+                    emitted(host.socket, "skullking:error").filter((error: any) => error?.code === "INVALID_PHASE")
+                        .length,
+                ).toBeGreaterThanOrEqual(2),
+            );
+
+            // Création, nouvelle entrée, spectateur, lancement et rematch refusés fail-closed.
+            await outsider.handlers.get("skullking:room:create")!({});
+            await vi.waitFor(() => expect(lastError(outsider.socket)?.code).toBe("MAINTENANCE"));
+            await outsider.handlers.get("skullking:room:join")!({ roomId });
+            await vi.waitFor(() =>
+                expect(
+                    emitted(outsider.socket, "skullking:error").filter((error: any) => error?.code === "MAINTENANCE")
+                        .length,
+                ).toBeGreaterThanOrEqual(2),
+            );
+            await outsider.handlers.get("skullking:room:join")!({ roomId, spectate: true });
+            await vi.waitFor(() =>
+                expect(
+                    emitted(outsider.socket, "skullking:error").filter((error: any) => error?.code === "MAINTENANCE")
+                        .length,
+                ).toBeGreaterThanOrEqual(3),
+            );
+            await host.handlers.get("skullking:room:start")!({});
+            await vi.waitFor(() =>
+                expect(
+                    emitted(host.socket, "skullking:error").some((error: any) => error?.code === "MAINTENANCE"),
+                ).toBe(true),
+            );
+            await host.handlers.get("skullking:room:rematch")!({});
+            await vi.waitFor(() =>
+                expect(
+                    emitted(host.socket, "skullking:error").filter((error: any) => error?.code === "MAINTENANCE")
+                        .length,
+                ).toBeGreaterThanOrEqual(2),
+            );
+
+            // Reconnexion d'un joueur inscrit dans la partie en cours : autorisée.
+            manager.handleDisconnect(guest.socket);
+            const guest2 = makeSocket("s-guest2", "user-2", "guild-1");
+            manager.registerSocket(guest2.socket);
+            await guest2.handlers.get("skullking:room:join")!({ roomId });
+            const resumed = await waitForState(guest2.socket, (p) => p.roomId === roomId && p.status === "IN_GAME");
+            expect(resumed.view?.round).toBe(2);
+            expect(emitted(guest2.socket, "skullking:error").map((error: any) => error?.code)).not.toContain(
+                "MAINTENANCE",
+            );
+        } finally {
+            m.db.miniGameStatus.findUnique.mockResolvedValue(null);
+            invalidateMiniGamesStatusCache();
+            manager.destroy();
+        }
+    });
+
+    it("le rythme se règle par événement dédié (Zod strict) et le lancement/rematch restent refusés en maintenance", async () => {
+        const manager = new SkullKingManager(makeIo());
+        try {
+            const host = makeSocket("s-host", "user-1", "guild-1");
+            const guest = makeSocket("s-guest", "user-2", "guild-1");
+            manager.registerSocket(host.socket);
+            manager.registerSocket(guest.socket);
+            await host.handlers.get("skullking:room:create")!({});
+            const created = await waitForState(host.socket);
+            await guest.handlers.get("skullking:room:join")!({ roomId: created.roomId });
+            await waitForState(guest.socket, (p) => p.lobby.players.length === 2);
+            await guest.handlers.get("skullking:room:tempo")!({ tempo: "rapide" });
+            await vi.waitFor(() => expect(lastError(guest.socket)?.code).toBe("NOT_HOST"));
+            await host.handlers.get("skullking:room:tempo")!({ tempo: "tranquille" });
+            await waitForState(guest.socket, (p) => p.lobby.tempo === "tranquille");
+            await host.handlers.get("skullking:room:tempo")!({ tempo: "lent" });
+            await vi.waitFor(() =>
+                expect(
+                    emitted(host.socket, "skullking:error").some((error: any) => error?.code === "INVALID_PAYLOAD"),
+                ).toBe(true),
+            );
+        } finally {
+            manager.destroy();
+        }
     });
 });
 
@@ -881,7 +2226,7 @@ describe("Skull King — sécurité serveur : stance, sièges fantômes, plafond
             await host.handlers.get("skullking:room:start")!({});
             await waitForState(host.socket, (payload) => payload.status === "IN_GAME");
             const room = (manager as any).rooms.get(roomId) as SkullKingRoom;
-            (room as any).clearBotTimer();
+            (room as any).clearActionTimers();
             const versionBefore = room.getGameState()!.version;
 
             await host.handlers.get("skullking:room:join")!({ roomId, spectate: true });

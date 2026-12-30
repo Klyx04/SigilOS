@@ -64,18 +64,30 @@ function formatSigned(value: number): string {
 export function SkullKingRoundScore({
     view,
     lobbyPlayers,
+    scoreConfirmations,
     busy,
     canAct,
     onContinue,
 }: {
     view: PlayerView;
     lobbyPlayers: SkullKingLobbyPlayerMessage[];
+    scoreConfirmations: string[];
     busy: boolean;
     canAct: boolean;
     onContinue: () => void;
 }) {
     const scores = view.roundScore ?? [];
     const isFinalRound = view.round >= view.totalRounds;
+    const confirmed = new Set(scoreConfirmations);
+    const selfConfirmed = view.self ? confirmed.has(view.self.id) : false;
+    const confirmedCount = view.players.filter((player) => confirmed.has(player.id)).length;
+    const pendingNames = view.players
+        .filter((player) => {
+            const lobby = lobbyPlayers.find((entry) => entry.id === player.id);
+            const auto = player.isBot || Boolean(lobby?.absent) || Boolean(lobby?.left);
+            return !auto && !confirmed.has(player.id);
+        })
+        .map((player) => player.name);
     return (
         <MiniGamePanel strong className="da-sk-score-panel">
             <div className="da-sk-section-head">
@@ -87,7 +99,12 @@ export function SkullKingRoundScore({
                         {view.cardsDealt > 1 ? "s" : ""}
                     </h2>
                 </div>
-                <MiniGameChip tone="acc">{view.config.scoringMode === "rascal" ? "Rascal" : "Classique"}</MiniGameChip>
+                <div className="da-sk-score-chips">
+                    <MiniGameChip tone="acc">{view.config.scoringMode === "rascal" ? "Rascal" : "Classique"}</MiniGameChip>
+                    <MiniGameChip tone={pendingNames.length === 0 ? "ok" : "amber"}>
+                        Confirmations {confirmedCount}/{view.players.length}
+                    </MiniGameChip>
+                </div>
             </div>
 
             <div className="da-sk-score-list" aria-live="polite">
@@ -113,7 +130,14 @@ export function SkullKingRoundScore({
                                     )}
                                 </span>
                                 <div className="da-sk-score-card-identity">
-                                    <h3>{playerName(view, breakdown.seat)}</h3>
+                                    <h3>
+                                        {playerName(view, breakdown.seat)}
+                                        {player && confirmed.has(player.id) ? (
+                                            <span className="da-sk-mini-tag" data-tone="ok">
+                                                Prêt
+                                            </span>
+                                        ) : null}
+                                    </h3>
                                     <span className="da-sk-muted">
                                         {OUTCOME_LABELS[breakdown.outcome]}
                                         {breakdown.stance === "cannonball" ? " · Cannonball" : ""}
@@ -173,15 +197,28 @@ export function SkullKingRoundScore({
 
             <div className="da-sk-score-actions">
                 {canAct ? (
-                    <MiniGameButton variant="main" disabled={busy} onClick={onContinue}>
-                        <Play size={15} aria-hidden="true" />
-                        {isFinalRound ? "Voir le classement" : "Manche suivante"}
+                    <MiniGameButton
+                        variant={selfConfirmed ? "ghost" : "main"}
+                        disabled={busy || selfConfirmed}
+                        onClick={onContinue}
+                    >
+                        {selfConfirmed ? null : <Play size={15} aria-hidden="true" />}
+                        {selfConfirmed
+                            ? "En attente…"
+                            : isFinalRound
+                              ? "Voir le classement"
+                              : "Manche suivante"}
                     </MiniGameButton>
                 ) : (
                     <p className="da-sk-muted">
-                        En attente d&apos;un joueur pour lancer la suite...
+                        Mode spectateur — la suite avance dès que les joueurs ont confirmé.
                     </p>
                 )}
+                <p className="da-sk-muted" role="status">
+                    {pendingNames.length > 0
+                        ? `En attente de : ${pendingNames.join(", ")}. La manche avance quand tout le monde a confirmé ou à la fin du chrono.`
+                        : "Tous les joueurs actifs ont confirmé."}
+                </p>
             </div>
         </MiniGamePanel>
     );

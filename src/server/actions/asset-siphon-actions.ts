@@ -21,6 +21,7 @@ import { deriveDofensiveMonsterName, resolveMonsterKey } from '@/lib/dofensive-b
 import { getClassName } from '@/lib/dofusbook-utils';
 import { getDofusClassByDofusbookId } from '@/lib/dofus-assets';
 import { upsertClassSpellbookWithJournal, fetchClassSpellsFull } from '@/lib/class-spells-siphon';
+import { isLegacyWriterDormant } from '@/lib/game-data-source-mode';
 import { extractSpellIconId } from '@/lib/dofus-spell-normalize';
 import { isLocalThrottleDeferredMessage } from '@/lib/dofusdb-throttle';
 import {
@@ -425,6 +426,12 @@ export async function warmClassSpellbook(classId: number): Promise<ActionRespons
         }
         if (!Number.isInteger(classId) || !getDofusClassByDofusbookId(classId)) {
             return { success: false, error: 'Classe invalide' };
+        }
+        if (isLegacyWriterDormant("spells")) {
+            return {
+                success: false,
+                error: 'Source client propriétaire des sorts — écrivain DofusDB dormant (GAME_DATA_SOURCE_SPELLS=secours pour reprendre).',
+            };
         }
 
         const className = getClassName(classId) || fallbackName;

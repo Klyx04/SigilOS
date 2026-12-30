@@ -12,6 +12,7 @@ import { logger } from "@/lib/logger";
 import { getClassName } from "@/lib/dofusbook-utils";
 import { getDofusClassByDofusbookId } from "@/lib/dofus-assets";
 import { applyCharLevelToSpells } from "@/lib/dofus-spells";
+import { resolveGameDataSourceOwner } from "@/lib/game-data-source-mode";
 import { COMMON_SPELLS } from "@/lib/common-spells";
 import { parseCommonSpellsFile } from "@/lib/common-spells-siphon";
 import { COMMON_SPELLBOOK_CLASS_ID } from "@/lib/common-spells-snapshot";
@@ -82,9 +83,12 @@ function sortSpells(spells: ClassSpellDamage[]): ClassSpellDamage[] {
  * Récupère tous les sorts d'une classe (sorts de base + variantes) pour un
  * niveau de personnage, en appliquant le grade par défaut adapté.
  *
- * Lecture : `ClassSpellbook` (DB, fraîcheur 24 h) → réseau DofusDB (persisté) →
- * repli stale (ligne périmée servie si DofusDB tombe). Le grade par défaut est
- * re-dérivé à la lecture (`applyCharLevelToSpells`) : une seule ligne par classe.
+ * Lecture :
+ *   · `spells=client` (bêta) : `ClassSpellbook` seul (grimoire écrit par la Passe F depuis le
+ *     snapshot client, fraîcheur gérée par snapshot — **aucun appel DofusDB** ; absent ⇒ échec
+ *     explicite invitant à jouer la Passe F).
+ *   · `spells=secours` : DB fraîche 24 h → réseau DofusDB (persisté) → repli stale.
+ * Le grade par défaut est re-dérivé à la lecture (`applyCharLevelToSpells`) : une ligne par classe.
  */
 export async function getClassSpells(classId: number, charLevel: number = 200): Promise<ActionResponse<ClassSpellsResponse>> {
     if (!Number.isInteger(classId) || !getDofusClassByDofusbookId(classId)) {
@@ -94,16 +98,18 @@ export async function getClassSpells(classId: number, charLevel: number = 200): 
     const className = getClassName(classId) || "";
     const level = Number.isFinite(charLevel) && charLevel > 0 ? Math.floor(charLevel) : 200;
     const commonSpells = await readCommonSpellsForLevel(level);
+    const clientOwned = resolveGameDataSourceOwner("spells") === "client";
 
     const stored = await readSpellbook(classId);
     // Un grimoire siphonné AVANT le 23/10/2026 ne porte aucun `effectDetails` (poussée) :
-    // il est traité comme périmé, sinon la simulation resterait sans flèches pour toujours.
+    // il est traité comme périmé en secours, sinon la simulation resterait sans flèches.
+    // En mode client, la ligne DB fait foi (écrite par la Passe F) sans contrôle de fraîcheur.
     const storedHasEffectDetails = !!stored?.spells?.some(
         (sp) => Array.isArray(sp.effectDetails) && sp.effectDetails.length > 0
     );
-    if (stored && stored.spells.length > 0 && storedHasEffectDetails) {
+    if (stored && stored.spells.length > 0) {
         const age = Date.now() - new Date(stored.updatedAt).getTime();
-        if (age <= CLASS_SPELLS_TTL_MS) {
+        if (clientOwned || (storedHasEffectDetails && age <= CLASS_SPELLS_TTL_MS)) {
             return {
                 success: true,
                 data: {
@@ -115,6 +121,13 @@ export async function getClassSpells(classId: number, charLevel: number = 200): 
                 },
             };
         }
+    }
+    if (clientOwned) {
+        logger.warn("[getClassSpells] Grimoire absent en base — source client (Passe F requise)", { classId });
+        return {
+            success: false,
+            error: "Grimoire de classe indisponible — source client (Passe F à jouer).",
+        };
     }
 
     try {

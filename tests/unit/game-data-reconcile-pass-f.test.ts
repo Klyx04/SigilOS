@@ -193,6 +193,47 @@ describe("runPassF — sorts communs (ClassSpellbook #0)", () => {
         expect(mockDb.classSpellbook.upsert).not.toHaveBeenCalled();
     });
 
+    it("avec spell_variants : reconstruit aussi les grimoires de classe (Sram id 4) et journalise", async () => {
+        writeDataset("spell_types", [
+            { id: 21, long_name: "Communs", short_name: "Communs" },
+            { id: 463, long_name: "Variantes Communs", short_name: "" },
+        ]);
+        writeDataset("spell_variants", [
+            { id: 484, breed_id: 19, spell_ids: [24006, 350] },
+            { id: 285, breed_id: 4, spell_ids: [12913, 12930] },
+        ]);
+        writeDataset("spells", [
+            { id: 24006, name: "Flamèche", description: "Meilleur élément.", icon_id: 11764, type_id: 21, order: 0, spell_levels: [7001] },
+            { id: 350, name: "Flamiche", description: "Variante.", icon_id: 11763, type_id: 463, order: 0, spell_levels: [7002] },
+            { id: 12913, name: "Invisibilité", description: "Sram.", icon_id: 11984, type_id: 4, order: 5, spell_levels: [7003] },
+            { id: 12930, name: "Brume", description: "Variante Sram.", icon_id: 11990, type_id: 589, order: 27, spell_levels: [7004] },
+        ]);
+        writeDataset("spell_levels", [
+            { id: 7001, spellId: 24006, grade: 1, minPlayerLevel: 30, apCost: 2, minRange: 1, range: 4, criticalHitProbability: 5, maxCastPerTurn: 2, maxCastPerTarget: 1, minCastInterval: 0, m_flags: 580, effects: [effect({ effect_id: 2832, dice_num: 5, dice_side: 7 })], critical_effect: [] },
+            { id: 7002, spellId: 350, grade: 1, minPlayerLevel: 97, apCost: 2, minRange: 1, range: 6, criticalHitProbability: 5, maxCastPerTurn: 2, maxCastPerTarget: 1, minCastInterval: 0, m_flags: 580, effects: [effect({ effect_id: 2822, dice_num: 8, dice_side: 10 })], critical_effect: [] },
+            { id: 7003, spellId: 12913, grade: 1, minPlayerLevel: 1, apCost: 2, minRange: 0, range: 0, criticalHitProbability: 0, maxCastPerTurn: 1, maxCastPerTarget: 1, minCastInterval: 0, m_flags: 0, effects: [effect({ effect_id: 5, dice_num: 2 })], critical_effect: [] },
+            { id: 7004, spellId: 12930, grade: 1, minPlayerLevel: 1, apCost: 2, minRange: 0, range: 0, criticalHitProbability: 0, maxCastPerTurn: 1, maxCastPerTarget: 1, minCastInterval: 0, m_flags: 0, effects: [effect({ effect_id: 5, dice_num: 2 })], critical_effect: [] },
+        ]);
+
+        const dry = await runGameDataReconciliation({ db: mockDb as never, baseDir: tmpDir, pass: "f", apply: false });
+        expect(dry.passes).toEqual([{ pass: "f", created: 2, updated: 0, skipped: 0, ignoredEffects: 0 }]);
+        expect(mockDb.classSpellbook.upsert).not.toHaveBeenCalled();
+
+        const applied = await runGameDataReconciliation({ db: mockDb as never, baseDir: tmpDir, pass: "f", apply: true });
+        expect(applied.passes).toEqual([{ pass: "f", created: 2, updated: 0, skipped: 0, ignoredEffects: 0 }]);
+        const classIds = mockDb.classSpellbook.upsert.mock.calls.map((call) => call[0].where.classId).sort((a, b) => a - b);
+        expect(classIds).toEqual([0, 4]);
+        const sramUpsert = mockDb.classSpellbook.upsert.mock.calls.find((call) => call[0].where.classId === 4)![0];
+        expect(sramUpsert.create).toMatchObject({ classId: 4, className: "Sram", spellCount: 2 });
+        const sramSpells = sramUpsert.create.spells as Array<{ id: number; isVariant: boolean; variantPairId: number }>;
+        expect(sramSpells.map((s) => s.id)).toEqual([12913, 12930]);
+        expect(sramSpells.map((s) => s.isVariant)).toEqual([false, true]);
+        expect(sramSpells[0].variantPairId).toBe(285);
+        const entries = mockDb.gameDataChangeLog.createMany.mock.calls.flatMap((call) => call[0].data);
+        expect(entries).toHaveLength(4);
+        expect(entries.every((e: { dataset: string }) => e.dataset === "CLASS_SPELLS")).toBe(true);
+    });
+
     it("refuse explicitement un snapshot sans dataset spell_types", async () => {
         rmSync(buildSnapshotDatasetFilePath(tmpDir, VERSION, SHA, "spell_types"));
         await expect(

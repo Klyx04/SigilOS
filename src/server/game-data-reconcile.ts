@@ -48,6 +48,10 @@ import {
     COMMON_SPELLBOOK_CLASS_NAME,
     resolveCommonSpellTypeIds,
 } from "../lib/common-spells-snapshot";
+import {
+    buildClassSpellbooksFromSnapshot,
+    collectClassSpellIdsFromVariants,
+} from "../lib/class-spells-snapshot";
 
 export type GameDataReconcilePass = "a" | "b" | "c" | "d" | "e" | "f" | "all";
 
@@ -1414,13 +1418,16 @@ async function runPassE(
 }
 
 /**
- * **Passe F — sorts communs (catalogue client → `ClassSpellbook` #0).**
+ * **Passe F — sorts (catalogue client → `ClassSpellbook` #0 + grimoires 1-20).**
  *
- * Le snapshot porte `spell_types` + `spells` + `spell_levels` : les sorts de type « Communs »
- * et « Variantes Communs » sont normalisés (mêmes règles de dégâts que les sorts de classe)
- * puis écrits dans la ligne réservée `classId = 0` (aucune migration : `ClassSpellbook` est
- * déjà une table libre par `classId`). Le JSON statique du dépôt ne sert plus que de repli
- * hors snapshot. Un seul écrivain par famille (`spells`) : la passe est ignorée en `secours`.
+ * · **Communs** : `spell_types` (#21 `Communs` / #463 `Variantes Communs`) + `spells` +
+ *   `spell_levels` → ligne réservée `classId = 0`.
+ * · **Classes** : si le snapshot porte `spell_variants` (paires base ↔ variante par `breed_id`),
+ *   chaque classe jouable (breed → `DOFUS_CLASSES`) reconstruit son grimoire 44 sorts depuis
+ *   `spells` + `spell_levels` → `classId` Dofusbook (1-20). Sans le dataset `spell_variants`,
+ *   les grimoires de classe restent intacts (compatibilité ascendante des snapshots).
+ *
+ * Un seul écrivain par famille (`spells`) : la passe est ignorée en `secours`.
  */
 async function runPassF(
     db: PrismaClient,
@@ -1430,13 +1437,20 @@ async function runPassF(
     apply: boolean,
     log: (line: string) => void,
 ): Promise<GameDataReconcilePassSummary> {
-    log("── Passe F — sorts communs (ClassSpellbook #0) ──");
+    log("── Passe F — sorts (communs + grimoires de classe via spell_variants) ──");
     if (resolveGameDataSourceOwner("spells") !== "client") {
         log(
             "[F] ignorée — famille spells en secours (GAME_DATA_SOURCE_SPELLS=client pour rendre le client propriétaire).",
         );
         return { pass: "f", created: 0, updated: 0, skipped: 0, ignoredEffects: 0 };
     }
+    const levelIdsOf = (record: Record<string, unknown>): number[] => {
+        const raw = record.spell_levels ?? record.spellLevels;
+        const list = Array.isArray(raw) ? raw : typeof raw === "string" ? raw.split(/\s+/) : [];
+        return list
+            .map((rawId) => toInt(rawId))
+            .filter((levelId): levelId is number => levelId !== null && levelId > 0);
+    };
 
     // 1. Types : on ne garde que les lignes « Communs » / « Variantes Communs ».
     const spellTypes: Record<string, unknown>[] = [];
@@ -1446,91 +1460,141 @@ async function runPassF(
     const { baseTypeIds, variantTypeIds } = resolveCommonSpellTypeIds(spellTypes);
     const commonTypeIds = new Set([...baseTypeIds, ...variantTypeIds]);
 
-    // 2. Sorts communs + ids de leurs niveaux (lecture en flux : on ne charge pas les 17k sorts).
+    // 2. Sorts : communs (type 21/463) + sorts de classe référencés par spell_variants.
     const commonSpellsRaw: Record<string, unknown>[] = [];
-    const neededLevelIds = new Set<number>();
+    const commonNeededLevelIds = new Set<number>();
+    const variantsPath = buildSnapshotDatasetFilePath(
+        baseDir,
+        snapshot.clientVersion,
+        snapshot.snapshotSha256,
+        "spell_variants",
+    );
+    const hasSpellVariants = existsSync(variantsPath);
+    const variantsRaw: Record<string, unknown>[] = [];
+    if (hasSpellVariants) {
+        await readDataset(snapshot, baseDir, "spell_variants", (record) => {
+            variantsRaw.push(record);
+        });
+    }
+    const classSpellIds = new Set(hasSpellVariants ? collectClassSpellIdsFromVariants(variantsRaw) : []);
+    const classSpellsRaw: Record<string, unknown>[] = [];
+    const classNeededLevelIds = new Set<number>();
     await readDataset(snapshot, baseDir, "spells", (record) => {
+        const id = toInt(record.id);
+        if (id !== null && classSpellIds.has(id)) {
+            classSpellsRaw.push(record);
+            for (const levelId of levelIdsOf(record)) classNeededLevelIds.add(levelId);
+        }
         const typeId = toInt(record.type_id ?? record.typeId);
         if (typeId === null || !commonTypeIds.has(typeId)) return;
         commonSpellsRaw.push(record);
-        const rawLevels = record.spell_levels ?? record.spellLevels;
-        const levelIds = Array.isArray(rawLevels)
-            ? rawLevels
-            : typeof rawLevels === "string"
-              ? rawLevels.split(/\s+/)
-              : [];
-        for (const rawId of levelIds) {
-            const levelId = toInt(rawId);
-            if (levelId !== null && levelId > 0) neededLevelIds.add(levelId);
-        }
+        for (const levelId of levelIdsOf(record)) commonNeededLevelIds.add(levelId);
     });
 
     // 3. Niveaux utiles uniquement (le snapshot en porte ~35k).
     const commonLevelsRaw: Record<string, unknown>[] = [];
+    const classLevelsRaw: Record<string, unknown>[] = [];
+    const neededLevelIds = new Set([...commonNeededLevelIds, ...classNeededLevelIds]);
     await readDataset(snapshot, baseDir, "spell_levels", (record) => {
         const levelId = toInt(record.id);
         if (levelId === null || !neededLevelIds.has(levelId)) return;
-        commonLevelsRaw.push(record);
+        if (commonNeededLevelIds.has(levelId)) commonLevelsRaw.push(record);
+        if (classNeededLevelIds.has(levelId)) classLevelsRaw.push(record);
     });
 
-    const built = buildCommonSpellsFromSnapshot({
+    const commonBuilt = buildCommonSpellsFromSnapshot({
         spellTypes,
         spells: commonSpellsRaw,
         spellLevels: commonLevelsRaw,
     });
-
-    const existing = await db.classSpellbook.findUnique({ where: { classId: COMMON_SPELLBOOK_CLASS_ID } });
-    const previousSpells = Array.isArray(existing?.spells)
-        ? (existing.spells as unknown as Record<string, unknown>[])
-        : null;
-    const changed = !existing || JSON.stringify(previousSpells) !== JSON.stringify(built);
-    if (!changed) {
-        log(`[F] ${built.length} sort(s) commun(s) inchangé(s) — aucune écriture.`);
-        return { pass: "f", created: 0, updated: 0, skipped: 1, ignoredEffects: 0 };
-    }
-
-    const diffEntries = diffCollection(previousSpells, built as unknown as Record<string, unknown>[], {
-        entityType: "spell",
-        labelPrefix: COMMON_SPELLBOOK_CLASS_NAME,
-        keys: SPELL_CHANGE_KEYS,
-    });
-    const journal: JournalEntry[] = diffEntries.map((entry) => ({
-        entityType: entry.entityType,
-        entityId: entry.entityId,
-        entityName: entry.entityName ?? `${COMMON_SPELLBOOK_CLASS_NAME} #${entry.entityId}`,
-        changeType: entry.changeType,
-        fields: (entry.fields ?? null) as JournalEntry["fields"],
-    }));
-
-    const created = existing ? 0 : 1;
-    const updated = existing ? 1 : 0;
-    log(
-        `[F] ${built.length} sort(s) commun(s) (${baseTypeIds.length} type(s) base, ${variantTypeIds.length} type(s) variante)` +
-            ` · ${diffEntries.length} entrée(s) de journal · ${existing ? "mise à jour" : "création"} du grimoire #${COMMON_SPELLBOOK_CLASS_ID}`,
-    );
-    if (!apply) {
-        log("[F] dry-run — aucune écriture.");
-        return { pass: "f", created, updated, skipped: 0, ignoredEffects: 0 };
-    }
-
-    const payload = built as unknown as Prisma.InputJsonValue;
-    await db.classSpellbook.upsert({
-        where: { classId: COMMON_SPELLBOOK_CLASS_ID },
-        create: {
+    const rows: { classId: number; className: string; spells: unknown[] }[] = [
+        {
             classId: COMMON_SPELLBOOK_CLASS_ID,
             className: COMMON_SPELLBOOK_CLASS_NAME,
-            spells: payload,
-            spellCount: built.length,
+            spells: commonBuilt,
         },
-        update: {
-            className: COMMON_SPELLBOOK_CLASS_NAME,
-            spells: payload,
-            spellCount: built.length,
-        },
-    });
-    await writeJournal(db, "CLASS_SPELLS", journal, runId);
-    log(`[F] appliqué : ${built.length} sort(s) commun(s) écrit(s) dans ClassSpellbook #${COMMON_SPELLBOOK_CLASS_ID}.`);
-    return { pass: "f", created, updated, skipped: 0, ignoredEffects: 0 };
+    ];
+    let classBookCount = 0;
+    if (hasSpellVariants) {
+        const classBooks = buildClassSpellbooksFromSnapshot({
+            variants: variantsRaw,
+            spells: classSpellsRaw,
+            spellLevels: classLevelsRaw,
+        });
+        classBookCount = classBooks.length;
+        for (const book of classBooks) {
+            rows.push({ classId: book.classId, className: book.className, spells: book.spells });
+        }
+        log(
+            `[F] ${commonBuilt.length} sort(s) commun(s) (${baseTypeIds.length} type(s) base, ${variantTypeIds.length} type(s) variante)` +
+                ` + ${classBookCount} grimoire(s) de classe depuis spell_variants`,
+        );
+    } else {
+        log(
+            `[F] ${commonBuilt.length} sort(s) commun(s) — dataset spell_variants absent du snapshot : grimoires de classe laissés intacts.`,
+        );
+    }
+
+    let created = 0;
+    let updated = 0;
+    let skipped = 0;
+    let journalCount = 0;
+    for (const row of rows) {
+        const existing = await db.classSpellbook.findUnique({ where: { classId: row.classId } });
+        const previousSpells = Array.isArray(existing?.spells)
+            ? (existing.spells as unknown as Record<string, unknown>[])
+            : null;
+        const nextSpells = row.spells as unknown as Record<string, unknown>[];
+        if (existing && JSON.stringify(previousSpells) === JSON.stringify(nextSpells)) {
+            skipped += 1;
+            continue;
+        }
+        const diffEntries = diffCollection(previousSpells, nextSpells, {
+            entityType: "spell",
+            labelPrefix: row.className,
+            keys: SPELL_CHANGE_KEYS,
+        });
+        const journal: JournalEntry[] = diffEntries.map((entry) => ({
+            entityType: entry.entityType,
+            entityId: entry.entityId,
+            entityName: entry.entityName ?? `${row.className} #${entry.entityId}`,
+            changeType: entry.changeType,
+            fields: (entry.fields ?? null) as JournalEntry["fields"],
+        }));
+        if (existing) updated += 1;
+        else created += 1;
+        journalCount += diffEntries.length;
+        if (!apply) {
+            log(
+                `[F] grimoire #${row.classId} ${row.className} : ${nextSpells.length} sort(s), ${diffEntries.length} entrée(s) de journal (${existing ? "mise à jour" : "création"})`,
+            );
+            continue;
+        }
+        const payload = nextSpells as unknown as Prisma.InputJsonValue;
+        await db.classSpellbook.upsert({
+            where: { classId: row.classId },
+            create: {
+                classId: row.classId,
+                className: row.className,
+                spells: payload,
+                spellCount: nextSpells.length,
+            },
+            update: {
+                className: row.className,
+                spells: payload,
+                spellCount: nextSpells.length,
+            },
+        });
+        await writeJournal(db, "CLASS_SPELLS", journal, runId);
+        log(
+            `[F] grimoire #${row.classId} ${row.className} : ${nextSpells.length} sort(s) écrit(s) (${existing ? "mise à jour" : "création"}).`,
+        );
+    }
+    log(
+        `[F] ${rows.length} grimoire(s) examiné(s) · ${created} création(s) · ${updated} mise(s) à jour · ${skipped} inchangé(s) · ${journalCount} entrée(s) de journal` +
+            `${apply ? "" : " · dry-run, aucune écriture"}`,
+    );
+    return { pass: "f", created, updated, skipped, ignoredEffects: 0 };
 }
 
 /**

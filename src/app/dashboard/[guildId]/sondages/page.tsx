@@ -3,7 +3,7 @@ import { getUserContext } from "@/server/actions/user-actions";
 import { redirect } from "next/navigation";
 import AccessDenied from "@/components/access-denied";
 import { isModuleEnabled } from "@/server/actions/module-actions";
-import { getPolls, checkCanCreatePoll, getMicroStatus, getPollSettings, getPollPublicConfig } from "@/server/actions/poll-actions";
+import { getPolls, checkCanCreatePoll, getPollSettings, getPollPublicConfig } from "@/server/actions/poll-actions";
 import { PollList } from "@/components/sondages/poll-list";
 import { PollCreator } from "@/components/sondages/poll-creator";
 import { UnifiedModuleHeader } from "@/components/layout/unified-module-header";
@@ -25,10 +25,9 @@ export default async function PollsPage({ params }: { params: Promise<{ guildId:
 
     // Fetch everything in parallel
     // 🔒 SECURITY: Admins use getPollSettings (full config), members use getPollPublicConfig (safe subset)
-    const [pollsResult, canCreateResult, microStatusResult, pollSettingsResult] = await Promise.all([
+    const [pollsResult, canCreateResult, pollSettingsResult] = await Promise.all([
         getPolls(guildId),
         checkCanCreatePoll(guildId),
-        getMicroStatus(guildId),
         isAdmin
             ? getPollSettings(guildId).catch(() => ({ success: false as const, data: null }))
             : getPollPublicConfig(guildId).catch(() => ({ success: false as const, data: null })),
@@ -36,13 +35,6 @@ export default async function PollsPage({ params }: { params: Promise<{ guildId:
 
     const polls = pollsResult.success ? (pollsResult.data as any[]) : [];
     const canCreate = canCreateResult.data?.canCreate || false;
-    const microStatus = microStatusResult.success && microStatusResult.data ? {
-        holder: microStatusResult.data.holder,
-        expiresAt: microStatusResult.data.expiresAt,
-        isMicroHolder: microStatusResult.data.isMicroHolder,
-        isAdmin: microStatusResult.data.isAdmin,
-        isSuperAdmin: microStatusResult.data.isSuperAdmin,
-    } : null;
 
     // La config Discord est lue une fois côté serveur (complète pour un admin,
     // publique pour un membre) et transmise au créateur : plus d'appel
@@ -67,7 +59,7 @@ export default async function PollsPage({ params }: { params: Promise<{ guildId:
                                 <div data-tour="sondages-create">
                                     <PollCreator
                                         guildId={guildId}
-                                        initialMicroStatus={microStatus}
+                                        isAdmin={user.isAdmin}
                                         initialPollSettings={initialPollSettings}
                                     />
                                 </div>

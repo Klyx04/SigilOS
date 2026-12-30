@@ -7,8 +7,6 @@ import { EncyclopediaItemDetail } from "@/components/ressources/EncyclopediaItem
 import { getEncyclopediaItemDetail } from "@/server/actions/encyclopedia-actions";
 import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
 
-const DETAIL_TABS = ["Obtention", "Recette", "Utilisation", "Achat / Échange PNJ"] as const;
-
 export default async function EncyclopediaItemPage({
     params,
 }: {
@@ -37,7 +35,7 @@ export default async function EncyclopediaItemPage({
                 <p className="reg-eyebrow">Encyclopédie · Fiche objet</p>
                 <span className="text-caption text-muted-foreground">Catalogue local Dofus</span>
             </div>
-            <EncyclopediaItemDetail guildId={guildId} detail={result.data} tabs={DETAIL_TABS} />
+            <EncyclopediaItemDetail guildId={guildId} detail={result.data} />
         </div>
     );
 }

@@ -26,7 +26,7 @@ const SORTS: { value: EncyclopediaSort; label: string }[] = [
     { value: "level-asc", label: "Niveau (bas → haut)" },
     { value: "name-asc", label: "Nom (A → Z)" },
     { value: "weight-desc", label: "Poids (lourd → léger)" },
-    { value: "price-desc", label: "Prix PNJ (élevé → bas)" },
+    { value: "price-desc", label: "Prix de base (élevé → bas)" },
     { value: "recent", label: "Mise à jour récente" },
 ];
 

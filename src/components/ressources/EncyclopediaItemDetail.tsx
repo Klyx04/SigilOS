@@ -10,7 +10,15 @@ import { getClass } from "@/lib/dofus-assets";
 import { cn } from "@/lib/utils";
 import { iconVersionOf, withItemImageVersion } from "@/lib/market/item-image";
 import { statIconForEffect } from "@/lib/dofus-stat-icons";
-import { formatDropPercent } from "@/lib/ressources/encyclopedia-search";
+import {
+    ENCYCLOPEDIA_CATEGORY_LABELS,
+    formatDropPercent,
+    type EncyclopediaCategory,
+} from "@/lib/ressources/encyclopedia-search";
+import {
+    buildEncyclopediaDetailTabs,
+    type EncyclopediaDetailTabKey,
+} from "@/lib/ressources/encyclopedia-detail-tabs";
 import type { EncyclopediaItemDetail } from "@/server/actions/encyclopedia-actions";
 
 const FALLBACK_ITEM_ICON = "/assets/dofus/game-icons/dofus.png";
@@ -143,13 +151,17 @@ function RewardItemLinks({
 export function EncyclopediaItemDetail({
     guildId,
     detail,
-    tabs,
 }: {
     guildId: string;
     detail: EncyclopediaItemDetail;
-    tabs: readonly string[];
 }) {
-    const [activeTab, setActiveTab] = useState(tabs[0] || "Obtention");
+    const tabs = buildEncyclopediaDetailTabs({
+        hasRecipe: Boolean(detail.recipe),
+        usageCount: detail.usage.length,
+        npcShopCount: detail.npcShops.length,
+    });
+    const [activeTab, setActiveTab] = useState<EncyclopediaDetailTabKey>("obtention");
+    const currentTab = tabs.some((tab) => tab.key === activeTab) ? activeTab : (tabs[0]?.key ?? "obtention");
     const effects = Array.isArray(detail.nativeEffects) ? (detail.nativeEffects as Record<string, unknown>[]) : [];
 
     return (
@@ -193,24 +205,41 @@ export function EncyclopediaItemDetail({
                         <dl className="da-encyclo-facts mt-4">
                             <div>
                                 <dt>Catégorie</dt>
-                                <dd>{detail.category}</dd>
+                                <dd>
+                                    {ENCYCLOPEDIA_CATEGORY_LABELS[detail.category as EncyclopediaCategory] ??
+                                        detail.category}
+                                </dd>
                             </div>
                             <div>
                                 <dt>Poids</dt>
                                 <dd className="reg-mono">{detail.realWeight != null ? `${detail.realWeight} pods` : "—"}</dd>
                             </div>
                             <div>
-                                <dt>Prix PNJ</dt>
-                                <dd className="reg-mono">{detail.priceNpc != null ? `${detail.priceNpc.toLocaleString("fr-FR")} kamas` : "—"}</dd>
+                                <dt title="Valeur de base de l'objet dans les données du jeu — ce n'est pas un prix de vente auprès d'un PNJ.">
+                                    Prix de base
+                                </dt>
+                                <dd className="reg-mono">
+                                    {detail.priceNpc != null && detail.priceNpc > 0
+                                        ? `${detail.priceNpc.toLocaleString("fr-FR")} kamas`
+                                        : "—"}
+                                </dd>
                             </div>
                             <div>
-                                <dt>Recette de craft</dt>
-                                <dd>{detail.recipe ? "Oui" : "Non"}</dd>
+                                <dt>Fabrication</dt>
+                                <dd>{detail.recipe ? "Recette disponible" : "Aucune recette"}</dd>
                             </div>
                             {detail.usage.length > 0 && (
                                 <div>
                                     <dt>Utilisée dans</dt>
-                                    <dd>{detail.usage.length} recette{detail.usage.length > 1 ? "s" : ""}</dd>
+                                    <dd>
+                                        <button
+                                            type="button"
+                                            onClick={() => setActiveTab("usage")}
+                                            className="cursor-pointer underline underline-offset-2 hover:text-foreground"
+                                        >
+                                            {detail.usage.length} recette{detail.usage.length > 1 ? "s" : ""}
+                                        </button>
+                                    </dd>
                                 </div>
                             )}
                             {detail.itemSet && (
@@ -291,20 +320,20 @@ export function EncyclopediaItemDetail({
                 <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Détail de l'objet">
                     {tabs.map((tab) => (
                         <button
-                            key={tab}
+                            key={tab.key}
                             type="button"
                             role="tab"
-                            aria-selected={activeTab === tab}
-                            onClick={() => setActiveTab(tab)}
-                            className={cn("da-encyclo-tab", activeTab === tab && "da-encyclo-tab-active")}
+                            aria-selected={currentTab === tab.key}
+                            onClick={() => setActiveTab(tab.key)}
+                            className={cn("da-encyclo-tab", currentTab === tab.key && "da-encyclo-tab-active")}
                         >
-                            {tab}
+                            {tab.label}
                         </button>
                     ))}
                 </div>
             </section>
 
-            {activeTab === "Obtention" && (
+            {currentTab === "obtention" && (
                 <section className="da-encyclo-panel p-4 sm:p-5" aria-label="Obtention">
                     <div className="flex items-center justify-between gap-2">
                         <h2 className="da-encyclo-section-title flex items-center gap-2">
@@ -564,13 +593,12 @@ export function EncyclopediaItemDetail({
                 </section>
             )}
 
-            {activeTab === "Recette" && (
-                <section className="da-encyclo-panel p-4 sm:p-5" aria-label="Recette">
+            {currentTab === "recipe" && detail.recipe && (
+                <section className="da-encyclo-panel p-4 sm:p-5" aria-label="Recette de fabrication">
                     <h2 className="da-encyclo-section-title flex items-center gap-2">
                         <Hammer className="h-4 w-4" aria-hidden="true" />
-                        Recette
+                        Recette de fabrication
                     </h2>
-                    {detail.recipe ? (
                         <div className="mt-3 space-y-3">
                             <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
                                 {detail.recipe.jobIconUrl && (
@@ -687,30 +715,10 @@ export function EncyclopediaItemDetail({
                                 )}
                             </div>
                         </div>
-                    ) : (
-                        <div className="mt-3 space-y-1.5">
-                            <p className="text-sm text-muted-foreground">
-                                Aucune recette de fabrication pour cet objet.
-                            </p>
-                            {detail.usage.length > 0 && (
-                                <p className="text-xs text-muted-foreground">
-                                    Il est utilisé comme ingrédient dans {detail.usage.length} recette
-                                    {detail.usage.length > 1 ? "s" : ""}.{" "}
-                                    <button
-                                        type="button"
-                                        onClick={() => setActiveTab("Utilisation")}
-                                        className="da-ressources-back cursor-pointer underline-offset-2 hover:underline"
-                                    >
-                                        Voir les recettes
-                                    </button>
-                                </p>
-                            )}
-                        </div>
-                    )}
                 </section>
             )}
 
-            {activeTab === "Achat / Échange PNJ" && (
+            {currentTab === "npc" && (
                 <section className="da-encyclo-panel p-4 sm:p-5" aria-label="Achat ou échange auprès d'un PNJ">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                         <h2 className="da-encyclo-section-title flex items-center gap-2">
@@ -793,8 +801,8 @@ export function EncyclopediaItemDetail({
                 </section>
             )}
 
-            {activeTab === "Utilisation" && (
-                <section className="da-encyclo-panel p-4 sm:p-5" aria-label="Utilisation">
+            {currentTab === "usage" && (
+                <section className="da-encyclo-panel p-4 sm:p-5" aria-label="Recettes qui utilisent cet objet">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                         <h2 className="da-encyclo-section-title flex items-center gap-2">
                             <Users className="h-4 w-4" aria-hidden="true" />
@@ -804,6 +812,9 @@ export function EncyclopediaItemDetail({
                             {detail.usage.length} recette{detail.usage.length > 1 ? "s" : ""}
                         </span>
                     </div>
+                    <p className="mt-2 text-xs text-muted-foreground">
+                        Recettes dans lesquelles cet objet entre comme ingrédient.
+                    </p>
                     {detail.usage.length === 0 ? (
                         <p className="mt-3 text-sm text-muted-foreground">
                             Aucune recette locale n&apos;utilise cet objet pour le moment.

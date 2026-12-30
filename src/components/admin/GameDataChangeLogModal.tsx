@@ -64,7 +64,7 @@ const FIELD_LABELS: Record<string, string> = {
     effects: "Effets",
     hasRecipe: "Recette",
     realWeight: "Poids",
-    priceNpc: "Prix PNJ",
+    priceNpc: "Prix de base",
     itemSetId: "Panoplie (id)",
     itemSetName: "Panoplie",
     isLegendary: "Légendaire",

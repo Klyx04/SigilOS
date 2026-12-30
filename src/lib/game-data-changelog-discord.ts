@@ -413,7 +413,7 @@ function buildItemCard(input: CardInput): ChangelogCard | null {
             summaryLines.push(summaryLine("Description", asString(before.description), asString(after.description), "MODIFIED"));
         }
         if ((asNumber(before.price) ?? 0) !== (asNumber(after.price) ?? 0)) {
-            summaryLines.push(summaryLine("Prix PNJ", String(asNumber(before.price) ?? 0), String(asNumber(after.price) ?? 0), "MODIFIED"));
+            summaryLines.push(summaryLine("Prix de base", String(asNumber(before.price) ?? 0), String(asNumber(after.price) ?? 0), "MODIFIED"));
         }
         if (!sameEffectSet(before.effects, after.effects)) {
             beforeBlock = { heading: "Anciens effets", lines: formatEffectList(before.effects, input.lookups) };

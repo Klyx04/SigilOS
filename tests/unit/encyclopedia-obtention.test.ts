@@ -486,7 +486,8 @@ describe("fiche objet — câblage UI et action", () => {
         expect(ui).toContain("Achat / Échange à un PNJ");
         expect(ui).toContain("jobIconUrl");
         expect(ui).toContain("Utilisation — recettes");
-        expect(ui).toContain("Voir les recettes");
+        expect(ui).toContain("buildEncyclopediaDetailTabs");
+        expect(ui).not.toContain("Aucune recette de fabrication pour cet objet.");
         expect(ui).toContain("quest.steps");
         expect(ui).toContain("QuestObjectiveRow");
         expect(ui).toContain("RewardRatioChip");
@@ -499,7 +500,8 @@ describe("fiche objet — câblage UI et action", () => {
             ),
             "utf8",
         );
-        expect(page).toContain("Achat / Échange PNJ");
+        expect(page).toContain("<EncyclopediaItemDetail guildId={guildId} detail={result.data} />");
+        expect(page).not.toContain("DETAIL_TABS");
 
         const serviceForm = readFileSync(
             path.join(

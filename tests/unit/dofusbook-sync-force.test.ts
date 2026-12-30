@@ -19,6 +19,7 @@ import { processDofusbookRawData } from "@/lib/dofusbook-utils";
 import { buildDofusbookClientFetchUrl } from "@/lib/dofusbook-sign";
 import { applyVariantsToBuild } from "@/lib/dofus-variant-utils";
 import { resolveDofusStatTheme } from "@/lib/dofus-stats-theme";
+import { readPreviewSources } from "./preview-sources";
 
 const ROOT = process.cwd();
 const read = (rel: string) => readFileSync(path.join(ROOT, rel), "utf8");
@@ -123,7 +124,7 @@ describe("rafraîchissement forcé — URL signée du worker", () => {
 
 describe("chaîne de synchro — verrous de source", () => {
     const worker = read("cloudflare-workers/dofusbook-proxy/worker.js");
-    const preview = read("src/components/dofus/dofusbook-preview.tsx");
+    const preview = readPreviewSources();
     const gallery = read("src/app/dashboard/[guildId]/galerie-stuff/gallery-client.tsx");
     const actions = read("src/server/actions/gallery-actions.ts");
     const bake = read("src/lib/dofusbook-client-bake.ts");
@@ -309,7 +310,7 @@ describe("résistances secondaires, malus et exo — mesurés sur le build 22329
     });
 
     it("la fiche d'item colore les malus et affiche l'icône de l'effet", () => {
-        const preview = read("src/components/dofus/dofusbook-preview.tsx");
+        const preview = readPreviewSources();
 
         expect(preview).toContain("fx.value < 0 || fx.max < 0");
         expect(preview).toContain("? \"text-danger\"");
@@ -317,7 +318,7 @@ describe("résistances secondaires, malus et exo — mesurés sur le build 22329
     });
 
     it("les exo/over portent une pastille de rune sur les slots (miniature + équipement)", () => {
-        const preview = read("src/components/dofus/dofusbook-preview.tsx");
+        const preview = readPreviewSources();
 
         expect(preview).toContain("function FmBadges(");
         expect(preview).toContain("<FmBadges stats={data.smithmagic?.[slot.s]}");
@@ -326,7 +327,7 @@ describe("résistances secondaires, malus et exo — mesurés sur le build 22329
     });
 
     it("l'éditeur de variante reste fermé au visiteur sur TOUS les slots", () => {
-        const preview = read("src/components/dofus/dofusbook-preview.tsx");
+        const preview = readPreviewSources();
 
         expect(preview).toContain("const openVariantSlot = canPersistVariant ? setVariantModalSlot : undefined;");
         expect(preview).not.toContain("onOpenVariant={setVariantModalSlot}");

@@ -21,6 +21,8 @@ import {
     validateVariantSlot,
 } from "@/lib/dofus-variant-rules";
 
+import { readPreviewSources } from "./preview-sources";
+
 const ROOT = process.cwd();
 const read = (rel: string) => readFileSync(path.join(ROOT, rel), "utf8");
 
@@ -175,7 +177,7 @@ describe("branchement — serveur autoritaire, client indicatif", () => {
 
     it("la liste des objets proposeés masque ceux déjà équipés", () => {
         const modal = read("src/components/dofus/item-variant-modal.tsx");
-        const preview = read("src/components/dofus/dofusbook-preview.tsx");
+        const preview = readPreviewSources();
 
         expect(modal).toContain("unavailableIds?: number[]");
         expect(modal).toContain("déjà équipé(s) masqué(s)");

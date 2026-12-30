@@ -26,6 +26,7 @@ import {
 } from "@/lib/dofus-set-bonuses";
 import { applyVariantsToBuild, explainVariantRefusal } from "@/lib/dofus-variant-utils";
 import { normalizeItemSet, normalizeSince, nextPageState } from "@/lib/item-sets-siphon";
+import { readPreviewSources } from "./preview-sources";
 
 function buildWithSet(stuffItem: Record<string, number>) {
     return {
@@ -418,7 +419,7 @@ describe("branchement — les surfaces passent les panoplies du build", () => {
     const read = (rel: string) => readFileSync(path.join(process.cwd(), rel), "utf8");
 
     it("miniature, carte de galerie et profil transmettent `itemSets`", () => {
-        const preview = read("src/components/dofus/dofusbook-preview.tsx");
+        const preview = readPreviewSources();
         const gallery = read("src/app/dashboard/[guildId]/galerie-stuff/gallery-client.tsx");
         const buildsCard = read("src/components/profile/builds-card.tsx");
 

@@ -36,14 +36,24 @@ describe("COMMON_SPELLS", () => {
         expect(new Set(COMMON_SPELLS.map((s) => s.id)).size).toBe(COMMON_SPELLS.length);
     });
 
-    it("Flamiche garde ses jets écrits à la main (non siphonnés — reste tracé en ROADMAP)", () => {
-        const flamiche = COMMON_SPELLS.find((s) => s.name === "Flamiche");
+    it("Flamiche porte les jets officiels siphonnés (plus de jets écrits à la main)", () => {
+        const flamiche = COMMON_SPELLS.find((s) => s.id === 99001);
         expect(flamiche).toBeDefined();
+        expect(flamiche?.name).toBe("Flamiche");
+        // Grade par défaut = plus haut grade accessible (niv. 200) : grade 2.
+        expect(flamiche?.grade).toBe(2);
         expect(flamiche?.apCost).toBe(2);
-        expect(flamiche?.maxRange).toBe(6);
-        expect(flamiche?.damages[0].min).toBe(9);
-        expect(flamiche?.damages[0].max).toBe(11);
-        // La description, elle, est officielle : Flamiche tape dans le **meilleur élément**.
+        expect(flamiche?.maxRange).toBe(8);
+        expect(flamiche?.damages[0]).toMatchObject({ min: 8, max: 10 });
+        expect(flamiche?.critDamages?.[0]).toMatchObject({ min: 11, max: 13 });
+
+        // Le grade 1 officiel (niv. 97, portée 6) porte bien ses propres jets normaux/critiques.
+        const grade1 = flamiche?.grades?.find((g) => g.grade === 1);
+        expect(grade1).toBeDefined();
+        expect(grade1?.maxRange).toBe(6);
+        expect(grade1?.damages[0]).toMatchObject({ min: 6, max: 8 });
+        expect(grade1?.critDamages?.[0]).toMatchObject({ min: 9, max: 11 });
+        // La description officielle : Flamiche tape dans le **meilleur élément**.
         expect(flamiche?.description).toContain("meilleur élément");
     });
 });

@@ -182,7 +182,7 @@ describe("outil copilote docs", () => {
             expect(card.kind).toBe("doc");
             expect(card.domain).toBe("docs");
             expect(card.href.startsWith("/docs/")).toBe(true);
-            expect(JSON.stringify(card)).not.toMatch(/<(script|p|h2|strong)>/);
+            expect(JSON.stringify(card)).not.toMatch(/<(script|p|h2|strong)>/i);
         }
     });
 

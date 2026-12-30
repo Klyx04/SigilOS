@@ -70,16 +70,17 @@ describe("npc-name — règles pures (id lu dans la donnée déjà stockée)", (
 describe("npc-name — câblage (dashboard ET embed, même source)", () => {
     it("le post publie la référence et l'embed la pose — sans appel réseau", () => {
         const src = readSource("src/server/actions/dungeon-finder-actions.ts");
-        expect(src).toContain("questNpc: resolveQuestNpc(questContentById.get(Number(p.questId)), npcEntries)");
+        expect(src).toContain("questNpc: await resolveQuestNpcLocal(questContentById.get(Number(p.questId)))");
         expect(src).toContain("questNpc?: { id: number; name: string } | null");
         // Même résolveur pour l'embed Discord (donc site et Discord ne divergent pas).
         expect(src).toContain("async function resolvePostQuestNpc(");
         expect(src).toContain('if (post.mode === "QUETE") {');
         expect(src).toContain('fields.push({ name: "🧑‍🌾 Aller voir", value: npc.name, inline: true })');
-        // La source est LOCALE : aucun fetch DofusDB pour un nom de PNJ.
-        const npcData = readSource("src/server/game/npc-data.ts");
-        expect(npcData).toContain('"prisma", "seed-data", "npcs", "npcs-client.json"');
-        expect(npcData).not.toContain("fetch(");
+        // La source est LOCALE : annuaire client (snapshot + repli statique), aucun fetch DofusDB.
+        const npcCatalog = readSource("src/server/game/npc-catalog.ts");
+        expect(npcCatalog).toContain('"prisma", "seed-data", "npcs", "npcs-client.json"');
+        expect(npcCatalog).not.toContain("fetch(");
+        expect(src).not.toContain("getNpcEntries");
         const lib = readSource("src/lib/npc-name.ts");
         expect(lib).not.toContain("fetch(");
     });

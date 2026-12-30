@@ -38,9 +38,8 @@ import {
     removePostDatePollVotesForVoter,
 } from "@/server/polls/post-date-poll-service";
 import { questMapIdFromImageUrl, resolveQuestMinimap, type QuestMinimap } from "@/lib/quest-minimap";
-import { resolveQuestNpc } from "@/lib/npc-name";
 import { getWorldmapData, getWorldsData } from "@/server/game/worldmap-data";
-import { getNpcEntries } from "@/server/game/npc-data";
+import { resolveQuestNpcLocal } from "@/server/game/npc-catalog";
 import { buildClassDispatchFields, buildClassSelectRow, type DispatchEntry } from "@/server/discord-class-dispatch";
 import { syncDjMirror } from "@/server/agenda-mirror-sync";
 import { withDjSerializableTransaction } from "@/server/dj-join-transaction";
@@ -1658,7 +1657,7 @@ async function resolvePostQuestNpc(questId: number | null | undefined): Promise<
     const id = Number(questId);
     if (!Number.isSafeInteger(id) || id <= 0) return null;
     const quest = await db.gameQuest.findFirst({ where: { dofusDbId: id }, select: { contentJson: true } });
-    return resolveQuestNpc(quest?.contentJson, getNpcEntries());
+    return resolveQuestNpcLocal(quest?.contentJson);
 }
 
 async function buildPostEmbed(post: any, authorName: string, guildId: string, acceptedParticipants: any[] = []) {
@@ -4329,9 +4328,7 @@ export async function getDjPosts(
            aucun siphon, aucune migration — et l'image de l'embed Discord lit la même source. */
         const worldmapData = getWorldmapData();
         const worldsData = getWorldsData();
-        /* 🧑‍🌾 PNJ donneur : la table locale est lue **une fois** (cache process) — le nom vient du
-           client Dofus siphonné, pas d'un appel réseau à l'affichage. */
-        const npcEntries = getNpcEntries();
+        /* 🧑‍🌾 PNJ donneur : annuaire client (snapshot + repli statique) — aucun appel réseau. */
 
         const data = await Promise.all(posts.map(async (p: any) => {
             let questUrl = p.questUrl;
@@ -4350,7 +4347,7 @@ export async function getDjPosts(
                     worldsData,
                     questMapIdFromImageUrl(questMapById.get(Number(p.questId)) ?? null)
                 ),
-                questNpc: resolveQuestNpc(questContentById.get(Number(p.questId)), npcEntries),
+                questNpc: await resolveQuestNpcLocal(questContentById.get(Number(p.questId))),
             };
         }));
 
@@ -4465,13 +4462,12 @@ export async function getDjPostById(
                 questImageUrl = questRow.imageUrl;
                 const worldmapData = getWorldmapData();
                 const worldsData = getWorldsData();
-                const npcEntries = getNpcEntries();
                 questMinimap = resolveQuestMinimap(
                     worldmapData,
                     worldsData,
                     questMapIdFromImageUrl(questImageUrl)
                 );
-                questNpc = resolveQuestNpc(questRow.contentJson, npcEntries);
+                questNpc = await resolveQuestNpcLocal(questRow.contentJson);
             }
         }
 

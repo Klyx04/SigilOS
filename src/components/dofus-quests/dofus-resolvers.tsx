@@ -46,19 +46,44 @@ async function fetchDofusDB(endpoint: string) {
 }
 
 // ─── NPC Name + Coords Resolver ───────────────────────────────────────────────
+const npcNameCache = new Map<string, string | null>();
+
 export function NpcName({ npcId, fallback }: { npcId?: string; fallback?: string }) {
-    const [data, setData] = useState<{ name: string; x?: number; y?: number } | null>(null);
+    const [name, setName] = useState<string | null>(() => (npcId ? (npcNameCache.get(npcId) ?? null) : null));
 
     useEffect(() => {
         if (!npcId) return;
-        fetchDofusDB(`/npcs/${npcId}`).then((d) => {
-            if (d?.name?.fr) setData({ name: d.name.fr, x: d.subarea?.x, y: d.subarea?.y });
-            else if (d?.name) setData({ name: d.name });
-        });
+        const cached = npcNameCache.get(npcId);
+        if (cached !== undefined) {
+            setName(cached);
+            return;
+        }
+        let cancelled = false;
+        setName(null);
+        fetch(`/api/npcs/${encodeURIComponent(npcId)}`, { cache: "force-cache" })
+            .then(async (res) => {
+                if (res.ok) {
+                    const rawName = ((await res.json()) as { name?: unknown }).name;
+                    const clean = typeof rawName === "string" && rawName.trim() ? rawName.trim() : null;
+                    return { cacheable: true, name: clean };
+                }
+                // Seul un 404 est définitif ; 401/429/500 restent hors cache pour être retentis.
+                return { cacheable: res.status === 404, name: null };
+            })
+            .then((result) => {
+                if (result.cacheable) npcNameCache.set(npcId, result.name);
+                if (!cancelled) setName(result.name);
+            })
+            .catch(() => {
+                if (!cancelled) setName(null);
+            });
+        return () => {
+            cancelled = true;
+        };
     }, [npcId]);
 
     if (!npcId) return <span>{fallback || "PNJ"}</span>;
-    return <span className="text-info font-bold italic">{data?.name || fallback || `PNJ #${npcId}`}</span>;
+    return <span className="text-info font-bold italic">{name || fallback || `PNJ #${npcId}`}</span>;
 }
 
 // ─── Item Resolver with Icon ──────────────────────────────────────────────────

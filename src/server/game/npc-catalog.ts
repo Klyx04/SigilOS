@@ -17,6 +17,7 @@ import { db } from "@/lib/prisma";
 import { logger } from "@/lib/logger";
 import { streamNdjsonRecords } from "@/server/game-data-ndjson";
 import { clientSnapshotDatasetPath } from "@/server/game-data-snapshot-storage";
+import { npcIdFromQuestContent } from "@/lib/npc-name";
 import {
     buildNpcCatalog,
     getNpcCatalogEntry as getNpcEntryFromIndex,
@@ -204,6 +205,14 @@ export async function searchClientNpcEntries(query: string, limit = 15): Promise
 export async function getClientNpcEntry(id: number | string | null | undefined): Promise<NpcCatalogEntry | null> {
     const catalog = await loadNpcCatalog();
     return getNpcEntryFromIndex(catalog, id);
+}
+
+/** PNJ donneur d'une quête (id lu dans `contentJson`, nom dans l'annuaire client) — jamais inventé. */
+export async function resolveQuestNpcLocal(content: unknown): Promise<{ id: number; name: string } | null> {
+    const id = npcIdFromQuestContent(content);
+    if (!id) return null;
+    const npc = await getClientNpcEntry(id);
+    return npc ? { id: npc.id, name: npc.name } : null;
 }
 
 export async function getClientNpcQuests(npcId: number): Promise<NpcQuestLink[]> {

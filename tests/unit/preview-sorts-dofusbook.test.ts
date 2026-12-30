@@ -12,9 +12,9 @@
 
 import { describe, expect, it } from "vitest";
 import { existsSync, readFileSync } from "node:fs";
+import { readPreviewSources } from "./preview-sources";
 
 const SPELLS_TAB = "src/components/dofus/dofus-spells-tab.tsx";
-const PREVIEW = "src/components/dofus/dofusbook-preview.tsx";
 
 const read = (path: string) => readFileSync(path, "utf8");
 const codeOnly = (source: string) =>
@@ -138,7 +138,7 @@ describe("Preview build — onglet Sorts façon Dofusbook", () => {
     });
 
     it("reste branché dans DofusbookPreview", () => {
-        const preview = codeOnly(read(PREVIEW));
+        const preview = codeOnly(readPreviewSources());
         expect(preview).toContain('import { DofusSpellsTab } from "@/components/dofus/dofus-spells-tab";');
         expect(preview).toContain("<DofusSpellsTab");
         expect(preview).toContain("build={buildForSpells}");

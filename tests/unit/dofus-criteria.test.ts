@@ -17,6 +17,7 @@ import {
     renderDofusbookConstraints,
 } from "@/lib/dofus-criteria";
 import { processDofusbookRawData } from "@/lib/dofusbook-utils";
+import { readPreviewSources } from "./preview-sources";
 
 const ROOT = process.cwd();
 const read = (rel: string) => readFileSync(path.join(ROOT, rel), "utf8");
@@ -129,7 +130,7 @@ describe("chaîne complète — payload → item → fiche", () => {
     });
 
     it("la fiche d'item affiche la condition", () => {
-        const preview = read("src/components/dofus/dofusbook-preview.tsx");
+        const preview = readPreviewSources();
 
         expect(preview).toContain("renderDofusbookConstraints(item.constraints)");
         expect(preview).toContain("<span className=\"font-semibold text-warning\">Condition</span>");

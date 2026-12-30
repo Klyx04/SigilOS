@@ -1,6 +1,6 @@
 # Plan — Copilote de recherche Sigil (Ctrl+K conversationnel)
 
-> Statut : **en cours** — vague 0 (contrat) livrée, vagues 1 à 2c en parallèle.
+> Statut : **en cours** — vague 0 (contrat) et vagues 1 à 2c livrées, vague 3 planifiée.
 > Périmètre : dashboard de la guilde courante + données de jeu partagées.
 > Exclus structurellement : God, VPS, secrets, logs internes, autres guildes.
 
@@ -69,7 +69,7 @@ Un « RAG d'outils » local et déterministe, sans LLM libre et sans nouvelle in
 - **Vague 2b — builds structurés** : filtres élément / classe / niveau / auteur sur `GalleryBuild`,
   tolérance aux fautes sur les noms de classes et d'éléments, réponse « N builds trouvés ».
 - **Vague 2c — jeu & contenus** : `gameData`, `docs`, `resources`, `commands`, `almanax`.
-- **Vague 3 — index statique client** : MiniSearch shardé (pages, docs, données de jeu) généré au build,
+- **Vague 3 — index statique client (planifiée)** : MiniSearch shardé (pages, docs, données de jeu) généré au build,
   cache navigateur versionné, latence quasi nulle et VPS épargné.
 - **Vague 4 — durcissement & charge** : quotas, coalescing, tests adversariaux, budget de requêtes, observabilité
   anonyme par domaine.
@@ -96,3 +96,17 @@ Un « RAG d'outils » local et déterministe, sans LLM libre et sans nouvelle in
   quota dépassé → 429, réponse conforme au contrat.
 - Outils : chaque outil renvoie `[]` sans permission ou module off, filtre par `guildId`, ne fuit aucun champ sensible.
 - UI : états vide / chargement / erreur / quota, navigation clavier, focus, `aria-live`, responsive.
+
+## 7. Harnais
+
+Toute évolution du copilote (Ctrl+K, recherche globale) suit le skill **`.agents/skills/copilote-recherche/`** :
+contrat d'abord, checklist outil/routeur, invariants fail-closed, vérification Prisma régénérée, tests
+ciblés puis suite complète, PR via `lot-pr`, bêta via `vps-ops`.
+
+Leçons du premier bug bêta (requête « des dj planifié cette semaine ? des krala? ») intégrées au skill :
+
+- vérifier les sélecteurs Prisma contre `prisma/schema.prisma` et **régénérer le client** avant `tsc`
+  (les tests mockés ne valident pas les noms de champs) ;
+- extraire une **cible générique** pour events/donjons, jamais une règle adossée à un seul exemple ;
+- associer les **périodes** (« planifié », « cette semaine »…) au domaine `events` ;
+- prévoir un **repli flou borné** quand un filtre `contains` ne suffit pas (« krala » → « Kralamoure »).

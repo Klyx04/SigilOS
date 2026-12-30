@@ -4,10 +4,14 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link";
 import { io, type Socket } from "socket.io-client";
 import {
+    Check,
+    Clock,
+    Copy,
     Crown,
     HelpCircle,
     Loader2,
     LogOut,
+    RotateCcw,
     Users,
 } from "lucide-react";
 import { buildWsUrl } from "@/lib/socket-utils";
@@ -29,6 +33,7 @@ import {
 import type { PlayerView } from "@/lib/games/skull-king/view";
 import {
     type BotLevel,
+    type SkullKingActiveRoomMessage,
     type SkullKingErrorPayload,
     type SkullKingEventPayload,
     type SkullKingPreset,
@@ -36,6 +41,8 @@ import {
     type SkullKingPrivatePayload,
     type SkullKingRoomSummary,
     type SkullKingStateMessage,
+    type SkullKingTempo,
+    type SkullKingTimerMessage,
 } from "@/lib/games/skull-king/protocol";
 import { MiniGameShell } from "@/components/games/shell/MiniGameShell";
 import { MiniGameHeader } from "@/components/games/shell/MiniGameHeader";
@@ -67,6 +74,107 @@ import { SkullKingGameEnd, SkullKingRoundScore } from "./SkullKingScore";
 function seatPlayerName(view: PlayerView, seat: number): string {
     if (view.ghost && view.ghost.seat === seat) return "Le Fantôme de Barbe-Grise";
     return view.players.find((player) => player.seat === seat)?.name ?? `Siège ${seat + 1}`;
+}
+
+const TIMER_KIND_LABELS: Record<SkullKingTimerMessage["kind"], string> = {
+    bid: "Mise",
+    card: "Carte",
+    ability: "Pouvoir / choix",
+    score: "Scores",
+};
+
+/** Synchronise `?room=SK-...` dans l'URL (F5 réutilise `initialRoomId`) et nettoie en sortie. */
+function syncRoomUrl(roomId: string | null, spectate = false): void {
+    if (typeof window === "undefined") return;
+    try {
+        const url = new URL(window.location.href);
+        if (roomId) {
+            url.searchParams.set("room", roomId);
+        } else {
+            url.searchParams.delete("room");
+        }
+        if (roomId && spectate) {
+            url.searchParams.set("spectate", "1");
+        } else {
+            url.searchParams.delete("spectate");
+        }
+        window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
+    } catch {
+        // URL indisponible (environnement de test) : rien à synchroniser.
+    }
+}
+
+/**
+ * Compte à rebours sobre et accessible : lit l'échéance serveur (`deadlineAt`) et
+ * l'offset d'horloge (`serverTime`), tick léger côté client, aucun aria-live sur le
+ * nombre qui défile (`role="timer"` est muet par défaut).
+ */
+function ActionTimer({
+    timer,
+    serverTime,
+    serverOffset,
+    view,
+}: {
+    timer: SkullKingTimerMessage;
+    serverTime: number;
+    serverOffset: number;
+    view: PlayerView;
+}) {
+    // `null` au premier rendu (SSR + hydratation) : le temps restant est alors
+    // calculé depuis l'heure serveur du message, identique des deux côtés.
+    const [now, setNow] = useState<number | null>(null);
+    useEffect(() => {
+        setNow(Date.now());
+        const interval = setInterval(() => {
+            if (typeof document !== "undefined" && document.hidden) return;
+            setNow(Date.now());
+        }, 250);
+        const onVisibility = () => {
+            if (typeof document !== "undefined" && !document.hidden) setNow(Date.now());
+        };
+        if (typeof document !== "undefined") {
+            document.addEventListener("visibilitychange", onVisibility);
+        }
+        return () => {
+            clearInterval(interval);
+            if (typeof document !== "undefined") {
+                document.removeEventListener("visibilitychange", onVisibility);
+            }
+        };
+    }, [timer.deadlineAt, timer.kind, timer.seat]);
+    const remainingMs = Math.max(
+        0,
+        now === null
+            ? timer.deadlineAt - serverTime
+            : timer.deadlineAt - (now + serverOffset),
+    );
+    const seconds = Math.ceil(remainingMs / 1000);
+    const kindLabel = TIMER_KIND_LABELS[timer.kind];
+    const seatName = timer.seat !== null ? seatPlayerName(view, timer.seat) : null;
+    const reserveSeconds =
+        timer.kind === "card" && timer.reserveMs !== undefined
+            ? Math.ceil(timer.reserveMs / 1000)
+            : null;
+    const label = `${kindLabel}${seatName ? ` — ${seatName}` : ""} : ${seconds} seconde${seconds > 1 ? "s" : ""} restante${seconds > 1 ? "s" : ""}`;
+    return (
+        <span
+            className="da-sk-timer"
+            role="timer"
+            aria-label={label}
+            data-kind={timer.kind}
+            data-urgent={remainingMs <= 5000 ? "true" : undefined}
+        >
+            <Clock size={13} aria-hidden="true" />
+            <span className="da-sk-timer-kind">
+                {kindLabel}
+                {seatName ? ` · ${seatName}` : ""}
+            </span>
+            <strong className="da-sk-timer-value">{seconds}s</strong>
+            {reserveSeconds !== null ? (
+                <span className="da-sk-timer-reserve">réserve {reserveSeconds}s</span>
+            ) : null}
+        </span>
+    );
 }
 
 function describeEvent(event: GameEvent, view: PlayerView | null): string {
@@ -161,12 +269,15 @@ export default function SkullKingGame({
     const [connected, setConnected] = useState(false);
     const [state, setState] = useState<SkullKingStateMessage | null>(null);
     const [roomList, setRoomList] = useState<SkullKingRoomSummary[]>([]);
+    const [activeRoom, setActiveRoom] = useState<SkullKingActiveRoomMessage | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [pending, setPending] = useState(false);
     const [selectedCardId, setSelectedCardId] = useState<string | null>(null);
     const [bidValue, setBidValue] = useState<number | null>(null);
     const [leaveConfirmOpen, setLeaveConfirmOpen] = useState(false);
     const [copied, setCopied] = useState(false);
+    const [linkCopied, setLinkCopied] = useState(false);
+    const [serverOffset, setServerOffset] = useState(0);
     const [liveMessage, setLiveMessage] = useState("");
     const [lastEvent, setLastEvent] = useState<GameEvent | null>(null);
     const [privateNotice, setPrivateNotice] = useState<string | null>(null);
@@ -177,6 +288,9 @@ export default function SkullKingGame({
     const stateRef = useRef<SkullKingStateMessage | null>(null);
     const actionSeqRef = useRef(0);
     const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const initialJoinRef = useRef<{ roomId: string; spectate: boolean } | null>(
+        initialRoomId ? { roomId: initialRoomId, spectate: initialSpectate } : null,
+    );
 
     useEffect(() => {
         stateRef.current = state;
@@ -202,15 +316,16 @@ export default function SkullKingGame({
             setConnected(true);
             setPending(false);
             const current = stateRef.current;
-            if (initialRoomId) {
-                s.emit("skullking:room:join", {
-                    roomId: initialRoomId,
-                    ...(initialSpectate ? { spectate: true } : {}),
-                });
-            } else if (current?.roomId) {
+            if (current?.roomId) {
                 s.emit("skullking:room:join", {
                     roomId: current.roomId,
                     ...(current.lobby.you?.isSpectator ? { spectate: true } : {}),
+                });
+            } else if (initialJoinRef.current) {
+                const join = initialJoinRef.current;
+                s.emit("skullking:room:join", {
+                    roomId: join.roomId,
+                    ...(join.spectate ? { spectate: true } : {}),
                 });
             } else {
                 s.emit("skullking:room:list", {});
@@ -226,13 +341,19 @@ export default function SkullKingGame({
             setError("Connexion au serveur de jeu impossible.");
         });
         s.on("skullking:state", (payload: SkullKingStateMessage) => {
+            initialJoinRef.current = null;
             setState(payload);
+            setActiveRoom(null);
+            setServerOffset(payload.serverTime - Date.now());
             setPending(false);
             setError(null);
         });
         s.on("skullking:room:list", (list: SkullKingRoomSummary[]) => {
             setRoomList(Array.isArray(list) ? list : []);
             setPending(false);
+        });
+        s.on("skullking:room:active", (payload: SkullKingActiveRoomMessage | null) => {
+            setActiveRoom(payload && typeof payload.roomId === "string" ? payload : null);
         });
         s.on("skullking:event", (payload: SkullKingEventPayload) => {
             if (payload?.event) setLastEvent(payload.event);
@@ -253,6 +374,30 @@ export default function SkullKingGame({
                 setError("La partie a évolué — resynchronisation en cours.");
                 return;
             }
+            if (
+                payload?.code === "ROOM_NOT_FOUND" ||
+                payload?.code === "KICKED" ||
+                payload?.code === "PLAYER_LEFT"
+            ) {
+                // Salon disparu (redémarrage serveur) ou exclu : on ne garde pas une table morte.
+                initialJoinRef.current = null;
+                stateRef.current = null;
+                setState(null);
+                setSelectedCardId(null);
+                setBidValue(null);
+                setPrivateNotice(null);
+                setLastEvent(null);
+                setLiveMessage("");
+                setActiveRoom(null);
+                syncRoomUrl(null);
+                setError(
+                    payload.code === "ROOM_NOT_FOUND"
+                        ? "Ce salon n'existe plus (le serveur a peut-être redémarré). Retour aux salons."
+                        : payload.message || "Action impossible pour le moment.",
+                );
+                s.emit("skullking:room:list", {});
+                return;
+            }
             setError(payload?.message ?? "Action impossible pour le moment.");
         });
 
@@ -260,7 +405,7 @@ export default function SkullKingGame({
             s.removeAllListeners();
             s.disconnect();
         };
-    }, [guildId, initialRoomId, initialSpectate]);
+    }, [guildId]);
 
     useEffect(() => {
         return () => {
@@ -273,6 +418,13 @@ export default function SkullKingGame({
     const isLobby = state?.status === "LOBBY";
     const isSpectator = Boolean(lobby?.you?.isSpectator);
     const mySeat = view?.self?.seat ?? null;
+    const selfLobbyPlayer = lobby?.players.find((player) => player.id === lobby?.you?.playerId) ?? null;
+    const selfAbsent = Boolean(view && !isSpectator && selfLobbyPlayer?.absent && !selfLobbyPlayer.left);
+
+    useEffect(() => {
+        if (state?.roomId) syncRoomUrl(state.roomId, isSpectator);
+    }, [state?.roomId, isSpectator]);
+
     const handKey = view?.self?.hand.join("|") ?? "";
 
     useEffect(() => {
@@ -310,6 +462,7 @@ export default function SkullKingGame({
         view?.phase === "ABILITY_PENDING" &&
         view.pendingAbility?.prompt &&
         view.self &&
+        !selfAbsent &&
         view.pendingAbility.playerId === view.self.seat
             ? view.pendingAbility.prompt
             : null;
@@ -363,7 +516,10 @@ export default function SkullKingGame({
     const handleLeave = useCallback(() => {
         setLeaveConfirmOpen(false);
         socket?.emit("skullking:room:leave", {});
+        initialJoinRef.current = null;
+        stateRef.current = null;
         setState(null);
+        setActiveRoom(null);
         setSelectedCardId(null);
         setBidValue(null);
         setPrivateNotice(null);
@@ -371,6 +527,7 @@ export default function SkullKingGame({
         setLiveMessage("");
         setError(null);
         setPending(false);
+        syncRoomUrl(null);
         socket?.emit("skullking:room:list", {});
     }, [socket]);
 
@@ -394,11 +551,55 @@ export default function SkullKingGame({
             .writeText(roomId)
             .then(() => {
                 setCopied(true);
+                setLinkCopied(false);
                 if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
-                copyTimerRef.current = setTimeout(() => setCopied(false), 1800);
+                copyTimerRef.current = setTimeout(() => {
+                    setCopied(false);
+                    setLinkCopied(false);
+                }, 1800);
             })
             .catch(() => setError("Copie impossible — sélectionne le code à la main."));
     }, []);
+
+    const handleCopyLink = useCallback(() => {
+        const roomId = stateRef.current?.roomId;
+        if (!roomId) return;
+        if (typeof navigator === "undefined" || !navigator.clipboard?.writeText) {
+            setError("Copie impossible — sélectionne le lien à la main.");
+            return;
+        }
+        const link = `${window.location.origin}/dashboard/${guildId}/mini-jeux/skull-king?room=${roomId}`;
+        navigator.clipboard
+            .writeText(link)
+            .then(() => {
+                setLinkCopied(true);
+                setCopied(false);
+                if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+                copyTimerRef.current = setTimeout(() => {
+                    setLinkCopied(false);
+                    setCopied(false);
+                }, 1800);
+            })
+            .catch(() => setError("Copie impossible — sélectionne le lien à la main."));
+    }, [guildId]);
+
+    const handleTempoChange = useCallback(
+        (tempo: SkullKingTempo) => {
+            emitWithPending("skullking:room:tempo", { tempo });
+        },
+        [emitWithPending],
+    );
+
+    const handleKickPlayer = useCallback(
+        (playerId: string) => {
+            emitWithPending("skullking:room:kick", { playerId });
+        },
+        [emitWithPending],
+    );
+
+    const handleReclaim = useCallback(() => {
+        emitWithPending("skullking:room:reclaim", {});
+    }, [emitWithPending]);
 
     const handleConfigUpdate = useCallback(
         (partial: Partial<SkullKingConfig>) => {
@@ -438,13 +639,11 @@ export default function SkullKingGame({
 
     const handleSubmitBid = useCallback(() => {
         if (!view || pending || bidValue === null) return;
-        if (emitWithPending("skullking:bid", {
+        // Mise simultanée : pas d'`expectedVersion` (le serveur ne l'exige pas pour la mise).
+        emitWithPending("skullking:bid", {
             value: bidValue,
             actionId: nextActionId(),
-            expectedVersion: view.version,
-        })) {
-            // La mise reste affichée en attente de l'état serveur.
-        }
+        });
     }, [bidValue, emitWithPending, nextActionId, pending, view]);
 
     const handlePlayCard = useCallback(
@@ -496,10 +695,11 @@ export default function SkullKingGame({
     );
 
     const handleContinueRound = useCallback(() => {
-        if (!view || pending) return;
+        if (!view || !view.self || pending) return;
+        const confirmed = new Set(stateRef.current?.scoreConfirmations ?? []);
+        if (confirmed.has(view.self.id)) return;
         emitWithPending("skullking:continue-round", {
             actionId: nextActionId(),
-            expectedVersion: view.version,
         });
     }, [emitWithPending, nextActionId, pending, view]);
 
@@ -580,6 +780,28 @@ export default function SkullKingGame({
                         <MiniGameChip>Spectateur{lobby.spectators > 1 ? "s" : ""} {lobby.spectators}</MiniGameChip>
                     ) : null}
                     {isSpectator ? <MiniGameChip tone="amber">Mode spectateur</MiniGameChip> : null}
+                    {state.timer ? (
+                        <ActionTimer
+                            timer={state.timer}
+                            serverTime={state.serverTime}
+                            serverOffset={serverOffset}
+                            view={view}
+                        />
+                    ) : null}
+                    <MiniGameButton
+                        variant="ghost"
+                        size="sm"
+                        className="da-sk-hud-code"
+                        onClick={handleCopyCode}
+                        aria-label={`Copier le code du salon ${state.roomId}`}
+                    >
+                        {copied ? (
+                            <Check size={13} aria-hidden="true" />
+                        ) : (
+                            <Copy size={13} aria-hidden="true" />
+                        )}
+                        <span>{state.roomId}</span>
+                    </MiniGameButton>
                     <span className="da-sk-hud-config">{configSummary(view.config)}</span>
                 </div>
             ) : null}
@@ -595,10 +817,23 @@ export default function SkullKingGame({
                 </div>
             ) : null}
 
+            {state && view && selfAbsent ? (
+                <div className="da-sk-absent-banner" role="status">
+                    <p className="da-sk-status">
+                        Tu es absent : un bot joue à ta place jusqu&apos;à ton retour.
+                    </p>
+                    <MiniGameButton variant="main" disabled={pending} onClick={handleReclaim}>
+                        <RotateCcw size={15} aria-hidden="true" />
+                        Je reviens
+                    </MiniGameButton>
+                </div>
+            ) : null}
+
             <div className="da-mg-content da-sk-content">
                 {!state ? (
                     <SkullKingRoomBrowser
                         roomList={roomList}
+                        activeRoom={activeRoom}
                         connected={connected}
                         busy={pending}
                         draftConfig={draftConfig}
@@ -615,11 +850,15 @@ export default function SkullKingGame({
                         guildId={guildId}
                         busy={pending}
                         copied={copied}
+                        linkCopied={linkCopied}
                         onCopyCode={handleCopyCode}
+                        onCopyLink={handleCopyLink}
                         onConfigUpdate={handleConfigUpdate}
+                        onTempoChange={handleTempoChange}
                         onReady={handleReady}
                         onAddBot={handleAddBot}
                         onRemoveBot={handleRemoveBot}
+                        onKick={handleKickPlayer}
                         onStart={handleStart}
                         onLeave={handleLeave}
                     />
@@ -658,7 +897,7 @@ export default function SkullKingGame({
                                         {view.players.length} mises posées
                                     </MiniGameChip>
                                 </div>
-                                {!isSpectator && view.self && !view.self.bidSubmitted ? (
+                                {!isSpectator && !selfAbsent && view.self && !view.self.bidSubmitted ? (
                                     <>
                                         <p className="da-sk-muted">
                                             Choisis un nombre exact entre 0 et {view.cardsDealt}. Les
@@ -707,7 +946,9 @@ export default function SkullKingGame({
                                     <p className="da-sk-muted">
                                         {view.self?.bidSubmitted
                                             ? `Mise enregistrée${view.self.bid !== null ? ` : ${view.self.bid}` : ""}. En attente des autres joueurs...`
-                                            : "En attente des mises des joueurs..."}
+                                            : selfAbsent
+                                              ? "Absence en cours : un bot mise à ta place. Clique sur « Je reviens » pour reprendre."
+                                              : "En attente des mises des joueurs..."}
                                     </p>
                                 )}
                             </MiniGamePanel>
@@ -725,6 +966,7 @@ export default function SkullKingGame({
                                 {view.config.scoringMode === "rascal" &&
                                 view.config.cannonball &&
                                 !isSpectator &&
+                                !selfAbsent &&
                                 view.self &&
                                 !view.self.stanceChosen ? (
                                     <>
@@ -754,7 +996,9 @@ export default function SkullKingGame({
                                     <p className="da-sk-muted">
                                         {view.config.scoringMode === "rascal" &&
                                         view.config.cannonball
-                                            ? "En attente des choix Grapeshot / Cannonball..."
+                                            ? selfAbsent
+                                                ? "Absence en cours : un bot choisit à ta place."
+                                                : "En attente des choix Grapeshot / Cannonball..."
                                             : "Les plis vont commencer..."}
                                     </p>
                                 )}
@@ -776,7 +1020,11 @@ export default function SkullKingGame({
                                             <p className="da-sk-kicker">Pouvoir en attente</p>
                                             <h2 className="da-sk-section-title">
                                                 {view.pendingAbility
-                                                    ? `${seatPlayerName(view, view.pendingAbility.playerId)} choisit un pouvoir`
+                                                    ? view.self &&
+                                                      view.pendingAbility.playerId === view.self.seat &&
+                                                      selfAbsent
+                                                        ? "Absence : un bot choisit ton pouvoir"
+                                                        : `${seatPlayerName(view, view.pendingAbility.playerId)} choisit un pouvoir`
                                                     : "Pouvoir en attente"}
                                             </h2>
                                         </div>
@@ -799,8 +1047,9 @@ export default function SkullKingGame({
                             <SkullKingRoundScore
                                 view={view}
                                 lobbyPlayers={lobby?.players ?? []}
+                                scoreConfirmations={state.scoreConfirmations}
                                 busy={pending}
-                                canAct={!isSpectator && Boolean(view.self)}
+                                canAct={!isSpectator && Boolean(view.self) && !selfAbsent}
                                 onContinue={handleContinueRound}
                             />
                         ) : null}
@@ -847,7 +1096,8 @@ export default function SkullKingGame({
                                 </div>
                                 <div className="da-sk-hand" role="group" aria-label="Ta main">
                                     {view.self.hand.map((cardId) => {
-                                        const isPlayable = isMyTurn && playableIds.has(cardId);
+                                        const isPlayable =
+                                            isMyTurn && !selfAbsent && playableIds.has(cardId);
                                         const isSelected = selectedCard === cardId;
                                         const isForced = view.self?.forcedCard === cardId;
                                         return (
@@ -889,7 +1139,7 @@ export default function SkullKingGame({
                                     </div>
                                 ) : null}
 
-                                {selectedCard && isMyTurn ? (
+                                {selectedCard && isMyTurn && !selfAbsent ? (
                                     <div className="da-sk-declare" role="group" aria-label="Validation de la carte">
                                         <p className="da-sk-declare-text">
                                             Carte choisie : <strong>{safeCardLabel(selectedCard)}</strong>

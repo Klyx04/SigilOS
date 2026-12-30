@@ -17,17 +17,33 @@ import {
     SkullKingRoom,
     SkullKingRoomError,
     type SkullKingAbilityInput,
+    type SkullKingRoomOptions,
 } from "./SkullKingRoom";
 import { SkullKingError } from "@/lib/games/skull-king";
 import {
     SKULL_KING_ERROR_MESSAGES,
+    type SkullKingActiveRoomMessage,
     type SkullKingErrorPayload,
     type SkullKingRoomSummary,
 } from "@/lib/games/skull-king/protocol";
 
 export const MAX_ROOMS_PER_GUILD = 20;
+/** Délai de survie d'un salon sans aucun humain connecté (5 minutes). */
+export const SKULL_KING_EMPTY_ROOM_MS = 5 * 60_000;
 export const MAX_ACTIVE_ROOMS_PER_MEMBER = 1;
 const ROOM_ID_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+export interface SkullKingManagerOptions {
+    /** Délai de suppression d'un salon sans humain connecté (ms) ; configurable en test. */
+    emptyRoomMs?: number;
+    /** Options injectées aux salons créés (tests : rng, timings, botDelayMs, trickPauseMs...). */
+    roomOptions?: Partial<
+        Pick<
+            SkullKingRoomOptions,
+            "rng" | "botDelayMs" | "now" | "trickPauseMs" | "timings" | "disconnectGraceMs" | "tempo"
+        >
+    >;
+}
 
 const ActionIdSchema = z
     .string()
@@ -97,6 +113,24 @@ export const SkullKingRemoveBotSchema = z
     .strict();
 
 export const SkullKingEmptySchema = z.object({}).strict();
+
+export const SkullKingTempoSchema = z
+    .object({
+        tempo: z.enum(["tranquille", "normal", "rapide"]),
+    })
+    .strict();
+
+const PlayerIdSchema = z
+    .string()
+    .min(1)
+    .max(64)
+    .regex(/^[A-Za-z0-9:_-]+$/);
+
+export const SkullKingKickSchema = z
+    .object({
+        playerId: PlayerIdSchema,
+    })
+    .strict();
 
 export const SkullKingBidSchema = z
     .object({
@@ -197,7 +231,10 @@ export class SkullKingManager {
     private userToRoom = new Map<string, string>();
     private cleanupTimers = new Map<string, NodeJS.Timeout>();
 
-    constructor(private io: Server) {}
+    constructor(
+        private io: Server,
+        private options: SkullKingManagerOptions = {},
+    ) {}
 
     public registerSocket(socket: Socket) {
         socket.on("skullking:room:create", (data) => {
@@ -208,6 +245,15 @@ export class SkullKingManager {
         });
         socket.on("skullking:room:leave", (data) => {
             void this.leaveRoom(socket, data);
+        });
+        socket.on("skullking:room:tempo", (data) => {
+            void this.updateTempo(socket, data);
+        });
+        socket.on("skullking:room:kick", (data) => {
+            void this.kickPlayer(socket, data);
+        });
+        socket.on("skullking:room:reclaim", (data) => {
+            void this.reclaimSeat(socket, data);
         });
         socket.on("skullking:room:list", (data) => {
             void this.listRooms(socket, data);
@@ -378,7 +424,7 @@ export class SkullKingManager {
             this.emitError(socket, "ROOM_LIMIT", SKULL_KING_ERROR_MESSAGES.ACTIVE_ROOM_LIMIT);
             return;
         }
-        this.leaveSocket(socket);
+        this.leaveSocket(socket, { voluntary: true });
         let roomId: string;
         try {
             roomId = this.generateRoomId();
@@ -389,6 +435,7 @@ export class SkullKingManager {
         let room: SkullKingRoom;
         try {
             room = new SkullKingRoom(this.io, {
+                ...(this.options.roomOptions ?? {}),
                 id: roomId,
                 guildId: identity.guildId,
                 host: {
@@ -421,6 +468,7 @@ export class SkullKingManager {
         }
         this.socketToRoom.set(socket.id, roomId);
         this.userToRoom.set(identity.userId, roomId);
+        this.cancelCleanup(roomId);
         logger.info("[SkullKing] Salon créé", { roomId });
         this.broadcastRoomList(identity.guildId);
     }
@@ -431,7 +479,7 @@ export class SkullKingManager {
             this.emitInvalidPayload(socket);
             return;
         }
-        const identity = await this.guard(socket, "room:join", 10, 10_000, true);
+        const identity = await this.guard(socket, "room:join", 10, 10_000, false);
         if (!identity) return;
         const { roomId, spectate } = parsed.data;
         const room = this.rooms.get(roomId);
@@ -442,6 +490,17 @@ export class SkullKingManager {
         if (room.getGuildId() !== identity.guildId) {
             this.emitError(socket, "WRONG_GUILD", SKULL_KING_ERROR_MESSAGES.WRONG_GUILD);
             return;
+        }
+        // Maintenance : seules les reconnexions de joueurs inscrits dans une partie
+        // en cours sont autorisées ; nouvelle entrée / spectateur refusés fail-closed.
+        const availability = await getMiniGameAvailability(MINI_GAME_IDS.SKULLKING);
+        if (!availability.isEnabled) {
+            const active = room.getActiveInfoFor(identity.userId);
+            const reconnectAllowed = active?.status === "IN_GAME" && spectate !== true;
+            if (!reconnectAllowed) {
+                this.emitError(socket, "MAINTENANCE", availability.message);
+                return;
+            }
         }
         if (spectate !== true) {
             const otherActiveRooms = this.countActiveRoomsForUser(
@@ -457,7 +516,7 @@ export class SkullKingManager {
         }
         const existingRoomId = this.socketToRoom.get(socket.id);
         if (existingRoomId && existingRoomId !== roomId) {
-            this.leaveSocket(socket);
+            this.leaveSocket(socket, { voluntary: true });
         }
         try {
             room.attachSocket(
@@ -475,6 +534,7 @@ export class SkullKingManager {
         }
         this.socketToRoom.set(socket.id, roomId);
         this.userToRoom.set(identity.userId, roomId);
+        this.cancelCleanup(roomId);
         if (!room.hasConnectedHumans()) {
             this.scheduleCleanup(roomId, identity.guildId);
         }
@@ -483,7 +543,7 @@ export class SkullKingManager {
 
     private async leaveRoom(socket: Socket, data: unknown) {
         if (!this.parseEmpty(socket, data)) return;
-        this.leaveSocket(socket);
+        this.leaveSocket(socket, { voluntary: true });
     }
 
     private async listRooms(socket: Socket, data: unknown) {
@@ -491,6 +551,60 @@ export class SkullKingManager {
         const identity = await this.guard(socket, "room:list", 30, 10_000, false);
         if (!identity) return;
         socket.emit("skullking:room:list", this.publicRoomsForGuild(identity.guildId));
+        const active: SkullKingActiveRoomMessage | null = this.activeRoomForUser(identity);
+        socket.emit("skullking:room:active", active);
+    }
+
+    private async updateTempo(socket: Socket, data: unknown) {
+        const parsed = SkullKingTempoSchema.safeParse(data ?? {});
+        if (!parsed.success) {
+            this.emitInvalidPayload(socket);
+            return;
+        }
+        const identity = await this.guard(socket, "room:tempo", 10, 10_000, true);
+        if (!identity) return;
+        const room = this.getRoomFor(socket, identity, true);
+        if (!room) return;
+        try {
+            room.setTempo(identity.userId, parsed.data.tempo);
+        } catch (error) {
+            this.handleActionError(socket, error);
+        }
+    }
+
+    private async kickPlayer(socket: Socket, data: unknown) {
+        const parsed = SkullKingKickSchema.safeParse(data ?? {});
+        if (!parsed.success) {
+            this.emitInvalidPayload(socket);
+            return;
+        }
+        const identity = await this.guard(socket, "room:kick", 5, 10_000, true);
+        if (!identity) return;
+        const room = this.getRoomFor(socket, identity, true);
+        if (!room) return;
+        try {
+            const detached = room.kick(identity.userId, parsed.data.playerId);
+            for (const socketId of detached) this.socketToRoom.delete(socketId);
+            if (this.userToRoom.get(parsed.data.playerId) === room.id) {
+                this.userToRoom.delete(parsed.data.playerId);
+            }
+            this.broadcastRoomList(identity.guildId);
+        } catch (error) {
+            this.handleActionError(socket, error);
+        }
+    }
+
+    private async reclaimSeat(socket: Socket, data: unknown) {
+        if (!this.parseEmpty(socket, data)) return;
+        const identity = await this.guard(socket, "room:reclaim", 10, 10_000, false);
+        if (!identity) return;
+        const room = this.getRoomFor(socket, identity, true);
+        if (!room) return;
+        try {
+            room.reclaim(identity.userId);
+        } catch (error) {
+            this.handleActionError(socket, error);
+        }
     }
 
     private async updateConfig(socket: Socket, data: unknown) {
@@ -603,7 +717,8 @@ export class SkullKingManager {
             this.emitInvalidPayload(socket);
             return;
         }
-        const identity = await this.guard(socket, "bid", 5, 5_000, true);
+        // Actions de jeu : autorisées pendant la maintenance pour terminer les parties en cours.
+        const identity = await this.guard(socket, "bid", 5, 5_000, false);
         if (!identity) return;
         const room = this.getRoomFor(socket, identity, true);
         if (!room) return;
@@ -620,7 +735,7 @@ export class SkullKingManager {
             this.emitInvalidPayload(socket);
             return;
         }
-        const identity = await this.guard(socket, "play-card", 10, 5_000, true);
+        const identity = await this.guard(socket, "play-card", 10, 5_000, false);
         if (!identity) return;
         const room = this.getRoomFor(socket, identity, true);
         if (!room) return;
@@ -637,7 +752,7 @@ export class SkullKingManager {
             this.emitInvalidPayload(socket);
             return;
         }
-        const identity = await this.guard(socket, "ability", 10, 5_000, true);
+        const identity = await this.guard(socket, "ability", 10, 5_000, false);
         if (!identity) return;
         const room = this.getRoomFor(socket, identity, true);
         if (!room) return;
@@ -654,7 +769,7 @@ export class SkullKingManager {
             this.emitInvalidPayload(socket);
             return;
         }
-        const identity = await this.guard(socket, "stance", 10, 5_000, true);
+        const identity = await this.guard(socket, "stance", 10, 5_000, false);
         if (!identity) return;
         const room = this.getRoomFor(socket, identity, true);
         if (!room) return;
@@ -671,7 +786,7 @@ export class SkullKingManager {
             this.emitInvalidPayload(socket);
             return;
         }
-        const identity = await this.guard(socket, "continue-round", 5, 5_000, true);
+        const identity = await this.guard(socket, "continue-round", 5, 5_000, false);
         if (!identity) return;
         const room = this.getRoomFor(socket, identity, true);
         if (!room) return;
@@ -716,7 +831,7 @@ export class SkullKingManager {
         this.userToRoom.delete(userId);
     }
 
-    private leaveSocket(socket: Socket) {
+    private leaveSocket(socket: Socket, options: { voluntary?: boolean } = {}) {
         const roomId = this.socketToRoom.get(socket.id);
         if (!roomId) return;
         const room = this.rooms.get(roomId);
@@ -724,7 +839,13 @@ export class SkullKingManager {
         this.socketToRoom.delete(socket.id);
         const userId = typeof socket.data?.userId === "string" ? socket.data.userId : null;
         if (room) {
-            room.detachSocket(socket.id);
+            room.detachSocket(socket.id, options);
+            const attached = new Set(room.getAttachedSocketIds());
+            for (const [otherSocketId, mappedRoomId] of Array.from(this.socketToRoom.entries())) {
+                if (mappedRoomId === roomId && !attached.has(otherSocketId)) {
+                    this.socketToRoom.delete(otherSocketId);
+                }
+            }
             if (
                 userId &&
                 this.userToRoom.get(userId) === roomId &&
@@ -732,7 +853,9 @@ export class SkullKingManager {
             ) {
                 this.resyncUserRoom(userId);
             }
-            if (!room.hasConnectedHumans()) {
+            if (room.hasConnectedHumans()) {
+                this.cancelCleanup(roomId);
+            } else {
                 this.scheduleCleanup(roomId, guildId);
             }
         } else if (userId && this.userToRoom.get(userId) === roomId) {
@@ -742,27 +865,50 @@ export class SkullKingManager {
     }
 
     private scheduleCleanup(roomId: string, guildId: string) {
-        if (this.cleanupTimers.has(roomId)) return;
+        // Annule toujours l'ancien minuteur avant d'en armer un nouveau
+        // (retour puis nouveau départ : pas de destruction prématurée).
+        this.cancelCleanup(roomId);
+        const delay = Math.max(0, Math.trunc(this.options.emptyRoomMs ?? SKULL_KING_EMPTY_ROOM_MS));
         const timer = setTimeout(() => {
             this.cleanupTimers.delete(roomId);
             const current = this.rooms.get(roomId);
-            if (current && !current.hasConnectedHumans()) {
-                for (const socketId of current.getAttachedSocketIds()) {
-                    if (this.socketToRoom.get(socketId) === roomId) {
-                        this.socketToRoom.delete(socketId);
-                    }
+            if (!current) return;
+            if (current.hasConnectedHumans()) return;
+            for (const socketId of current.getAttachedSocketIds()) {
+                if (this.socketToRoom.get(socketId) === roomId) {
+                    this.socketToRoom.delete(socketId);
                 }
-                for (const [userId, mappedRoomId] of this.userToRoom) {
-                    if (mappedRoomId === roomId) this.userToRoom.delete(userId);
-                }
-                current.destroy();
-                this.rooms.delete(roomId);
-                logger.info("[SkullKing] Salon vide supprimé", { roomId });
-                if (guildId) this.broadcastRoomList(guildId);
             }
-        }, 10_000);
+            for (const [userId, mappedRoomId] of Array.from(this.userToRoom.entries())) {
+                if (mappedRoomId === roomId) this.userToRoom.delete(userId);
+            }
+            current.destroy();
+            this.rooms.delete(roomId);
+            logger.info("[SkullKing] Salon vide supprimé", { roomId });
+            if (guildId) this.broadcastRoomList(guildId);
+        }, delay);
         timer.unref?.();
         this.cleanupTimers.set(roomId, timer);
+    }
+
+    private cancelCleanup(roomId: string) {
+        const timer = this.cleanupTimers.get(roomId);
+        if (timer) {
+            clearTimeout(timer);
+            this.cleanupTimers.delete(roomId);
+        }
+    }
+
+    private activeRoomForUser(identity: GameIdentity): SkullKingActiveRoomMessage | null {
+        let fallback: SkullKingActiveRoomMessage | null = null;
+        for (const room of this.rooms.values()) {
+            if (room.getGuildId() !== identity.guildId) continue;
+            const info = room.getActiveInfoFor(identity.userId);
+            if (!info) continue;
+            if (info.status === "IN_GAME") return info;
+            if (!fallback) fallback = info;
+        }
+        return fallback;
     }
 
     private publicRoomsForGuild(guildId: string): SkullKingRoomSummary[] {

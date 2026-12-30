@@ -314,7 +314,7 @@ describe("Le Roi des Crânes — mise sans valeur par défaut", () => {
     it("le composant part sans sélection, se réinitialise et garde le garde-fou à la soumission", () => {
         const game = codeOnly(read("src/components/games/skull-king/SkullKingGame.tsx"));
         expect(game).toContain("useState<number | null>(null)");
-        expect(game).not.toMatch(/useState(?:<number>)?\(0\)/);
+        expect(game).not.toMatch(/\[bidValue,\s*setBidValue\]\s*=\s*useState(?:<number>)?\(0\)/);
         expect(game).toMatch(/setBidValue\(null\)/);
         expect(game).toMatch(/aria-pressed=\{bidValue === value\}/);
         expect(game).toContain("bidSubmitLabel(bidValue)");

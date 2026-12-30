@@ -79,6 +79,33 @@ export function classAvatarUrl(seat: number): string {
 
 export type BotLevel = "mousse" | "capitaine";
 
+/** Rythme des chronos de salon (choisi par l'hôte dans le lobby). */
+export type SkullKingTempo = "tranquille" | "normal" | "rapide";
+
+export const SKULL_KING_TEMPO_FACTORS: Record<SkullKingTempo, number> = {
+    tranquille: 2,
+    normal: 1,
+    rapide: 0.6,
+};
+
+export const SKULL_KING_TEMPO_LABELS: Record<SkullKingTempo, string> = {
+    tranquille: "Tranquille (×2)",
+    normal: "Normal (×1)",
+    rapide: "Rapide (×0,6)",
+};
+
+export type SkullKingTimerKind = "bid" | "card" | "ability" | "score";
+
+/** Chrono serveur : l'écran affiche `deadlineAt - (Date.now() + offset serveur)`. */
+export interface SkullKingTimerMessage {
+    kind: SkullKingTimerKind;
+    deadlineAt: number;
+    /** Siège concerné (tour de carte / pouvoir), sinon null. */
+    seat: number | null;
+    /** Pour kind "card" : réserve restante du joueur actif (ms, informative). */
+    reserveMs?: number;
+}
+
 export interface SkullKingLobbyPlayerMessage {
     id: string;
     name: string;
@@ -88,6 +115,10 @@ export interface SkullKingLobbyPlayerMessage {
     ready: boolean;
     connected: boolean;
     isHost: boolean;
+    /** Absent : un bot joue à sa place jusqu'à « Je reviens ». */
+    absent: boolean;
+    /** Départ volontaire en partie : siège tenu par un bot jusqu'à la fin. */
+    left: boolean;
 }
 
 export interface SkullKingStateMessage {
@@ -100,6 +131,7 @@ export interface SkullKingStateMessage {
         players: SkullKingLobbyPlayerMessage[];
         spectators: number;
         config: SkullKingConfig;
+        tempo: SkullKingTempo;
         maxPlayers: number;
         canStart: boolean;
         you: {
@@ -110,7 +142,20 @@ export interface SkullKingStateMessage {
             ready: boolean;
         } | null;
     };
+    /** Chrono de la phase en cours (IN_GAME), sinon null. */
+    timer: SkullKingTimerMessage | null;
+    /** Confirmations de l'écran des scores (identifiants de joueurs prêts). */
+    scoreConfirmations: string[];
     serverTime: number;
+}
+
+/** Salon actif du joueur (bandeau « Reprendre ma partie »), jamais les données des autres. */
+export interface SkullKingActiveRoomMessage {
+    roomId: string;
+    status: "LOBBY" | "IN_GAME";
+    round: number | null;
+    totalRounds: number | null;
+    absent: boolean;
 }
 
 export interface SkullKingRoomSummary {

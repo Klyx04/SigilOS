@@ -67,6 +67,9 @@ function SeatCard({
 }) {
     const isSelf = selfSeat !== null && player.seat === selfSeat;
     const isActive = activeSeat !== null && player.seat === activeSeat;
+    const isAbsent = !player.isBot && Boolean(lobbyPlayer?.absent);
+    const hasLeft = !player.isBot && Boolean(lobbyPlayer?.left);
+    const isDisconnected = !player.isBot && lobbyPlayer?.connected === false && !isAbsent;
     const avatar = lobbyPlayer?.avatar || classAvatarUrl(player.seat);
     const tricksLabel = `${player.tricksWon} pli${player.tricksWon > 1 ? "s" : ""}`;
     const cardsLabel = `${player.handCount} carte${player.handCount > 1 ? "s" : ""}`;
@@ -77,6 +80,7 @@ function SeatCard({
             data-active={isActive ? "true" : undefined}
             data-bot={player.isBot ? "true" : undefined}
             data-connected={lobbyPlayer?.connected === false ? "false" : "true"}
+            data-absent={isAbsent ? "true" : undefined}
         >
             <div className="da-sk-seat-head">
                 <span className="da-sk-avatar">
@@ -104,9 +108,13 @@ function SeatCard({
                             ? lobbyPlayer?.botLevel === "capitaine"
                                 ? "Bot · Capitaine"
                                 : "Bot · Mousse"
-                            : lobbyPlayer?.connected === false
-                              ? "Déconnecté"
-                              : "Joueur"}
+                            : hasLeft
+                              ? "A quitté · bot"
+                              : isAbsent
+                                ? "Absent · bot"
+                                : lobbyPlayer?.connected === false
+                                  ? "Déconnecté (grâce en cours)"
+                                  : "Joueur"}
                     </span>
                 </span>
             </div>
@@ -126,6 +134,16 @@ function SeatCard({
             </div>
             <div className="da-sk-seat-flags">
                 {isActive ? <span className="da-sk-turn-tag">À jouer</span> : null}
+                {isAbsent ? (
+                    <span className="da-sk-stat" data-tone="warn">
+                        {hasLeft ? "Parti · bot" : "Absent · bot"}
+                    </span>
+                ) : null}
+                {isDisconnected ? (
+                    <span className="da-sk-stat" data-tone="warn">
+                        Déconnecté
+                    </span>
+                ) : null}
                 {player.hasForcedCard ? (
                     <span className="da-sk-stat" data-tone="warn">
                         Carte forcée

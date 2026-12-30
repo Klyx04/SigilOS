@@ -459,19 +459,18 @@ export function applyDracoruneToStats(
     if (def.family === "ELEMENTAIRE") {
         const targetStat = def.statLabel ?? "";
         const targetDamage = def.damageLabel ?? "";
-        const targetElement = def.element;
         for (const stat of stats) {
             const element = elementOfStatLabel(stat.label);
             const isStat = isElementalCharacteristicLabel(stat.label);
             const isDamage = isElementalDamageLabel(stat.label);
             if (element && isStat) {
-                if (element === targetElement) out.push({ ...stat });
-                else pushOrMerge(targetStat, stat.value);
+                // La cible déjà présente est **fusionnée** avec les lignes converties
+                // (une seule ligne « Agilité » = somme par nature, jamais de doublon).
+                pushOrMerge(targetStat, stat.value);
                 continue;
             }
             if (element && isDamage) {
-                if (element === targetElement) out.push({ ...stat });
-                else pushOrMerge(targetDamage, stat.value);
+                pushOrMerge(targetDamage, stat.value);
                 continue;
             }
             out.push({ ...stat });

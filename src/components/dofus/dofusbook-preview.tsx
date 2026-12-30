@@ -16,10 +16,12 @@ import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from "@/comp
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { DofusSpellsTab } from "@/components/dofus/dofus-spells-tab";
+import { DofusWeaponTab } from "@/components/dofus/dofus-weapon-tab";
 import type { BuildStatsForSpells } from "@/lib/dofus-spells";
 import { getRuneForStat } from "@/lib/dofus-runes";
 import { ItemVariantModal } from "@/components/dofus/item-variant-modal";
 import { applyVariantsToBuild, describeSavedVariants, explainVariantRefusal, hasSavedVariant, normalizeSavedVariants, sameSavedVariant, type SavedVariant, type VariantItemSets, type VariantRefusal } from "@/lib/dofus-variant-utils";
+import { applyDofusbookDracorune } from "@/lib/market/dofusbook-dracorunes";
 import { clearLocalVariant, readLocalVariant, writeLocalVariant } from "@/lib/dofus-variant-storage";
 import { effectiveSlotIds } from "@/lib/dofus-variant-rules";
 import { renderDofusbookConstraints } from "@/lib/dofus-criteria";
@@ -34,6 +36,7 @@ const BUILD_TABS = [
     { id: "build", label: "Build", icon: "/assets/dofus/game-icons/crossed-swords.png" },
     { id: "sorts", label: "Sorts", icon: "/assets/dofus-ui/pictos/sort.png" },
     { id: "equipement", label: "Équipement", icon: "/assets/dofus/game-icons/chest.png" },
+    { id: "arme", label: "Arme", icon: "/assets/dofus/game-icons/shiny-sword.png" },
 ] as const;
 
 type BuildTabId = (typeof BUILD_TABS)[number]["id"];
@@ -144,6 +147,24 @@ const getIconId = (id: number) => {
     return icon ? Number(icon.match(/classes\/(\d+)\.png/)?.[1] ?? id) : id;
 };
 
+/**
+ * Recouvre le build (déjà draconisé) par les variantes locales — même règle
+ * unique `applyVariantsToBuild`, refus motivé conservé si le recalcul est
+ * impossible (panoplies absentes/incohérentes).
+ */
+function applyVariantOverlay(
+    data: DofusbookPreviewData | null,
+    variants: Record<string, DofusbookItem>,
+    resolvedItemSets: VariantItemSets | null,
+): { data: DofusbookPreviewData | null; refusal: VariantRefusal | null } {
+    if (!data || Object.keys(variants).length === 0) return { data, refusal: null };
+    const computed = applyVariantsToBuild(data, variants, resolvedItemSets);
+    return {
+        data: computed ?? data,
+        refusal: computed === null ? explainVariantRefusal(data, variants, resolvedItemSets) : null,
+    };
+}
+
 /** Convertit un `DofusbookPreviewData` en stats exploitables par `computeSpellDamage`. */
 function spellsBuild(data: DofusbookPreviewData): BuildStatsForSpells {
     return {
@@ -168,6 +189,7 @@ function spellsBuild(data: DofusbookPreviewData): BuildStatsForSpells {
             sorts: data.damages?.sorts ?? 0,
             melee: data.damages?.melee ?? 0,
             distance: data.damages?.distance ?? 0,
+            finaux: data.damages?.finaux ?? 0,
         },
     };
 }
@@ -233,7 +255,7 @@ function FmBadges({ stats, className }: { stats?: Record<string, number> | null;
                         alt=""
                         aria-hidden="true"
                         title={`${rune.runeName} ${value > 0 ? "+" : ""}${value}`}
-                        className="w-3.5 h-3.5 object-contain drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)]"
+                        className="w-3.5 h-3.5 object-contain rounded-[3px] bg-background/60"
                         loading="lazy"
                     />
                 );
@@ -525,7 +547,7 @@ function GearSlotItem({
                         className={cn(
                             "w-12 h-12 sm:w-14 sm:h-14 rounded-[4px] flex items-center justify-center p-1.5 relative transition-colors group/slot",
                             isVariant
-                                ? "bg-warning/10 border-2 border-warning shadow-[0_0_12px_rgba(245,158,11,0.25)] hover:bg-warning/15 cursor-pointer"
+                                ? "bg-warning/10 border-2 border-warning hover:bg-warning/15 cursor-pointer"
                                 : item
                                   ? "bg-surface border border-border hover:border-border-strong hover:bg-elevated cursor-pointer"
                                   : "bg-surface/30 border border-border/30 opacity-30 cursor-default"
@@ -534,12 +556,12 @@ function GearSlotItem({
                         {item ? (
                             <ItemIcon item={item} size={48} />
                         ) : (
-                            <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-tighter opacity-50">
+                            <span className="text-[10px] text-muted-foreground font-semibold opacity-50">
                                 {slot}
                             </span>
                         )}
                         {isVariant && (
-                            <span className="absolute -top-1.5 -left-1.5 px-1 py-0.2 rounded bg-warning text-[8px] font-black text-black uppercase shadow-xs">
+                            <span className="absolute -top-1.5 -left-1.5 px-1 py-0.2 rounded-[3px] bg-warning text-[8px] font-bold text-black">
                                 VAR
                             </span>
                         )}
@@ -547,7 +569,7 @@ function GearSlotItem({
                 </TooltipTrigger>
                 {item && (
                     <TooltipContent className="bg-background border border-border text-foreground p-2 rounded-[4px] max-w-[220px] text-center" side="top">
-                        <p className="text-[10px] font-bold uppercase text-muted-foreground">
+                        <p className="text-[10px] font-semibold text-muted-foreground">
                             {label} {isVariant && "• Variante active"}
                         </p>
                         <p className="font-bold text-body-sm text-foreground">{item.name}</p>
@@ -566,10 +588,10 @@ function GearSlotItem({
                     title={`Changer de variante pour ${label}`}
                     aria-label={`Changer de variante pour ${label}`}
                     className={cn(
-                        "absolute -bottom-1 -right-1 w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-black transition-all z-20 shadow-md cursor-pointer",
+                        "absolute -bottom-1 -right-1 w-5 h-5 rounded-[4px] flex items-center justify-center text-[10px] font-bold transition-colors z-20 cursor-pointer",
                         isVariant
-                            ? "bg-warning text-black hover:scale-110 ring-1 ring-background"
-                            : "bg-surface border border-border text-muted-foreground hover:bg-elevated hover:text-foreground hover:scale-110 opacity-70 group-hover/slot-container:opacity-100"
+                            ? "bg-warning text-black ring-1 ring-background"
+                            : "bg-surface border border-border text-muted-foreground hover:bg-elevated hover:text-foreground opacity-70 group-hover/slot-container:opacity-100"
                     )}
                 >
                     ⇄
@@ -738,19 +760,22 @@ export const DofusbookPreview = memo(function DofusbookPreview({ url, title, cla
         };
     }, [itemSets, resolvedItemSets, guildId, hasVariant, data?.items, variants]);
 
+    /**
+     * Dracorune 3.8 déclarée sur le build (source unique : module pur
+     * `dofusbook-dracorunes`). Appliquée **avant** les variantes et les sorts ;
+     * sans déclaration exploitable, `baseData === data` (stats inchangées).
+     */
+    const baseData = useMemo(() => applyDofusbookDracorune(data).data, [data]);
+
     /** Build effectif avec les variantes appliquées (données Dofusbook d'origine préservées). */
-    const variantResult = useMemo(() => {
-        if (!data || !hasVariant) return { data, refusal: null as VariantRefusal | null };
+    const variantResult = useMemo(
         // `resolvedItemSets` = panoplies du build : sans elles, un changement de pièce ne peut pas
         // recalculer les bonus ⇒ refus **motivé** (jamais un total faux, jamais un badge muet).
-        const computed = applyVariantsToBuild(data, variants, resolvedItemSets);
-        return {
-            data: computed ?? data,
-            refusal: computed === null ? explainVariantRefusal(data, variants, resolvedItemSets) : null,
-        };
-    }, [data, variants, hasVariant, resolvedItemSets]);
+        () => applyVariantOverlay(baseData, variants, resolvedItemSets),
+        [baseData, variants, resolvedItemSets],
+    );
 
-    const effectiveData = variantShown ? variantResult.data : data;
+    const effectiveData = variantShown ? variantResult.data : baseData;
 
     /**
      * Stats du build pour les sorts — recalculées instantanément avec les variantes.
@@ -928,11 +953,12 @@ export const DofusbookPreview = memo(function DofusbookPreview({ url, title, cla
         }
     };
 
-    // Stats affichées sur la miniature : celles du stuff d'origine, ou celles de la variante quand
-    // la bascule est active (les calculs sont déjà faits par `applyVariantsToBuild`).
+    // Stats affichées sur la miniature : celles du stuff d'origine (Dracorune comprise), ou celles
+    // de la variante quand la bascule est active (les calculs sont déjà faits par `applyVariantsToBuild`).
     // ⚠️ `variantShown` (et non `showVariant`) : en galerie l'affichage est piloté par la carte,
     // sinon les stats resteraient celles de la variante alors que la bascule est sur « Stuff ».
-    const cardStats = (variantShown && effectiveData ? effectiveData.stats : null) ?? data?.stats ?? null;
+    // Le repli sur `effectiveData` couvre le stuff d'origine (Dracorune déjà appliquée).
+    const cardStats = (variantShown && effectiveData ? effectiveData.stats : null) ?? effectiveData?.stats ?? data?.stats ?? null;
 
     /**
      * Objets **affichés** dans la miniature : ceux de la variante quand la bascule est active.
@@ -1426,13 +1452,13 @@ export const DofusbookPreview = memo(function DofusbookPreview({ url, title, cla
                         {/* Contenu de l'onglet actif */}
                         <div className="relative z-10 w-full">
                             {activeTab === "build" && data ? (
-                                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                                <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-5 items-start">
                                     
                                     {/* ─── COLONNE GAUCHE (4 cols) : Caractéristiques & Éléments & Résistances ─── */}
-                                    <div className="lg:col-span-4 flex flex-col gap-4">
+                                    <div className="lg:col-span-4 flex flex-col gap-3 min-w-0">
                                         
                                         {/* 1. Éléments Primaires (vraies icônes Dofus : set officiel `assets/dofus/stats/*`) */}
-                                        <div className="grid grid-cols-3 sm:grid-cols-6 lg:grid-cols-3 gap-2">
+                                        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3 gap-1.5">
                                             {([
                                                 { label: "Vitalité", val: effectiveData?.stats?.vit ?? data.stats?.vit ?? 0, img: "/assets/dofus/stats/pv.png", text: "text-danger", bg: "bg-danger/10", border: "border-danger/20" },
                                                 { label: "Sagesse", val: effectiveData?.elements?.sa ?? data.elements?.sa ?? 0, img: "/assets/dofus/stats/sagesse.png", text: "text-foreground", bg: "bg-surface", border: "border-border" },
@@ -1441,32 +1467,30 @@ export const DofusbookPreview = memo(function DofusbookPreview({ url, title, cla
                                                 { label: "Chance", val: effectiveData?.elements?.ch ?? data.elements?.ch ?? 0, img: "/assets/module-succes/eau.png", text: "text-info", bg: "bg-info/10", border: "border-info/20" },
                                                 { label: "Agilité", val: effectiveData?.elements?.ag ?? data.elements?.ag ?? 0, img: "/assets/module-succes/Agility.png", text: "text-success", bg: "bg-success/10", border: "border-success/20" },
                                             ] as { label: string; val: number; img: string; text: string; bg: string; border: string }[]).map((el) => (
-                                                <div key={el.label} className={cn("flex flex-col p-2.5 rounded-[4px] border", el.bg, el.border)}>
-                                                    <div className="flex items-center justify-between text-[11px] font-bold text-muted-foreground uppercase">
-                                                        <span>{el.label}</span>
-                                                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                                                        <img src={el.img} alt="" aria-hidden="true" className="w-4 h-4 object-contain" loading="lazy" />
+                                                <div key={el.label} className={cn("flex items-center gap-2 min-w-0 p-2 rounded-[4px] border", el.bg, el.border)}>
+                                                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                                                    <img src={el.img} alt="" aria-hidden="true" className="w-4 h-4 object-contain shrink-0" loading="lazy" />
+                                                    <div className="min-w-0 flex-1">
+                                                        <p className="text-[10px] font-semibold text-muted-foreground leading-tight truncate">{el.label}</p>
+                                                        <span className={cn("block text-sm font-bold tabular-nums leading-tight", el.text)}>
+                                                            {el.val}
+                                                        </span>
                                                     </div>
-                                                    <span className={cn("text-lg font-bold tabular-nums mt-0.5", el.text)}>
-                                                        {el.val}
-                                                    </span>
                                                 </div>
                                             ))}
                                         </div>
 
                                         {/* 2. Tableau des Caractéristiques de Combat */}
-                                        <div className="bg-surface p-4 sm:p-5 rounded-[4px] border border-border flex flex-col gap-3">
-                                            <div className="flex items-center justify-between border-b border-border pb-2">
-                                                <h4 className="text-caption font-bold text-foreground/80 uppercase flex items-center gap-1.5">
-                                                    <Move className="w-3.5 h-3.5 text-success" /> Statistiques Générales
-                                                </h4>
-                                            </div>
+                                        <div className="bg-surface p-3.5 sm:p-4 rounded-[4px] border border-border flex flex-col gap-2.5 min-w-0">
+                                            <h4 className="text-caption font-bold text-foreground/80 flex items-center gap-1.5 border-b border-border/60 pb-1.5">
+                                                <Move className="w-3.5 h-3.5 text-success shrink-0" /> Statistiques Générales
+                                            </h4>
 
                                             {/* Détail des caractéristiques primaires — mêmes colonnes que le
                                                 panneau Dofusbook (`+` / Base / Parcho), Puissance comprise. */}
                                             {characteristicRows.length > 0 && (
-                                                <div className="flex flex-col text-caption">
-                                                    <div className="grid grid-cols-[minmax(0,1fr)_3rem_2.75rem_2.75rem_2.75rem] items-center gap-x-1 pb-1 border-b border-border/60 text-[10px] font-bold uppercase text-muted-foreground">
+                                                <div className="flex flex-col text-[11px] sm:text-caption">
+                                                    <div className="grid grid-cols-[minmax(0,1fr)_2.5rem_1.5rem_2.25rem_2.25rem] items-center gap-x-1 pb-1 border-b border-border/60 text-[10px] font-semibold text-muted-foreground">
                                                         <span className="truncate">Caractéristique</span>
                                                         <span className="text-right">Total</span>
                                                         <span className="inline-flex items-center justify-end" title="Caractéristique + Puissance (valeur effective des dommages)">
@@ -1481,12 +1505,12 @@ export const DofusbookPreview = memo(function DofusbookPreview({ url, title, cla
                                                         <div
                                                             key={row.key}
                                                             title={row.breakdown}
-                                                            className="grid grid-cols-[minmax(0,1fr)_3rem_2.75rem_2.75rem_2.75rem] items-center gap-x-1 py-0.5 border-b border-border/40"
+                                                            className="grid grid-cols-[minmax(0,1fr)_2.5rem_1.5rem_2.25rem_2.25rem] items-center gap-x-1 py-[3px] border-b border-border/40 leading-tight hover:bg-elevated/40 transition-colors"
                                                         >
                                                             <span className="flex items-center gap-1.5 min-w-0">
                                                                 {/* eslint-disable-next-line @next/next/no-img-element */}
                                                                 <img src={dofusStatAssetUrl(row.asset)} alt="" aria-hidden="true" className="w-3.5 h-3.5 object-contain shrink-0" loading="lazy" />
-                                                                <span className={cn("truncate font-bold", row.color)}>{row.label}</span>
+                                                                <span className={cn("truncate font-semibold", row.color)}>{row.label}</span>
                                                             </span>
                                                             <span className={cn("text-right font-bold tabular-nums", row.color)}>{row.total}</span>
                                                             <span className="text-right tabular-nums text-muted-foreground">{row.power ?? "—"}</span>
@@ -1497,7 +1521,7 @@ export const DofusbookPreview = memo(function DofusbookPreview({ url, title, cla
                                                 </div>
                                             )}
 
-                                            <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-caption">
+                                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 gap-x-4 gap-y-0.5 text-[11px] sm:text-caption">
                                                 {([
                                                     { label: "Points d'Action (PA)", val: paCapped.value, hint: paHint, img: "/assets/dofus/stats/pa.png", color: "text-info" },
                                                     { label: "Points de Mouvement", val: pmCapped.value, hint: pmHint, img: "/assets/dofus/stats/pm.png", color: "text-success" },
@@ -1524,13 +1548,13 @@ export const DofusbookPreview = memo(function DofusbookPreview({ url, title, cla
                                                     { label: "Esquive PA / PM", val: `${effectiveData?.stats?.epa ?? data.stats?.epa ?? 0} / ${effectiveData?.stats?.epm ?? data.stats?.epm ?? 0}`, img: "/assets/dofus/stats/sablier.png", color: "text-info" },
                                                     { label: "Do Critique", val: effectiveData?.damages?.critique ?? data.damages?.critique ?? 0, img: "/assets/dofus/stats/dmgCritique.png", color: "text-danger" },
                                                 ] as { label: string; val: number | string; hint?: string; img: string; color: string }[]).map((s) => (
-                                                    <div key={s.label} className="flex items-center justify-between py-1 border-b border-border/40 hover:border-border transition-colors">
+                                                    <div key={s.label} className="flex items-center justify-between gap-2 py-1 border-b border-border/40 leading-tight min-w-0">
                                                         <span className="text-muted-foreground truncate inline-flex items-center gap-1.5 min-w-0">
                                                             {/* eslint-disable-next-line @next/next/no-img-element */}
                                                             <img src={s.img} alt="" aria-hidden="true" className="w-3.5 h-3.5 object-contain shrink-0" loading="lazy" />
                                                             <span className="truncate">{s.label}</span>
                                                         </span>
-                                                        <span className={cn("font-bold tabular-nums whitespace-nowrap ml-2", s.color)}>
+                                                        <span className={cn("font-bold tabular-nums whitespace-nowrap", s.color)}>
                                                             {s.val}
                                                             {/* Plafond du jeu : le bonus excédentaire est **dit**, pas masqué. */}
                                                             {s.hint && (
@@ -1545,12 +1569,12 @@ export const DofusbookPreview = memo(function DofusbookPreview({ url, title, cla
                                         </div>
 
                                         {/* 3. Dommages Fixes & % Dommages */}
-                                        <div className="bg-surface p-4 sm:p-5 rounded-[4px] border border-border flex flex-col gap-3">
-                                            <h4 className="text-caption font-bold text-foreground/80 uppercase flex items-center gap-1.5 border-b border-border pb-2">
-                                                <Zap className="w-3.5 h-3.5 text-warning" /> Dommages Fixes & %
+                                        <div className="bg-surface p-3.5 sm:p-4 rounded-[4px] border border-border flex flex-col gap-2.5 min-w-0">
+                                            <h4 className="text-caption font-bold text-foreground/80 flex items-center gap-1.5 border-b border-border/60 pb-1.5">
+                                                <Zap className="w-3.5 h-3.5 text-warning shrink-0" /> Dommages Fixes & %
                                             </h4>
 
-                                            <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-caption">
+                                            <div className="grid grid-cols-2 gap-x-4 gap-y-0.5 text-[11px] sm:text-caption">
                                                 {([
                                                     { label: "Do Terre", val: effectiveData?.damages?.terre ?? data.damages?.terre ?? 0, img: "/assets/dofus/stats/terre.png", color: "text-warning" },
                                                     { label: "Do Feu", val: effectiveData?.damages?.feu ?? data.damages?.feu ?? 0, img: "/assets/dofus/stats/feu.png", color: "text-danger" },
@@ -1559,7 +1583,7 @@ export const DofusbookPreview = memo(function DofusbookPreview({ url, title, cla
                                                     { label: "Do Neutre", val: effectiveData?.damages?.neutre ?? data.damages?.neutre ?? 0, img: "/assets/dofus/stats/neutre.png", color: "text-foreground" },
                                                     { label: "Do Généraux", val: effectiveData?.damages?.general ?? data.damages?.general ?? 0, color: "text-foreground" },
                                                 ] as { label: string; val: number; img?: string; color: string }[]).map((d) => (
-                                                    <div key={d.label} className="flex items-center justify-between py-0.5 border-b border-border/40">
+                                                    <div key={d.label} className="flex items-center justify-between gap-2 py-1 border-b border-border/40 leading-tight min-w-0">
                                                         <span className="text-muted-foreground font-medium inline-flex items-center gap-1.5 min-w-0">
                                                             {d.img && (
                                                                 // eslint-disable-next-line @next/next/no-img-element
@@ -1567,87 +1591,94 @@ export const DofusbookPreview = memo(function DofusbookPreview({ url, title, cla
                                                             )}
                                                             <span className="truncate">{d.label}</span>
                                                         </span>
-                                                        <span className={cn("font-bold tabular-nums", d.color)}>+{d.val}</span>
+                                                        <span className={cn("font-bold tabular-nums whitespace-nowrap", d.color)}>+{d.val}</span>
                                                     </div>
                                                 ))}
                                             </div>
 
-                                            <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 pt-1">
+                                            <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4 gap-1.5 pt-1">
                                                 {[
                                                     { label: "% Do Sorts", val: effectiveData?.damages?.sorts ?? data.damages?.sorts ?? 0, img: "/assets/dofus/stats/dmgSort.png" },
                                                     { label: "% Do Mêlée", val: effectiveData?.damages?.melee ?? data.damages?.melee ?? 0, img: "/assets/dofus/stats/dmgMelee.png" },
                                                     { label: "% Do Dist.", val: effectiveData?.damages?.distance ?? data.damages?.distance ?? 0, img: "/assets/dofus/stats/dmgDistance.png" },
                                                     { label: "% Do Armes", val: effectiveData?.damages?.armes ?? data.damages?.armes ?? 0, img: "/assets/dofus/stats/dmgArme.png" },
                                                 ].map((p) => (
-                                                    <div key={p.label} className="flex flex-col items-center bg-surface px-2 py-1.5 rounded-xl border border-border">
-                                                        <span className="text-[10px] text-muted-foreground font-bold uppercase inline-flex items-center gap-1">
+                                                    <div key={p.label} className="flex items-center justify-between gap-1 bg-background/40 px-2 py-1 rounded-[4px] border border-border/70 min-w-0">
+                                                        <span className="text-[10px] text-muted-foreground font-semibold inline-flex items-center gap-1 min-w-0">
                                                             {/* eslint-disable-next-line @next/next/no-img-element */}
-                                                            <img src={p.img} alt="" aria-hidden="true" className="w-3 h-3 object-contain" loading="lazy" />
-                                                            {p.label}
+                                                            <img src={p.img} alt="" aria-hidden="true" className="w-3 h-3 object-contain shrink-0" loading="lazy" />
+                                                            <span className="truncate">{p.label}</span>
                                                         </span>
-                                                        <span className="font-bold text-foreground text-caption tabular-nums">+{p.val}%</span>
+                                                        <span className="font-bold text-foreground text-caption tabular-nums whitespace-nowrap">+{p.val}%</span>
                                                     </div>
                                                 ))}
                                             </div>
                                         </div>
 
                                         {/* 4. Résistances élémentaires (icônes bouclier du set officiel) */}
-                                        <div className="bg-surface p-3.5 rounded-2xl border border-border flex items-center justify-between gap-1.5">
-                                            {[
-                                                { label: "Neutre", val: effectiveData?.resists?.neutre ?? data.resists?.neutre ?? 0, img: "/assets/dofus/stats/resNeutre.png", color: "text-foreground", bg: "bg-surface" },
-                                                { label: "Terre", val: effectiveData?.resists?.terre ?? data.resists?.terre ?? 0, img: "/assets/dofus/stats/resTerre.png", color: "text-warning", bg: "bg-warning/10" },
-                                                { label: "Feu", val: effectiveData?.resists?.feu ?? data.resists?.feu ?? 0, img: "/assets/dofus/stats/resFeu.png", color: "text-danger", bg: "bg-danger/10" },
-                                                { label: "Eau", val: effectiveData?.resists?.eau ?? data.resists?.eau ?? 0, img: "/assets/dofus/stats/resEau.png", color: "text-info", bg: "bg-info/10" },
-                                                { label: "Air", val: effectiveData?.resists?.air ?? data.resists?.air ?? 0, img: "/assets/dofus/stats/resAir.png", color: "text-success", bg: "bg-success/10" },
-                                            ].map((r) => (
-                                                <div key={r.label} className={cn("flex-1 flex flex-col items-center py-1.5 px-1 rounded-xl border border-border/60", r.bg)}>
-                                                    <span className="text-[10px] text-muted-foreground font-bold uppercase inline-flex items-center gap-1">
+                                        <div className="bg-surface p-3.5 rounded-[4px] border border-border flex flex-col gap-2 min-w-0">
+                                            <h4 className="text-caption font-bold text-foreground/80 flex items-center gap-1.5 border-b border-border/60 pb-1.5">
+                                                <Shield className="w-3.5 h-3.5 text-success shrink-0" /> Résistances élémentaires
+                                            </h4>
+                                            <div className="grid grid-cols-5 gap-1.5">
+                                                {[
+                                                    { label: "Neutre", val: effectiveData?.resists?.neutre ?? data.resists?.neutre ?? 0, img: "/assets/dofus/stats/resNeutre.png", color: "text-foreground", bg: "bg-background/40" },
+                                                    { label: "Terre", val: effectiveData?.resists?.terre ?? data.resists?.terre ?? 0, img: "/assets/dofus/stats/resTerre.png", color: "text-warning", bg: "bg-warning/10" },
+                                                    { label: "Feu", val: effectiveData?.resists?.feu ?? data.resists?.feu ?? 0, img: "/assets/dofus/stats/resFeu.png", color: "text-danger", bg: "bg-danger/10" },
+                                                    { label: "Eau", val: effectiveData?.resists?.eau ?? data.resists?.eau ?? 0, img: "/assets/dofus/stats/resEau.png", color: "text-info", bg: "bg-info/10" },
+                                                    { label: "Air", val: effectiveData?.resists?.air ?? data.resists?.air ?? 0, img: "/assets/dofus/stats/resAir.png", color: "text-success", bg: "bg-success/10" },
+                                                ].map((r) => (
+                                                    <div key={r.label} className={cn("min-w-0 flex flex-col items-center gap-0.5 py-1.5 px-0.5 rounded-[4px] border border-border/60", r.bg)}>
                                                         {/* eslint-disable-next-line @next/next/no-img-element */}
-                                                        <img src={r.img} alt="" aria-hidden="true" className="w-3 h-3 object-contain" loading="lazy" />
-                                                        {r.label}
-                                                    </span>
-                                                    <span className={cn("font-bold text-caption tabular-nums mt-0.5", r.color)}>
-                                                        {r.val}%
-                                                    </span>
-                                                </div>
-                                            ))}
+                                                        <img src={r.img} alt="" aria-hidden="true" className="w-4 h-4 object-contain" loading="lazy" />
+                                                        <span className="text-[9px] sm:text-[10px] text-muted-foreground font-semibold leading-none truncate max-w-full">
+                                                            {r.label}
+                                                        </span>
+                                                        <span className={cn("font-bold text-caption tabular-nums leading-none mt-0.5", r.color)}>
+                                                            {r.val}%
+                                                        </span>
+                                                    </div>
+                                                ))}
+                                            </div>
                                         </div>
 
                                         {/* 5. Résistances secondaires & renvoi (mêmes assets bouclier, mesurées 25/10/2026) */}
-                                        <div className="bg-surface px-3.5 py-2 rounded-xl border border-border flex items-center justify-between gap-1.5">
-                                            {[
-                                                { label: "Ré Crit.", val: effectiveData?.resists?.critique ?? data.resists?.critique ?? 0, suffix: "", img: "/assets/dofus/stats/resCritique.png", color: "text-danger" },
-                                                { label: "Ré Pouss.", val: effectiveData?.resists?.poussee ?? data.resists?.poussee ?? 0, suffix: "", img: "/assets/dofus/stats/resPoussee.png", color: "text-warning" },
-                                                { label: "Mêlée", val: effectiveData?.resists?.melee ?? data.resists?.melee ?? 0, suffix: "%", img: "/assets/dofus/stats/resMelee.png", color: "text-danger" },
-                                                { label: "Dist.", val: effectiveData?.resists?.distance ?? data.resists?.distance ?? 0, suffix: "%", img: "/assets/dofus/stats/resDistance.png", color: "text-info" },
-                                                { label: "Renvoi", val: effectiveData?.resists?.renvoi ?? data.resists?.renvoi ?? 0, suffix: "", img: "/assets/dofus/stats/renvoi.png", color: "text-info" },
-                                            ].map((r) => (
-                                                <div key={r.label} className="flex-1 flex flex-col items-center">
-                                                    <span className="text-[10px] text-muted-foreground font-semibold uppercase inline-flex items-center gap-1">
+                                        <div className="bg-surface px-3.5 py-2.5 rounded-[4px] border border-border min-w-0">
+                                            <div className="grid grid-cols-5 gap-1.5">
+                                                {[
+                                                    { label: "Ré Crit.", val: effectiveData?.resists?.critique ?? data.resists?.critique ?? 0, suffix: "", img: "/assets/dofus/stats/resCritique.png", color: "text-danger" },
+                                                    { label: "Ré Pouss.", val: effectiveData?.resists?.poussee ?? data.resists?.poussee ?? 0, suffix: "", img: "/assets/dofus/stats/resPoussee.png", color: "text-warning" },
+                                                    { label: "Mêlée", val: effectiveData?.resists?.melee ?? data.resists?.melee ?? 0, suffix: "%", img: "/assets/dofus/stats/resMelee.png", color: "text-danger" },
+                                                    { label: "Dist.", val: effectiveData?.resists?.distance ?? data.resists?.distance ?? 0, suffix: "%", img: "/assets/dofus/stats/resDistance.png", color: "text-info" },
+                                                    { label: "Renvoi", val: effectiveData?.resists?.renvoi ?? data.resists?.renvoi ?? 0, suffix: "", img: "/assets/dofus/stats/renvoi.png", color: "text-info" },
+                                                ].map((r) => (
+                                                    <div key={r.label} className="min-w-0 flex flex-col items-center gap-0.5">
                                                         {/* eslint-disable-next-line @next/next/no-img-element */}
-                                                        <img src={r.img} alt="" aria-hidden="true" className="w-3 h-3 object-contain" loading="lazy" />
-                                                        {r.label}
-                                                    </span>
-                                                    <span className={cn("font-bold text-caption tabular-nums", r.color)}>
-                                                        {r.val}{r.suffix}
-                                                    </span>
-                                                </div>
-                                            ))}
+                                                        <img src={r.img} alt="" aria-hidden="true" className="w-4 h-4 object-contain" loading="lazy" />
+                                                        <span className="text-[9px] sm:text-[10px] text-muted-foreground font-semibold leading-none truncate max-w-full">
+                                                            {r.label}
+                                                        </span>
+                                                        <span className={cn("font-bold text-caption tabular-nums leading-none mt-0.5", r.color)}>
+                                                            {r.val}{r.suffix}
+                                                        </span>
+                                                    </div>
+                                                ))}
+                                            </div>
                                         </div>
 
                                     </div>
 
                                     {/* ─── COLONNE CENTRALE (4 cols) : Personnage, Slots Symétriques & Vitals ─── */}
-                                    <div className="lg:col-span-4 flex flex-col items-center justify-center gap-4 bg-surface/30 backdrop-blur-md p-6 rounded-[2.5rem] border border-border shadow-xl relative overflow-hidden">
+                                    <div className="lg:col-span-4 flex flex-col items-center justify-center gap-4 bg-surface/30 p-4 sm:p-6 rounded-[4px] border border-border relative overflow-hidden min-w-0">
                                         
                                         {/* Titre & Classe Centrés */}
-                                        <div className="text-center z-10">
-                                            <div className="inline-flex items-center gap-2 px-3 py-0.5 rounded-full bg-surface border border-border text-caption font-bold text-muted-foreground uppercase tracking-widest mb-1">
+                                        <div className="text-center z-10 min-w-0 max-w-full">
+                                            <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-[4px] bg-surface border border-border text-caption font-semibold text-muted-foreground mb-1">
                                                 <span>{resolvedClassName}</span>
-                                                <span>•</span>
-                                                <span className="text-foreground font-black">Niv. {data.level}</span>
+                                                <span aria-hidden="true">•</span>
+                                                <span className="text-foreground font-bold tabular-nums">Niv. {data.level}</span>
                                             </div>
-                                            <h3 className="text-2xl font-black text-foreground uppercase tracking-tight line-clamp-1">
+                                            <h3 className="text-xl sm:text-2xl font-bold text-foreground tracking-tight line-clamp-1">
                                                 {title || data.name}
                                             </h3>
                                         </div>
@@ -1778,28 +1809,28 @@ export const DofusbookPreview = memo(function DofusbookPreview({ url, title, cla
                                         </div>
 
                                         {/* Bandeau Vitals (set officiel `assets/dofus/stats/*`) */}
-                                        <div className="flex flex-wrap items-center justify-center gap-2 bg-surface px-4 py-2 rounded-2xl border border-border z-10">
-                                            <div className="flex items-center gap-1.5 px-2.5 py-1 bg-elevated rounded-xl">
+                                        <div className="flex flex-wrap items-center justify-center gap-1.5 bg-surface px-3 py-2 rounded-[4px] border border-border z-10 max-w-full">
+                                            <div className="flex items-center gap-1.5 px-2 py-1 bg-elevated rounded-[4px]">
                                                 {/* eslint-disable-next-line @next/next/no-img-element */}
                                                 <img src="/assets/dofus/stats/pv.png" alt="Vitalité" className="w-4 h-4 object-contain" loading="lazy" />
                                                 <span className="font-bold text-body-sm text-foreground tabular-nums">{effectiveData?.stats?.vit ?? data.stats?.vit ?? 0}</span>
                                             </div>
-                                            <div className="flex items-center gap-1.5 px-2.5 py-1 bg-info/10 border border-info/20 rounded-xl">
+                                            <div className="flex items-center gap-1.5 px-2 py-1 bg-info/10 border border-info/20 rounded-[4px]">
                                                 {/* eslint-disable-next-line @next/next/no-img-element */}
                                                 <img src="/assets/dofus/stats/pa.png" alt="PA" className="w-4 h-4 object-contain" loading="lazy" />
                                                 <span className="font-bold text-body-sm text-info tabular-nums">{paCapped.value} PA</span>
                                             </div>
-                                            <div className="flex items-center gap-1.5 px-2.5 py-1 bg-success/10 border border-success/20 rounded-xl">
+                                            <div className="flex items-center gap-1.5 px-2 py-1 bg-success/10 border border-success/20 rounded-[4px]">
                                                 {/* eslint-disable-next-line @next/next/no-img-element */}
                                                 <img src="/assets/dofus/stats/pm.png" alt="PM" className="w-4 h-4 object-contain" loading="lazy" />
                                                 <span className="font-bold text-body-sm text-success tabular-nums">{pmCapped.value} PM</span>
                                             </div>
-                                            <div className="flex items-center gap-1.5 px-2.5 py-1 bg-success/10 border border-success/20 rounded-xl">
+                                            <div className="flex items-center gap-1.5 px-2 py-1 bg-success/10 border border-success/20 rounded-[4px]">
                                                 {/* eslint-disable-next-line @next/next/no-img-element */}
                                                 <img src="/assets/dofus/stats/po.png" alt="PO" className="w-4 h-4 object-contain" loading="lazy" />
                                                 <span className="font-bold text-body-sm text-success tabular-nums">{poCapped.value} PO</span>
                                             </div>
-                                            <div className="flex items-center gap-1.5 px-2.5 py-1 bg-danger/10 border border-danger/20 rounded-xl">
+                                            <div className="flex items-center gap-1.5 px-2 py-1 bg-danger/10 border border-danger/20 rounded-[4px]">
                                                 {/* eslint-disable-next-line @next/next/no-img-element */}
                                                 <img src="/assets/dofus/stats/critique.png" alt="Critique" className="w-4 h-4 object-contain" loading="lazy" />
                                                 <span className="font-bold text-body-sm text-danger tabular-nums">{effectiveData?.stats?.cc ?? data.stats?.cc ?? 0}%</span>
@@ -1824,28 +1855,35 @@ export const DofusbookPreview = memo(function DofusbookPreview({ url, title, cla
                                     </div>
 
                                     {/* ─── COLONNE DROITE (4 cols) : Panoplies, Forgemagie & Actions ─── */}
-                                    <div className="lg:col-span-4 flex flex-col gap-4">
+                                    <div className="lg:col-span-4 flex flex-col gap-3 min-w-0">
                                         
                                         {/* 1. Carte Panoplies & Bonus de sets */}
-                                        <div className="bg-surface p-5 rounded-[4px] border border-border flex flex-col gap-3">
-                                            <h4 className="text-caption font-bold text-foreground/80 uppercase tracking-wider flex items-center gap-1.5 border-b border-border pb-2">
-                                                <Shield className="w-3.5 h-3.5 text-success" /> Bonus de Panoplie(s)
+                                        <div className="bg-surface p-4 rounded-[4px] border border-border flex flex-col gap-2.5 min-w-0">
+                                            <h4 className="text-caption font-bold text-foreground/80 flex items-center gap-1.5 border-b border-border/60 pb-1.5">
+                                                <Shield className="w-3.5 h-3.5 text-success shrink-0" /> Bonus de Panoplie(s)
                                             </h4>
 
                                             {data.cloths && data.cloths.length > 0 ? (
-                                                <div className="flex flex-col gap-3">
+                                                <div className="flex flex-col">
                                                     {data.cloths.map((cloth, idx) => (
-                                                        <div key={idx} className="flex flex-col gap-2 p-3 bg-surface rounded-[4px] border border-border">
-                                                            <div className="flex items-center justify-between">
-                                                                <span className="text-label font-bold text-foreground truncate">{cloth.name}</span>
-                                                                <span className="px-2 py-0.5 rounded-[4px] bg-elevated text-caption font-bold text-success tabular-nums">
+                                                        <div key={idx} className="flex flex-col gap-1.5 py-2.5 border-b border-border/50 last:border-b-0 last:pb-0 first:pt-0">
+                                                            <div className="flex items-center justify-between gap-2">
+                                                                <span className="inline-flex items-center gap-1.5 min-w-0">
+                                                                    <span aria-hidden="true" className="w-1.5 h-1.5 rounded-full bg-success shrink-0" />
+                                                                    <span className="text-label font-bold text-foreground truncate">{cloth.name}</span>
+                                                                </span>
+                                                                <span
+                                                                    className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[4px] bg-success/10 border border-success/25 text-[11px] font-bold text-success tabular-nums shrink-0"
+                                                                    title="Panoplie active"
+                                                                >
+                                                                    <Check className="w-3 h-3" aria-hidden="true" />
                                                                     {cloth.count}/{cloth.total}
                                                                 </span>
                                                             </div>
 
                                                             {/* Miniatures des items portés (clic = modale interne) */}
                                                             {cloth.clothItems && cloth.clothItems.length > 0 && (
-                                                                <div className="flex items-center gap-1.5">
+                                                                <div className="flex flex-wrap items-center gap-1">
                                                                     {cloth.clothItems.map((item) => (
                                                                         <button
                                                                             key={item.id}
@@ -1853,9 +1891,9 @@ export const DofusbookPreview = memo(function DofusbookPreview({ url, title, cla
                                                                             onClick={() => setSelected({ item, slotLabel: cloth.name })}
                                                                             title={item.name}
                                                                             aria-label={`${item.name} (${cloth.name})`}
-                                                                            className="w-8 h-8 rounded-[4px] bg-elevated border border-border flex items-center justify-center overflow-hidden hover:border-border-strong transition-colors cursor-pointer"
+                                                                            className="w-7 h-7 rounded-[4px] bg-elevated border border-border flex items-center justify-center overflow-hidden hover:border-border-strong transition-colors cursor-pointer"
                                                                         >
-                                                                            <ItemIcon item={item} size={28} />
+                                                                            <ItemIcon item={item} size={24} />
                                                                         </button>
                                                                     ))}
                                                                 </div>
@@ -1863,29 +1901,34 @@ export const DofusbookPreview = memo(function DofusbookPreview({ url, title, cla
 
                                                             {/* Liste des stats conférées par la panoplie */}
                                                             {cloth.bonuses && Object.keys(cloth.bonuses).length > 0 && (
-                                                                <div className="flex flex-wrap gap-1 pt-1 border-t border-border/40">
+                                                                <div className="grid grid-cols-1 xl:grid-cols-2 gap-x-3 gap-y-0.5 pt-1 border-t border-border/40">
                                                                     {Object.entries(cloth.bonuses).map(([stat, val]) => {
                                                                         const label = statLabelMapping[stat] || stat;
                                                                         // Asset officiel de la stat (jamais d'icône inventée : inconnu ⇒ pas d'icône).
                                                                         const theme = resolveDofusStatTheme(null, null, stat, label);
                                                                         return (
-                                                                            <span
+                                                                            <div
                                                                                 key={stat}
                                                                                 title={theme?.label ?? label}
-                                                                                className="inline-flex items-center gap-1 px-2 py-0.5 bg-background/60 rounded-md text-[11px] font-bold text-success/90 tabular-nums"
+                                                                                className="flex items-center justify-between gap-2 text-[11px] leading-tight min-w-0"
                                                                             >
-                                                                                {theme && (
-                                                                                    // eslint-disable-next-line @next/next/no-img-element
-                                                                                    <img
-                                                                                        src={dofusStatAssetUrl(theme.asset)}
-                                                                                        alt=""
-                                                                                        aria-hidden="true"
-                                                                                        className="w-3.5 h-3.5 object-contain shrink-0"
-                                                                                        loading="lazy"
-                                                                                    />
-                                                                                )}
-                                                                                {val > 0 ? `+${val}` : val} {label}
-                                                                            </span>
+                                                                                <span className="inline-flex items-center gap-1.5 min-w-0 text-muted-foreground">
+                                                                                    {theme && (
+                                                                                        // eslint-disable-next-line @next/next/no-img-element
+                                                                                        <img
+                                                                                            src={dofusStatAssetUrl(theme.asset)}
+                                                                                            alt=""
+                                                                                            aria-hidden="true"
+                                                                                            className="w-3.5 h-3.5 object-contain shrink-0"
+                                                                                            loading="lazy"
+                                                                                        />
+                                                                                    )}
+                                                                                    <span className="truncate">{label}</span>
+                                                                                </span>
+                                                                                <span className="font-bold text-success tabular-nums whitespace-nowrap">
+                                                                                    {val > 0 ? `+${val}` : val}
+                                                                                </span>
+                                                                            </div>
                                                                         );
                                                                     })}
                                                                 </div>
@@ -1894,14 +1937,14 @@ export const DofusbookPreview = memo(function DofusbookPreview({ url, title, cla
                                                     ))}
                                                 </div>
                                             ) : (
-                                                <p className="text-caption text-muted-foreground italic py-3 text-center">
+                                                <p className="text-caption text-muted-foreground py-2 text-center">
                                                     Aucun bonus de panoplie actif.
                                                 </p>
                                             )}
                                         </div>
 
                                         {/* 2. Carte Forgemagie (Exo / Over, compacte avec vraies runes) */}
-                                        <div className="bg-surface p-4 sm:p-5 rounded-[4px] border border-border flex flex-col gap-3">
+                                        <div className="bg-surface p-4 rounded-[4px] border border-border flex flex-col gap-2.5 min-w-0">
                                             {(() => {
                                                 const fmEntries = parseDofusbookSmithmagic(data.smithmagic, data.items);
                                                 const exoCount = fmEntries.filter((fm) => getRuneForStat(fm.stat, fm.value).isExo).length;
@@ -1909,19 +1952,19 @@ export const DofusbookPreview = memo(function DofusbookPreview({ url, title, cla
 
                                                 return (
                                                     <>
-                                                        <div className="flex items-center justify-between border-b border-border pb-2">
-                                                            <h4 className="text-caption font-bold text-foreground/80 uppercase tracking-wider flex items-center gap-1.5">
-                                                                <Sparkles className="w-3.5 h-3.5 text-warning" /> Forgemagie (Exo / Over)
+                                                        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 pb-1.5">
+                                                            <h4 className="text-caption font-bold text-foreground/80 flex items-center gap-1.5">
+                                                                <Sparkles className="w-3.5 h-3.5 text-warning shrink-0" /> Forgemagie (Exo / Over)
                                                             </h4>
                                                             {fmEntries.length > 0 && (
-                                                                <div className="flex items-center gap-1.5 text-[10px] font-black uppercase">
+                                                                <div className="flex items-center gap-1.5 text-[10px] font-semibold">
                                                                     {exoCount > 0 && (
-                                                                        <span className="px-1.5 py-0.5 rounded bg-warning/20 text-warning border border-warning/30">
+                                                                        <span className="px-1.5 py-0.5 rounded-[4px] bg-warning/15 text-warning border border-warning/30">
                                                                             {exoCount} Exo{exoCount > 1 ? "s" : ""}
                                                                         </span>
                                                                     )}
                                                                     {overCount > 0 && (
-                                                                        <span className="px-1.5 py-0.5 rounded bg-success/15 text-success border border-success/30">
+                                                                        <span className="px-1.5 py-0.5 rounded-[4px] bg-success/10 text-success border border-success/25">
                                                                             {overCount} Over{overCount > 1 ? "s" : ""}
                                                                         </span>
                                                                     )}
@@ -1929,12 +1972,42 @@ export const DofusbookPreview = memo(function DofusbookPreview({ url, title, cla
                                                             )}
                                                         </div>
 
+                                                        {/* Synthèse Duffus : toutes les forgemagies exo/over du build en badges, ou état vide explicite. */}
+                                                        <div className="flex flex-col gap-1.5 rounded-[4px] border border-border/70 bg-background/40 p-2.5">
+                                                            <span className="text-[11px] font-semibold text-muted-foreground">Forgemagie globale</span>
+                                                            {fmEntries.length === 0 ? (
+                                                                <p className="text-caption text-muted-foreground">Aucune forgemagie globale</p>
+                                                            ) : (
+                                                                <div className="flex flex-wrap gap-1">
+                                                                    {fmEntries.map((fm, idx) => {
+                                                                        const rune = getRuneForStat(fm.stat, fm.value);
+                                                                        return (
+                                                                            <span
+                                                                                key={idx}
+                                                                                title={`${rune.runeName} — ${fm.itemName}`}
+                                                                                className={cn(
+                                                                                    "inline-flex items-center gap-1 rounded-[4px] border px-1.5 py-0.5 text-[11px] font-bold tabular-nums",
+                                                                                    rune.isExo
+                                                                                        ? "bg-warning/10 border-warning/30 text-warning"
+                                                                                        : "bg-success/10 border-success/25 text-success"
+                                                                                )}
+                                                                            >
+                                                                                {/* eslint-disable-next-line @next/next/no-img-element */}
+                                                                                <img src={rune.assetUrl} alt="" aria-hidden="true" className="w-3.5 h-3.5 object-contain shrink-0" loading="lazy" />
+                                                                                <span className="whitespace-nowrap">{fm.value > 0 ? `+${fm.value}` : fm.value} {fm.stat}</span>
+                                                                            </span>
+                                                                        );
+                                                                    })}
+                                                                </div>
+                                                            )}
+                                                        </div>
+
                                                         {fmEntries.length === 0 ? (
-                                                            <p className="text-caption text-muted-foreground py-2 text-center italic">
+                                                            <p className="text-caption text-muted-foreground py-1 text-center">
                                                                 Aucune forgemagie (Exo/Over) détectée.
                                                             </p>
                                                         ) : (
-                                                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-[320px] overflow-y-auto pr-1 custom-scrollbar">
+                                                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 gap-2 max-h-[320px] overflow-y-auto pr-1 custom-scrollbar">
                                                                 {fmEntries.map((fm, idx) => {
                                                                     const rune = getRuneForStat(fm.stat, fm.value);
                                                                     const target = data.items ? Object.values(data.items).find((it) => it?.name === fm.itemName) ?? null : null;
@@ -1946,7 +2019,7 @@ export const DofusbookPreview = memo(function DofusbookPreview({ url, title, cla
                                                                             disabled={!target}
                                                                             onClick={() => target && setSelected({ item: target, slotLabel: fm.slotKey })}
                                                                             className={cn(
-                                                                                "flex items-center gap-2 p-2 rounded-[4px] border transition-colors text-left group",
+                                                                                "flex items-center gap-2 p-2 rounded-[4px] border transition-colors text-left group min-w-0",
                                                                                 target ? "cursor-pointer hover:border-border-strong hover:bg-elevated" : "cursor-default",
                                                                                 rune.isExo
                                                                                     ? "bg-warning/10 border-warning/30 hover:border-warning/50"
@@ -1955,7 +2028,7 @@ export const DofusbookPreview = memo(function DofusbookPreview({ url, title, cla
                                                                         >
                                                                             {/* Vraie Rune du jeu */}
                                                                             <div
-                                                                                className="w-8 h-8 rounded-[4px] bg-background border border-border flex items-center justify-center overflow-hidden shrink-0 shadow-2xs"
+                                                                                className="w-8 h-8 rounded-[4px] bg-background border border-border flex items-center justify-center overflow-hidden shrink-0"
                                                                                 title={rune.runeName}
                                                                             >
                                                                                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -1973,7 +2046,7 @@ export const DofusbookPreview = memo(function DofusbookPreview({ url, title, cla
                                                                             <div className="min-w-0 flex-1">
                                                                                 <div className="flex items-center justify-between gap-1">
                                                                                     <span className={cn(
-                                                                                        "text-[12px] font-black tabular-nums tracking-tight truncate",
+                                                                                        "text-[12px] font-bold tabular-nums tracking-tight truncate",
                                                                                         rune.isExo ? "text-warning" : "text-success"
                                                                                     )}>
                                                                                         {fm.value > 0 ? `+${fm.value}` : fm.value} {fm.stat}
@@ -2008,7 +2081,7 @@ export const DofusbookPreview = memo(function DofusbookPreview({ url, title, cla
                                                     toast.success("Lien copié !");
                                                 }}
                                                 aria-label="Copier le lien du build"
-                                                className="w-full h-11 rounded-lg bg-surface/80 border-border text-label font-semibold text-foreground hover:bg-elevated"
+                                                className="w-full h-10 rounded-[4px] bg-surface/80 border-border text-label font-semibold text-foreground hover:bg-elevated"
                                             >
                                                 <Copy className="w-4 h-4 text-muted-foreground" /> Copier le lien du build
                                             </Button>
@@ -2016,7 +2089,7 @@ export const DofusbookPreview = memo(function DofusbookPreview({ url, title, cla
                                                 href={url}
                                                 target="_blank"
                                                 rel="noopener noreferrer"
-                                                className="w-full h-11 bg-surface/80 text-foreground hover:bg-elevated rounded-xl text-center text-label font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-2 border border-border shadow-sm"
+                                                className="w-full h-10 bg-surface/80 text-foreground hover:bg-elevated rounded-[4px] text-center text-label font-semibold transition-colors flex items-center justify-center gap-2 border border-border"
                                             >
                                                 Ouvrir sur Dofusbook <ExternalLink className="w-4 h-4 text-muted-foreground" />
                                             </a>
@@ -2025,6 +2098,11 @@ export const DofusbookPreview = memo(function DofusbookPreview({ url, title, cla
                                     </div>
 
                                 </div>
+                            ) : activeTab === "arme" ? (
+                                <DofusWeaponTab
+                                    weapon={effectiveData?.items?.["ar"] ?? null}
+                                    stats={buildForSpells}
+                                />
                             ) : activeTab === "sorts" ? (
                                 <div className="flex flex-col gap-4">
                                     <div className="flex items-center justify-between border-b border-border pb-4">

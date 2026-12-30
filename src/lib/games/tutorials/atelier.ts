@@ -1,0 +1,70 @@
+import type { TutorialDeck } from "./types";
+
+export const atelierTutorial: TutorialDeck = {
+    gameId: "atelier",
+    version: 1,
+    estimatedSeconds: 55,
+    kicker: "L'Atelier de Kerubim",
+    title: "Comment jouer à L'Atelier ?",
+    subtitle: "Une recette, un ingrédient masqué, un chrono.",
+    steps: [
+        {
+            id: "recette-mystere",
+            kind: "narrative",
+            title: "La recette mystère",
+            body: "Kerubim te confie un objet à fabriquer. Sa recette s'affiche avec un ingrédient masqué : à toi de retrouver lequel manque avant la fin du chrono.",
+            scene: "atelier-craft",
+        },
+        {
+            id: "indices",
+            kind: "narrative",
+            title: "Lis les indices",
+            body: "Observe le nom de l'objet, son niveau, son métier et les ingrédients visibles avec leurs quantités. C'est ce qui manque dans la liste qui te met sur la piste.",
+            tip: "Un ingrédient affiché avec « ? » est toujours l'ingrédient à retrouver.",
+            scene: "atelier-recipe",
+        },
+        {
+            id: "demo-ingredient",
+            kind: "interactive",
+            title: "Choisis l'ingrédient masqué",
+            body: "La recette de la Baguette de Frêne affiche deux ingrédients connus et un mystère. Clique sur la proposition qui complète la recette.",
+            scene: "atelier-options",
+            demo: {
+                kind: "atelier-ingredient",
+                itemName: "Baguette de Frêne",
+                knownIngredients: ["Bois de Frêne", "Écorce de Salpetre"],
+                options: [
+                    "Racine de Mandragore",
+                    "Plume de Tofu",
+                    "Bave de Bouftou",
+                    "Kama",
+                ],
+                correctIndex: 0,
+            },
+        },
+        {
+            id: "propositions",
+            kind: "tip",
+            title: "Cinq propositions, une seule vérité",
+            body: "Chaque manche propose cinq icônes. Clique la bonne ou utilise les touches 1 à 5 puis Entrée. Ta réponse est verrouillée dès l'envoi : plus tôt tu réponds, plus tu marques de points.",
+            tip: "La bonne réponse est révélée à la fin du chrono avec la recette complète.",
+            scene: "atelier-options",
+        },
+        {
+            id: "score",
+            kind: "narrative",
+            title: "Du chrono au score",
+            body: "Une bonne réponse rapporte 250 points, plus jusqu'à 1 000 points selon le temps restant (1 250 maximum). Une mauvaise réponse ou un temps écoulé ne rapporte rien sur la manche.",
+            tip: "Les scores de la manche restent masqués jusqu'à la révélation.",
+            scene: "atelier-score",
+        },
+        {
+            id: "etabli",
+            kind: "tip",
+            title: "Échauffez l'établi",
+            body: "L'hôte règle le nombre de manches et le temps par manche, puis lance la partie quand tout le monde est prêt. Jusqu'à 8 joueurs, en salon de guilde ou privé ; le Panthéon récompense les meilleurs artisans.",
+            tip: "Solo ou entre amis : le bouton « Comment jouer ? » reste disponible à tout moment.",
+            scene: "atelier-lobby",
+        },
+    ],
+};

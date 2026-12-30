@@ -377,8 +377,12 @@ describe("Sigil-Bomb — lobby de création, préparation de salle et plateau Go
         expect(bomb).toContain("Syllabe");
         expect(bomb).toContain("Passe la bombe");
         expect(bomb).toContain("Comment jouer ?");
-        // Un seul contenu de tutoriel, rendu sur l'écran de création ET en partie.
-        expect(bomb.match(/1\. Le Principe/g) ?? []).toHaveLength(1);
+        // Un seul contenu de tutoriel déclaratif, rendu sur l'écran de création ET en partie.
+        const bombDeck = read("src/lib/games/tutorials/bomb.ts");
+        expect(bombDeck).toContain("Le Principe");
+        expect(bombDeck).toContain("Vie Bonus");
+        expect(bomb).not.toContain("1. Le Principe");
+        expect(bomb).toContain("<MiniGameTutorial");
         expect(bomb.match(/<BombTutorialModal/g) ?? []).toHaveLength(2);
         expect(bomb).toContain("da-minijeux-lobby-steps");
     });

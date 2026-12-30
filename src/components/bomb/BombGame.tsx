@@ -34,9 +34,13 @@ import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { ShareRoomButton } from "../shared/ShareRoomButton";
 import { useBombSounds } from "./useBombSounds";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
-import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
+import { MiniGameShell } from "@/components/games/shell/MiniGameShell";
+import { MiniGameDialog } from "@/components/games/shell/MiniGameDialog";
+import { MiniGameHeader } from "@/components/games/shell/MiniGameHeader";
+import { MiniGameChip } from "@/components/games/shell/MiniGamePrimitives";
+import { MiniGameTutorial } from "@/components/games/tutorial/MiniGameTutorial";
+import { useMiniGameTutorial } from "@/components/games/tutorial/useMiniGameTutorial";
 
 const DIFFICULTY_LABELS: Record<string, string> = {
     easy: "Facile",
@@ -77,148 +81,22 @@ class BombErrorBoundary extends React.Component<{children: React.ReactNode}, {ha
     }
 }
 
-/** Modale maison : role=dialog, aria-modal, Échap, focus initial/retour et piège à Tab. */
-function GameModal({
-    titleId,
-    size,
-    onClose,
-    children,
-}: {
-    titleId: string;
-    size?: "default" | "wide";
-    onClose: () => void;
-    children: React.ReactNode;
-}) {
-    const dialogRef = useRef<HTMLDivElement>(null);
-    const onCloseRef = useRef(onClose);
-
-    useEffect(() => {
-        onCloseRef.current = onClose;
-    }, [onClose]);
-
-    useEffect(() => {
-        const previousFocus = typeof document !== "undefined" ? (document.activeElement as HTMLElement | null) : null;
-        const node = dialogRef.current;
-        if (!node) return;
-
-        const getFocusable = () =>
-            Array.from(
-                node.querySelectorAll<HTMLElement>(
-                    'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
-                )
-            );
-
-        const first = getFocusable()[0];
-        (first ?? node).focus();
-
-        const handleKeyDown = (event: KeyboardEvent) => {
-            if (event.key === "Escape") {
-                event.preventDefault();
-                onCloseRef.current();
-                return;
-            }
-            if (event.key !== "Tab") return;
-            const focusable = getFocusable();
-            if (focusable.length === 0) {
-                event.preventDefault();
-                node.focus();
-                return;
-            }
-            const firstEl = focusable[0];
-            const lastEl = focusable[focusable.length - 1];
-            if (event.shiftKey && (document.activeElement === firstEl || document.activeElement === node)) {
-                event.preventDefault();
-                lastEl.focus();
-            } else if (!event.shiftKey && document.activeElement === lastEl) {
-                event.preventDefault();
-                firstEl.focus();
-            }
-        };
-
-        document.addEventListener("keydown", handleKeyDown);
-        return () => {
-            document.removeEventListener("keydown", handleKeyDown);
-            previousFocus?.focus?.();
-        };
-    }, []);
-
-    return (
-        <div
-            className="da-minijeux-dialog-backdrop"
-            onMouseDown={(event) => {
-                if (event.target === event.currentTarget) onCloseRef.current();
-            }}
-        >
-            <div
-                ref={dialogRef}
-                role="dialog"
-                aria-modal="true"
-                aria-labelledby={titleId}
-                tabIndex={-1}
-                className="da-minijeux-dialog"
-                data-size={size === "wide" ? "wide" : undefined}
-            >
-                {children}
-            </div>
-        </div>
-    );
-}
-
 /** Tutoriel partagé entre l'écran de création et la salle (une seule source). */
-function BombTutorialModal({ onClose }: { onClose: () => void }) {
+function BombTutorialModal({
+    viewerKey,
+    onClose,
+}: {
+    viewerKey?: string;
+    onClose: () => void;
+}) {
     return (
-        <GameModal titleId="bomb-tutorial-title" size="wide" onClose={onClose}>
-            <div className="da-minijeux-dialog-head">
-                <h2 id="bomb-tutorial-title" className="da-minijeux-dialog-title">
-                    <HelpCircle size={24} aria-hidden="true" />
-                    Comment jouer ?
-                </h2>
-                <button
-                    type="button"
-                    onClick={onClose}
-                    className="da-minijeux-iconbtn"
-                    aria-label="Fermer le tutoriel"
-                >
-                    <span className="da-minijeux-kicker">Fermer</span>
-                    <XCircle size={18} aria-hidden="true" />
-                </button>
-            </div>
-            <div className="da-minijeux-dialog-body">
-                <div className="da-minijeux-tutor-grid">
-                    <div className="da-minijeux-tutor-card">
-                        <h4>1. Le Principe</h4>
-                        <p>Une syllabe s&apos;affiche au centre. Tu dois trouver un mot qui la contient avant que la bombe n&apos;explose !</p>
-                    </div>
-                    <div className="da-minijeux-tutor-card">
-                        <h4>2. Lore Dofus</h4>
-                        <p>Par défaut, seuls les mots issus du monde des Douze (mobs, items, maps) sont acceptés.</p>
-                    </div>
-                    <div className="da-minijeux-tutor-card">
-                        <h4>3. Alphabet Bonus</h4>
-                        <p>Utilise chaque lettre de l&apos;alphabet à travers tes mots pour gagner une <strong>Vie Bonus</strong> !</p>
-                    </div>
-                    <div className="da-minijeux-tutor-card">
-                        <h4>4. Score et Mèche</h4>
-                        <p>Chaque mot rapporte des points : base, longueur, rapidité, série et bonus Dofus. La bombe se transmet avec le temps restant : réponds vite pour garder de la mèche !</p>
-                    </div>
-                    <div className="da-minijeux-tutor-card">
-                        <h4>5. Mode Solo</h4>
-                        <p>Active le Robot pour t&apos;entraîner. Sa réussite suit la difficulté des syllabes ; le solo n&apos;entre pas au classement.</p>
-                    </div>
-                </div>
-            </div>
-            <div className="da-minijeux-dialog-foot">
-                <button
-                    type="button"
-                    onClick={onClose}
-                    className="da-minijeux-btn w-full sm:w-auto"
-                    data-variant="main"
-                    data-size="lg"
-                >
-                    J&apos;ai compris !
-                </button>
-            </div>
-        </GameModal>
+        <MiniGameTutorial
+            gameId="bomb"
+            open
+            onClose={onClose}
+            viewerKey={viewerKey}
+            block="emeraude"
+        />
     );
 }
 
@@ -247,7 +125,6 @@ export default function BombGame({
     const [leaderboard, setLeaderboard] = useState<any[]>([]);
     const [showGameEnd, setShowGameEnd] = useState(false);
     const [showOptions, setShowOptions] = useState(false);
-    const [showTutorial, setShowTutorial] = useState(false);
     const [showQuitConfirm, setShowQuitConfirm] = useState(false);
     const [bloodSplats, setBloodSplats] = useState<any[]>([]);
     const [winnerName, setWinnerName] = useState<string | null>(null);
@@ -273,6 +150,18 @@ export default function BombGame({
     useEffect(() => {
         reducedMotionRef.current = reducedMotion;
     }, [reducedMotion]);
+    const {
+        open: showTutorial,
+        openTutorial,
+        closeTutorial,
+    } = useMiniGameTutorial({
+        gameId: "bomb",
+        viewerKey: session?.user?.id,
+        canAutoOpen:
+            sessionStatus !== "loading" &&
+            (gameState?.state === "LOBBY" ||
+                (!gameState && !initialRoomId && !isCreatingRoom)),
+    });
     const shakeTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const stampTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const suddenDeathTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -565,9 +454,9 @@ export default function BombGame({
         } else if (gameState?.state === 'STARTING') {
             setShowGameEnd(false);
             setShowOptions(false);
-            setShowTutorial(false);
+            closeTutorial();
         }
-    }, [gameState?.state]);
+    }, [gameState?.state, closeTutorial]);
 
     const handleCreateRoom = (isSolo = false) => {
         if (creatingRoomRef.current || isCreatingRoom) return;
@@ -636,7 +525,7 @@ export default function BombGame({
         // Force cleanup of all UI blockers
         setShowGameEnd(false);
         setShowOptions(false);
-        setShowTutorial(false);
+        closeTutorial();
         setShowQuitConfirm(false);
         resetCreatingRoom();
 
@@ -813,9 +702,10 @@ export default function BombGame({
                             Retour aux jeux
                         </button>
 
-                        <div className="flex flex-col items-center gap-2">
-                            <span className="da-minijeux-chip" data-tone="acc">Multijoueur</span>
-                            <div className="da-minijeux-lobby-head">
+                        <MiniGameHeader
+                            align="center"
+                            className="da-minijeux-lobby-header"
+                            icon={
                                 <Image
                                     src="/assets/dofus/classes/13.png"
                                     width={64}
@@ -824,10 +714,12 @@ export default function BombGame({
                                     alt="Bombe Roublard"
                                     priority
                                 />
-                                <h1 className="da-minijeux-title text-4xl sm:text-5xl">Sigil-Bomb</h1>
-                            </div>
-                            <p className="da-minijeux-kicker">Le défi de la Reine des Voleurs</p>
-                        </div>
+                            }
+                            kicker="Le défi de la Reine des Voleurs"
+                            title="Sigil-Bomb"
+                            titleClassName="text-4xl sm:text-5xl"
+                            actions={<MiniGameChip tone="acc">Multijoueur</MiniGameChip>}
+                        />
 
                         <div className="da-minijeux-lobby-intro">
                             <p className="da-minijeux-lobby-lead">
@@ -853,7 +745,7 @@ export default function BombGame({
                             <div className="da-minijeux-lobby-help">
                                 <button
                                     type="button"
-                                    onClick={() => setShowTutorial(true)}
+                                    onClick={openTutorial}
                                     className="da-minijeux-btn"
                                     data-variant="ghost"
                                     data-size="sm"
@@ -925,7 +817,12 @@ export default function BombGame({
                         )}
                     </div>
                 </div>
-                {showTutorial && <BombTutorialModal onClose={() => setShowTutorial(false)} />}
+                {showTutorial && (
+                    <BombTutorialModal
+                        viewerKey={session?.user?.id}
+                        onClose={closeTutorial}
+                    />
+                )}
             </div>
         );
     }
@@ -969,63 +866,79 @@ export default function BombGame({
 
     return (
         <BombErrorBoundary>
-            <div
+            <MiniGameShell
                 ref={containerRef}
-                data-da="wakfu"
-                data-block="emeraude"
-                data-quality={reducedMotion ? "low" : "high"}
-                className={cn(
-                    "da-portal da-minijeux-root h-full w-full flex flex-col",
-                    isShaking && "da-minijeux-shake"
-                )}
+                block="emeraude"
+                quality={reducedMotion ? "low" : "high"}
+                className={cn("h-full w-full", isShaking && "da-minijeux-shake")}
             >
-                <div className="da-minijeux-scene" aria-hidden="true" />
 
                 {/* QUIT CONFIRMATION DIALOG */}
-                <Dialog open={showQuitConfirm} onOpenChange={setShowQuitConfirm}>
-                    <DialogContent
-                        {...DA_DASHBOARD_SCOPE}
-                        showCloseButton={false}
-                        overlayClassName="da-modal-scrim"
-                        className="da-modal da-portal da-minijeux-dialog"
-                    >
-                        <DialogHeader>
-                            <DialogTitle className="da-minijeux-dialog-title da-minijeux-warn">
-                                <AlertCircle className="w-5 h-5" aria-hidden="true" />
-                                Quitter la partie ?
-                            </DialogTitle>
-                            <DialogDescription className="da-minijeux-muted text-xs mt-2 leading-relaxed">
-                                {isHost && activePlayers.filter((p: any) => !p.isBot).length > 1
-                                    ? "Vous êtes l'hôte. Quitter la partie transférera automatiquement les droits d'hôte au joueur suivant sans arrêter la partie pour les autres joueurs."
-                                    : "Êtes-vous sûr de vouloir quitter la partie en cours ? Tout progrès sera perdu."}
-                            </DialogDescription>
-                        </DialogHeader>
-                        <DialogFooter className="mt-4 flex gap-3">
-                            <button
-                                type="button"
-                                onClick={() => setShowQuitConfirm(false)}
-                                className="da-minijeux-btn"
-                                data-variant="ghost"
-                            >
-                                Annuler
-                            </button>
-                            <button
-                                type="button"
-                                onClick={(e) => {
-                                    setShowQuitConfirm(false);
-                                    handleLeave(e);
-                                }}
-                                className="da-minijeux-btn"
-                                data-variant="danger"
-                            >
-                                Quitter
-                            </button>
-                        </DialogFooter>
-                    </DialogContent>
-                </Dialog>
+                <MiniGameDialog
+                    open={showQuitConfirm}
+                    onClose={() => setShowQuitConfirm(false)}
+                    titleId="bomb-quit-title"
+                    descriptionId="bomb-quit-desc"
+                >
+                    <div className="da-minijeux-dialog-head">
+                        <h2
+                            id="bomb-quit-title"
+                            className="da-minijeux-dialog-title da-minijeux-warn"
+                        >
+                            <AlertCircle className="w-5 h-5" aria-hidden="true" />
+                            Quitter la partie ?
+                        </h2>
+                    </div>
+                    <div className="da-minijeux-dialog-body">
+                        <p
+                            id="bomb-quit-desc"
+                            className="da-minijeux-muted text-xs leading-relaxed"
+                        >
+                            {isHost && activePlayers.filter((p: any) => !p.isBot).length > 1
+                                ? "Vous êtes l'hôte. Quitter la partie transférera automatiquement les droits d'hôte au joueur suivant sans arrêter la partie pour les autres joueurs."
+                                : "Êtes-vous sûr de vouloir quitter la partie en cours ? Tout progrès sera perdu."}
+                        </p>
+                    </div>
+                    <div className="da-minijeux-dialog-foot">
+                        <button
+                            type="button"
+                            onClick={() => setShowQuitConfirm(false)}
+                            className="da-minijeux-btn"
+                            data-variant="ghost"
+                        >
+                            Annuler
+                        </button>
+                        <button
+                            type="button"
+                            onClick={(e) => {
+                                setShowQuitConfirm(false);
+                                handleLeave(e);
+                            }}
+                            className="da-minijeux-btn"
+                            data-variant="danger"
+                        >
+                            Quitter
+                        </button>
+                    </div>
+                </MiniGameDialog>
 
-                {/* BARRE SUPÉRIEURE : partage + spectateurs à gauche, contrôles à droite */}
+                {/* BARRE SUPÉRIEURE : marque du jeu, partage/spectateurs et contrôles */}
                 <div className="da-minijeux-topbar">
+                <div className="da-mg-game-brand">
+                    <span className="da-mg-game-brand-icon">
+                        <Image
+                            src="/assets/dofus/classes/13.png"
+                            width={28}
+                            height={28}
+                            alt=""
+                            aria-hidden="true"
+                        />
+                    </span>
+                    <div className="min-w-0">
+                        <p className="da-mg-header-kicker">Sigil-Bomb</p>
+                        <p className="da-minijeux-title text-sm">La mêlée des mots</p>
+                    </div>
+                </div>
                 {/* CONTROLS */}
                 <div className="da-minijeux-controls">
                     {gameState.state === 'LOBBY' && isHost && (
@@ -1067,7 +980,7 @@ export default function BombGame({
                     </button>
                     <button
                         type="button"
-                        onClick={() => setShowTutorial(true)}
+                        onClick={openTutorial}
                         className="da-minijeux-iconbtn"
                         title="Aide et Tutoriel"
                         aria-label="Aide et Tutoriel"
@@ -1502,11 +1415,11 @@ export default function BombGame({
 
                     {/* ─── GAME END OVERLAY (WINNER SCREEN) ─── */}
                     {showGameEnd && gameState && (
-                        <div className="da-minijeux-end-overlay" role="dialog" aria-modal="true" aria-label="Fin de partie">
+                        <div className="da-minijeux-end-overlay" role="dialog" aria-modal="true" aria-labelledby="bomb-end-title">
                             <div className="da-minijeux-end-card">
                                 <div className="flex flex-col items-center gap-2">
                                     <Trophy size={56} className="da-minijeux-amber" aria-hidden="true" />
-                                    <h2 className="da-minijeux-title text-3xl">Victoire !</h2>
+                                    <h2 id="bomb-end-title" className="da-minijeux-title text-3xl">Victoire !</h2>
 
                                     <div className="da-minijeux-winner-avatar mt-1">
                                         <MemberAvatar src={winnerData?.winnerAvatar} name={winnerData?.winnerName} />
@@ -1704,7 +1617,7 @@ export default function BombGame({
                                     <div className="flex items-center justify-between px-1">
                                         <span className="da-minijeux-kicker flex items-center gap-1.5">
                                             <Sparkles size={10} className="da-minijeux-amber" aria-hidden="true" />
-                                            Bonus Vie
+                                            Vie Bonus
                                         </span>
                                         <span className="da-minijeux-kicker">
                                             {myPlayer.alphabet?.length ?? 0}/26 lettres
@@ -1729,7 +1642,11 @@ export default function BombGame({
 
                 {/* --- CONFIGURATION MODAL (Host Only) --- */}
                 {showOptions && isHost && (
-                    <GameModal titleId="bomb-options-title" onClose={() => setShowOptions(false)}>
+                    <MiniGameDialog
+                        open
+                        titleId="bomb-options-title"
+                        onClose={() => setShowOptions(false)}
+                    >
                         <div className="da-minijeux-dialog-head">
                             <h3 id="bomb-options-title" className="da-minijeux-dialog-title">
                                 <Settings size={18} aria-hidden="true" />
@@ -1966,12 +1883,16 @@ export default function BombGame({
                                 Fermer
                             </button>
                         </div>
-                    </GameModal>
+                    </MiniGameDialog>
                 )}
 
                 {/* --- AUDIO SETTINGS MODAL --- */}
                 {showAudioSettings && (
-                    <GameModal titleId="bomb-audio-title" onClose={() => setShowAudioSettings(false)}>
+                    <MiniGameDialog
+                        open
+                        titleId="bomb-audio-title"
+                        onClose={() => setShowAudioSettings(false)}
+                    >
                         <div className="da-minijeux-dialog-head">
                             <h3 id="bomb-audio-title" className="da-minijeux-dialog-title">
                                 <Volume2 size={18} aria-hidden="true" />
@@ -2042,12 +1963,17 @@ export default function BombGame({
                                 Enregistrer
                             </button>
                         </div>
-                    </GameModal>
+                    </MiniGameDialog>
                 )}
 
                 {/* TUTORIAL MODAL */}
-                {showTutorial && <BombTutorialModal onClose={() => setShowTutorial(false)} />}
-            </div>
+                {showTutorial && (
+                    <BombTutorialModal
+                        viewerKey={session?.user?.id}
+                        onClose={closeTutorial}
+                    />
+                )}
+            </MiniGameShell>
         </BombErrorBoundary>
     );
 }

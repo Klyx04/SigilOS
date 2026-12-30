@@ -8,6 +8,7 @@ import { MapViewer } from "@/components/worldmap/map-viewer";
 import { getGeoguesserLadder } from "@/server/actions/geoguesser-actions";
 import { getMiniGamesStatus } from "@/server/actions/god-mini-games-actions";
 import { MiniGamesImmersive } from "@/components/games/mini-games-immersive";
+import { MiniGamePageShell } from "@/components/games/shell/MiniGamePageShell";
 import { Trophy } from "lucide-react";
 import { ModuleTourReplayButton } from "@/components/tour/module-tour-replay-button";
 import { sanitizeRoomParam } from "@/lib/mini-game-room-link";
@@ -41,7 +42,7 @@ export default async function MiniJeuxPage({ params, searchParams }: Props) {
 
     return (
         <MiniGamesImmersive>
-        <div id="mini-games-page" className="flex h-[calc(100dvh-6rem)] min-h-0 w-full flex-col overflow-hidden rounded-xl border border-border bg-background animate-in fade-in duration-300 sm:h-[calc(100dvh-7rem)] lg:h-[calc(100dvh-8rem)]">
+        <MiniGamePageShell id="mini-games-page" block="emeraude">
             <div className="worldmap-header flex-shrink-0 border-b border-border bg-surface px-3 py-2 md:px-5" data-tour="minijeu-header">
                 <UnifiedModuleHeader
                     title="Mini-Jeux"
@@ -70,7 +71,7 @@ export default async function MiniJeuxPage({ params, searchParams }: Props) {
                     initialRoomId={initialRoomId}
                 />
             </div>
-        </div>
+        </MiniGamePageShell>
         </MiniGamesImmersive>
     );
 }

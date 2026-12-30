@@ -11,6 +11,7 @@ import {
     Crown,
     Eye,
     Globe2,
+    HelpCircle,
     Loader2,
     LogIn,
     LogOut,
@@ -25,6 +26,8 @@ import {
     Users,
 } from "lucide-react";
 import { getSocket } from "@/lib/socket-utils";
+import { MiniGameTutorial } from "@/components/games/tutorial/MiniGameTutorial";
+import { useMiniGameTutorial } from "@/components/games/tutorial/useMiniGameTutorial";
 import {
     buildPublicGuesserRoomShareUrl,
     normalizePublicRoomCode,
@@ -118,6 +121,11 @@ function localizedName(value: unknown): string | null {
 }
 
 export function PublicGuesserRooms({ onGameFinished }: { onGameFinished?: () => void }) {
+    const tutorial = useMiniGameTutorial({
+        gameId: "guesser",
+        viewerKey: "guest",
+        canAutoOpen: false,
+    });
     const [pseudoInput, setPseudoInput] = useState("");
     const [joinCodeInput, setJoinCodeInput] = useState("");
     const [spectatorInput, setSpectatorInput] = useState(false);
@@ -601,12 +609,23 @@ export function PublicGuesserRooms({ onGameFinished }: { onGameFinished?: () => 
                         serveur.
                     </p>
                 </div>
-                {roomState && (
-                    <span className="da-guesser-chip">
-                        <Users className="h-4 w-4" aria-hidden="true" />
-                        {players.filter((participant) => !participant.isSpectator).length} / 8
-                    </span>
-                )}
+                <div className="da-guesser-room-head-actions">
+                    {roomState && (
+                        <span className="da-guesser-chip">
+                            <Users className="h-4 w-4" aria-hidden="true" />
+                            {players.filter((participant) => !participant.isSpectator).length} / 8
+                        </span>
+                    )}
+                    <button
+                        type="button"
+                        className="da-map-cta da-guesser-help"
+                        onClick={tutorial.openTutorial}
+                        title="Ouvrir le tutoriel Sigil-Guesser"
+                    >
+                        <HelpCircle className="h-4 w-4" aria-hidden="true" />
+                        Comment jouer ?
+                    </button>
+                </div>
             </div>
 
             <p className="sr-only" role="status" aria-live="polite">
@@ -735,15 +754,27 @@ export function PublicGuesserRooms({ onGameFinished }: { onGameFinished?: () => 
                                 </button>
                             </div>
                         )}
-                        <button
-                            type="button"
-                            className="da-map-cta da-guesser-quit"
-                            onClick={handleLeave}
-                            title="Quitter la partie et revenir aux salons publics"
-                        >
-                            <LogOut className="h-4 w-4" aria-hidden="true" />
-                            Quitter la partie
-                        </button>
+                        <div className="da-guesser-room-bar-actions">
+                            <button
+                                type="button"
+                                className="da-map-cta da-guesser-help"
+                                onClick={tutorial.openTutorial}
+                                title="Comment jouer ?"
+                                aria-label="Comment jouer ?"
+                            >
+                                <HelpCircle className="h-4 w-4" aria-hidden="true" />
+                                <span className="da-guesser-help-label">Aide</span>
+                            </button>
+                            <button
+                                type="button"
+                                className="da-map-cta da-guesser-quit"
+                                onClick={handleLeave}
+                                title="Quitter la partie et revenir aux salons publics"
+                            >
+                                <LogOut className="h-4 w-4" aria-hidden="true" />
+                                Quitter la partie
+                            </button>
+                        </div>
                     </div>
 
                     {!connected && (
@@ -1216,6 +1247,13 @@ export function PublicGuesserRooms({ onGameFinished }: { onGameFinished?: () => 
                     )}
                 </div>
             )}
+            <MiniGameTutorial
+                gameId="guesser"
+                open={tutorial.open}
+                onClose={tutorial.closeTutorial}
+                viewerKey="guest"
+                block="emeraude"
+            />
         </div>
     );
 }

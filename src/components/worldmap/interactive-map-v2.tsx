@@ -35,6 +35,11 @@ import { hasKnownGameCoords } from "@/lib/worldmap-tiles";
 import { buildDungeonMarkers, findDungeonMarkerAtCoords } from "@/lib/worldmap-dungeons";
 import { buildGuesserRoomShareUrl } from "@/lib/mini-game-room-link";
 import type { NpcTileTarget } from "./NpcTileModal";
+import { ARENA_GAMES, type ArenaGameId } from "@/lib/games/arena-registry";
+import { ArenaGameCard, ArenaGameIcon } from "@/components/games/arena/ArenaGameCard";
+import { MiniGameTutorial } from "@/components/games/tutorial/MiniGameTutorial";
+import { useMiniGameTutorial } from "@/components/games/tutorial/useMiniGameTutorial";
+import type { TutorialGameId } from "@/lib/games/tutorials";
 
 const LeafletMapCore = dynamic<any>(() => import('./leaflet-map-core'), {
     ssr: false,
@@ -375,9 +380,21 @@ export default function InteractiveMapV2({
     // Leaderboard States
     const [ladder, setLadder] = useState<any[]>(initialLadder || []);
     const [ladderType, setLadderType] = useState<'all_time' | 'month'>('all_time');
-    const [ladderGame, setLadderGame] = useState<'guesser' | 'bomb' | 'atelier'>('guesser');
+    const [ladderGame, setLadderGame] = useState<ArenaGameId>('guesser');
     const [isLoadingLadder, setIsLoadingLadder] = useState(false);
     const [gamesSubTab, setGamesSubTab] = useState<'arena' | 'ladder'>('arena');
+    const [helpGameId, setHelpGameId] = useState<TutorialGameId | null>(null);
+    const guesserTutorial = useMiniGameTutorial({
+        gameId: "guesser",
+        viewerKey: currentUserId,
+        canAutoOpen:
+            activeTab === 'games' &&
+            !activeSession &&
+            gamePhase === 'idle' &&
+            gamesSubTab === 'arena' &&
+            !isOverlay,
+    });
+    const helpOpen = helpGameId !== null || guesserTutorial.open;
 
     const guildId = typeof window !== 'undefined' ? window.location.pathname.split('/')[2] : '';
 
@@ -1597,15 +1614,27 @@ export default function InteractiveMapV2({
                                 onReportMap={handleReportMap}
                             />
                         </div>
-                        <button
-                            onClick={handleLeaveSession}
-                            className="fixed top-4 right-4 z-[10001] px-4 py-2.5 rounded-full bg-danger/90 border border-danger text-danger-foreground font-bold uppercase text-xs  flex items-center gap-2  hover:bg-danger transition-colors cursor-pointer"
-                            title="Quitter la partie"
-                            aria-label="Quitter la partie"
-                        >
-                            <LogOut size={16} />
-                            Quitter la partie
-                        </button>
+                        <div className="fixed top-4 right-4 z-[10001] flex items-center gap-2">
+                            <button
+                                type="button"
+                                onClick={() => setHelpGameId("guesser")}
+                                className="px-4 py-2.5 rounded-full bg-surface/90 border border-border text-foreground font-bold uppercase text-xs flex items-center gap-2 transition-colors cursor-pointer"
+                                title="Comment jouer ?"
+                                aria-label="Comment jouer ?"
+                            >
+                                <HelpCircle size={16} />
+                                Comment jouer ?
+                            </button>
+                            <button
+                                onClick={handleLeaveSession}
+                                className="px-4 py-2.5 rounded-full bg-danger/90 border border-danger text-danger-foreground font-bold uppercase text-xs  flex items-center gap-2  hover:bg-danger transition-colors cursor-pointer"
+                                title="Quitter la partie"
+                                aria-label="Quitter la partie"
+                            >
+                                <LogOut size={16} />
+                                Quitter la partie
+                            </button>
+                        </div>
                     </>
                 )}
 
@@ -2432,13 +2461,23 @@ export default function InteractiveMapV2({
                         {/* QUITTER LA PARTIE BUTTON - Portaled to Header */}
                         {typeof document !== 'undefined' && document.getElementById('sigil-geoguesser-header-actions') ? (
                             createPortal(
-                                <button
-                                    onClick={handleLeaveSession}
-                                    className="px-4 py-2 sm:px-6 sm:py-3 rounded-lg sm:rounded-xl bg-danger hover:bg-danger/90 text-danger-foreground font-bold uppercase text-caption sm:text-xs  border-b-[4px] border-border/20 transition-all flex items-center gap-2  active:translate-y-1 active:border-b-0 "
-                                >
-                                    <LogOut size={16} />
-                                    <span>Quitter la partie</span>
-                                </button>,
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <button
+                                        type="button"
+                                        onClick={() => setHelpGameId("guesser")}
+                                        className="px-4 py-2 sm:px-5 sm:py-2.5 rounded-lg sm:rounded-xl bg-surface border border-border text-foreground font-bold uppercase text-caption sm:text-xs transition-all flex items-center gap-2 hover:border-success"
+                                    >
+                                        <HelpCircle size={16} />
+                                        <span>Comment jouer ?</span>
+                                    </button>
+                                    <button
+                                        onClick={handleLeaveSession}
+                                        className="px-4 py-2 sm:px-6 sm:py-3 rounded-lg sm:rounded-xl bg-danger hover:bg-danger/90 text-danger-foreground font-bold uppercase text-caption sm:text-xs  border-b-[4px] border-border/20 transition-all flex items-center gap-2  active:translate-y-1 active:border-b-0 "
+                                    >
+                                        <LogOut size={16} />
+                                        <span>Quitter la partie</span>
+                                    </button>
+                                </div>,
                                 document.getElementById('sigil-geoguesser-header-actions')!
                             )
                         ) : (
@@ -2449,6 +2488,14 @@ export default function InteractiveMapV2({
                                 >
                                     <LogOut size={18} className="sm:w-5 sm:h-5" />
                                     <span>Quitter la partie</span>
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setHelpGameId("guesser")}
+                                    className="px-5 py-3 sm:px-6 sm:py-3.5 rounded-xl sm:rounded-lg bg-surface hover:bg-elevated border border-border text-foreground font-bold uppercase text-caption sm:text-xs transition-all flex items-center gap-3"
+                                >
+                                    <HelpCircle size={18} className="sm:w-5 sm:h-5" />
+                                    <span>Comment jouer ?</span>
                                 </button>
                             </div>
                         )}
@@ -3169,132 +3216,27 @@ export default function InteractiveMapV2({
 
                                     <section className="da-minijeux-arena-section" aria-label="Jeux disponibles">
                                         <div className="da-minijeux-arena-cards">
-                                            {/* Sigil-Guesser */}
-                                            <article
-                                                className="da-minijeux-arena-card"
-                                                data-disabled={getGameStatus('guesser').isEnabled ? 'false' : 'true'}
-                                            >
-                                                <div className="da-minijeux-arena-card-head">
-                                                    <span className="da-minijeux-arena-card-icon">
-                                                        <Target size={26} strokeWidth={2} aria-hidden="true" />
-                                                    </span>
-                                                    <span className="da-minijeux-arena-badge">
-                                                        {getGameStatus('guesser').isEnabled ? 'Exploration' : 'Maintenance'}
-                                                    </span>
-                                                </div>
-                                                <div className="da-minijeux-arena-card-body">
-                                                    <h3 className="da-title da-minijeux-arena-card-title text-2xl">Sigil-Guesser</h3>
-                                                    <p className="da-minijeux-arena-tagline">« Où suis-je ? Le Zaap est cassé ! »</p>
-                                                    <p className="da-minijeux-arena-desc">
-                                                        {getGameStatus('guesser').isEnabled
-                                                            ? "Un mystérieux incident de Zaap vous a projeté dans l'inconnu. Saurez-vous identifier ce fragment du Monde des Douze pour retrouver votre chemin ?"
-                                                            : getGameStatus('guesser').message}
-                                                    </p>
-                                                </div>
-                                                <div className="da-minijeux-arena-actions">
-                                                    {getGameStatus('guesser').isEnabled ? (
-                                                        <>
-                                                            <button
-                                                                type="button"
-                                                                onClick={handleCreateRoom}
-                                                                disabled={isCreating || joiningId !== null}
-                                                                className="da-minijeux-arena-btn"
-                                                            >
-                                                                {isCreating ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Plus size={16} aria-hidden="true" />}
-                                                                Créer un Salon
-                                                            </button>
-                                                            <button
-                                                                type="button"
-                                                                onClick={handleSoloMode}
-                                                                className="da-minijeux-arena-btn"
-                                                                data-variant="ghost"
-                                                            >
-                                                                <Compass size={16} aria-hidden="true" />
-                                                                Jouer Solo
-                                                            </button>
-                                                        </>
-                                                    ) : (
-                                                        <div className="da-minijeux-arena-unavailable">Indisponible</div>
-                                                    )}
-                                                </div>
-                                            </article>
-
-                                            {/* Sigil-Bomb */}
-                                            <article
-                                                className="da-minijeux-arena-card"
-                                                data-disabled={getGameStatus('bomb').isEnabled ? 'false' : 'true'}
-                                            >
-                                                <div className="da-minijeux-arena-card-head">
-                                                    <span className="da-minijeux-arena-card-icon">
-                                                        <Bomb size={26} strokeWidth={2} aria-hidden="true" />
-                                                    </span>
-                                                    <span className="da-minijeux-arena-badge">
-                                                        {getGameStatus('bomb').isEnabled ? 'Action' : 'Maintenance'}
-                                                    </span>
-                                                </div>
-                                                <div className="da-minijeux-arena-card-body">
-                                                    <h3 className="da-title da-minijeux-arena-card-title text-2xl">Sigil-Bomb</h3>
-                                                    <p className="da-minijeux-arena-tagline">« L&apos;art explosif des Roublards »</p>
-                                                    <p className="da-minijeux-arena-desc">
-                                                        {getGameStatus('bomb').isEnabled
-                                                            ? "Trouvez les mots imposés par la Reine avant que sa bombe n'explose. Un duel de vocabulaire explosif dans la Dimension Sram !"
-                                                            : getGameStatus('bomb').message}
-                                                    </p>
-                                                </div>
-                                                <div className="da-minijeux-arena-actions">
-                                                    {getGameStatus('bomb').isEnabled ? (
-                                                        <a
-                                                            href={`/dashboard/${guildId}/mini-jeux/sigil-bomb`}
-                                                            className="da-minijeux-arena-btn"
-                                                        >
-                                                            <Plus size={16} aria-hidden="true" />
-                                                            Créer un Salon
-                                                        </a>
-                                                    ) : (
-                                                        <div className="da-minijeux-arena-unavailable">Indisponible</div>
-                                                    )}
-                                                </div>
-                                            </article>
-
-                                            {/* L'Atelier de Kerubim */}
-                                            <article
-                                                className="da-minijeux-arena-card"
-                                                data-disabled={getGameStatus('atelier').isEnabled ? 'false' : 'true'}
-                                            >
-                                                <div className="da-minijeux-arena-card-head">
-                                                    <span className="da-minijeux-arena-card-icon">
-                                                        <Hammer size={26} strokeWidth={2} aria-hidden="true" />
-                                                    </span>
-                                                    <span className="da-minijeux-arena-badge">
-                                                        {getGameStatus('atelier').isEnabled ? 'Artisanat' : 'Maintenance'}
-                                                    </span>
-                                                </div>
-                                                <div className="da-minijeux-arena-card-body">
-                                                    <h3 className="da-title da-minijeux-arena-card-title text-2xl">L&apos;Atelier de Kerubim</h3>
-                                                    <p className="da-minijeux-arena-tagline">« La recette mystère de Kerubim »</p>
-                                                    <p className="da-minijeux-arena-desc">
-                                                        {getGameStatus('atelier').isEnabled
-                                                            ? "Reconstituez une recette légendaire en retrouvant l'ingrédient masqué. Un défi d'observation et de mémoire pour toute la guilde."
-                                                            : getGameStatus('atelier').message}
-                                                    </p>
-                                                </div>
-                                                <div className="da-minijeux-arena-actions">
-                                                    {getGameStatus('atelier').isEnabled ? (
-                                                        <a
-                                                            href={`/dashboard/${guildId}/mini-jeux/atelier-kerubim`}
-                                                            className="da-minijeux-arena-btn"
-                                                        >
-                                                            <Hammer size={16} aria-hidden="true" />
-                                                            Ouvrir l&apos;Atelier
-                                                        </a>
-                                                    ) : (
-                                                        <div className="da-minijeux-arena-unavailable">Indisponible</div>
-                                                    )}
-                                                </div>
-                                            </article>
+                                            {ARENA_GAMES.map((game) => {
+                                                const status = getGameStatus(game.id);
+                                                return (
+                                                    <ArenaGameCard
+                                                        key={game.id}
+                                                        game={game}
+                                                        enabled={status.isEnabled}
+                                                        maintenanceMessage={status.message}
+                                                        guildId={guildId}
+                                                        isCreating={isCreating}
+                                                        joiningId={joiningId}
+                                                        onCreateGuessRoom={handleCreateRoom}
+                                                        onSoloGuesser={handleSoloMode}
+                                                        onOpenTutorial={(tutorialGameId) => setHelpGameId(tutorialGameId)}
+                                                    />
+                                                );
+                                            })}
                                         </div>
                                     </section>
-                                </>
+
+                                                                    </>
                             ) : (
                                 <section className="da-minijeux-arena-section da-minijeux-arena-panel" aria-label="Panthéon">
                                     <div className="da-minijeux-arena-ladder-head">
@@ -3304,36 +3246,19 @@ export default function InteractiveMapV2({
                                         </div>
                                         <div className="da-minijeux-arena-ladder-filters">
                                             <div className="da-minijeux-arena-tabs" aria-label="Jeu du classement">
-                                                <button
-                                                    type="button"
-                                                    aria-pressed={ladderGame === 'guesser'}
-                                                    data-active={ladderGame === 'guesser' ? 'true' : 'false'}
-                                                    onClick={() => setLadderGame('guesser')}
-                                                    className="da-minijeux-arena-tab"
-                                                >
-                                                    <Target size={14} aria-hidden="true" />
-                                                    Guesser
-                                                </button>
-                                                <button
-                                                    type="button"
-                                                    aria-pressed={ladderGame === 'bomb'}
-                                                    data-active={ladderGame === 'bomb' ? 'true' : 'false'}
-                                                    onClick={() => setLadderGame('bomb')}
-                                                    className="da-minijeux-arena-tab"
-                                                >
-                                                    <Bomb size={14} aria-hidden="true" />
-                                                    Bomb
-                                                </button>
-                                                <button
-                                                    type="button"
-                                                    aria-pressed={ladderGame === 'atelier'}
-                                                    data-active={ladderGame === 'atelier' ? 'true' : 'false'}
-                                                    onClick={() => setLadderGame('atelier')}
-                                                    className="da-minijeux-arena-tab"
-                                                >
-                                                    <Hammer size={14} aria-hidden="true" />
-                                                    Atelier
-                                                </button>
+                                                {ARENA_GAMES.map((game) => (
+                                                    <button
+                                                        key={game.id}
+                                                        type="button"
+                                                        aria-pressed={ladderGame === game.id}
+                                                        data-active={ladderGame === game.id ? 'true' : 'false'}
+                                                        onClick={() => setLadderGame(game.id)}
+                                                        className="da-minijeux-arena-tab"
+                                                    >
+                                                        <ArenaGameIcon name={game.icon} size={14} />
+                                                        {game.ladderLabel}
+                                                    </button>
+                                                ))}
                                             </div>
                                             <div className="da-minijeux-arena-tabs" aria-label="Période du classement">
                                                 <button
@@ -3382,11 +3307,7 @@ export default function InteractiveMapV2({
                                                         <div className="min-w-0">
                                                             <span className="da-minijeux-arena-ladder-name">{entry.userName}</span>
                                                             <span className="da-minijeux-arena-ladder-sub">
-                                                                {ladderGame === 'guesser'
-                                                                    ? 'Explorateur'
-                                                                    : ladderGame === 'bomb'
-                                                                        ? 'Artificier'
-                                                                        : 'Artisan'}
+                                                                {ARENA_GAMES.find((game) => game.id === ladderGame)?.ladderRole ?? ""}
                                                             </span>
                                                         </div>
                                                     </div>
@@ -3399,9 +3320,7 @@ export default function InteractiveMapV2({
                                             <div className="da-minijeux-arena-ladder-empty">
                                                 <Trophy size={36} aria-hidden="true" />
                                                 <p className="da-minijeux-arena-kicker">
-                                                    {ladderGame === 'atelier'
-                                                        ? "L'Atelier attend sa première partie classée (2 joueurs ou plus)..."
-                                                        : 'Le Panthéon est encore vide...'}
+                                                    {ARENA_GAMES.find((game) => game.id === ladderGame)?.ladderEmptyMessage ?? 'Le Panthéon est encore vide...'}
                                                 </p>
                                             </div>
                                         )}
@@ -3860,6 +3779,18 @@ export default function InteractiveMapV2({
                         </motion.div>
                     )}
                 </AnimatePresence>
+                {helpOpen && (
+                    <MiniGameTutorial
+                        gameId={helpGameId ?? "guesser"}
+                        open
+                        onClose={() => {
+                            setHelpGameId(null);
+                            guesserTutorial.closeTutorial();
+                        }}
+                        viewerKey={currentUserId}
+                        block="ocre"
+                    />
+                )}
             </div>
         </div>
     );

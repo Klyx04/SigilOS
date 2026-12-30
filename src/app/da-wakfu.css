@@ -12218,586 +12218,50 @@ html.light [data-da="wakfu"].da-sondages-header .da-title { text-shadow: none; }
 }
 
 /* ==========================================================================
-   L'ATELIER DE KERUBIM — plateau « établi » (mini-jeu, bloc autonome)
+   L'ATELIER DE KERUBIM — habillage aligné sur le socle commun da-minijeux-* / da-mg-*
    Tokens --da-* uniquement, rayons <= 12 px, aucun filtre.
    ========================================================================== */
 [data-da="wakfu"] .da-atelier-root {
-  --da-atelier-paper: color-mix(in srgb, var(--da-card) 88%, var(--da-plank) 12%);
-  --da-atelier-wood: color-mix(in srgb, var(--da-acc2) 18%, var(--da-card));
-  --da-atelier-wood-line: color-mix(in srgb, var(--da-acc2) 46%, var(--da-outline));
+  position: relative;
+  isolation: isolate;
+  flex: 1 1 auto;
+  min-height: 0;
   background: var(--da-bg);
   color: var(--da-ink);
+  font-family: var(--da-font-text);
 }
 
-[data-da="wakfu"] .da-atelier-header {
+[data-da="wakfu"] .da-atelier-root .da-mg-header {
+  position: relative;
+  z-index: 1;
   flex-shrink: 0;
   padding: .65rem .85rem;
   border-bottom: 1.5px solid var(--da-outline);
-  background: var(--da-atelier-wood);
+  background: color-mix(in srgb, var(--da-acc2) 12%, var(--da-card));
 }
 
-[data-da="wakfu"] .da-atelier-header .da-title,
-[data-da="wakfu"] .da-atelier-panel .da-title {
-  color: var(--da-ink);
-}
-
-[data-da="wakfu"] .da-atelier-main {
-  width: 100%;
-  padding: .75rem;
-  gap: .75rem;
-}
-
-[data-da="wakfu"] .da-atelier-panel {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: .65rem;
-  padding: .9rem;
-  border: 1.5px solid var(--da-atelier-wood-line);
-  border-radius: 10px 4px 10px 4px;
-  background: var(--da-atelier-paper);
-  box-shadow: 0 2px 0 color-mix(in srgb, var(--da-outline) 55%, transparent);
-}
-
-[data-da="wakfu"] .da-atelier-eyebrow {
-  margin: 0;
-  color: var(--da-muted);
-  font-family: var(--da-font-mono);
-  font-size: .6875rem;
-  font-weight: 700;
-  letter-spacing: .12em;
-  text-transform: uppercase;
-}
-
-[data-da="wakfu"] .da-atelier-muted {
-  margin: 0;
-  color: var(--da-muted);
-  font-size: .875rem;
-  line-height: 1.45;
-}
-
-[data-da="wakfu"] .da-atelier-strong {
-  color: var(--da-ink);
-  font-weight: 700;
-}
-
-[data-da="wakfu"] .da-atelier-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: .35rem;
-  padding: .25rem .5rem;
-  border: 1px solid var(--da-atelier-wood-line);
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--da-field) 55%, var(--da-card));
-  color: var(--da-ink);
-  font-size: .75rem;
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-[data-da="wakfu"] .da-atelier-chip[data-low="true"] {
-  border-color: var(--da-warn);
-  color: var(--da-warn);
-}
-
-[data-da="wakfu"] .da-atelier-chip[data-answered="true"] {
-  border-color: var(--da-ok);
-  color: var(--da-ok);
-}
-
-[data-da="wakfu"] .da-atelier-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: .4rem;
-  min-height: 2.5rem;
-  padding: .5rem .85rem;
-  border: 1.5px solid var(--da-outline);
-  border-radius: 8px 4px 8px 4px;
-  background: var(--da-acc);
-  color: var(--da-on);
-  font: 700 .8125rem var(--da-font-text);
-  letter-spacing: .02em;
-  cursor: pointer;
-  transition: transform .12s ease, background-color .12s ease, border-color .12s ease;
-}
-
-[data-da="wakfu"] .da-atelier-btn:hover:not(:disabled) {
-  transform: translateY(-1px);
-  background: color-mix(in srgb, var(--da-acc) 84%, var(--da-ink));
-}
-
-[data-da="wakfu"] .da-atelier-btn:disabled {
-  opacity: .48;
-  cursor: not-allowed;
-}
-
-[data-da="wakfu"] .da-atelier-btn-ghost {
-  background: color-mix(in srgb, var(--da-field) 45%, var(--da-card));
-  color: var(--da-ink);
-  border-color: var(--da-atelier-wood-line);
-}
-
-[data-da="wakfu"] .da-atelier-btn-ghost:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--da-acc) 18%, var(--da-card));
-}
-
-[data-da="wakfu"] .da-atelier-error {
-  flex-shrink: 0;
-  margin: .5rem .75rem 0;
-  padding: .5rem .7rem;
-  border: 1.5px solid var(--da-warn);
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--da-warn) 14%, var(--da-card));
-  color: var(--da-warn);
-  font-size: .8125rem;
-  font-weight: 700;
-}
-
-[data-da="wakfu"] .da-atelier-seve-wrap {
-  flex-shrink: 0;
-  height: 8px;
-  margin: 0 .75rem;
-  overflow: hidden;
-  border: 1px solid var(--da-atelier-wood-line);
-  border-radius: 6px;
-  background: var(--da-field);
-}
-
-[data-da="wakfu"] .da-atelier-seve {
-  height: 100%;
-  border-radius: 4px;
-  background: linear-gradient(90deg, var(--da-acc2), var(--da-acc));
-  transition: width .1s linear;
-}
-
-[data-da="wakfu"] .da-atelier-seve[data-low="true"] {
-  background: var(--da-warn);
-}
-
-[data-da="wakfu"] .da-atelier-item-card {
-  display: flex;
-  align-items: center;
-  gap: .75rem;
-  min-width: 0;
-  padding: .65rem;
-  border: 1.5px solid var(--da-atelier-wood-line);
-  border-radius: 10px;
-  background: color-mix(in srgb, var(--da-field) 40%, var(--da-card));
-}
-
-[data-da="wakfu"] .da-atelier-item-icon {
-  width: 4rem;
-  height: 4rem;
-  flex-shrink: 0;
-  object-fit: contain;
-  border: 1px solid var(--da-atelier-wood-line);
-  border-radius: 8px;
-  background: var(--da-field);
-  padding: .2rem;
-}
-
-[data-da="wakfu"] .da-atelier-item-name {
-  margin: 0;
-  color: var(--da-ink);
-  font-family: var(--da-font-title);
-  font-size: 1.15rem;
-  font-weight: 700;
-  line-height: 1.1;
-  overflow-wrap: anywhere;
-}
-
-[data-da="wakfu"] .da-atelier-meta {
-  margin: .2rem 0 0;
-  color: var(--da-muted);
-  font-size: .78rem;
-  line-height: 1.35;
-}
-
-[data-da="wakfu"] .da-atelier-recipe {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: .4rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-@media (min-width: 560px) {
-  [data-da="wakfu"] .da-atelier-recipe {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-[data-da="wakfu"] .da-atelier-recipe-item {
-  display: flex;
-  align-items: center;
-  gap: .5rem;
-  min-width: 0;
-  padding: .4rem .5rem;
-  border: 1px solid var(--da-atelier-wood-line);
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--da-card) 70%, var(--da-field));
-}
-
-[data-da="wakfu"] .da-atelier-recipe-hidden {
-  border-style: dashed;
-  border-color: var(--da-acc2);
-  background: color-mix(in srgb, var(--da-acc) 12%, var(--da-card));
-}
-
-[data-da="wakfu"] .da-atelier-ing-icon {
-  width: 2rem;
-  height: 2rem;
-  flex-shrink: 0;
-  object-fit: contain;
-}
-
-[data-da="wakfu"] .da-atelier-ing-name {
-  min-width: 0;
-  flex: 1;
-  color: var(--da-ink);
-  font-size: .8rem;
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-
-[data-da="wakfu"] .da-atelier-qty {
-  flex-shrink: 0;
-  color: var(--da-muted);
-  font-family: var(--da-font-mono);
-  font-size: .72rem;
-  font-weight: 700;
-}
-
-[data-da="wakfu"] .da-atelier-question {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 2rem;
-  height: 2rem;
-  flex-shrink: 0;
-  border: 1.5px dashed var(--da-acc2);
-  border-radius: 8px;
-  background: var(--da-field);
-  color: var(--da-acc-ink);
-  font-family: var(--da-font-title);
-  font-size: 1.15rem;
-  font-weight: 700;
-}
-
-[data-da="wakfu"] .da-atelier-options {
-  align-items: stretch;
-}
-
-[data-da="wakfu"] .da-atelier-option {
+[data-da="wakfu"] .da-atelier-root > .da-mg-error,
+[data-da="wakfu"] .da-atelier-root > .da-mg-seve-wrap,
+[data-da="wakfu"] .da-atelier-root > .da-mg-content {
   position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: .35rem;
-  min-width: 0;
-  min-height: 5.5rem;
-  padding: .55rem .4rem;
-  border: 2px solid var(--da-atelier-wood-line);
-  border-radius: 10px 4px 10px 4px;
-  background: color-mix(in srgb, var(--da-field) 35%, var(--da-card));
-  color: var(--da-ink);
-  cursor: pointer;
-  transition: transform .12s ease, border-color .12s ease, background-color .12s ease;
-}
-
-[data-da="wakfu"] .da-atelier-option:hover:not(:disabled),
-[data-da="wakfu"] .da-atelier-option:focus-visible {
-  border-color: var(--da-acc);
-  background: color-mix(in srgb, var(--da-acc) 14%, var(--da-card));
-  transform: translateY(-2px);
-}
-
-[data-da="wakfu"] .da-atelier-option:disabled {
-  cursor: default;
-  opacity: .72;
-}
-
-[data-da="wakfu"] .da-atelier-option.is-static {
-  cursor: default;
-}
-
-[data-da="wakfu"] .da-atelier-option.is-selected {
-  border-color: var(--da-acc);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--da-acc) 35%, transparent);
-}
-
-[data-da="wakfu"] .da-atelier-option.is-correct {
-  border-color: var(--da-ok);
-  background: color-mix(in srgb, var(--da-ok) 16%, var(--da-card));
-  opacity: 1;
-}
-
-[data-da="wakfu"] .da-atelier-option.is-wrong {
-  border-color: var(--da-warn);
-  background: color-mix(in srgb, var(--da-warn) 14%, var(--da-card));
-  opacity: 1;
-}
-
-[data-da="wakfu"] .da-atelier-option-icon {
-  width: 3rem;
-  height: 3rem;
-  object-fit: contain;
-}
-
-[data-da="wakfu"] .da-atelier-option-key {
-  position: absolute;
-  top: .25rem;
-  right: .35rem;
-  color: var(--da-muted);
-  font-family: var(--da-font-mono);
-  font-size: .65rem;
-  font-weight: 700;
-}
-
-[data-da="wakfu"] .da-atelier-option-name {
-  color: var(--da-ink);
-  font-size: .68rem;
-  font-weight: 600;
-  line-height: 1.2;
-  text-align: center;
-  overflow-wrap: anywhere;
-}
-
-[data-da="wakfu"] .da-atelier-icon-fallback {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--da-muted);
-  border: 1px dashed var(--da-atelier-wood-line);
-  border-radius: 8px;
-  background: var(--da-field);
-}
-
-[data-da="wakfu"] .da-atelier-help,
-[data-da="wakfu"] .da-atelier-wait {
-  display: flex;
-  align-items: center;
-  gap: .4rem;
-  margin: 0;
-  font-size: .78rem;
-}
-
-[data-da="wakfu"] .da-atelier-help {
-  color: var(--da-muted);
-}
-
-[data-da="wakfu"] .da-atelier-wait {
-  color: var(--da-acc-ink);
-  font-weight: 700;
-}
-
-[data-da="wakfu"] .da-atelier-players,
-[data-da="wakfu"] .da-atelier-progress,
-[data-da="wakfu"] .da-atelier-leaderboard,
-[data-da="wakfu"] .da-atelier-room-list {
-  display: flex;
-  flex-direction: column;
-  gap: .4rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-[data-da="wakfu"] .da-atelier-progress {
-  flex-direction: row;
-  flex-wrap: wrap;
-}
-
-[data-da="wakfu"] .da-atelier-player,
-[data-da="wakfu"] .da-atelier-leaderboard-row,
-[data-da="wakfu"] .da-atelier-room-row {
-  display: flex;
-  align-items: center;
-  gap: .55rem;
-  min-width: 0;
-  padding: .45rem .55rem;
-  border: 1px solid var(--da-atelier-wood-line);
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--da-card) 72%, var(--da-field));
-}
-
-[data-da="wakfu"] .da-atelier-room-row {
-  justify-content: space-between;
-  flex-wrap: wrap;
-}
-
-[data-da="wakfu"] .da-atelier-room-name {
-  margin: 0;
-  color: var(--da-ink);
-  font-family: var(--da-font-mono);
-  font-size: .82rem;
-  font-weight: 700;
-}
-
-[data-da="wakfu"] .da-atelier-avatar {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 2rem;
-  height: 2rem;
-  flex-shrink: 0;
-  overflow: hidden;
-  border: 1px solid var(--da-atelier-wood-line);
-  border-radius: 8px;
-  background: var(--da-field);
-}
-
-[data-da="wakfu"] .da-atelier-player-name {
-  display: inline-flex;
-  align-items: center;
-  gap: .3rem;
-  min-width: 0;
-  flex: 1;
-  color: var(--da-ink);
-  font-size: .82rem;
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-
-[data-da="wakfu"] .da-atelier-ready {
-  flex-shrink: 0;
-  padding: .15rem .45rem;
-  border: 1px solid var(--da-atelier-wood-line);
-  border-radius: 6px;
-  color: var(--da-muted);
-  font-family: var(--da-font-mono);
-  font-size: .66rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: .06em;
-}
-
-[data-da="wakfu"] .da-atelier-ready[data-ready="true"] {
-  border-color: var(--da-ok);
-  color: var(--da-ok);
-}
-
-[data-da="wakfu"] .da-atelier-settings {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: .5rem;
-}
-
-@media (min-width: 560px) {
-  [data-da="wakfu"] .da-atelier-settings {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-[data-da="wakfu"] .da-atelier-field {
-  display: flex;
-  flex-direction: column;
-  gap: .25rem;
-  min-width: 0;
-  color: var(--da-muted);
-  font-size: .75rem;
-  font-weight: 700;
-}
-
-[data-da="wakfu"] .da-atelier-field select {
-  min-height: 2.35rem;
-  padding: .35rem .5rem;
-  border: 1.5px solid var(--da-atelier-wood-line);
-  border-radius: 8px;
-  background: var(--da-field);
-  color: var(--da-ink);
-  font: 600 .8rem var(--da-font-text);
-}
-
-[data-da="wakfu"] .da-atelier-verdict {
-  display: flex;
-  align-items: center;
-  gap: .6rem;
-  padding: .6rem .7rem;
-  border: 1.5px solid var(--da-atelier-wood-line);
-  border-radius: 10px 4px 10px 4px;
-  background: color-mix(in srgb, var(--da-field) 40%, var(--da-card));
-}
-
-[data-da="wakfu"] .da-atelier-verdict[data-correct="true"] {
-  border-color: var(--da-ok);
-  background: color-mix(in srgb, var(--da-ok) 14%, var(--da-card));
-  color: var(--da-ok);
-}
-
-[data-da="wakfu"] .da-atelier-verdict[data-correct="false"] {
-  border-color: var(--da-warn);
-  background: color-mix(in srgb, var(--da-warn) 12%, var(--da-card));
-  color: var(--da-warn);
-}
-
-[data-da="wakfu"] .da-atelier-verdict-title {
-  margin: 0;
-  color: inherit;
-  font-family: var(--da-font-title);
-  font-size: 1.05rem;
-  font-weight: 700;
-}
-
-[data-da="wakfu"] .da-atelier-rank {
-  flex-shrink: 0;
-  width: 1.4rem;
-  color: var(--da-muted);
-  font-size: .78rem;
-  font-weight: 700;
-  text-align: center;
-}
-
-[data-da="wakfu"] .da-atelier-score {
-  flex-shrink: 0;
-  color: var(--da-acc-ink);
-  font-size: .82rem;
-  font-weight: 700;
-}
-
-[data-da="wakfu"] .da-atelier-leaderboard-row[data-me="true"] {
-  border-color: var(--da-acc);
-  background: color-mix(in srgb, var(--da-acc) 12%, var(--da-card));
-}
-
-[data-da="wakfu"] .da-atelier-finished {
-  max-width: 720px;
-  width: 100%;
-  margin: 0 auto;
-}
-
-@keyframes da-atelier-rise {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-[data-da="wakfu"] .da-atelier-panel {
-  animation: da-atelier-rise .18s ease-out;
+  z-index: 1;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  [data-da="wakfu"] .da-atelier-root .da-atelier-panel,
-  [data-da="wakfu"] .da-atelier-root .da-atelier-btn,
-  [data-da="wakfu"] .da-atelier-root .da-atelier-option,
-  [data-da="wakfu"] .da-atelier-root .da-atelier-seve {
+  [data-da="wakfu"] .da-atelier-root .da-minijeux-btn,
+  [data-da="wakfu"] .da-atelier-root .da-mg-option,
+  [data-da="wakfu"] .da-atelier-root .da-mg-seve,
+  [data-da="wakfu"] .da-atelier-root .da-mg-panel {
     animation: none;
     transition: none;
   }
 }
 
-[data-da="wakfu"] .da-atelier-root[data-reduced="true"] .da-atelier-btn:hover:not(:disabled),
-[data-da="wakfu"] .da-atelier-root[data-reduced="true"] .da-atelier-option:hover:not(:disabled) {
+[data-da="wakfu"] .da-atelier-root[data-reduced="true"] .da-minijeux-btn:hover:not(:disabled),
+[data-da="wakfu"] .da-atelier-root[data-reduced="true"] .da-mg-option:hover:not(:disabled) {
   transform: none;
 }
+
 /* ── 6. MODALES — même carnet de guilde ─────────────────────────────────── */
 [data-da="wakfu"].da-modal,
 .da-modal[data-da="wakfu"] {
@@ -18874,4 +18338,1102 @@ body:has([data-pwa-install]) .support-orb {
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
+}
+/* ==========================================================================
+   MINI-JEUX — SOCLE COMMUN (cadre de page, en-tête, primitives, tutoriel)
+   Tokens --da-* uniquement, rayons <= 12 px, aucun flou, dégradé ni halo.
+   ========================================================================== */
+.da-mg-page {
+  position: relative;
+  border: 1.5px solid var(--da-line);
+  border-radius: 12px 6px 12px 6px;
+  background: var(--da-bg);
+  color: var(--da-ink);
+}
+
+[data-da="wakfu"].da-mg-shell {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: var(--da-bg);
+  color: var(--da-ink);
+  font-family: var(--da-font-text);
+}
+
+[data-da="wakfu"] .da-mg-header {
+  display: flex;
+  flex-direction: column;
+  gap: .75rem;
+  min-width: 0;
+}
+
+@media (min-width: 768px) {
+  [data-da="wakfu"] .da-mg-header {
+    flex-direction: row;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+}
+
+[data-da="wakfu"] .da-mg-header[data-align="center"] {
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+[data-da="wakfu"] .da-mg-header-back {
+  display: flex;
+  flex: none;
+}
+
+[data-da="wakfu"] .da-mg-header-main {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  min-width: 0;
+}
+
+[data-da="wakfu"] .da-mg-header[data-align="center"] .da-mg-header-main {
+  flex-direction: column;
+}
+
+[data-da="wakfu"] .da-mg-header-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: clamp(2.5rem, 8vw, 3.25rem);
+  height: clamp(2.5rem, 8vw, 3.25rem);
+  flex: none;
+  overflow: hidden;
+  border: 1.5px solid var(--da-outline);
+  border-radius: 10px 5px 10px 5px;
+  background: var(--da-field);
+  color: var(--da-acc-ink);
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--da-outline) 48%, transparent);
+}
+
+[data-da="wakfu"] .da-mg-header-icon img,
+[data-da="wakfu"] .da-mg-header-icon svg {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+[data-da="wakfu"] .da-mg-header-copy {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: .2rem;
+}
+
+[data-da="wakfu"] .da-mg-header[data-align="center"] .da-mg-header-copy {
+  align-items: center;
+}
+
+[data-da="wakfu"] .da-mg-header-kicker {
+  margin: 0;
+  color: var(--da-muted);
+  font: 700 10px/1.4 var(--da-font-text);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+
+[data-da="wakfu"] .da-mg-header-title {
+  margin: 0;
+  color: var(--da-ink);
+  font-family: var(--da-font-title);
+  font-size: clamp(1.5rem, 3.2vw, 2.1rem);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: .02em;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+
+[data-da="wakfu"] .da-mg-header-sub {
+  margin: 0;
+  max-width: 65ch;
+  color: var(--da-muted);
+  font: 500 12.5px/1.5 var(--da-font-text);
+}
+
+[data-da="wakfu"] .da-mg-header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem;
+  min-width: 0;
+}
+
+[data-da="wakfu"] .da-mg-header[data-align="center"] .da-mg-header-actions {
+  justify-content: center;
+}
+
+[data-da="wakfu"] .da-mg-header .da-minijeux-btn {
+  min-height: 44px;
+}
+
+[data-da="wakfu"] .da-mg-game-brand {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  min-width: 0;
+  margin-right: auto;
+  text-align: left;
+}
+
+[data-da="wakfu"] .da-mg-game-brand-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  flex: none;
+  overflow: hidden;
+  border: 1.5px solid var(--da-outline);
+  border-radius: 8px 4px 8px 4px;
+  background: var(--da-field);
+}
+
+[data-da="wakfu"] .da-mg-game-brand-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+[data-da="wakfu"] .da-minijeux-lobby-header {
+  width: 100%;
+}
+
+[data-da="wakfu"] .da-minijeux-lobby-header .da-mg-header-icon {
+  width: auto;
+  height: auto;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+[data-da="wakfu"] .da-mg-content {
+  display: flex;
+  width: 100%;
+  max-width: 1400px;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: .75rem;
+  margin: 0 auto;
+  padding: .75rem;
+  overflow-y: auto;
+}
+
+@media (min-width: 768px) {
+  [data-da="wakfu"] .da-mg-content {
+    padding: 1rem;
+  }
+}
+
+[data-da="wakfu"] .da-mg-section-head {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: .35rem;
+  min-width: 0;
+}
+
+[data-da="wakfu"] .da-mg-panel {
+  min-width: 0;
+}
+
+[data-da="wakfu"] .da-mg-muted {
+  margin: 0;
+  color: var(--da-muted);
+  font: 500 12.5px/1.5 var(--da-font-text);
+}
+
+[data-da="wakfu"] .da-mg-meta {
+  margin: .2rem 0 0;
+  color: var(--da-muted);
+  font: 600 11px/1.4 var(--da-font-text);
+}
+
+[data-da="wakfu"] .da-mg-error {
+  flex-shrink: 0;
+  margin: .5rem .75rem 0;
+  padding: .5rem .7rem;
+  border: 1.5px solid var(--da-warn);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--da-warn) 14%, var(--da-card));
+  color: var(--da-warn);
+  font: 700 12px/1.4 var(--da-font-text);
+}
+
+[data-da="wakfu"] .da-mg-wait,
+[data-da="wakfu"] .da-mg-help {
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+  margin: 0;
+  font: 600 11.5px/1.4 var(--da-font-text);
+}
+
+[data-da="wakfu"] .da-mg-wait {
+  color: var(--da-acc-ink);
+  font-weight: 700;
+}
+
+[data-da="wakfu"] .da-mg-help {
+  color: var(--da-muted);
+}
+
+[data-da="wakfu"] .da-mg-seve-wrap {
+  flex-shrink: 0;
+  height: 8px;
+  margin: 0 .75rem;
+  overflow: hidden;
+  border: 1px solid var(--da-line);
+  border-radius: 6px;
+  background: var(--da-field);
+}
+
+[data-da="wakfu"] .da-mg-seve {
+  height: 100%;
+  border-radius: 4px;
+  background: var(--da-acc);
+  transition: width .1s linear;
+}
+
+[data-da="wakfu"] .da-mg-seve[data-low="true"] {
+  background: var(--da-warn);
+}
+
+[data-da="wakfu"] .da-mg-item-card {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  min-width: 0;
+  padding: .65rem;
+  border: 1.5px solid var(--da-line);
+  border-radius: 10px 4px 10px 4px;
+  background: color-mix(in srgb, var(--da-field) 40%, var(--da-card));
+}
+
+[data-da="wakfu"] .da-mg-item-icon {
+  width: 4rem;
+  height: 4rem;
+  flex-shrink: 0;
+  padding: .2rem;
+  border: 1px solid var(--da-line);
+  border-radius: 8px;
+  background: var(--da-field);
+  object-fit: contain;
+}
+
+[data-da="wakfu"] .da-mg-icon-fallback {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--da-muted);
+  border: 1px dashed var(--da-line);
+  border-radius: 8px;
+  background: var(--da-field);
+}
+
+[data-da="wakfu"] .da-mg-item-name {
+  margin: 0;
+  color: var(--da-ink);
+  font-family: var(--da-font-title);
+  font-size: 1.15rem;
+  font-weight: 700;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+[data-da="wakfu"] .da-mg-recipe {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: .4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 560px) {
+  [data-da="wakfu"] .da-mg-recipe {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+[data-da="wakfu"] .da-mg-recipe-item {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  min-width: 0;
+  padding: .4rem .5rem;
+  border: 1px solid var(--da-line);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--da-card) 70%, var(--da-field));
+}
+
+[data-da="wakfu"] .da-mg-recipe-hidden {
+  border-style: dashed;
+  border-color: var(--da-acc2);
+  background: color-mix(in srgb, var(--da-acc) 12%, var(--da-card));
+}
+
+[data-da="wakfu"] .da-mg-ing-icon {
+  width: 2rem;
+  height: 2rem;
+  flex-shrink: 0;
+  object-fit: contain;
+}
+
+[data-da="wakfu"] .da-mg-ing-name {
+  min-width: 0;
+  flex: 1;
+  color: var(--da-ink);
+  font: 600 12.5px/1.35 var(--da-font-text);
+  overflow-wrap: anywhere;
+}
+
+[data-da="wakfu"] .da-mg-qty {
+  flex-shrink: 0;
+  color: var(--da-muted);
+  font: 700 11px/1 var(--da-font-mono);
+}
+
+[data-da="wakfu"] .da-mg-question {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  flex-shrink: 0;
+  border: 1.5px dashed var(--da-acc2);
+  border-radius: 8px;
+  background: var(--da-field);
+  color: var(--da-acc-ink);
+  font: 700 1.15rem/1 var(--da-font-title);
+}
+
+[data-da="wakfu"] .da-mg-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .5rem;
+  align-items: stretch;
+}
+
+@media (min-width: 640px) {
+  [data-da="wakfu"] .da-mg-options {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  [data-da="wakfu"] .da-mg-options {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
+[data-da="wakfu"] .da-mg-option {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: .35rem;
+  min-width: 0;
+  min-height: 5.5rem;
+  padding: .55rem .4rem;
+  border: 2px solid var(--da-line);
+  border-radius: 10px 4px 10px 4px;
+  background: color-mix(in srgb, var(--da-field) 35%, var(--da-card));
+  color: var(--da-ink);
+  cursor: pointer;
+  transition: transform .12s ease, border-color .12s ease, background-color .12s ease;
+}
+
+[data-da="wakfu"] .da-mg-option:hover:not(:disabled),
+[data-da="wakfu"] .da-mg-option:focus-visible {
+  border-color: var(--da-acc);
+  background: color-mix(in srgb, var(--da-acc) 14%, var(--da-card));
+  transform: translateY(-2px);
+}
+
+[data-da="wakfu"] .da-mg-option:disabled {
+  cursor: default;
+  opacity: .72;
+}
+
+[data-da="wakfu"] .da-mg-option.is-static {
+  cursor: default;
+}
+
+[data-da="wakfu"] .da-mg-option.is-selected {
+  border-color: var(--da-acc);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--da-acc) 35%, transparent);
+}
+
+[data-da="wakfu"] .da-mg-option.is-correct {
+  border-color: var(--da-ok);
+  background: color-mix(in srgb, var(--da-ok) 16%, var(--da-card));
+  opacity: 1;
+}
+
+[data-da="wakfu"] .da-mg-option.is-wrong {
+  border-color: var(--da-warn);
+  background: color-mix(in srgb, var(--da-warn) 14%, var(--da-card));
+  opacity: 1;
+}
+
+[data-da="wakfu"] .da-mg-option-icon {
+  width: 3rem;
+  height: 3rem;
+  object-fit: contain;
+}
+
+[data-da="wakfu"] .da-mg-option-key {
+  position: absolute;
+  top: .25rem;
+  right: .35rem;
+  color: var(--da-muted);
+  font: 700 10px/1 var(--da-font-mono);
+}
+
+[data-da="wakfu"] .da-mg-option-name {
+  color: var(--da-ink);
+  font: 600 10.5px/1.25 var(--da-font-text);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+[data-da="wakfu"] .da-mg-progress,
+[data-da="wakfu"] .da-mg-players,
+[data-da="wakfu"] .da-mg-leaderboard,
+[data-da="wakfu"] .da-mg-room-list {
+  display: flex;
+  flex-direction: column;
+  gap: .4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+[data-da="wakfu"] .da-mg-progress {
+  flex-direction: row;
+  flex-wrap: wrap;
+}
+
+[data-da="wakfu"] .da-mg-player,
+[data-da="wakfu"] .da-mg-leader-row,
+[data-da="wakfu"] .da-mg-room-row {
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+  min-width: 0;
+  padding: .45rem .55rem;
+  border: 1px solid var(--da-line);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--da-card) 72%, var(--da-field));
+}
+
+[data-da="wakfu"] .da-mg-room-row {
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+
+[data-da="wakfu"] .da-mg-room-name {
+  margin: 0;
+  color: var(--da-ink);
+  font: 700 12px/1.3 var(--da-font-mono);
+}
+
+[data-da="wakfu"] .da-mg-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  flex-shrink: 0;
+  overflow: hidden;
+  border: 1px solid var(--da-line);
+  border-radius: 8px;
+  background: var(--da-field);
+}
+
+[data-da="wakfu"] .da-mg-player-name {
+  display: inline-flex;
+  align-items: center;
+  gap: .3rem;
+  min-width: 0;
+  flex: 1;
+  color: var(--da-ink);
+  font: 600 12px/1.35 var(--da-font-text);
+  overflow-wrap: anywhere;
+}
+
+[data-da="wakfu"] .da-mg-verdict {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  padding: .6rem .7rem;
+  border: 1.5px solid var(--da-line);
+  border-radius: 10px 4px 10px 4px;
+  background: color-mix(in srgb, var(--da-field) 40%, var(--da-card));
+}
+
+[data-da="wakfu"] .da-mg-verdict[data-correct="true"] {
+  border-color: var(--da-ok);
+  background: color-mix(in srgb, var(--da-ok) 14%, var(--da-card));
+  color: var(--da-ok);
+}
+
+[data-da="wakfu"] .da-mg-verdict[data-correct="false"] {
+  border-color: var(--da-warn);
+  background: color-mix(in srgb, var(--da-warn) 12%, var(--da-card));
+  color: var(--da-warn);
+}
+
+[data-da="wakfu"] .da-mg-verdict-title {
+  margin: 0;
+  color: inherit;
+  font: 700 1.05rem/1.15 var(--da-font-title);
+}
+
+[data-da="wakfu"] .da-mg-rank {
+  flex-shrink: 0;
+  width: 1.4rem;
+  color: var(--da-muted);
+  font: 700 12px/1 var(--da-font-mono);
+  text-align: center;
+}
+
+[data-da="wakfu"] .da-mg-score {
+  flex-shrink: 0;
+  color: var(--da-acc-ink);
+  font: 700 12px/1.2 var(--da-font-mono);
+}
+
+[data-da="wakfu"] .da-mg-leader-row[data-me="true"] {
+  border-color: var(--da-acc);
+  background: color-mix(in srgb, var(--da-acc) 12%, var(--da-card));
+}
+
+[data-da="wakfu"] .da-mg-finished {
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+[data-da="wakfu"] .da-mg-settings {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: .5rem;
+}
+
+@media (min-width: 560px) {
+  [data-da="wakfu"] .da-mg-settings {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+[data-da="wakfu"] .da-mg-field {
+  display: flex;
+  flex-direction: column;
+  gap: .25rem;
+  min-width: 0;
+  color: var(--da-muted);
+  font: 700 11px/1.35 var(--da-font-text);
+}
+
+[data-da="wakfu"] .da-mg-select {
+  min-height: 44px;
+  width: 100%;
+  padding: .35rem .5rem;
+  border: 1.5px solid var(--da-line);
+  border-radius: 8px;
+  background: var(--da-field);
+  color: var(--da-ink);
+  font: 600 12.5px/1.3 var(--da-font-text);
+}
+
+[data-da="wakfu"] .da-mg-select:focus-visible {
+  outline: 2px solid var(--da-acc);
+  outline-offset: 2px;
+}
+
+/* ── Tutoriel immersif ─────────────────────────────────────────────────────── */
+[data-da="wakfu"].da-mg-tutorial-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(.5rem, 2vw, 1.5rem);
+  overflow-y: auto;
+  background: color-mix(in srgb, var(--da-outline) 78%, transparent);
+  animation: da-mg-tutorial-fade .18s ease-out both;
+}
+
+[data-da="wakfu"] .da-mg-tutorial-dialog {
+  position: relative;
+  display: flex;
+  width: min(100%, 46rem);
+  max-height: min(92dvh, 48rem);
+  flex-direction: column;
+  overflow: hidden;
+  border: 2px solid var(--da-outline);
+  border-radius: 12px 6px 12px 6px;
+  background: var(--da-bg);
+  color: var(--da-ink);
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--da-outline) 55%, transparent);
+  animation: da-mg-tutorial-rise .22s ease-out both;
+}
+
+[data-da="wakfu"] .da-mg-tutorial-dialog:focus,
+[data-da="wakfu"] .da-mg-tutorial-title:focus {
+  outline: none;
+}
+
+[data-da="wakfu"] .da-mg-tutorial-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: .75rem;
+  padding: .9rem 1rem .65rem;
+  border-bottom: 1.5px solid var(--da-line);
+  background: color-mix(in srgb, var(--da-acc2) 10%, var(--da-card));
+}
+
+[data-da="wakfu"] .da-mg-tutorial-heading {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: .2rem;
+}
+
+[data-da="wakfu"] .da-mg-tutorial-kicker {
+  margin: 0;
+  color: var(--da-muted);
+  font: 700 10px/1.4 var(--da-font-text);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+
+[data-da="wakfu"] .da-mg-tutorial-title {
+  margin: 0;
+  color: var(--da-ink);
+  font: 700 clamp(1.2rem, 2.6vw, 1.6rem)/1.08 var(--da-font-title);
+  letter-spacing: .02em;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+
+[data-da="wakfu"] .da-mg-tutorial-sub {
+  margin: 0;
+  color: var(--da-muted);
+  font: 500 12px/1.45 var(--da-font-text);
+}
+
+[data-da="wakfu"] .da-mg-tutorial-progress {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .4rem .75rem;
+  padding: .55rem 1rem;
+  border-bottom: 1.5px solid var(--da-line);
+  background: var(--da-field);
+}
+
+[data-da="wakfu"] .da-mg-tutorial-stepcount {
+  color: var(--da-ink);
+  font: 700 11px/1.2 var(--da-font-text);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+[data-da="wakfu"] .da-mg-tutorial-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+[data-da="wakfu"] .da-mg-tutorial-dot {
+  width: 18px;
+  height: 6px;
+  border: 1px solid var(--da-line);
+  border-radius: 3px;
+  background: var(--da-card);
+  transition: background-color .15s ease, border-color .15s ease;
+}
+
+[data-da="wakfu"] .da-mg-tutorial-dot[data-done="true"] {
+  border-color: var(--da-acc2);
+  background: color-mix(in srgb, var(--da-acc) 55%, var(--da-card));
+}
+
+[data-da="wakfu"] .da-mg-tutorial-dot[data-active="true"] {
+  border-color: var(--da-outline);
+  background: var(--da-acc);
+}
+
+[data-da="wakfu"] .da-mg-tutorial-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: .85rem;
+  min-height: 0;
+  padding: 1rem;
+  overflow-y: auto;
+}
+
+@media (min-width: 900px) {
+  [data-da="wakfu"] .da-mg-tutorial-body {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+[data-da="wakfu"] .da-mg-tutorial-visual {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: .75rem;
+}
+
+[data-da="wakfu"] .da-mg-tutorial-art {
+  position: relative;
+  display: flex;
+  min-height: 8.5rem;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: .55rem;
+  overflow: hidden;
+  padding: 1rem;
+  border: 1.5px solid var(--da-line);
+  border-radius: 10px 4px 10px 4px;
+  background: color-mix(in srgb, var(--da-acc) 8%, var(--da-card));
+  color: var(--da-ink);
+  text-align: center;
+}
+
+[data-da="wakfu"] .da-mg-tutorial-art-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 4.25rem;
+  height: 4.25rem;
+  border: 1.5px solid var(--da-outline);
+  border-radius: 12px 6px 12px 6px;
+  background: var(--da-field);
+  color: var(--da-acc-ink);
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--da-outline) 45%, transparent);
+}
+
+[data-da="wakfu"] .da-mg-tutorial-art-label {
+  color: var(--da-muted);
+  font: 700 10px/1.35 var(--da-font-text);
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+
+[data-da="wakfu"] .da-mg-tutorial-art-stroke {
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  bottom: .55rem;
+  height: 1.5px;
+  background: var(--da-line);
+}
+
+[data-da="wakfu"] .da-mg-tutorial-copy {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: .55rem;
+}
+
+[data-da="wakfu"] .da-mg-tutorial-step-title {
+  margin: 0;
+  color: var(--da-ink);
+  font: 700 clamp(1.05rem, 2vw, 1.35rem)/1.15 var(--da-font-title);
+  letter-spacing: .02em;
+  text-transform: uppercase;
+}
+
+[data-da="wakfu"] .da-mg-tutorial-text {
+  margin: 0;
+  color: var(--da-ink);
+  font: 500 13.5px/1.6 var(--da-font-text);
+}
+
+[data-da="wakfu"] .da-mg-tutorial-tip {
+  margin: 0;
+  padding: .5rem .65rem;
+  border-left: 3.5px solid var(--da-amber);
+  border-radius: 4px 8px 8px 4px;
+  background: color-mix(in srgb, var(--da-amber) 12%, var(--da-card));
+  color: var(--da-amber-ink);
+  font: 600 12px/1.45 var(--da-font-text);
+}
+
+[data-da="wakfu"] .da-mg-tutorial-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  padding: .7rem 1rem .85rem;
+  border-top: 1.5px solid var(--da-line);
+  background: var(--da-card);
+}
+
+[data-da="wakfu"] .da-mg-tutorial-foot-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: .5rem;
+}
+
+[data-da="wakfu"] .da-mg-tutorial-dialog .da-minijeux-btn {
+  min-height: 44px;
+}
+
+/* ── Micro-démos interactives ─────────────────────────────────────────────── */
+[data-da="wakfu"] .da-mg-demo {
+  display: flex;
+  flex-direction: column;
+  gap: .55rem;
+  padding: .7rem;
+  border: 1.5px solid var(--da-line);
+  border-radius: 10px 4px 10px 4px;
+  background: var(--da-card);
+}
+
+[data-da="wakfu"] .da-mg-demo-prompt {
+  margin: 0;
+  color: var(--da-ink);
+  font: 600 12.5px/1.45 var(--da-font-text);
+}
+
+[data-da="wakfu"] .da-mg-demo-prompt strong {
+  color: var(--da-acc-ink);
+}
+
+[data-da="wakfu"] .da-mg-demo-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .45rem;
+}
+
+[data-da="wakfu"] .da-mg-demo-options-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr));
+}
+
+[data-da="wakfu"] .da-mg-demo-option {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .35rem;
+  min-height: 44px;
+  padding: .45rem .65rem;
+  border: 1.5px solid var(--da-line);
+  border-radius: 8px 4px 8px 4px;
+  background: var(--da-field);
+  color: var(--da-ink);
+  font: 700 11px/1.25 var(--da-font-text);
+  cursor: pointer;
+  transition: border-color .12s ease, background-color .12s ease;
+}
+
+[data-da="wakfu"] .da-mg-demo-option:hover:not(:disabled) {
+  border-color: var(--da-acc2);
+}
+
+[data-da="wakfu"] .da-mg-demo-option:focus-visible,
+[data-da="wakfu"] .da-mg-demo-spot:focus-visible {
+  outline: 2px solid var(--da-acc);
+  outline-offset: 2px;
+}
+
+[data-da="wakfu"] .da-mg-demo-option[data-correct="true"] {
+  border-color: var(--da-ok);
+  background: color-mix(in srgb, var(--da-ok) 16%, var(--da-card));
+  color: var(--da-ok);
+}
+
+[data-da="wakfu"] .da-mg-demo-option[data-correct="false"] {
+  border-color: var(--da-warn);
+  background: color-mix(in srgb, var(--da-warn) 14%, var(--da-card));
+  color: var(--da-warn);
+}
+
+[data-da="wakfu"] .da-mg-demo-recipe {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+[data-da="wakfu"] .da-mg-demo-recipe li {
+  padding: .25rem .5rem;
+  border: 1px solid var(--da-line);
+  border-radius: 6px;
+  background: var(--da-field);
+  color: var(--da-ink);
+  font: 600 11px/1.3 var(--da-font-text);
+}
+
+[data-da="wakfu"] .da-mg-demo-recipe li[data-hidden="true"] {
+  border-style: dashed;
+  border-color: var(--da-acc2);
+  color: var(--da-acc-ink);
+}
+
+[data-da="wakfu"] .da-mg-demo-map {
+  position: relative;
+  min-height: 11rem;
+  overflow: hidden;
+  border: 1.5px solid var(--da-line);
+  border-radius: 10px 4px 10px 4px;
+  background: var(--da-field);
+}
+
+[data-da="wakfu"] .da-mg-demo-spot {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  gap: .3rem;
+  min-height: 44px;
+  min-width: 44px;
+  max-width: min(10rem, 46%);
+  padding: .3rem .5rem;
+  border: 1.5px solid var(--da-line);
+  border-radius: 8px 4px 8px 4px;
+  background: var(--da-card);
+  color: var(--da-ink);
+  font: 700 10px/1.2 var(--da-font-text);
+  text-align: left;
+  transform: translate(-50%, -50%);
+  cursor: pointer;
+}
+
+[data-da="wakfu"] .da-mg-demo-spot:hover {
+  border-color: var(--da-acc2);
+}
+
+[data-da="wakfu"] .da-mg-demo-spot[data-correct="true"] {
+  border-color: var(--da-ok);
+  background: color-mix(in srgb, var(--da-ok) 16%, var(--da-card));
+  color: var(--da-ok);
+}
+
+[data-da="wakfu"] .da-mg-demo-spot[data-correct="false"] {
+  border-color: var(--da-warn);
+  background: color-mix(in srgb, var(--da-warn) 14%, var(--da-card));
+  color: var(--da-warn);
+}
+
+[data-da="wakfu"] .da-mg-demo-spot-dot {
+  width: 10px;
+  height: 10px;
+  flex: none;
+  border: 1.5px solid var(--da-outline);
+  border-radius: 3px;
+  background: var(--da-acc);
+}
+
+[data-da="wakfu"] .da-mg-demo-feedback {
+  margin: 0;
+  color: var(--da-muted);
+  font: 600 11.5px/1.45 var(--da-font-text);
+}
+
+[data-da="wakfu"] .da-mg-demo-feedback[data-correct="true"] {
+  color: var(--da-ok);
+}
+
+[data-da="wakfu"] .da-mg-demo-feedback[data-correct="false"] {
+  color: var(--da-warn);
+}
+
+/* ── Guesser public : aide et alignement d'en-tête ────────────────────────── */
+.da-mg-page-public {
+  position: relative;
+  min-width: 0;
+}
+
+.da-guesser-head .da-mg-header-title,
+.da-guesser-head .da-worldmap-title {
+  overflow-wrap: anywhere;
+}
+
+.da-guesser-head-icon {
+  color: var(--da-acc-ink);
+}
+
+.da-guesser-help {
+  min-height: 44px;
+}
+
+.da-guesser-room-head-actions,
+.da-guesser-room-bar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem;
+}
+
+.da-guesser-room-head-actions {
+  justify-content: flex-start;
+}
+
+.da-guesser-help-label {
+  white-space: nowrap;
+}
+
+@keyframes da-mg-tutorial-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes da-mg-tutorial-rise {
+  0% { opacity: .7; transform: translateY(8px) scale(.985); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+[data-da="wakfu"] .da-mg-tutorial-backdrop[data-quality="low"] {
+  animation: none;
+}
+
+[data-da="wakfu"] .da-mg-tutorial-backdrop[data-quality="low"] .da-mg-tutorial-dialog {
+  animation: none;
+}
+
+[data-da="wakfu"] .da-mg-tutorial-backdrop[data-reduced="true"] .da-mg-tutorial-dialog,
+[data-da="wakfu"] .da-mg-tutorial-backdrop[data-reduced="true"] .da-minijeux-btn,
+[data-da="wakfu"] .da-mg-tutorial-backdrop[data-reduced="true"] .da-mg-demo-option,
+[data-da="wakfu"] .da-mg-tutorial-backdrop[data-reduced="true"] .da-mg-tutorial-dot,
+[data-da="wakfu"] .da-mg-tutorial-backdrop[data-reduced="true"] .da-mg-demo-spot {
+  animation: none;
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-da="wakfu"].da-mg-tutorial-backdrop,
+  [data-da="wakfu"] .da-mg-tutorial-dialog,
+  [data-da="wakfu"] .da-mg-tutorial-dialog .da-minijeux-btn,
+  [data-da="wakfu"] .da-mg-demo-option,
+  [data-da="wakfu"] .da-mg-tutorial-dot {
+    animation: none;
+    transition: none;
+  }
 }

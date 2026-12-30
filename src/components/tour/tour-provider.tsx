@@ -1092,14 +1092,16 @@ const MINIJEU_STEPS: TourStep[] = [
     {
         target: '[data-tour="minijeu-header"]',
         title: "Mini-Jeux",
-        description: "Sigil-Guesser & Sigil-Bomb : défiez vos alliés sur la carte du monde !",
+        description:
+            "Sigil-Guesser, Sigil-Bomb et L'Atelier de Kerubim : trois épreuves de guilde, chacune avec son tutoriel interactif accessible par « Comment jouer ? ».",
         placement: "bottom",
         module: "minigames",
     },
     {
         target: '[data-tour="minijeu-board"]',
         title: "Les jeux",
-        description: "Choisissez un mini-jeu (Géoguessr ou Bombe) et défiez la guilde.",
+        description:
+            "Choisissez un jeu dans l'Arène, créez ou rejoignez un salon, et ouvrez son tutoriel immersif avec le bouton « Comment jouer ? » de sa carte.",
         placement: "top",
         module: "minigames",
     },

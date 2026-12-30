@@ -560,10 +560,14 @@ describe("Atelier de Kerubim — page, gardes de source et découverte", () => {
         expect(page).toContain("isSuperAdmin");
         expect(page).toContain("AccessDenied");
         expect(page).toContain("AtelierKerubimGame");
-        // Mise en page standard du dashboard : plus de fixed qui vole par-dessus le layout.
+        // Mise en page standard du dashboard partagée par les 3 pages de mini-jeux.
         expect(page).toContain("MiniGamesImmersive");
-        expect(page).toContain("100dvh");
+        expect(page).toContain("MiniGamePageShell");
+        const shell = codeOnly(read("src/components/games/shell/MiniGamePageShell.tsx"));
+        expect(shell).toContain("100dvh");
+        expect(shell).not.toContain("fixed top-[64px]");
         expect(page).not.toContain("fixed top-[64px]");
+        expect(page).not.toContain("rounded-b-3xl");
     });
 
     it("le client ne contient ni identité client, ni couleur en dur, ni classes proscrites", () => {
@@ -620,10 +624,17 @@ describe("Atelier de Kerubim — page, gardes de source et découverte", () => {
 
     it("le hub mini-jeux expose L'Atelier de Kerubim sur la 3e carte de l'Arène", () => {
         const arena = codeOnly(read("src/components/worldmap/interactive-map-v2.tsx"));
-        expect(arena).toContain("/mini-jeux/atelier-kerubim");
-        expect(arena).toContain("Atelier de Kerubim");
-        expect(arena).toContain("da-minijeux-arena-card");
-        expect(arena).toContain("Hammer");
+        const registry = codeOnly(read("src/lib/games/arena-registry.ts"));
+        const card = codeOnly(read("src/components/games/arena/ArenaGameCard.tsx"));
+        expect(arena).toContain("ARENA_GAMES");
+        expect(arena).toContain("ArenaGameCard");
+        expect(registry).toContain("/mini-jeux/atelier-kerubim");
+        expect(registry).toContain("Atelier de Kerubim");
+        expect(registry.indexOf("L'Atelier de Kerubim")).toBeGreaterThan(
+            registry.indexOf("Sigil-Bomb"),
+        );
+        expect(card).toContain("da-minijeux-arena-card");
+        expect(card).toContain("Hammer");
 
         const hub = codeOnly(read("src/app/dashboard/[guildId]/mini-jeux/page.tsx"));
         expect(hub).toContain("ModuleTourReplayButton");

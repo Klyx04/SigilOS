@@ -434,12 +434,16 @@ describe("Atelier — persistance de fin de partie", () => {
 describe("Atelier — Panthéon branché et DA Gouache", () => {
     it("expose l'onglet Atelier dans le Panthéon, branché sur getAtelierLadder", () => {
         const arena = codeOnly(read("src/components/worldmap/interactive-map-v2.tsx"));
+        const registry = codeOnly(read("src/lib/games/arena-registry.ts"));
+        const card = codeOnly(read("src/components/games/arena/ArenaGameCard.tsx"));
         expect(arena).toContain("getAtelierLadder");
-        expect(arena).toContain("ladderGame === 'atelier'");
-        expect(arena).toContain("setLadderGame('atelier')");
-        expect(arena).toContain("Hammer size={14}");
-        expect(arena).toContain("Atelier");
-        expect(arena).toContain("première partie classée (2 joueurs ou plus)");
+        expect(arena).toContain("ARENA_GAMES");
+        expect(arena).toContain("ArenaGameIcon");
+        expect(registry).toContain('export type ArenaGameId = "guesser" | "bomb" | "atelier"');
+        expect(registry).toContain('ladderLabel: "Atelier"');
+        expect(registry).toContain('tutorialGameId: "atelier"');
+        expect(registry).toContain("première partie classée (2 joueurs ou plus)");
+        expect(card).toContain("Hammer");
     });
 
     it("réutilise les classes Panthéon tokenées (--da-*), sans couleur en dur", () => {

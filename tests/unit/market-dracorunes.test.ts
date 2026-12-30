@@ -212,6 +212,23 @@ describe("Marché 3.8 — transformation pure des statistiques", () => {
         ]);
     });
 
+    it("fusionne la caractéristique cible déjà présente au lieu de dupliquer la ligne", () => {
+        const out = applyDracoruneToStats(
+            [
+                { label: "Agilité", value: 20 },
+                { label: "Force", value: 200 },
+                { label: "Intelligence", value: 110 },
+                { label: "Dommages Air", value: 4 },
+                { label: "Dommages Terre", value: 6 },
+            ],
+            "EMERAUDE"
+        );
+        expect(out).toEqual([
+            { label: "Agilité", value: 330 },
+            { label: "Dommages Air", value: 10 },
+        ]);
+    });
+
     it("Ébène prend la valeur la plus haute × 0,70 et conserve les malus", () => {
         const out = applyDracoruneToStats(
             [

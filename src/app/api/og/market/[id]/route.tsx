@@ -7,6 +7,13 @@ import { resolveDofusStatTheme } from "@/lib/dofus-stats-theme";
 import { isStatBearingStatRow } from "@/lib/market/effects";
 import { buildMarketStatusLines } from "@/lib/market/discord-payload";
 import { loadItemImageDataUrl, loadKamasIconDataUrl, loadStatIconDataUrl } from "@/lib/market/og-assets";
+import {
+    MARKET_OG_COLORS as G,
+    marketFmKindColor,
+    marketStatBadge as statBadge,
+    marketStatValueColor as statValueColor,
+    summarizeMarketFm,
+} from "@/lib/market/og-card";
 
 // Prisma impose le runtime Node (pas d'edge).
 export const runtime = "nodejs";
@@ -65,39 +72,6 @@ function statRowMetrics(count: number): StatRowMetrics {
 
 /** Statuts dont la carte est publique (déjà exposée dans l'embed Discord). */
 const PUBLIC_STATUSES = ["ACTIVE", "RESERVED", "SOLD", "EXPIRED", "WITHDRAWN"];
-
-/** Couleur d'une ligne de jet — lecture immédiate, comme en jeu. */
-function statValueColor(stat: {
-    actualValue: number;
-    origin: string;
-    quality: string;
-    characteristic: number | null;
-}): string {
-    if (stat.actualValue < 0) return "#f87171"; // malus
-    if (stat.origin === "EXO") return "#22d3ee"; // exo
-    if ([1, 23, 19].includes(stat.characteristic ?? -1)) return "#22d3ee"; // PA / PM / PO
-    switch (stat.quality) {
-        case "OVER":
-            return "#22d3ee";
-        case "PERFECT":
-            return "#ffffff";
-        case "GOOD":
-            return "#34d399";
-        case "LOW":
-            return "#fbbf24";
-        default:
-            return "#cbd5e1";
-    }
-}
-
-/** Étiquette courte affichée après la valeur (`over`, `exo`, `malus`, `max`). */
-function statBadge(stat: { actualValue: number; origin: string; quality: string }): string | null {
-    if (stat.actualValue < 0) return "malus";
-    if (stat.origin === "EXO") return "exo";
-    if (stat.quality === "OVER") return "over";
-    if (stat.quality === "PERFECT") return "max";
-    return null;
-}
 
 /** Plage native lisible : `[81 à 100]`, `[1]`, jamais `[null]`. */
 function formatRange(min: number | null, max: number | null): string {
@@ -194,6 +168,8 @@ export async function GET(req: NextRequest, context: { params: Promise<{ id: str
         // compressent par paliers (`statRowMetrics`).
         const visibleStats = statLines;
         const metrics = statRowMetrics(statLines.length);
+        const fmLines = summarizeMarketFm(visibleStats);
+        const fmBlockHeight = fmLines.length > 0 ? 30 + fmLines.length * 22 : 0;
         /**
          * BUG-4 — pas de lignes de stats ⇒ **objet en grand** (et l'image est
          * proportionnellement plus grande) : c'est le seul contenu utile de la
@@ -219,6 +195,7 @@ export async function GET(req: NextRequest, context: { params: Promise<{ id: str
                 (hasStatLines
                     ? STATS_HEADING_HEIGHT + statLines.length * (metrics.row + STATS_ROW_GAP)
                     : 32) +
+                fmBlockHeight +
                 componentBlockHeight
         );
 
@@ -262,9 +239,9 @@ export async function GET(req: NextRequest, context: { params: Promise<{ id: str
                         height: cardHeight,
                         display: "flex",
                         flexDirection: "column",
-                        background: "linear-gradient(155deg, #14121f 0%, #0b0a12 100%)",
-                        border: "2px solid #2a2740",
-                        borderRadius: 18,
+                        background: `linear-gradient(160deg, ${G.bgFrom} 0%, ${G.bgMid} 55%, ${G.bgTo} 100%)`,
+                        border: `3px solid ${G.outline}`,
+                        borderRadius: 12,
                         overflow: "hidden",
                         fontFamily: "sans-serif",
                     }}
@@ -277,15 +254,16 @@ export async function GET(req: NextRequest, context: { params: Promise<{ id: str
                             justifyContent: "space-between",
                             gap: 16,
                             padding: "16px 22px",
-                            background: "linear-gradient(90deg, #241d3d 0%, #1a1630 100%)",
-                            borderBottom: "1px solid #322b4d",
+                            background: `linear-gradient(90deg, ${G.headerFrom} 0%, ${G.headerTo} 100%)`,
+                            borderBottom: `2px solid ${G.line}`,
                         }}
                     >
                         <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-                            <div style={{ display: "flex", fontSize: 26, fontWeight: 800, color: "#f5f3ff" }}>
+                            <div style={{ display: "flex", fontSize: 26, fontWeight: 800, color: G.title }}>
                                 {headerName}
                             </div>
-                            <div style={{ display: "flex", gap: 12, fontSize: 15, color: "#b9b3d4" }}>
+                            <div style={{ display: "flex", width: 84, height: 5, borderRadius: 2, background: G.gold }} />
+                            <div style={{ display: "flex", gap: 12, fontSize: 15, color: G.muted }}>
                                 {listing.itemLevel != null && (
                                     <div style={{ display: "flex" }}>Niveau {listing.itemLevel}</div>
                                 )}
@@ -294,23 +272,30 @@ export async function GET(req: NextRequest, context: { params: Promise<{ id: str
                             </div>
                         </div>
                         <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 5 }}>
-                            {statusLines.slice(0, 3).map((line) => (
-                                <div
-                                    key={line}
-                                    style={{
-                                        display: "flex",
-                                        fontSize: 13,
-                                        fontWeight: 700,
-                                        color: line.startsWith("Transcendé") ? "#f0abfc" : "#a5f3fc",
-                                        border: `1px solid ${line.startsWith("Transcendé") ? "#a21caf" : "#0e7490"}`,
-                                        background: line.startsWith("Transcendé") ? "#3b0764" : "#083344",
-                                        borderRadius: 999,
-                                        padding: "3px 10px",
-                                    }}
-                                >
-                                    {line}
-                                </div>
-                            ))}
+                            {statusLines.slice(0, 3).map((line) => {
+                                const isTranscend = line.startsWith("Transcendé");
+                                const isDracorune = line.startsWith("Dracorune");
+                                const color = isTranscend ? G.gold : isDracorune ? G.good : G.exo;
+                                const border = isTranscend ? G.goldLine : isDracorune ? "#3f6a52" : "#2c6f7d";
+                                const background = isTranscend ? G.goldBg : isDracorune ? "#16301f" : "#102c34";
+                                return (
+                                    <div
+                                        key={line}
+                                        style={{
+                                            display: "flex",
+                                            fontSize: 13,
+                                            fontWeight: 700,
+                                            color,
+                                            border: `1px solid ${border}`,
+                                            background,
+                                            borderRadius: 4,
+                                            padding: "3px 10px",
+                                        }}
+                                    >
+                                        {line}
+                                    </div>
+                                );
+                            })}
                         </div>
                     </div>
 
@@ -321,15 +306,15 @@ export async function GET(req: NextRequest, context: { params: Promise<{ id: str
                                 style={{
                                     display: "flex",
                                     fontSize: 12,
-                                    letterSpacing: 4,
-                                    color: "#8b84ad",
+                                    letterSpacing: 3,
+                                    color: G.gold,
                                     fontWeight: 800,
                                 }}
                             >
                                 EFFETS
                             </div>
                             {statRows.length === 0 && (
-                                <div style={{ display: "flex", fontSize: 15, color: "#6b7280" }}>
+                                <div style={{ display: "flex", fontSize: 15, color: G.muted }}>
                                     Jet non déclaré par le vendeur.
                                 </div>
                             )}
@@ -345,7 +330,7 @@ export async function GET(req: NextRequest, context: { params: Promise<{ id: str
                                                 width: metrics.icon,
                                                 height: metrics.icon,
                                                 borderRadius: 4,
-                                                background: "#3b3560",
+                                                background: "#24463a",
                                             }}
                                         />
                                     )}
@@ -361,7 +346,7 @@ export async function GET(req: NextRequest, context: { params: Promise<{ id: str
                                     >
                                         {row.valueLabel}
                                     </div>
-                                    <div style={{ display: "flex", flex: 1, fontSize: metrics.label, color: "#e5e7eb" }}>
+                                    <div style={{ display: "flex", flex: 1, fontSize: metrics.label, color: G.ink }}>
                                         {row.label}
                                     </div>
                                     {row.badge && (
@@ -372,9 +357,8 @@ export async function GET(req: NextRequest, context: { params: Promise<{ id: str
                                                 fontWeight: 800,
                                                 color: row.color,
                                                 border: `1px solid ${row.color}`,
-                                                borderRadius: 999,
+                                                borderRadius: 4,
                                                 padding: "1px 6px",
-                                                textTransform: "uppercase",
                                             }}
                                         >
                                             {row.badge}
@@ -386,28 +370,77 @@ export async function GET(req: NextRequest, context: { params: Promise<{ id: str
                                             width: 82,
                                             justifyContent: "flex-end",
                                             fontSize: metrics.range,
-                                            color: "#6b7280",
+                                            color: "#8aa89a",
                                         }}
                                     >
                                         {row.range}
                                     </div>
                                 </div>
                             ))}
+                            {fmLines.length > 0 && (
+                                <div
+                                    style={{
+                                        display: "flex",
+                                        flexDirection: "column",
+                                        gap: 4,
+                                        marginTop: 4,
+                                        paddingTop: 6,
+                                        borderTop: `1px solid ${G.panelLine}`,
+                                    }}
+                                >
+                                    <div
+                                        style={{
+                                            display: "flex",
+                                            fontSize: 12,
+                                            letterSpacing: 3,
+                                            color: G.gold,
+                                            fontWeight: 800,
+                                        }}
+                                    >
+                                        FORGEMAGIE
+                                    </div>
+                                    {fmLines.map((line, index) => {
+                                        const color = marketFmKindColor(line.kind);
+                                        return (
+                                            <div
+                                                key={`${line.kind}-${index}`}
+                                                style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13 }}
+                                            >
+                                                <div
+                                                    style={{
+                                                        display: "flex",
+                                                        fontSize: 10,
+                                                        fontWeight: 800,
+                                                        color,
+                                                        border: `1px solid ${color}`,
+                                                        borderRadius: 4,
+                                                        padding: "1px 6px",
+                                                    }}
+                                                >
+                                                    {line.kind}
+                                                </div>
+                                                <div style={{ display: "flex", flex: 1, color: G.ink }}>{line.label}</div>
+                                                <div style={{ display: "flex", fontWeight: 800, color }}>{line.valueLabel}</div>
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            )}
                             {visibleComponents.length > 0 && (
                                 <div style={{ display: "flex", flexDirection: "column", gap: 3, marginTop: 4 }}>
                                     <div
                                         style={{
                                             display: "flex",
                                             fontSize: 12,
-                                            letterSpacing: 4,
-                                            color: "#8b84ad",
+                                            letterSpacing: 3,
+                                            color: G.gold,
                                             fontWeight: 800,
                                         }}
                                     >
                                         CONTENU DU LOT
                                     </div>
                                     {visibleComponents.map((lotComponent, index) => (
-                                        <div key={index} style={{ display: "flex", fontSize: 14, color: "#cbd5e1" }}>
+                                        <div key={index} style={{ display: "flex", fontSize: 14, color: G.ink }}>
                                             ×{lotComponent.quantity.toLocaleString("fr-FR")} {lotComponent.name}
                                             {lotComponent.priceKamas != null
                                                 ? ` — ${lotComponent.priceKamas.toLocaleString("fr-FR")} K`
@@ -437,9 +470,9 @@ export async function GET(req: NextRequest, context: { params: Promise<{ id: str
                                     height: boxSize,
                                     alignItems: "center",
                                     justifyContent: "center",
-                                    border: "2px solid #3b3560",
-                                    borderRadius: 16,
-                                    background: "radial-gradient(circle at 50% 40%, #2a2547 0%, #14111f 100%)",
+                                    border: `2px solid ${G.panelLine}`,
+                                    borderRadius: 12,
+                                    background: "radial-gradient(circle at 50% 40%, #24463a 0%, #10241d 100%)",
                                 }}
                             >
                                 {itemImageDataUrl ? (
@@ -461,8 +494,8 @@ export async function GET(req: NextRequest, context: { params: Promise<{ id: str
                                             display: "flex",
                                             width: boxSize - 80,
                                             height: boxSize - 80,
-                                            border: "2px dashed #4b5563",
-                                            borderRadius: 14,
+                                            border: `2px dashed ${G.line}`,
+                                            borderRadius: 10,
                                         }}
                                     />
                                 )}
@@ -476,16 +509,16 @@ export async function GET(req: NextRequest, context: { params: Promise<{ id: str
                                     justifyContent: "center",
                                     gap: 8,
                                     padding: "4px 12px",
-                                    borderRadius: 12,
-                                    border: "1px solid #78350f",
-                                    background: "#1c1408",
+                                    borderRadius: 8,
+                                    border: `2px solid ${G.goldLine}`,
+                                    background: G.goldBg,
                                 }}
                             >
                                 {kamasIconDataUrl && (
                                     // eslint-disable-next-line @next/next/no-img-element
                                     <img src={kamasIconDataUrl} width={22} height={22} alt="" />
                                 )}
-                                <div style={{ display: "flex", fontSize: 26, fontWeight: 900, color: "#fbbf24" }}>
+                                <div style={{ display: "flex", fontSize: 26, fontWeight: 900, color: G.goldSoft }}>
                                     {formatKamas(cardPrice)}
                                 </div>
                             </div>
@@ -496,10 +529,10 @@ export async function GET(req: NextRequest, context: { params: Promise<{ id: str
                                         display: "flex",
                                         fontSize: 13,
                                         fontWeight: 700,
-                                        color: "#a5f3fc",
-                                        border: "1px solid #0e7490",
-                                        background: "#083344",
-                                        borderRadius: 999,
+                                        color: G.exo,
+                                        border: "1px solid #2c6f7d",
+                                        background: "#102c34",
+                                        borderRadius: 4,
                                         padding: "3px 10px",
                                     }}
                                 >
@@ -511,10 +544,10 @@ export async function GET(req: NextRequest, context: { params: Promise<{ id: str
                                             display: "flex",
                                             fontSize: 13,
                                             fontWeight: 700,
-                                            color: "#fde68a",
-                                            border: "1px solid #b45309",
-                                            background: "#422006",
-                                            borderRadius: 999,
+                                            color: G.goldSoft,
+                                            border: `1px solid ${G.goldLine}`,
+                                            background: G.goldBg,
+                                            borderRadius: 4,
                                             padding: "3px 10px",
                                         }}
                                     >
@@ -527,10 +560,10 @@ export async function GET(req: NextRequest, context: { params: Promise<{ id: str
                                             display: "flex",
                                             fontSize: 13,
                                             fontWeight: 700,
-                                            color: "#ddd6fe",
-                                            border: "1px solid #6d28d9",
-                                            background: "#2e1065",
-                                            borderRadius: 999,
+                                            color: G.ink,
+                                            border: `1px solid ${G.line}`,
+                                            background: G.panel,
+                                            borderRadius: 4,
                                             padding: "3px 10px",
                                         }}
                                     >
@@ -539,7 +572,7 @@ export async function GET(req: NextRequest, context: { params: Promise<{ id: str
                                 )}
                             </div>
 
-                            <div style={{ display: "flex", fontSize: 13, color: "#8b84ad" }}>
+                            <div style={{ display: "flex", fontSize: 13, color: "#8aa89a" }}>
                                 Échange conclu en jeu — non garanti
                             </div>
                         </div>

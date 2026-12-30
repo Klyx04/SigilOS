@@ -2159,7 +2159,7 @@ model DocPage {
   isPublished Boolean        @default(true)
   updatedAt   DateTime       @updatedAt
   createdAt   DateTime       @default(now())
-  accessLevel DocAccessLevel @default(PUBLIC)
+  accessLevel DocAccessLevel @default(MEMBER)
   guildId     String?
 
   @@index([category, order])

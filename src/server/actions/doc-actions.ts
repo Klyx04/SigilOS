@@ -348,7 +348,7 @@ export async function saveDoc(data: CreateDocInput & { id?: string }): Promise<A
 
     // 🔒 La démo PUBLIQUE de la documentation n'existe plus : tout niveau autre
     // qu'ADMIN est ramené à MEMBER (le staff seul garde ADMIN). Le défaut Prisma
-    // `PUBLIC` reste à migrer (hors lot : migration interdite ici).
+    // est désormais MEMBER en base (migration 20271230001000).
     if (data.accessLevel !== "ADMIN") data.accessLevel = "MEMBER";
 
     const { sanitizeHtml } = await import("@/lib/security");

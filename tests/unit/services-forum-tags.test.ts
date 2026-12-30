@@ -17,7 +17,7 @@ import {
 describe("clés de tag du module Services", () => {
     it("couvre exactement les catégories de service (une catégorie ajoutée doit être tranchée ici)", () => {
         expect([...SERVICE_FORUM_TAG_KEYS].sort()).toEqual(
-            ["AUTRE", "FORGEMAGIE", "METIER", "OCRE", "PASSAGE_DONJON", "QUETE", "TUTORAT"]
+            ["AUTRE", "COMBAT_QUETE", "FORGEMAGIE", "METIER", "OCRE", "PACK", "PASSAGE_DONJON", "QUETE", "TUTORAT"]
         );
     });
 

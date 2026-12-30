@@ -529,7 +529,7 @@ async function notifyDjPresetTargets(input: {
     }
     const profileById = new Map(input.profiles.map((profile) => [profile.id, profile]));
     try {
-        const { createNotification } = await import("@/server/actions/notification-actions");
+        const { createNotification } = await import("@/server/notifications/create");
         for (const [profileId, entries] of byProfile) {
             const profile = profileById.get(profileId);
             if (!profile?.userId) continue;
@@ -545,7 +545,7 @@ async function notifyDjPresetTargets(input: {
                 `Tu as été inscrit${waitlisted ? " en file d'attente" : ""} au groupe « ${input.title} »${suffix} par l'organisateur.`,
                 `/dashboard/${input.guildId}/donjons-et-quetes`,
                 input.guildId,
-                undefined,
+                "DONJONS",
                 input.imageUrl ?? null,
                 "DUNGEON"
             );
@@ -2794,14 +2794,15 @@ export async function transferDjLead(
         });
 
         const postLabel = post.questName || post.dungeon?.name || "Groupe Donjon/Quête";
-        const { createNotification } = await import("@/server/actions/notification-actions");
+        const { createNotification } = await import("@/server/notifications/create");
         await createNotification(
             target.userId,
             "SYSTEM_INFO",
             "Tu es désormais lead d'un groupe",
             `${user.name || "Le créateur"} t'a transféré le lead du groupe **${postLabel}**.`,
             `/dashboard/${guildId}/donjons-et-quetes`,
-            guildId
+            guildId,
+            "DONJONS"
         ).catch(() => { });
 
         updateDjDiscordEmbed(guildId, postId).catch(() => { });
@@ -3441,7 +3442,7 @@ export async function joinDjPost(
             const wantsNotif = notifPrefs.donjons !== false;
 
             if (wantsNotif) {
-                const { createNotification } = await import("@/server/actions/notification-actions");
+                const { createNotification } = await import("@/server/notifications/create");
                 const joinerName = user.name || "Un joueur";
                 const postTitle = post.questName || post.dungeon?.name || "Groupe";
                 // Les donjons visés **nomment** la candidature (« a rejoint X, Y »).
@@ -3460,7 +3461,7 @@ export async function joinDjPost(
                     msg,
                     `/dashboard/${guildId}/donjons-et-quetes`,
                     guildId,
-                    undefined,
+                    "DONJONS",
                     post.dungeon?.imageUrl ?? null,
                     "DUNGEON"
                 );
@@ -3644,7 +3645,7 @@ export async function addDjParticipantByCreator(
         // Notifier la cible (après le commit, jamais dans la transaction rejouable).
         if (target.notificationPrefs?.donjons !== false) {
             try {
-                const { createNotification } = await import("@/server/actions/notification-actions");
+                const { createNotification } = await import("@/server/notifications/create");
                 const postTitle = post.questName || post.dungeon?.name || "Groupe";
                 const names = [...joined, ...waitlisted]
                     .map((i) => entries[i]?.name)
@@ -3658,7 +3659,7 @@ export async function addDjParticipantByCreator(
                     `Tu as été inscrit${onWaitlist ? " en file d'attente" : ""} au groupe « ${postTitle} »${suffix} par l'organisateur.`,
                     `/dashboard/${guildId}/donjons-et-quetes`,
                     guildId,
-                    undefined,
+                    "DONJONS",
                     post.dungeon?.imageUrl ?? null,
                     "DUNGEON"
                 );
@@ -3818,14 +3819,15 @@ export async function leaveDjPost(
 
         // Notification **après le commit** : une transaction rejouée ne notifie jamais deux fois.
         if (promoted) {
-            const { createNotification } = await import("@/server/actions/notification-actions");
+            const { createNotification } = await import("@/server/notifications/create");
             await createNotification(
                 promoted.userId,
                 "SYSTEM_INFO",
                 "Place disponible dans un groupe DJ",
                 `Une place s'est libérée${promoted.dungeonName ? ` sur **${promoted.dungeonName}**` : ""} dans ton groupe en attente — tu es maintenant **inscrit** !`,
                 `/dashboard/${guildId}/donjons-et-quetes`,
-                guildId
+                guildId,
+                "DONJONS"
             );
         }
 
@@ -3961,7 +3963,7 @@ export async function internalJoinDjPost(
 
         // Notification in-app au créateur
         if (joinPostForEmbed?.profile?.userId && joinPostForEmbed.profile.userId !== userId) {
-            const { createNotification } = await import("@/server/actions/notification-actions");
+            const { createNotification } = await import("@/server/notifications/create");
             const postTitle = (joinPostForEmbed as any).questName || (joinPostForEmbed as any).dungeon?.name || "Groupe";
             const notifMsg = newStatus === "PENDING"
                 ? `Un joueur a rejoint la file d'attente de ton groupe « ${postTitle} »`
@@ -3975,7 +3977,7 @@ export async function internalJoinDjPost(
                 // 🛡️ `undefined` (et non `""`) quand la guilde est introuvable : `createNotification`
                 // est fail-closed, une chaîne vide serait résolue en « pas de guilde » par accident.
                 joinGuildId,
-                undefined,
+                "DONJONS",
                 (joinPostForEmbed as any).dungeon?.imageUrl ?? null,
                 "DUNGEON"
             );

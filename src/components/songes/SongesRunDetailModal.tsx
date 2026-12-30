@@ -1,6 +1,7 @@
 "use client";
 
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
 import { RunCard } from "./RunCard";
 import { PostDatePollSection } from "@/components/sondages/post-date-poll-section";
 import type { DreamRun, DreamRunMember, DreamWaitlist } from "@prisma/client";
@@ -39,7 +40,11 @@ export function SongesRunDetailModal({
 }: SongesRunDetailModalProps) {
     return (
         <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-            <DialogContent className="max-w-2xl max-h-[92vh] overflow-y-auto p-0 bg-surface border-border rounded-lg">
+            <DialogContent
+                {...DA_DASHBOARD_SCOPE}
+                overlayClassName="da-modal-scrim"
+                className="da-modal da-portal da-songes-modal max-w-2xl max-h-[92dvh] overflow-y-auto p-0"
+            >
                 <DialogTitle className="sr-only">Détails de la run Songes</DialogTitle>
                 <DialogDescription className="sr-only">Progression et membres de la run Songes</DialogDescription>
                 <RunCard

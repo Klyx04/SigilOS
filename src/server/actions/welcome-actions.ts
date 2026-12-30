@@ -6,7 +6,9 @@ import { db } from "@/lib/prisma";
 import { logger } from "@/lib/logger";
 import { rateLimit } from "@/lib/ratelimit";
 import { getClass } from "@/lib/dofus-assets";
+import { formatDofusLevel } from "@/lib/dofus-level";
 import {
+    appendWelcomePersonalNote,
     buildWelcomeMentionLine,
     fillWelcomeTemplate,
     filterAllowedPingRoleIds,
@@ -110,7 +112,7 @@ async function resolveWelcomeMember(
         const mention = discordId ? `<@${discordId}>` : `**${displayName}**`;
         const classInfo = getClass(profile.classe || "");
         const classe = classInfo?.name || profile.classe || "Aventurier";
-        const niveau = profile.dofusLevel && profile.dofusLevel > 0 ? String(profile.dofusLevel) : "—";
+        const niveau = formatDofusLevel(profile.dofusLevel);
         const succes = formatSucces(profile.successPoints ?? profile.achievementPoints ?? 0);
         return {
             displayName,
@@ -264,14 +266,19 @@ const sendSchema = z.object({
     member: memberRefSchema,
     title: z.string().trim().min(2).max(120),
     description: z.string().trim().min(5).max(2000),
+    personalNote: z.string().trim().max(400).optional(),
     roleIds: z.array(z.string().trim().min(1).max(25)).max(10).default([]),
 });
 
-/** Envoie l'embed de bienvenue dans le salon configuré (texte ou forum). */
+/** Envoie l'embed de bienvenue dans le salon configuré (texte ou forum) et trace l'envoi. */
 export async function sendWelcomeEmbed(
     guildId: string,
     rawInput: unknown,
-): Promise<{ success: boolean; error?: string }> {
+): Promise<{
+    success: boolean;
+    error?: string;
+    data?: { welcomeSentAt: string; welcomeSentByName: string };
+}> {
     const ctx = await requireWelcomeStaff(guildId);
     if (!ctx) return { success: false, error: "Accès réservé au staff" };
     const parsed = sendSchema.safeParse(rawInput);
@@ -304,7 +311,8 @@ export async function sendWelcomeEmbed(
         const allowedRoles = filterAllowedPingRoleIds(parsed.data.roleIds, guild.welcomePingRoleIds ?? []);
         const roleMentions = buildWelcomeMentionLine(allowedRoles);
         const title = fillWelcomeTemplate(parsed.data.title, member.vars);
-        const description = fillWelcomeTemplate(parsed.data.description, member.vars);
+        const baseDescription = fillWelcomeTemplate(parsed.data.description, member.vars);
+        const description = appendWelcomePersonalNote(baseDescription, parsed.data.personalNote);
         const mentionContent = [roleMentions, member.memberMention].filter(Boolean).join(" ");
         const footer = `Souhaité par ${ctx.name || "le staff"} • SigilOS`;
         const channelId = guild.welcomeNotifyChannelId;
@@ -339,7 +347,34 @@ export async function sendWelcomeEmbed(
             if (!sent) return { success: false, error: "Discord a refusé l'envoi du message" };
         }
 
-        return { success: true };
+        const now = new Date();
+        const sentByName = (ctx.name || "Staff").slice(0, 80);
+        if (parsed.data.member.profileId) {
+            await db.userProfile.updateMany({
+                where: { id: parsed.data.member.profileId, guildId: guild.id },
+                data: { welcomeSentAt: now, welcomeSentByName: sentByName },
+            });
+        } else if (parsed.data.member.discordId) {
+            await db.memberRegistryEntry.upsert({
+                where: { guildId_discordId: { guildId: guild.id, discordId: parsed.data.member.discordId } },
+                create: {
+                    guildId: guild.id,
+                    discordId: parsed.data.member.discordId,
+                    welcomeSentAt: now,
+                    welcomeSentByName: sentByName,
+                },
+                update: {
+                    welcomeSentAt: now,
+                    welcomeSentByName: sentByName,
+                },
+            });
+        }
+        revalidatePath(`/dashboard/${guildId}/admin/members`);
+
+        return {
+            success: true,
+            data: { welcomeSentAt: now.toISOString(), welcomeSentByName: sentByName },
+        };
     } catch (error) {
         logger.error("[sendWelcomeEmbed]", error);
         return { success: false, error: "Envoi impossible" };

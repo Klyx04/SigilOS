@@ -4,6 +4,7 @@ import { useState, useTransition, useEffect } from "react";
 import { AnimatePresence } from "framer-motion";
 import { Plus, Loader2, MessageSquare, Trophy, Swords, Timer, Calendar as CalendarIcon, ChevronsUpDown, Check, Hash, ChevronRight, AlertTriangle, X, Moon } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
 import { CreatorClassSelector } from "@/components/shared/creator-class-selector";
 import {
     Dialog,
@@ -301,9 +302,14 @@ export function CreateRunButton({ guildId, isDiscordConfigured }: { guildId: str
                 </Button>
             </DialogTrigger>
 
-            <DialogContent className="bg-background border-border text-foreground max-w-lg max-h-[90vh] overflow-y-auto premium-scrollbar">
+            <DialogContent
+                {...DA_DASHBOARD_SCOPE}
+                overlayClassName="da-modal-scrim"
+                className="da-modal da-portal da-songes-modal w-[min(95vw,34rem)] max-w-xl max-h-[92dvh] gap-0 overflow-hidden p-0"
+            >
+                <div className="da-modal-body min-h-0 flex-1 overflow-y-auto premium-scrollbar p-6 space-y-4">
                 <DialogHeader>
-                    <DialogTitle className="text-xl font-semibold flex items-center gap-2 text-foreground">
+                    <DialogTitle className="da-modal-title flex items-center gap-2">
                         <Moon className="w-5 h-5 text-info" />
                         Nouvelle Run Songes
                     </DialogTitle>
@@ -327,14 +333,14 @@ export function CreateRunButton({ guildId, isDiscordConfigured }: { guildId: str
                     <TabsList className="w-full bg-surface border border-border p-1 rounded-lg mb-4">
                         <TabsTrigger
                             value="standard"
-                            className="flex-1 gap-2 text-muted-foreground hover:text-foreground data-[state=active]:bg-info data-[state=active]:text-info-foreground font-bold uppercase tracking-wide text-xs transition-all rounded"
+                            className="flex-1 gap-2 text-muted-foreground hover:text-foreground data-[state=active]:bg-info data-[state=active]:text-info-foreground font-bold text-xs transition-all rounded"
                         >
                             <Swords className="w-3.5 h-3.5" />
                             Run Standard
                         </TabsTrigger>
                         <TabsTrigger
                             value="epreuve"
-                            className="flex-1 gap-2 text-muted-foreground hover:text-foreground data-[state=active]:bg-warning data-[state=active]:text-warning-foreground font-bold uppercase tracking-wide text-xs transition-all rounded"
+                            className="flex-1 gap-2 text-muted-foreground hover:text-foreground data-[state=active]:bg-warning data-[state=active]:text-warning-foreground font-bold text-xs transition-all rounded"
                         >
                             <Trophy className="w-3.5 h-3.5" />
                             Épreuve de Songe
@@ -345,7 +351,7 @@ export function CreateRunButton({ guildId, isDiscordConfigured }: { guildId: str
                     <TabsContent value="standard" className="space-y-4 mt-0">
                         {/* Difficulty */}
                         <div className="space-y-2">
-                            <Label className="text-foreground/60 text-xs uppercase tracking-wider font-bold">Difficulté</Label>
+                            <Label className="text-foreground/60 text-xs font-bold">Difficulté</Label>
                             <Select value={difficulty} onValueChange={(v) => {
                                 setDifficulty(v as DifficultyKey);
                                 const isNewParadoxe = v.startsWith("PARADOXE") || v.startsWith("CAUCHEMAR");
@@ -372,7 +378,7 @@ export function CreateRunButton({ guildId, isDiscordConfigured }: { guildId: str
 
                         {/* Objectives */}
                         <div className="space-y-2">
-                            <Label className="text-foreground/60 text-xs uppercase tracking-wider font-bold">Objectifs (Choix multiple)</Label>
+                            <Label className="text-foreground/60 text-xs font-bold">Objectifs (Choix multiple)</Label>
                             <div className="grid grid-cols-1 gap-1.5">
                                 {availableObjectives.map(([key, value]) => {
                                     const isSelected = objectives.includes(key as ObjectiveKey);
@@ -442,7 +448,7 @@ export function CreateRunButton({ guildId, isDiscordConfigured }: { guildId: str
                                                 <span className={cn("text-sm font-bold", isSelected ? "text-warning" : "text-foreground/80")}>
                                                     {epreuve.label}
                                                 </span>
-                                                <span className={cn("text-caption font-bold uppercase tracking-wider px-1.5 py-0.5 rounded border", badgeColor)}>
+                                                <span className={cn("text-caption font-bold px-1.5 py-0.5 rounded border", badgeColor)}>
                                                     {epreuve.difficultyLabel}
                                                 </span>
                                             </div>
@@ -489,7 +495,7 @@ export function CreateRunButton({ guildId, isDiscordConfigured }: { guildId: str
 
                         {isScheduled && (
                             <div className="duration-200 space-y-1.5">
-                                <Label className="text-caption text-foreground/40 uppercase font-bold ml-1">Date & heure</Label>
+                                <Label className="text-caption text-foreground/40 font-bold ml-1">Date & heure</Label>
                                 {/* Même sélecteur que partout (DJ, édition de run) : heure locale,
                                     « Sans heure » possible, et un placeholder honnête. */}
                                 <DateTimePicker
@@ -536,7 +542,7 @@ export function CreateRunButton({ guildId, isDiscordConfigured }: { guildId: str
                         <Button
                             variant="ghost"
                             onClick={() => setOpen(false)}
-                            className="h-12 px-8 rounded-lg text-caption font-semibold text-muted-foreground hover:text-foreground transition-all uppercase tracking-wider border border-border hover:bg-surface order-2 sm:order-1"
+                            className="h-12 px-8 rounded-lg text-caption font-semibold text-muted-foreground hover:text-foreground transition-all border border-border hover:bg-surface order-2 sm:order-1"
                         >
                             Annuler
                         </Button>
@@ -554,14 +560,14 @@ export function CreateRunButton({ guildId, isDiscordConfigured }: { guildId: str
                                 setStep(2);
                             }}
                             className={cn(
-                                "flex-1 h-12 px-10 rounded-lg font-semibold text-caption tracking-wider transition-colors relative group overflow-hidden order-1 sm:order-2",
+                                "flex-1 h-12 px-10 rounded-lg font-semibold text-caption transition-colors relative group overflow-hidden order-1 sm:order-2",
                                 mode === "epreuve"
                                     ? "bg-warning hover:bg-warning text-warning-foreground"
                                     : "bg-info hover:bg-info text-info-foreground"
                             )}
                         >
                             <div className="absolute inset-0 bg-background opacity-0 group-hover:opacity-10 transition-opacity" />
-                            <div className="flex items-center justify-center gap-3 relative z-10 uppercase">
+                            <div className="flex items-center justify-center gap-3 relative z-10 ">
                                 <ChevronRight className="w-4 h-4" />
                                 SUIVANT
                             </div>
@@ -576,21 +582,21 @@ export function CreateRunButton({ guildId, isDiscordConfigured }: { guildId: str
                         <div className="w-16 h-16 rounded-lg bg-info/10 border border-info/20 flex items-center justify-center mx-auto">
                             <Hash className="w-8 h-8 text-info" />
                         </div>
-                        <h3 className="text-xl font-semibold uppercase tracking-tight text-foreground">Configuration Discord</h3>
+                        <h3 className="text-xl font-semibold tracking-tight text-foreground">Configuration Discord</h3>
                         <p className="text-sm text-muted-foreground max-w-xs mx-auto font-medium">Notifier la guilde de votre run Songes ?</p>
                     </div>
 
                     <div className={`p-6 rounded-lg border transition-all duration-300 ${publishToDiscord ? 'bg-info/10 border-info/30' : 'bg-surface/50 border-border'}`}>
                         <div className="flex items-center justify-between">
                             <div className="flex flex-col">
-                                <span className={`text-sm font-semibold uppercase tracking-wider ${publishToDiscord ? 'text-info' : 'text-foreground'}`}>Synchro Automatique</span>
+                                <span className={`text-sm font-semibold ${publishToDiscord ? 'text-info' : 'text-foreground'}`}>Synchro Automatique</span>
                                 {publishToDiscord ? (
                                     <div className="flex items-center gap-1 mt-1">
                                         <Hash className="w-3 h-3 text-info/70" />
-                                        <span className="text-caption text-info/70 font-bold uppercase tracking-wider">Sera posté dans #{targetChannelName}</span>
+                                        <span className="text-caption text-info/70 font-bold ">Sera posté dans #{targetChannelName}</span>
                                     </div>
                                 ) : (
-                                    <span className="text-caption text-muted-foreground font-bold uppercase tracking-wider mt-1">Désactivé</span>
+                                    <span className="text-caption text-muted-foreground font-bold mt-1">Désactivé</span>
                                 )}
                             </div>
                             <Switch
@@ -604,7 +610,7 @@ export function CreateRunButton({ guildId, isDiscordConfigured }: { guildId: str
                         {!isDiscordConfigured && (
                             <div className="mt-4 p-3 rounded-lg bg-warning/10 border border-warning/20 flex items-center gap-3">
                                 <AlertTriangle className="w-4 h-4 text-warning shrink-0" />
-                                <p className="text-caption text-warning/70 font-bold uppercase tracking-wider">
+                                <p className="text-caption text-warning/70 font-bold ">
                                     Discord non configuré pour ce module. Contactez un admin.
                                 </p>
                             </div>
@@ -618,7 +624,7 @@ export function CreateRunButton({ guildId, isDiscordConfigured }: { guildId: str
                                         <span className="font-bold text-warning">Aucun ping par défaut.</span> Sans sélection, personne ne sera notifié. Choisissez un rôle pour que ta run ait de la visibilité.
                                     </p>
                                 </div>
-                                <span className="text-caption font-semibold text-info/70 uppercase tracking-wider ml-1">Mentionner un rôle (Ping)</span>
+                                <span className="text-caption font-semibold text-info/70 ml-1">Mentionner un rôle (Ping)</span>
                                 <Popover open={roleOpen} onOpenChange={setRoleOpen}>
                                     <PopoverTrigger asChild>
                                         <Button
@@ -648,7 +654,7 @@ export function CreateRunButton({ guildId, isDiscordConfigured }: { guildId: str
                                                                         className="w-1.5 h-1.5 rounded-full shrink-0" 
                                                                         style={{ backgroundColor: roleColor }} 
                                                                     />
-                                                                    <span className="text-caption font-bold uppercase truncate max-w-[80px]">{role.name}</span>
+                                                                    <span className="text-caption font-bold truncate max-w-[80px]">{role.name}</span>
                                                                     <button
                                                                         type="button"
                                                                         onClick={(e) => {
@@ -663,7 +669,7 @@ export function CreateRunButton({ guildId, isDiscordConfigured }: { guildId: str
                                                             );
                                                         })}
                                                         {mentionRoleIds.length > 3 && (
-                                                            <span className="text-caption font-bold text-muted-foreground uppercase tracking-wide px-1.5">
+                                                            <span className="text-caption font-bold text-muted-foreground px-1.5">
                                                                 +{mentionRoleIds.length - 3} rôles
                                                             </span>
                                                         )}
@@ -687,7 +693,7 @@ export function CreateRunButton({ guildId, isDiscordConfigured }: { guildId: str
                                                         }}
                                                         className="text-muted-foreground italic focus:bg-surface cursor-pointer text-xs py-3 px-3 rounded-lg flex items-center justify-between group"
                                                     >
-                                                        <span className="font-bold uppercase tracking-wider">Aucun ping</span>
+                                                        <span className="font-bold ">Aucun ping</span>
                                                         {mentionRoleIds.length === 0 && <Check className="h-4 w-4 text-muted-foreground" />}
                                                     </CommandItem>
                                                     {discordRoles.map((role) => (
@@ -702,7 +708,7 @@ export function CreateRunButton({ guildId, isDiscordConfigured }: { guildId: str
                                                             }}
                                                             className="text-foreground focus:bg-surface cursor-pointer text-xs py-3 px-3 rounded-lg flex items-center justify-between group mt-1"
                                                         >
-                                                            <div className="flex items-center gap-3 flex-1 truncate font-semibold tracking-tight uppercase">
+                                                            <div className="flex items-center gap-3 flex-1 truncate font-semibold tracking-tight ">
                                                                 <div 
                                                                     className="w-2.5 h-2.5 rounded-full shrink-0" 
                                                                     style={{ 
@@ -755,13 +761,13 @@ export function CreateRunButton({ guildId, isDiscordConfigured }: { guildId: str
                             <Button
                                 variant="ghost"
                                 onClick={() => setStep(1)}
-                                className="h-12 px-8 rounded-lg text-caption font-semibold text-muted-foreground hover:text-foreground transition-all uppercase tracking-wider border border-border hover:bg-surface order-2 sm:order-1"
+                                className="h-12 px-8 rounded-lg text-caption font-semibold text-muted-foreground hover:text-foreground transition-all border border-border hover:bg-surface order-2 sm:order-1"
                             >
                                 Retour
                             </Button>
                             <Button
                                 className={cn(
-                                    "flex-1 h-12 px-10 rounded-lg font-semibold text-caption tracking-wider transition-colors relative group overflow-hidden order-1 sm:order-2",
+                                    "flex-1 h-12 px-10 rounded-lg font-semibold text-caption transition-colors relative group overflow-hidden order-1 sm:order-2",
                                     mode === "epreuve" 
                                         ? "bg-warning hover:bg-warning text-warning-foreground" 
                                         : "bg-success hover:bg-success text-success-foreground"
@@ -770,7 +776,7 @@ export function CreateRunButton({ guildId, isDiscordConfigured }: { guildId: str
                                 disabled={isPending}
                             >
                                 <div className="absolute inset-0 bg-background opacity-0 group-hover:opacity-10 transition-opacity" />
-                                <div className="flex items-center justify-center gap-3 relative z-10 uppercase">
+                                <div className="flex items-center justify-center gap-3 relative z-10 ">
                                     {isPending ? (
                                         <div className="w-4 h-4 border-2 border-border border-t-foreground rounded-full animate-spin" />
                                     ) : (
@@ -784,6 +790,7 @@ export function CreateRunButton({ guildId, isDiscordConfigured }: { guildId: str
                 </div>
                 )}
                 </AnimatePresence>
+                </div>
             </DialogContent>
         </Dialog>
     );

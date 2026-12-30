@@ -391,7 +391,7 @@ export async function getMemberTrackerTickets(guildId: string, filters: TrackerF
         if (!membership) return { success: false, error: "Accès refusé" };
 
         const pagination = normalizePagination(parsed.data);
-        const where = buildMemberTrackerWhere(parsed.data);
+        const where = buildMemberTrackerWhere(parsed.data, guildConfig.id);
 
         const [tickets, total, grouped] = await Promise.all([
             db.supportTicket.findMany({
@@ -419,7 +419,7 @@ export async function getMemberTrackerTickets(guildId: string, filters: TrackerF
             db.supportTicket.count({ where }),
             db.supportTicket.groupBy({
                 by: ["trackerStatus"],
-                where: { origin: "FEEDBACK" },
+                where: { origin: "FEEDBACK", guildId: guildConfig.id },
                 _count: { _all: true },
             }),
         ]);

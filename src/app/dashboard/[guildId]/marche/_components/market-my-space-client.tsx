@@ -126,7 +126,7 @@ export function MarketMySpaceClient({ guildId, viewer, active, archived, receive
             <MarketNegotiationPanel guildId={guildId} received={received} sent={sent} />
 
             <div className="flex flex-wrap items-center gap-3">
-                <div className="flex items-center gap-1 rounded-xl border border-border p-1">
+                <div className="flex items-center gap-1 rounded-lg border border-border p-1">
                     <Button variant={tab === "active" ? "secondary" : "ghost"} size="sm" className="h-8" onClick={() => setTab("active")}>
                         En cours ({active.length})
                     </Button>
@@ -157,7 +157,7 @@ export function MarketMySpaceClient({ guildId, viewer, active, archived, receive
                     {sections.map((section) => (
                         <div key={section.key} className="space-y-3">
                             {sections.length > 1 && (
-                                <h3 className="pt-2 text-xs font-black uppercase tracking-wider text-muted-foreground">
+                                <h3 className="pt-2 text-xs font-bold text-muted-foreground">
                                     {section.title} ({section.list.length})
                                 </h3>
                             )}
@@ -166,7 +166,7 @@ export function MarketMySpaceClient({ guildId, viewer, active, archived, receive
                             <CardContent className="p-4 flex flex-col gap-3 sm:flex-row sm:items-start">
                                 {/* Constat beta — **vignette d'objet** : cet écran n'affichait
                                     aucune image, seulement des lignes de stats en bloc. */}
-                                <div className="h-12 w-12 shrink-0 rounded-xl border border-border bg-background/60 flex items-center justify-center overflow-hidden">
+                                <div className="h-12 w-12 shrink-0 rounded-lg border border-border bg-background/60 flex items-center justify-center overflow-hidden">
                                     <MarketItemIcon
                                         src={listing.itemIconUrl ?? listing.components?.[0]?.iconUrl ?? null}
                                         ankamaId={listing.dofusDbItemId ?? listing.components?.[0]?.dofusDbItemId ?? null}
@@ -182,17 +182,17 @@ export function MarketMySpaceClient({ guildId, viewer, active, archived, receive
                                         <p className="font-semibold text-foreground truncate">{listing.title}</p>
                                         <Badge
                                             variant="outline"
-                                            className={cn("text-[10px] font-black uppercase tracking-wider", MARKET_STATUS_CLASSES[listing.status])}
+                                            className={cn("text-[10px] font-bold ", MARKET_STATUS_CLASSES[listing.status])}
                                         >
                                             {marketStatusLabelFor(listing.status, listing.type)}
                                         </Badge>
                                         {listing.type === "WANTED" && (
-                                            <Badge variant="outline" className="text-[10px] uppercase tracking-wider border-info/40 text-info">
+                                            <Badge variant="outline" className="text-[10px] border-info/40 text-info">
                                                 Recherche
                                             </Badge>
                                         )}
                                         {(listing.type === "RESOURCE" || listing.type === "BUNDLE") && (
-                                            <Badge variant="outline" className="text-[10px] uppercase tracking-wider">
+                                            <Badge variant="outline" className="text-[10px]">
                                                 {listing.type === "BUNDLE" ? "Lot multiple" : "Lot"}
                                             </Badge>
                                         )}
@@ -241,7 +241,7 @@ export function MarketMySpaceClient({ guildId, viewer, active, archived, receive
                                                     className="rounded-md border border-info/30 bg-info/10 px-1.5 py-0.5 text-[10px] font-bold text-info"
                                                     title={criterion.tag === "EXO" ? "Exo accepté" : criterion.tag === "OVER" ? "Over demandé" : "Natif"}
                                                 >
-                                                    {criterion.tag === "EXO" ? "✦ " : criterion.tag === "OVER" ? "⤴ " : "+"}
+                                                    {criterion.tag === "EXO" ? " " : criterion.tag === "OVER" ? "⤴ " : "+"}
                                                     {criterion.minValue} {criterion.label}
                                                 </span>
                                             ))}

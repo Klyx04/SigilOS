@@ -348,6 +348,9 @@ function buildPayload(
         // vaut « Transcendé » (aucun booléen redondant en base).
         transcended: listing.transcendenceRuneId !== null,
         transcendenceLabel: listing.transcendenceLabel,
+        dracoruneType: listing.dracoruneType,
+        dracoruneLabel: listing.dracoruneLabel,
+        dracoruneTo: listing.dracoruneTo,
         strikeElement: listing.strikeElement,
         elementPotionTier: listing.elementPotionTier,
         huntingWeapon: listing.huntingWeapon,
@@ -617,6 +620,9 @@ export async function syncBundleComponentMessages(
                 dofusDbItemId: true,
                 iconUrl: true,
                 statsHash: true,
+                dracoruneType: true,
+                dracoruneLabel: true,
+                dracoruneTo: true,
                 discordChannelId: true,
                 discordMessageId: true,
                 componentStats: {
@@ -782,6 +788,10 @@ export async function syncBundleComponentMessages(
                 components: [{ name: component.name, quantity: component.quantity }],
                 itemIconUrl: componentThumbnail,
                 imageUrl: componentImageUrl,
+                // Lot 4b — Dracorune déclarée sur CET objet (colonnes miroir).
+                dracoruneType: component.dracoruneType,
+                dracoruneLabel: component.dracoruneLabel,
+                dracoruneTo: component.dracoruneTo,
                 // 🧺 Identifiant porté par les `custom_id` : bouton = cet objet.
                 componentId: component.id,
             };

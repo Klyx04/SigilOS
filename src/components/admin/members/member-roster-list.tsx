@@ -27,6 +27,7 @@ import { rankRecruiters } from "@/lib/member-roster";
 import {
     DEFAULT_ROSTER_FILTERS,
     DEFAULT_ROSTER_SORT,
+    countMembersToWelcome,
     countTrialsAwaitingValidation,
     queryRoster,
     rosterDashboardCounts,
@@ -267,6 +268,8 @@ export function MemberRosterList({
     const dashboardCounts = useMemo(() => rosterDashboardCounts(rows, filters), [rows, filters]);
     /** File de décision du staff : essais échus non validés (badge du filtre). */
     const toValidateCount = useMemo(() => countTrialsAwaitingValidation(rows), [rows]);
+    /** Membres actifs / hors dashboard n'ayant pas encore reçu l'embed de bienvenue. */
+    const toWelcomeCount = useMemo(() => countMembersToWelcome(rows), [rows]);
     const roleOptions = useMemo(
         () => rosterRoleOptions(roles, rows, dashboardRoleIds),
         [roles, rows, dashboardRoleIds]
@@ -449,6 +452,22 @@ export function MemberRosterList({
                     À valider
                     <span className="tabular-nums text-caption text-muted-foreground">{toValidateCount}</span>
                 </button>
+                {canManageMembers && (
+                    <button
+                        type="button"
+                        onClick={() => patchFilters({ welcome: filters.welcome === "TO_WELCOME" ? "ALL" : "TO_WELCOME" })}
+                        aria-pressed={filters.welcome === "TO_WELCOME"}
+                        className={cn(
+                            "inline-flex items-center gap-2 rounded-md border px-3 py-1.5 text-xs font-medium transition-colors",
+                            filters.welcome === "TO_WELCOME"
+                                ? "border-accent-soft-border bg-accent-soft text-accent"
+                                : "border-transparent text-muted-foreground hover:text-foreground"
+                        )}
+                    >
+                        À accueillir
+                        <span className="tabular-nums text-caption text-muted-foreground">{toWelcomeCount}</span>
+                    </button>
+                )}
                 <span className="ml-auto tabular-nums text-caption text-muted-foreground">
                     {filtered.length} membre{filtered.length > 1 ? "s" : ""}
                 </span>

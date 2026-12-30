@@ -85,7 +85,7 @@ describe("Marché — marketForgeFieldsSchema (S8.10)", () => {
             transcendenceLabel: "Empêche les futures forgemagies",
             strikeElement: "Terre",
             elementPotionId: 1338,
-            elementPotionTier: 50,
+            elementPotionTier: 10,
             huntingWeapon: "Arc de Chasse",
         });
         expect(parsed.success).toBe(true);
@@ -105,11 +105,13 @@ describe("Marché — marketForgeFieldsSchema (S8.10)", () => {
         ).toBe(true);
     });
 
-    it("refuse un élément hors référentiel et des paliers non 50/65/80", () => {
+    it("refuse un élément hors référentiel et des paliers non 10/100", () => {
         expect(marketForgeFieldsSchema.safeParse({ strikeElement: "Potion de Secousse" }).success).toBe(false);
         expect(marketForgeFieldsSchema.safeParse({ strikeElement: "Neutre" }).success).toBe(true);
         expect(marketForgeFieldsSchema.safeParse({ elementPotionTier: 42 }).success).toBe(false);
-        expect(marketForgeFieldsSchema.safeParse({ elementPotionTier: 50 }).success).toBe(true);
+        expect(marketForgeFieldsSchema.safeParse({ elementPotionTier: 65 }).success).toBe(false);
+        expect(marketForgeFieldsSchema.safeParse({ elementPotionTier: 10 }).success).toBe(true);
+        expect(marketForgeFieldsSchema.safeParse({ elementPotionTier: 100 }).success).toBe(true);
     });
 
     it("borne les identifiants et les libellés (anti-débilité, D35)", () => {
@@ -193,7 +195,7 @@ describe("Marché — garde serveur validateForgeDeclaration (S8.11)", () => {
     it("réserve l'élément de frappe et l'arme de chasse aux ARMES", () => {
         const ring = { itemTypeName: "Anneau", itemSuperTypeName: null };
         expect(
-            validateForgeDeclaration({ ...ring, strikeElement: "Feu", elementPotionTier: 50 })
+            validateForgeDeclaration({ ...ring, strikeElement: "Feu", elementPotionTier: 10 })
         ).toContain("arme");
         expect(validateForgeDeclaration({ ...ring, elementPotionId: 1333 })).toContain("arme");
         expect(validateForgeDeclaration({ ...ring, huntingWeapon: "Arc de Chasse" })).toContain(
@@ -210,13 +212,13 @@ describe("Marché — cohérence élément ↔ potion ↔ palier (S8.11)", () =>
     const weapon = { itemTypeName: "Marteau", itemSuperTypeName: null };
 
     it("exige une potion cohérente avec l'élément et le palier déclarés", () => {
-        // 1333 = Potion d'Étincelle → Feu, palier 50 %.
+        // 1333 = Potion d'Étincelle → Feu, palier 10 %.
         expect(
             validateForgeDeclaration({
                 ...weapon,
                 strikeElement: "Eau",
                 elementPotionId: 1333,
-                elementPotionTier: 50,
+                elementPotionTier: 10,
             })
         ).toContain("Feu");
         expect(
@@ -224,7 +226,7 @@ describe("Marché — cohérence élément ↔ potion ↔ palier (S8.11)", () =>
                 ...weapon,
                 strikeElement: "Feu",
                 elementPotionId: 1333,
-                elementPotionTier: 80,
+                elementPotionTier: 100,
             })
         ).toContain("palier");
         expect(
@@ -232,7 +234,7 @@ describe("Marché — cohérence élément ↔ potion ↔ palier (S8.11)", () =>
                 ...weapon,
                 strikeElement: "Feu",
                 elementPotionId: 1333,
-                elementPotionTier: 50,
+                elementPotionTier: 10,
             })
         ).toBeNull();
         expect(validateForgeDeclaration({ ...weapon, elementPotionId: 999_999 })).toContain(
@@ -240,27 +242,26 @@ describe("Marché — cohérence élément ↔ potion ↔ palier (S8.11)", () =>
         );
     });
 
-    it("accepte une potion NON siphonnée (palier 65 %) et refuse l'impossible", () => {
-        // La potion de Rafale (Air, 65 %) n'est pas encore en base : `id` vide.
+    it("accepte une potion déclarée sans identifiant (palier 100 %) et refuse l'impossible", () => {
         expect(
             validateForgeDeclaration({
                 ...weapon,
                 strikeElement: "Air",
                 elementPotionId: null,
-                elementPotionTier: 65,
+                elementPotionTier: 100,
             })
         ).toBeNull();
         // « Neutre » n'est pas obtenable par potion.
         expect(
-            validateForgeDeclaration({ ...weapon, strikeElement: "Neutre", elementPotionTier: 50 })
+            validateForgeDeclaration({ ...weapon, strikeElement: "Neutre", elementPotionTier: 10 })
         ).toContain("Neutre");
         // Un palier seul, sans élément : incomplet.
-        expect(validateForgeDeclaration({ ...weapon, elementPotionTier: 50 })).toContain(
+        expect(validateForgeDeclaration({ ...weapon, elementPotionTier: 10 })).toContain(
             "élément"
         );
         // Élément illisible ou palier hors référentiel.
         expect(
-            validateForgeDeclaration({ ...weapon, strikeElement: "Nawak", elementPotionTier: 50 })
+            validateForgeDeclaration({ ...weapon, strikeElement: "Nawak", elementPotionTier: 10 })
         ).toContain("inconnu");
         expect(
             validateForgeDeclaration({ ...weapon, strikeElement: "Feu", elementPotionTier: 42 })
@@ -289,7 +290,7 @@ describe("Marché — icônes & référentiel de forge (S8.9)", () => {
         expect(smithmagicItemIconUrl(0)).toBeNull();
         expect(smithmagicItemIconUrl(-3)).toBeNull();
         expect(smithmagicItemIconUrl(1.5)).toBeNull();
-        // Potion non siphonnée (palier 65 %) → repli élément côté UI.
+        // Identifiant absent (saisie sans ligne en base) → pas d'icône, jamais d'image cassée.
         expect(elementPotionIconUrl({ ankamaId: null })).toBeNull();
         expect(elementPotionIconUrl({ ankamaId: 1345 })).toBe("/api/assets-dofus/items/1345");
     });
@@ -298,18 +299,18 @@ describe("Marché — icônes & référentiel de forge (S8.9)", () => {
         expect(findElementPotionByAnkamaId(1345)).toMatchObject({
             name: "Potion d'Incendie",
             element: "Feu",
-            tier: 80,
+            tier: 100,
             iconUrl: "/api/assets-dofus/items/1345",
         });
         expect(findElementPotionByAnkamaId(42)).toBeNull();
         expect(findElementPotionByName("secousse")?.name).toBe("Potion de Secousse");
         expect(findElementPotionByName("Nawak")).toBeNull();
-        expect(findElementPotionByElementTier("Air", 65)).toMatchObject({
-            name: "Potion de Rafale",
-            ankamaId: null,
-            iconUrl: null,
+        expect(findElementPotionByElementTier("Air", 100)).toMatchObject({
+            name: "Potion d'Ouragan",
+            ankamaId: 1347,
+            iconUrl: "/api/assets-dofus/items/1347",
         });
-        expect(findElementPotionByElementTier("Neutre", 50)).toBeNull();
+        expect(findElementPotionByElementTier("Neutre", 10)).toBeNull();
         expect(findElementPotionByElementTier("Feu", 42)).toBeNull();
     });
 
@@ -317,18 +318,19 @@ describe("Marché — icônes & référentiel de forge (S8.9)", () => {
         expect([...ELEMENT_POTION_ELEMENTS]).toEqual(["Feu", "Eau", "Terre", "Air"]);
         expect(strikeElementAsset("Feu")).toBe("feu.png");
         expect(strikeElementAsset("Air")).toBe("air.png");
-        expect(asSmithmagicPotionTier(65)).toBe(65);
+        expect(asSmithmagicPotionTier(100)).toBe(100);
+        expect(asSmithmagicPotionTier(65)).toBeNull();
         expect(asSmithmagicPotionTier(42)).toBeNull();
         expect(asSmithmagicPotionTier(null)).toBeNull();
     });
 
-    it("dote chaque potion du référentiel d'une icône (repli `null` au palier 65 %)", () => {
+    it("dote chaque potion du référentiel d'une icône officielle", () => {
         const potions = resolveElementPotions([{ ankamaId: 1333, name: "Potion d'Étincelle" }]);
-        expect(potions).toHaveLength(12);
+        expect(potions).toHaveLength(8);
         expect(potions.find((p) => p.name === "Potion d'Étincelle")?.iconUrl).toBe(
             "/api/assets-dofus/items/1333"
         );
-        expect(potions.find((p) => p.name === "Potion de Rafale")?.iconUrl).toBeNull();
+        expect(potions.every((p) => p.iconUrl !== null)).toBe(true);
     });
 });
 

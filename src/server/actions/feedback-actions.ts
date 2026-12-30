@@ -180,7 +180,6 @@ export async function submitQuestFeedbackAction(input: FeedbackInput) {
       targetSlug: data.targetSlug || null,
       memberName,
       memberGuildName,
-      emoji: label?.emoji ?? "💬",
       isBug,
     });
     if (forumLink) {
@@ -314,7 +313,6 @@ export async function submitVisitorFeedbackAction(input: VisitorFeedbackInput) {
       targetSlug: data.targetSlug || null,
       memberName,
       memberGuildName: homeGuildName,
-      emoji: label?.emoji ?? "💬",
       isBug,
     });
     if (forumLink) {

@@ -1,7 +1,7 @@
 # 📊 Statistiques membre, présences, vocal, entraide et essai
 
-> **Statut** : cadrage de la session du 20/12/2026, **aucun code commencé**. L'ordre et le rang vivent dans `docs/ROADMAP.md` (rang 72).
-> **Dernière mesure** : 21/12/2026, `dev` `5cee8e2e0`.
+> **Statut** : en cours — **livré le 28/12/2026 sur bêta `2094c90`** : Lot 1 staff intégré dans `Activité Discord` et filtré par modules actifs (#1784/#1785), Lot 2 présences étendues staff + créateur sans point 4 sanctions auto (#1785), Lot 3 bot vocal fiabilisé (#1781) ; **restent** : Lot 2 pt 4 (exclu), Lot 4 co-présence, entraide E1→E3, onglet membre `Bilan`. L'ordre et le rang vivent dans `docs/ROADMAP.md` (rang 72).
+> **Dernière mesure** : 28/12/2026, `dev` `2094c90b6`.
 
 ---
 

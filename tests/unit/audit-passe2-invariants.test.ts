@@ -28,7 +28,9 @@ describe("correctifs 2ᵉ passe — invariants", () => {
 
     it("les autres téléchargements d'URL externe passent aussi par safeFetch", () => {
         for (const rel of [
-            "src/server/actions/dofusbook-actions.ts",
+            // La résolution d'URL Dofusbook (liens courts d-bk.net) vit désormais ici
+            // (source unique partagée action + worker stuff-refresh) et passe par safeFetch.
+            "src/lib/dofusbook-id.ts",
             "src/server/actions/skin-actions.ts",
             "src/app/api/assets-dofus/[type]/[id]/route.ts",
         ]) {

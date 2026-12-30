@@ -44,9 +44,9 @@ const occurrences = (re: RegExp) => (CORPUS.match(re) ?? []).length;
 
 /** Plafonds **mesurés** le 07/11/2026. Ils ne peuvent que descendre. */
 const BUDGET = {
-    "100vh": 21,
-    "h-screen": 48,
-    "largeur fixe > 400px": 50,
+    "100vh": 12,
+    "h-screen": 39,
+    "largeur fixe > 400px": 46,
 } as const;
 
 const COUNTERS: Record<keyof typeof BUDGET, RegExp> = {

@@ -215,6 +215,12 @@ export default {
                 !timingSafeEqualStr(providedSecret, workerSecret)) {
                 return jsonError("Unauthorized", 401);
             }
+            // Borne best effort de la route serveur (rafraîchissement auto + app) :
+            // 120 appels/min par isolate — le budget fin reste côté worker SigilOS.
+            const serverKey = request.headers.get("CF-Connecting-IP") || "server";
+            if (!rateLimitOk(serverKey, "server", 120, 60_000)) {
+                return jsonError("Too many requests", 429);
+            }
         }
 
         // NOTE: Do NOT forward X-SigilOS-Key to Dofusbook — only used between us and the Worker

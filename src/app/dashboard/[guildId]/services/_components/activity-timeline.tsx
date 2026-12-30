@@ -15,14 +15,14 @@ import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
 
 type LogEntry = Awaited<ReturnType<typeof getActivityLogs>>[number];
 
-const ACTION_STYLES: Record<string, { color: string; label: string; icon: string }> = {
-    CREATED: { color: "text-success", label: "Créé", icon: "✨" },
-    UPDATED: { color: "text-info", label: "Modifié", icon: "📝" },
-    DELETED: { color: "text-danger", label: "Supprimé", icon: "🗑" },
-    STATUS_CHANGE: { color: "text-warning", label: "Statut", icon: "🔄" },
-    RETURNED: { color: "text-success", label: "Rendu", icon: "✅" },
-    PARTIAL_RETURN: { color: "text-warning", label: "Partiel", icon: "⏳" },
-    CANCELLED: { color: "text-muted-foreground", label: "Annulé", icon: "❌" },
+const ACTION_STYLES: Record<string, { color: string; label: string }> = {
+    CREATED: { color: "text-success", label: "Créé" },
+    UPDATED: { color: "text-info", label: "Modifié" },
+    DELETED: { color: "text-danger", label: "Supprimé" },
+    STATUS_CHANGE: { color: "text-warning", label: "Statut" },
+    RETURNED: { color: "text-success", label: "Rendu" },
+    PARTIAL_RETURN: { color: "text-warning", label: "Partiel" },
+    CANCELLED: { color: "text-muted-foreground", label: "Annulé" },
 };
 
 function getName(a: LogEntry["actor"]) {
@@ -51,7 +51,7 @@ export function ActivityTimeline({ entityId, guildId, trigger }: ActivityTimelin
     return (
         <>
             {trigger ? (
-                <div onClick={() => setOpen(true)} className="cursor-pointer">{trigger}</div>
+                <button type="button" onClick={() => setOpen(true)} className="cursor-pointer text-left" aria-label="Ouvrir le journal d'activité">{trigger}</button>
             ) : (
                 <Button
                     size="sm"
@@ -68,7 +68,7 @@ export function ActivityTimeline({ entityId, guildId, trigger }: ActivityTimelin
                 <DialogContent
                     {...DA_DASHBOARD_SCOPE}
                     overlayClassName="da-modal-scrim"
-                    className="da-modal da-portal w-[min(95vw,28rem)] max-w-md gap-0 p-0"
+                    className="da-modal da-portal max-h-[calc(100dvh-2rem)] w-[min(95vw,28rem)] max-w-md gap-0 overflow-hidden p-0"
                 >
                     <div className="da-modal-head pr-10">
                         <DialogTitle className="da-modal-title flex items-center gap-2">
@@ -100,8 +100,8 @@ export function ActivityTimeline({ entityId, guildId, trigger }: ActivityTimelin
 
                                         {/* Dot */}
                                         <div className="shrink-0 mt-1.5">
-                                            <div className={`w-[22px] h-[22px] rounded-full border ${style.color.replace("text-", "border-")}/30 bg-surface flex items-center justify-center text-caption`}>
-                                                {style.icon}
+                                            <div className={`w-[22px] h-[22px] rounded-full border ${style.color.replace("text-", "border-")}/30 bg-surface flex items-center justify-center`}>
+                                                <span className={`h-1.5 w-1.5 rounded-full bg-current ${style.color}`} aria-hidden="true" />
                                             </div>
                                         </div>
 

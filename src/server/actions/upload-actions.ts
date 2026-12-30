@@ -221,7 +221,7 @@ export async function deletePhysicalProof(proofUrl: string | null | undefined): 
     }
 }
 /**
- * Upload a proof screenshot (for loans, vault entries, etc.)
+ * Upload a proof screenshot (for loans, donations, etc.)
  * Aggressively compressed (1280px max, 65% quality WebP)
  * Same OWASP security as uploadGuildImage
  */

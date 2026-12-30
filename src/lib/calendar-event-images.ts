@@ -9,24 +9,27 @@
  * (données historiques) ou `OFFICIAL_RESET` retombe sur le visuel générique.
  */
 
-/** Visuel par défaut d'un événement dont le type n'a pas d'illustration dédiée. */
-export const CALENDAR_FALLBACK_IMAGE = "calendar_event_guild.png";
+/**
+ * Visuel par défaut d'un événement dont le type n'a pas d'illustration dédiée.
+ * Illustrations Gouache originales (aucun raster IA) — voir `docs/RULES.md` § UI.
+ */
+export const CALENDAR_FALLBACK_IMAGE = "event-guilde.webp";
 
-/** Visuels génériques par `GuildEventType`. */
+/** Visuels génériques par `GuildEventType` (Gouache Wakfu, WebP propre). */
 export const EVENT_IMAGES: Record<string, string> = {
-    RAID_OFFICIAL: "calendar_raid_official.png",
-    EVENT_GUILD: "calendar_event_guild.png",
-    SESSION_MISSIONS: "calendar_session_missions.png",
-    SORTIE_FARM: "calendar_boss_farm.png",
-    KRALAMOURE: "calendar_kralamour.png",
+    RAID_OFFICIAL: "event-raid.webp",
+    EVENT_GUILD: "event-guilde.webp",
+    SESSION_MISSIONS: "event-missions.webp",
+    SORTIE_FARM: "event-farm-boss.webp",
+    KRALAMOURE: "event-kralamoure.webp",
     // Fallbacks / types secondaires
-    GUILD_MISSION: "calendar_session_missions.png",
-    SONGES_RUN: "calendar_songes_run.png",
-    DUNGEON_FARM: "calendar_dungeon_farm.png",
-    SOCIAL: "calendar_social.png",
-    ALMANAX_BONUS: "calendar_almanax_bonus.png",
-    OFFICIAL_RESET: "calendar_raid_official.png",
-    OTHERS: "calendar_autres.png",
+    GUILD_MISSION: "event-missions.webp",
+    SONGES_RUN: "event-songes.webp",
+    DUNGEON_FARM: "event-donjon.webp",
+    SOCIAL: "event-social.webp",
+    ALMANAX_BONUS: "event-almanax.webp",
+    OFFICIAL_RESET: "event-raid.webp",
+    OTHERS: "event-autres.webp",
 };
 
 /** Visuels dédiés aux raids, indexés par `metadata.raidType`. */
@@ -73,7 +76,7 @@ export function raidImagePath(raidType: "gigalodon" | "jardin"): string {
 /**
  * Illustration réelle du Kralamoure : le donjon « Antre du Kralamoure Géant ».
  * Mesuré en base le 04/11/2026 — `Dungeon.imageUrl` porte exactement ce chemin
- * (c'est l'asset servi par la bêta). Le visuel générique `calendar_kralamour.png`
+ * (c'est l'asset servi par la bêta). Le visuel générique `event-kralamoure.webp`
  * reste le repli du type.
  */
 export const KRALAMOURE_IMAGE_PATH = "/game-data/dungeons/antre-du-kralamoure-g-ant.webp";

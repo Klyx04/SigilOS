@@ -16,6 +16,7 @@
 import { z } from "zod";
 
 import { formatGroupedInteger } from "@/lib/market/kamas";
+import { DRACORUNE_TYPES } from "@/lib/market/dracorunes";
 
 /** Un lot se compose au minimum de **2** objets (sinon c'est une annonce simple). */
 export const MARKET_BUNDLE_MIN_ITEMS = 2;
@@ -57,6 +58,9 @@ export interface BundleItemInput {
      * `undefined` / `[]` = vente brute. Le serveur recalcule plages et qualité.
      */
     stats?: BundleItemStatInput[];
+    /** Lot 4b — Dracorune déclarée sur cet objet (miroir nullable). */
+    dracoruneType?: string | null;
+    dracoruneTo?: string | null;
 }
 
 /** Ligne de jet d'un objet de lot (miroir de `marketStatSchema`, sans `quality`). */
@@ -135,6 +139,8 @@ export const bundleItemSchema = z.object({
      * stats sur un objet non-équipement (garde famille par objet).
      */
     stats: z.array(bundleItemStatSchema).max(30).default([]),
+    dracoruneType: z.enum(DRACORUNE_TYPES, { message: "Dracorune inconnue." }).nullable().optional(),
+    dracoruneTo: z.string().trim().max(120).nullable().optional(),
 });
 
 /**

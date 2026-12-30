@@ -31,18 +31,23 @@ describe("image OG / embed Discord — la variante est annoncée", () => {
         expect(read(ACTIONS)).toContain("resolveVariantPreview(build.previewData, build.variants)");
     });
 
-    it("l'image OG porte le tag « VARIANTE » seulement si le calcul a réussi", () => {
+    it("l'image OG façon Duffus porte le tag « VARIANTE » seulement si le calcul a réussi", () => {
         const og = read(OG);
         expect(og).toContain("variantView.variantApplied ?");
         expect(og).toContain(">VARIANTE</text>");
         // Les icônes viennent de l'aperçu **effectif** (variante appliquée), pas du stuff d'origine.
         expect(og).toContain("variantView.preview?.items");
+        // Visuel 1200 × 675 : tête + emblème de classe sur socle, 16 slots, stats clés.
+        expect(og).toContain("CANVAS_WIDTH = 1200");
+        expect(og).toContain("CANVAS_HEIGHT = 675");
+        expect(og).toContain("dofusClassHead");
+        expect(og).toContain("buildStatsSummary");
     });
 
-    it("l'embed Discord met le tag dans le titre et liste les objets remplacés", () => {
+    it("l'embed Discord minimal met le tag dans le titre et liste les objets remplacés", () => {
         const actions = read(ACTIONS);
-        expect(actions).toContain('variantView.variantApplied ? " · 🟡 Variante" : ""');
-        expect(actions).toContain('name: "🟡 Variante proposée"');
+        expect(actions).toContain('variantView.variantApplied ? " · Variante" : ""');
+        expect(actions).toContain('name: "Variante proposée"');
         expect(actions).toContain("describeSavedVariants(variantView.variants, build.previewData?.items)");
         // Les stats de l'embed sont celles de la variante (sinon le tag mentirait).
         expect(actions).toContain("const pd = variantView.preview;");

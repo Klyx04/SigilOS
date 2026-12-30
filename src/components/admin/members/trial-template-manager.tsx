@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
-import { Loader2, Plus, Save, Trash2, Sparkles, GripVertical } from "lucide-react";
+import { ArrowDown, ArrowUp, Loader2, Plus, Save, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -17,10 +17,12 @@ import {
     type TrialCatalogTitan,
 } from "@/server/actions/trial-checklist-actions";
 import {
-    SUGGESTED_TRIAL_TEMPLATE,
     TRIAL_CRITERION_KINDS,
+    TRIAL_TEMPLATE_PRESETS,
     clearTrialTargetFields,
+    reorderTrialItems,
     type TrialCriterionKind,
+    type TrialTemplatePreset,
 } from "@/lib/trial-checklist";
 import { cn } from "@/lib/utils";
 
@@ -61,6 +63,7 @@ export function TrialTemplateManager({ guildId }: { guildId: string }) {
     const [selectedId, setSelectedId] = useState<string>("new");
     const [name, setName] = useState("");
     const [description, setDescription] = useState("");
+    const [durationDays, setDurationDays] = useState<string>("");
     const [isDefault, setIsDefault] = useState(false);
     const [autoValidate, setAutoValidate] = useState(false);
     const [items, setItems] = useState<EditableItem[]>([]);
@@ -82,6 +85,7 @@ export function TrialTemplateManager({ guildId }: { guildId: string }) {
             setSelectedId(selected.id);
             setName(selected.name);
             setDescription(selected.description || "");
+            setDurationDays(selected.durationDays ? String(selected.durationDays) : "");
             setIsDefault(selected.isDefault);
             setAutoValidate(selected.autoValidate);
             setItems(toEditable(selected));
@@ -109,6 +113,7 @@ export function TrialTemplateManager({ guildId }: { guildId: string }) {
                 setSelectedId(first.id);
                 setName(first.name);
                 setDescription(first.description || "");
+                setDurationDays(first.durationDays ? String(first.durationDays) : "");
                 setIsDefault(first.isDefault);
                 setAutoValidate(first.autoValidate);
                 setItems(toEditable(first));
@@ -124,6 +129,7 @@ export function TrialTemplateManager({ guildId }: { guildId: string }) {
         setSelectedId(template.id);
         setName(template.name);
         setDescription(template.description || "");
+        setDurationDays(template.durationDays ? String(template.durationDays) : "");
         setIsDefault(template.isDefault);
         setAutoValidate(template.autoValidate);
         setItems(toEditable(template));
@@ -133,17 +139,22 @@ export function TrialTemplateManager({ guildId }: { guildId: string }) {
         setSelectedId("new");
         setName("");
         setDescription("");
+        setDurationDays("");
         setIsDefault(templates.length === 0);
         setAutoValidate(false);
         setItems([]);
     }
 
-    function loadSuggested() {
-        setName(SUGGESTED_TRIAL_TEMPLATE.name);
-        setDescription(SUGGESTED_TRIAL_TEMPLATE.description);
-        setAutoValidate(SUGGESTED_TRIAL_TEMPLATE.autoValidate);
+    function startFromPreset(preset: TrialTemplatePreset) {
+        // Toujours créer un nouveau brouillon — n'écrase jamais un modèle existant.
+        setSelectedId("new");
+        setName(preset.name);
+        setDescription(preset.description);
+        setDurationDays(String(preset.durationDays));
+        setIsDefault(templates.length === 0);
+        setAutoValidate(preset.autoValidate);
         setItems(
-            SUGGESTED_TRIAL_TEMPLATE.items.map((item) => ({
+            preset.items.map((item) => ({
                 key: newItemKey(),
                 kind: item.kind,
                 label: item.label,
@@ -154,6 +165,10 @@ export function TrialTemplateManager({ guildId }: { guildId: string }) {
                 targetImageUrl: null,
             })),
         );
+    }
+
+    function moveItem(index: number, direction: "up" | "down") {
+        setItems((prev) => reorderTrialItems(prev, index, direction));
     }
 
     function addItem() {
@@ -212,11 +227,17 @@ export function TrialTemplateManager({ guildId }: { guildId: string }) {
             toast.error("Chaque critère doit avoir un libellé.");
             return;
         }
+        const parsedDuration = durationDays.trim() ? Number.parseInt(durationDays.trim(), 10) : null;
+        if (parsedDuration !== null && (!Number.isFinite(parsedDuration) || parsedDuration < 1 || parsedDuration > 180)) {
+            toast.error("La durée par défaut doit être comprise entre 1 et 180 jours.");
+            return;
+        }
         startTransition(async () => {
             const res = await saveTrialTemplate(guildId, {
                 ...(selectedId !== "new" ? { id: selectedId } : {}),
                 name: cleanName,
                 description: description.trim() || null,
+                durationDays: parsedDuration,
                 isDefault,
                 autoValidate,
                 items: items.map((item) => ({
@@ -308,6 +329,7 @@ export function TrialTemplateManager({ guildId }: { guildId: string }) {
                                 </span>
                                 <span className="mt-0.5 block text-caption text-muted-foreground">
                                     {template.items.length} critère{template.items.length > 1 ? "s" : ""}
+                                    {template.durationDays ? ` · ${template.durationDays} j` : ""}
                                     {template.autoValidate ? " · auto" : ""}
                                 </span>
                             </button>
@@ -317,10 +339,27 @@ export function TrialTemplateManager({ guildId }: { guildId: string }) {
                         <li className="px-2 py-3 text-xs text-muted-foreground">Aucun modèle pour l&apos;instant.</li>
                     )}
                 </ul>
-                <Button size="sm" variant="outline" onClick={loadSuggested} className="w-full gap-1.5">
-                    <Sparkles className="h-3.5 w-3.5" />
-                    Charger le modèle suggéré
-                </Button>
+                <div className="space-y-1.5 border-t border-border pt-2.5">
+                    <p className="text-caption uppercase tracking-wide text-muted-foreground">
+                        Modèles prêts à l&apos;emploi
+                    </p>
+                    <div className="grid grid-cols-1 gap-1.5">
+                        {TRIAL_TEMPLATE_PRESETS.map((preset) => (
+                            <Button
+                                key={preset.id}
+                                size="sm"
+                                variant="outline"
+                                onClick={() => startFromPreset(preset)}
+                                className="h-8 justify-between px-2.5 text-xs font-normal"
+                            >
+                                <span className="truncate">{preset.label}</span>
+                                <span className="shrink-0 tabular-nums text-caption text-muted-foreground">
+                                    {preset.durationDays} j
+                                </span>
+                            </Button>
+                        ))}
+                    </div>
+                </div>
             </aside>
 
             <section className="space-y-4 rounded-lg border border-border bg-surface p-4">
@@ -350,7 +389,7 @@ export function TrialTemplateManager({ guildId }: { guildId: string }) {
                     )}
                 </div>
 
-                <div className="grid gap-3 sm:grid-cols-2">
+                <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,9rem)]">
                     <label className="space-y-1">
                         <span className="text-xs font-medium text-muted-foreground">Nom du modèle</span>
                         <Input value={name} onChange={(e) => setName(e.target.value)} maxLength={80} placeholder="Parcours d'intégration" />
@@ -358,6 +397,18 @@ export function TrialTemplateManager({ guildId }: { guildId: string }) {
                     <label className="space-y-1">
                         <span className="text-xs font-medium text-muted-foreground">Description (optionnelle)</span>
                         <Input value={description} onChange={(e) => setDescription(e.target.value)} maxLength={500} placeholder="À quoi sert ce modèle ?" />
+                    </label>
+                    <label className="space-y-1">
+                        <span className="text-xs font-medium text-muted-foreground">Durée (jours)</span>
+                        <Input
+                            type="number"
+                            min={1}
+                            max={180}
+                            value={durationDays}
+                            onChange={(e) => setDurationDays(e.target.value)}
+                            placeholder="14"
+                            className="tabular-nums"
+                        />
                     </label>
                 </div>
 
@@ -396,10 +447,29 @@ export function TrialTemplateManager({ guildId }: { guildId: string }) {
                             return (
                                 <li key={item.key} className="rounded-md border border-border bg-background/40 p-3">
                                     <div className="flex items-start gap-2">
-                                        <span className="mt-1 inline-flex items-center gap-1 text-caption text-muted-foreground">
-                                            <GripVertical className="h-3.5 w-3.5" aria-hidden="true" />
-                                            {index + 1}
-                                        </span>
+                                        <div className="mt-0.5 flex flex-col items-center gap-0.5">
+                                            <button
+                                                type="button"
+                                                onClick={() => moveItem(index, "up")}
+                                                disabled={index === 0}
+                                                aria-label={`Monter le critère ${index + 1}`}
+                                                className="rounded p-0.5 text-muted-foreground hover:bg-surface hover:text-foreground disabled:opacity-30"
+                                            >
+                                                <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
+                                            </button>
+                                            <span className="tabular-nums text-caption text-muted-foreground">
+                                                {index + 1}
+                                            </span>
+                                            <button
+                                                type="button"
+                                                onClick={() => moveItem(index, "down")}
+                                                disabled={index === items.length - 1}
+                                                aria-label={`Descendre le critère ${index + 1}`}
+                                                className="rounded p-0.5 text-muted-foreground hover:bg-surface hover:text-foreground disabled:opacity-30"
+                                            >
+                                                <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />
+                                            </button>
+                                        </div>
                                         <div className="min-w-0 flex-1 space-y-2">
                                             <div className="grid gap-2 sm:grid-cols-[minmax(0,11rem)_minmax(0,1fr)]">
                                                 <div className="min-w-0 space-y-1">

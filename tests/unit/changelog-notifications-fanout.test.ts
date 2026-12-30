@@ -18,7 +18,7 @@ vi.mock("@/lib/logger", () => ({
 const { mockDb } = vi.hoisted(() => ({
     mockDb: {
         user: { findMany: vi.fn() },
-        notification: { createMany: vi.fn() },
+        notification: { createMany: vi.fn(), findMany: vi.fn() },
     },
 }));
 
@@ -41,6 +41,7 @@ beforeEach(() => {
     vi.clearAllMocks();
     mockDb.user.findMany.mockResolvedValue([]);
     mockDb.notification.createMany.mockResolvedValue({ count: 0 });
+    mockDb.notification.findMany.mockResolvedValue([]);
 });
 
 describe("fan-out changelog : une notification par compte, dans la boîte compte", () => {
@@ -60,7 +61,7 @@ describe("fan-out changelog : une notification par compte, dans la boîte compte
             guildId: null,
             type: NotificationType.CHANGELOG_PUBLISHED,
             category: NotificationCategory.SYSTEM,
-            link: CHANGELOG_NOTIFICATION_LINK,
+            link: `${CHANGELOG_NOTIFICATION_LINK}?focus=${entry.id}`,
         });
     });
 

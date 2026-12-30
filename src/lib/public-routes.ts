@@ -17,6 +17,7 @@ const PUBLIC_PREFIXES = [
     "/guilds",
     "/legal",
     "/login",
+    "/sigil-guesser",
     "/status",
     "/auth",
 ] as const;

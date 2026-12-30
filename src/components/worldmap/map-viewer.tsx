@@ -10,8 +10,8 @@ const MapWithNoSSR = dynamic<any>(
     {
         ssr: false,
         loading: () => (
-            <div className="w-full h-full flex items-center justify-center bg-[#111] rounded-xl border border-border">
-                <Loader2 className="h-8 w-8 animate-spin text-teal-500" />
+            <div className="da-map-shell flex h-full w-full items-center justify-center rounded-xl border border-border bg-background">
+                <Loader2 className="h-8 w-8 animate-spin text-info" aria-hidden="true" />
             </div>
         )
     }
@@ -32,11 +32,14 @@ export function MapViewer({
     interactive,
     startFullscreen,
     isOverlay,
-    isPublic
+    isPublic,
+    initialRoomId
 }: { 
     initialLadder?: any[], 
     initialTab?: 'map' | 'games', 
     gameStatuses?: any[],
+    /** Salon Sigil-Guesser à rejoindre automatiquement (lien de partage `?room=`). */
+    initialRoomId?: string | null,
     initialX?: number,
     initialY?: number,
     initialZoom?: number,
@@ -96,7 +99,11 @@ export function MapViewer({
 
     if (error) {
         return (
-            <div className="p-4 bg-danger/10 border border-danger/50 rounded-lg text-danger text-sm">
+            <div
+                data-da="wakfu"
+                data-block="emeraude"
+                className="da-portal da-map-root da-map-panel p-4 text-sm text-danger"
+            >
                 Erreur de chargement de la carte : {error}
             </div>
         );
@@ -104,9 +111,13 @@ export function MapViewer({
 
     if (loading || !data) {
         return (
-            <div className="w-full h-[70vh] flex flex-col items-center justify-center bg-[#111] rounded-xl border border-border">
-                <Loader2 className="h-8 w-8 animate-spin text-teal-500 mb-4" />
-                <p className="text-muted-foreground text-sm font-bold uppercase tracking-widest italic opacity-50">Synchronisation du Monde...</p>
+            <div
+                data-da="wakfu"
+                data-block="emeraude"
+                className="da-portal da-map-root da-map-shell flex h-[70dvh] w-full flex-col items-center justify-center gap-3 rounded-xl border border-border"
+            >
+                <Loader2 className="h-8 w-8 animate-spin text-info" aria-hidden="true" />
+                <p className="text-sm font-bold uppercase tracking-wide text-muted-foreground">Synchronisation du Monde...</p>
             </div>
         );
     }
@@ -130,6 +141,7 @@ export function MapViewer({
             startFullscreen={startFullscreen}
             isOverlay={isOverlay}
             isPublic={isPublic}
+            initialRoomId={initialRoomId ?? undefined}
         />
     );
 }

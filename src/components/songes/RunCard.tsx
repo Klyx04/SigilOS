@@ -18,6 +18,7 @@ import {
     Pencil
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
 import { toast } from "sonner";
 import { DofusUiIcon } from "@/components/shared/dofus-ui-icon";
 import { PseudoChip } from "@/components/shared/pseudo-chip";
@@ -229,7 +230,7 @@ export function RunCard({ run, currentUserId, canJoinSonges = true, isAdmin = fa
     }
 
     return (
-        <div className="group relative overflow-hidden rounded-lg bg-surface border border-border p-6 transition-colors duration-200 hover:border-border-strong">
+        <div className="da-songes-card group relative overflow-hidden rounded-lg bg-surface border border-border p-6 transition-colors duration-200 hover:border-border-strong">
 
             {/* --- HEADER --- */}
             <div className="relative z-10 flex justify-between items-start gap-4 mb-6">
@@ -251,12 +252,12 @@ export function RunCard({ run, currentUserId, canJoinSonges = true, isAdmin = fa
                     </div>
                     <div className="min-w-0">
                         <div className="flex items-center gap-2 mb-2 flex-wrap">
-                            <h3 className="text-xl font-semibold uppercase tracking-tight text-foreground leading-none truncate">{difficulty?.label || run.difficulty}</h3>
+                            <h3 className="text-xl font-semibold tracking-tight text-foreground leading-none truncate">{difficulty?.label || run.difficulty}</h3>
                             <div className="px-2 py-0.5 rounded-md bg-elevated border border-border">
-                                <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">{objective?.label}</span>
+                                <span className="text-xs font-semibold text-muted-foreground ">{objective?.label}</span>
                             </div>
                         </div>
-                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-semibold text-muted-foreground ">
                             <Users className="w-3.5 h-3.5" /> {run.members.length}/4
                             <span className="opacity-40">•</span>
                             <span className="flex items-center gap-1.5">
@@ -276,7 +277,7 @@ export function RunCard({ run, currentUserId, canJoinSonges = true, isAdmin = fa
                 <div className="relative z-10 p-4 rounded-lg border border-border bg-elevated/70 mb-5">
                     <div className="flex items-center gap-2 mb-1.5">
                         <SongesPicto asset={epreuve.asset} size={20} title={epreuve.label} />
-                        <span className="text-caption font-semibold uppercase tracking-wider" style={{ color: epreuve.color }}>{epreuve.label}</span>
+                        <span className="text-caption font-semibold " style={{ color: epreuve.color }}>{epreuve.label}</span>
                     </div>
                     <p className="text-caption text-muted-foreground leading-relaxed">{epreuve.description}</p>
                 </div>
@@ -286,10 +287,10 @@ export function RunCard({ run, currentUserId, canJoinSonges = true, isAdmin = fa
             <div className="relative z-10 mb-6">
                 <div className="flex justify-between items-end mb-3">
                     <div className="flex flex-col">
-                        <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-1.5">Étage Actuel</span>
+                        <span className="text-xs font-semibold text-muted-foreground mb-1.5">Étage Actuel</span>
                         <div className="flex items-baseline gap-2">
                            <span className="text-4xl font-semibold text-foreground">{run.currentFloor}</span>
-                           <span className="text-sm font-bold text-muted-foreground/60 uppercase">/ 26</span>
+                           <span className="text-sm font-bold text-muted-foreground/60 ">/ 26</span>
                         </div>
                     </div>
                     <div className="flex flex-col items-end flex-1 ml-8">
@@ -306,7 +307,7 @@ export function RunCard({ run, currentUserId, canJoinSonges = true, isAdmin = fa
             {/* --- MEMBERS --- */}
             <div className="relative z-10 space-y-3 mb-6">
                 <div className="flex items-center justify-between gap-3 mb-1">
-                    <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Membres</span>
+                    <span className="text-xs font-semibold text-muted-foreground">Membres</span>
                 </div>
                 {(isLeader || isAdmin) && run.status === "RECRUITING" && (
                     <QuickAddMember
@@ -351,11 +352,11 @@ export function RunCard({ run, currentUserId, canJoinSonges = true, isAdmin = fa
                         const member = run.members.find((m) => m.slot === slot);
                         const pseudo = member ? getDisplayName(member.userId) : "Libre";
                         const profile = profiles.find(p => p.userId === member?.userId);
-                        const memberClassId = member ? getMemberClass(member.userId) : null;
+                        const memberClassId = member ? (getMemberClass(member.userId) || profile?.classe || null) : null;
 
                         return (
                             <div key={slot} className={cn(
-                                "flex items-center gap-3 px-4 py-3 rounded-[1rem] border transition-all truncate",
+                                "flex items-center gap-3 px-4 py-3 rounded-lg border transition-all truncate",
                                 member ? "bg-elevated border-border " : "bg-muted/30 border-border border-dashed"
                             )}>
                                 <div className="w-8 h-8 rounded-lg shrink-0 flex items-center justify-center bg-surface border border-border overflow-hidden">
@@ -398,7 +399,7 @@ export function RunCard({ run, currentUserId, canJoinSonges = true, isAdmin = fa
                 <div className="relative z-10 p-5 rounded-lg bg-surface border border-border mb-6">
                     <div className="flex items-center gap-2 mb-4">
                         <Bell className="w-3.5 h-3.5 text-warning" />
-                        <p className="text-caption font-semibold uppercase tracking-wider text-warning/70">Candidatures</p>
+                        <p className="text-caption font-semibold text-warning/70">Candidatures</p>
                     </div>
 
                     <div className="space-y-3">
@@ -471,7 +472,7 @@ export function RunCard({ run, currentUserId, canJoinSonges = true, isAdmin = fa
 
                         <Button
                             variant="secondary"
-                            className={cn(SONGES_BUTTON.secondary, "flex-1 h-11 uppercase tracking-wider text-caption rounded-lg font-semibold")}
+                            className={cn(SONGES_BUTTON.secondary, "flex-1 h-11 text-caption rounded-lg font-semibold")}
                             onClick={() => setProgressModalOpen(true)}
                         >
                             <TrendingUp className="w-4 h-4 mr-2" />
@@ -479,14 +480,14 @@ export function RunCard({ run, currentUserId, canJoinSonges = true, isAdmin = fa
                         </Button>
                         <Button
                             variant="secondary"
-                            className={cn(SONGES_BUTTON.secondary, "flex-1 h-11 uppercase tracking-wider text-caption rounded-lg font-semibold")}
+                            className={cn(SONGES_BUTTON.secondary, "flex-1 h-11 text-caption rounded-lg font-semibold")}
                             onClick={() => setEditModalOpen(true)}
                         >
                             <Pencil className="w-4 h-4 mr-2" />
                             Modifier
                         </Button>
                         <Button
-                            className={cn(SONGES_BUTTON.close, "flex-1 h-11 uppercase tracking-wider text-caption rounded-lg")}
+                            className={cn(SONGES_BUTTON.close, "flex-1 h-11 text-caption rounded-lg")}
                             onClick={() => setCloseModalOpen(true)}
                         >
                             <Check className="w-4 h-4 mr-2" />
@@ -496,7 +497,7 @@ export function RunCard({ run, currentUserId, canJoinSonges = true, isAdmin = fa
                 ) : isMember ? (
                     <Button
                         variant="ghost"
-                        className={cn(SONGES_BUTTON.danger, "flex-1 h-11 uppercase tracking-wider text-caption rounded-lg")}
+                        className={cn(SONGES_BUTTON.danger, "flex-1 h-11 text-caption rounded-lg")}
                         onClick={handleLeave}
                     >
                         <LogOut className="w-4 h-4 mr-2" />
@@ -504,7 +505,7 @@ export function RunCard({ run, currentUserId, canJoinSonges = true, isAdmin = fa
                     </Button>
                 ) : pendingRequest ? (
                     <div className="flex-1 flex gap-2">
-                        <div className="flex-1 h-11 flex items-center justify-center rounded-lg bg-elevated text-warning border border-warning/30 font-semibold uppercase tracking-wider text-caption">
+                        <div className="flex-1 h-11 flex items-center justify-center rounded-lg bg-elevated text-warning border border-warning/30 font-semibold text-caption">
                             <Clock className="w-4 h-4 mr-2" />
                             En attente
                         </div>
@@ -520,20 +521,20 @@ export function RunCard({ run, currentUserId, canJoinSonges = true, isAdmin = fa
                     // File d'attente Songes : la promotion est AUTOMATIQUE (dès qu'un membre
                     // part ou est éjecté), mais la carte ne le disait nulle part — le joueur
                     // lisait « Équipe complète » sans savoir qu'il attendait une place.
-                    <div className="flex-1 h-11 flex items-center justify-center gap-2 rounded-lg bg-elevated text-warning border border-warning/30 font-semibold uppercase tracking-wider text-caption">
+                    <div className="flex-1 h-11 flex items-center justify-center gap-2 rounded-lg bg-elevated text-warning border border-warning/30 font-semibold text-caption">
                         <Clock className="w-4 h-4" />
                         File d&apos;attente — position {myWaitlistEntry.position}
                     </div>
                 ) : canApply ? (
                     <Button
-                        className={cn(SONGES_BUTTON.secondary, "flex-1 h-11 uppercase tracking-wider text-caption rounded-lg")}
+                        className={cn(SONGES_BUTTON.secondary, "flex-1 h-11 text-caption rounded-lg")}
                         onClick={() => setJoinDialogOpen(true)}
                     >
                         <UserPlus className="w-4 h-4 mr-2" />
                         Postuler
                     </Button>
                 ) : (
-                    <div className="flex-1 h-11 flex items-center justify-center rounded-lg bg-surface text-muted-foreground text-caption font-semibold uppercase tracking-wider border border-border">
+                    <div className="flex-1 h-11 flex items-center justify-center rounded-lg bg-surface text-muted-foreground text-caption font-semibold border border-border">
                         <ShieldCheck className="w-4 h-4 mr-2" />
                         Équipe complète
                     </div>
@@ -548,7 +549,7 @@ export function RunCard({ run, currentUserId, canJoinSonges = true, isAdmin = fa
                             runId={run.id}
                             standBy={run.standBy}
                             onToggled={onRefresh}
-                            className={cn(SONGES_BUTTON.secondary, "flex-1 h-11 uppercase tracking-wider text-caption rounded-lg")}
+                            className={cn(SONGES_BUTTON.secondary, "flex-1 h-11 text-caption rounded-lg")}
                         />
                         {/* Reprise de lead (lot B) : l'admin peut aussi désigner un nouveau leader. */}
                         {transferCandidates.length > 0 && (
@@ -567,7 +568,7 @@ export function RunCard({ run, currentUserId, canJoinSonges = true, isAdmin = fa
                 {/* Modération des activités (`GAME_MODERATE`) : clôture la run d'un autre leader. */}
                 {!isLeader && (isAdmin || canManageSonges) && (run.status === "RECRUITING" || run.status === "IN_PROGRESS") && (
                     <Button
-                        className={cn(SONGES_BUTTON.close, "flex-1 h-11 uppercase tracking-wider text-caption rounded-lg")}
+                        className={cn(SONGES_BUTTON.close, "flex-1 h-11 text-caption rounded-lg")}
                         onClick={() => setCloseModalOpen(true)}
                     >
                         <Check className="w-4 h-4 mr-2" /> Clôturer
@@ -577,18 +578,22 @@ export function RunCard({ run, currentUserId, canJoinSonges = true, isAdmin = fa
 
             {/* --- MODALS --- */}
             <Dialog open={joinDialogOpen} onOpenChange={setJoinDialogOpen}>
-                <DialogContent className="bg-background border-border text-foreground max-w-sm rounded-lg p-0 overflow-hidden">
-                    <div className="p-8">
-                        <DialogHeader className="mb-8">
-                            <DialogTitle className="flex items-center gap-3 text-2xl font-semibold uppercase tracking-tight">
-                                <UserPlus className="w-6 h-6 text-muted-foreground" /> Postuler
+                <DialogContent
+                    {...DA_DASHBOARD_SCOPE}
+                    overlayClassName="da-modal-scrim"
+                    className="da-modal da-portal da-songes-modal w-[min(95vw,26rem)] max-w-sm gap-0 overflow-hidden p-0"
+                >
+                    <div className="da-modal-body max-h-[80dvh] space-y-4 overflow-y-auto p-6">
+                        <DialogHeader className="mb-4">
+                            <DialogTitle className="da-modal-title flex items-center gap-2">
+                                <UserPlus className="h-4 w-4 text-muted-foreground" aria-hidden="true" /> Postuler
                             </DialogTitle>
                         </DialogHeader>
-                        <div className="space-y-6">
+                        <div className="space-y-4">
                             <div className="space-y-3">
-                                <Label className="text-caption font-semibold uppercase tracking-wider text-muted-foreground">Classe Dofus</Label>
+                                <Label className="text-caption font-semibold text-muted-foreground">Classe Dofus</Label>
                                 <Select value={selectedClasse} onValueChange={(v) => setSelectedClasse(v as DofusClass)}>
-                                    <SelectTrigger className="bg-surface border-border h-12 rounded-lg">
+                                    <SelectTrigger className="h-11 border-border bg-surface rounded-lg">
                                         <SelectValue />
                                     </SelectTrigger>
                                     <SelectContent className="bg-background border-border">
@@ -604,7 +609,7 @@ export function RunCard({ run, currentUserId, canJoinSonges = true, isAdmin = fa
                                 </Select>
                             </div>
                             <div className="space-y-3">
-                                <Label className="text-caption font-semibold uppercase tracking-wider text-foreground/30">Note de motivation</Label>
+                                <Label className="text-caption font-semibold text-foreground/30">Note de motivation</Label>
                                 <Textarea
                                     placeholder="Dis-nous pourquoi on doit te prendre..."
                                     value={message}
@@ -614,7 +619,7 @@ export function RunCard({ run, currentUserId, canJoinSonges = true, isAdmin = fa
                                 />
                             </div>
 
-                            <Button onClick={handleSendJoinRequest} disabled={loading} className="w-full bg-surface hover:bg-elevated text-foreground border border-border font-semibold uppercase tracking-wider h-14 rounded-lg">
+                            <Button onClick={handleSendJoinRequest} disabled={loading} className="h-11 w-full rounded-lg border border-border bg-surface font-semibold text-foreground hover:bg-elevated">
                                 {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : "Envoyer ma candidature"}
                             </Button>
                         </div>

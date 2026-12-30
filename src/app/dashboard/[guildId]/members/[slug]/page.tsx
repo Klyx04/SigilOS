@@ -9,9 +9,11 @@ import { ArchiMatchingWidget } from "@/components/profile/archi-matching-widget"
 import type { AvailabilityMap } from "@/lib/dofus-assets";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
-import { Palmtree } from "lucide-react";
+import { Palmtree, UserCircle } from "lucide-react";
 import { SolicitAction } from "@/components/profile/solicit-action";
 import { getDisplayName } from "@/lib/display-name";
+import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
+import { UnifiedModuleHeader } from "@/components/layout/unified-module-header";
 import { ProfileEssaiNav } from "@/components/profile/profile-essai-nav";
 import { TrialChecklistTab } from "@/components/profile/trial-checklist-tab";
 import { getTrialChecklistForProfile } from "@/server/actions/trial-checklist-actions";
@@ -79,57 +81,65 @@ export default async function MemberProfilePage({
     const trialChecklist = trialChecklistResult?.success ? (trialChecklistResult.data ?? null) : null;
 
     return (
-        <div className="p-6 space-y-6">
+        <div {...DA_DASHBOARD_SCOPE} className="da-portal da-profil-page da-galerie-page space-y-6 pb-24">
+            <UnifiedModuleHeader
+                title={`Profil de ${displayName}`}
+                description="Fiche membre en lecture seule — identité, stuffs, disponibilités et parcours d'essai."
+                icon={UserCircle}
+                backHref={`/dashboard/${guildId}/members`}
+                backLabel="Annuaire"
+                actions={
+                    session.user.id !== profile.userId ? (
+                        <SolicitAction
+                            targetUserId={profile.userId}
+                            targetName={displayName}
+                            guildId={guildId}
+                            capabilities={{
+                                jobs: (profile.metiers as string[]) || [],
+                                alignment: profile.alignment,
+                                alignmentOrder: profile.alignmentOrder,
+                                legendaryCrafts: profile.legendaryCrafts || [],
+                                services: (profile.activeServices as any[]) || [],
+                            }}
+                        />
+                    ) : undefined
+                }
+                gouache
+                sceneSrc="/assets/illustrations/profil/entete-profil.webp"
+                className="da-profil-header"
+            />
+
             {isOnVacation && (
-                <div className="flex items-center gap-3 p-4 bg-warning/10 border border-warning/30 rounded-xl text-warning">
-                    <Palmtree className="h-5 w-5 text-warning flex-shrink-0" />
+                <div className="da-profil-vacation" role="status">
+                    <Palmtree className="h-5 w-5 shrink-0" aria-hidden="true" />
                     <span>
-                        🏖️ <strong>{displayName}</strong> est absent
+                        <strong>{displayName}</strong> est absent
                         {vacationStart && ` du ${format(vacationStart, "d MMMM yyyy", { locale: fr })}`}
                         {vacationEnd ? ` au ${format(vacationEnd, "d MMMM yyyy", { locale: fr })}` : " (date de retour indéfinie)"}
                     </span>
                 </div>
             )}
 
-            <div className="flex items-center justify-between px-4 py-2 bg-surface border border-border rounded-lg">
-                <div className="flex items-center gap-2 text-caption text-muted-foreground uppercase font-black tracking-widest">
-                    <div className="w-1 h-1 rounded-full bg-muted" />
+            <div className="da-profil-panel flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3">
+                <div className="flex items-center gap-2 text-caption font-semibold uppercase tracking-widest text-muted-foreground">
+                    <span className="h-1 w-1 rounded-full bg-muted" aria-hidden="true" />
                     Dernière mise à jour du profil
                 </div>
-                <div className="text-caption font-bold text-muted-foreground">
-                    {profile.userUpdatedAt 
-                        ? format(new Date(profile.userUpdatedAt), "d MMMM yyyy 'à' HH:mm", { locale: fr }) 
-                        : profile.updatedAt 
-                            ? format(new Date(profile.updatedAt), "d MMMM yyyy 'à' HH:mm", { locale: fr }) 
-                            : "Inconnue"}
-                </div>
-            </div>
-
-            <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                    <h1 className="text-2xl font-bold">Profil de {displayName}</h1>
+                <div className="flex flex-wrap items-center gap-2">
                     {isOnline && (
-                        <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-success/10 border border-success/20">
-                            <div className="w-1.5 h-1.5 rounded-full bg-success animate-pulse " />
-                            <span className="text-caption font-black text-success uppercase tracking-widest">En ligne</span>
-                        </div>
+                        <span className="da-profil-chip text-success">
+                            <span className="h-1.5 w-1.5 rounded-full bg-success" aria-hidden="true" />
+                            En ligne
+                        </span>
                     )}
+                    <span className="text-caption font-semibold text-muted-foreground">
+                        {profile.userUpdatedAt
+                            ? format(new Date(profile.userUpdatedAt), "d MMMM yyyy 'à' HH:mm", { locale: fr })
+                            : profile.updatedAt
+                              ? format(new Date(profile.updatedAt), "d MMMM yyyy 'à' HH:mm", { locale: fr })
+                              : "Inconnue"}
+                    </span>
                 </div>
-
-                {session.user.id !== profile.userId && (
-                    <SolicitAction
-                        targetUserId={profile.userId}
-                        targetName={displayName}
-                        guildId={guildId}
-                        capabilities={{
-                            jobs: (profile.metiers as string[]) || [],
-                            alignment: profile.alignment,
-                            alignmentOrder: profile.alignmentOrder,
-                            legendaryCrafts: profile.legendaryCrafts || [],
-                            services: (profile.activeServices as any[]) || []
-                        }}
-                    />
-                )}
             </div>
 
             <ProfileEssaiNav

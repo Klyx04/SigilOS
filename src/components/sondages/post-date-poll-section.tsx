@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { CalendarClock, Check, Loader2, Pencil, Plus, RefreshCw, Trash2, Trophy, X } from "lucide-react";
+import { CalendarClock, Check, Loader2, Pencil, Plus, RefreshCw, Trash2, Trophy, Users, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -127,7 +127,7 @@ export function PostDatePollSection({
 
     if (loading) {
         return (
-            <div className="flex items-center gap-2 rounded-lg border border-border bg-surface/60 p-4 text-xs text-muted-foreground">
+            <div className="da-sondages-panel flex items-center gap-2 rounded-lg border border-border bg-surface p-4 text-xs text-muted-foreground">
                 <Loader2 className="h-4 w-4 animate-spin" />
                 Chargement des sondages de dates…
             </div>
@@ -329,7 +329,7 @@ export function PostDatePollSection({
     return (
         <div className="space-y-3">
             {canAddPoll && (
-                <div className="rounded-lg border border-border bg-surface/70 p-4" data-add-post-date-poll>
+                <div className="da-sondages-panel rounded-lg border border-border bg-surface p-4" data-add-post-date-poll>
                     {!createOpen ? (
                         <div className="flex flex-wrap items-center justify-between gap-3">
                             <div className="min-w-0 flex-1">
@@ -440,7 +440,7 @@ export function PostDatePollSection({
                 return (
                     <div
                         key={poll.id}
-                        className="rounded-lg border border-border bg-surface/70 p-4"
+                        className="da-sondages-panel rounded-lg border border-border bg-surface p-4"
                         data-post-date-poll={poll.id}
                     >
                         <div className="flex flex-wrap items-start justify-between gap-2">
@@ -559,8 +559,9 @@ export function PostDatePollSection({
                                                         </span>
                                                     </div>
                                                     {count > 0 && (
-                                                        <p className="mt-1 break-words text-xs text-muted-foreground">
-                                                            👥 {option.votes.map((vote) => vote.voterName).join(", ")}
+                                                        <p className="mt-1 flex items-start gap-1.5 break-words text-xs text-muted-foreground">
+                                                            <Users className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                                                            <span>{option.votes.map((vote) => vote.voterName).join(", ")}</span>
                                                         </p>
                                                     )}
                                                 </div>
@@ -731,7 +732,7 @@ export function PostDatePollSection({
                                                 <SelectItem value="keep">Conserver la fin actuelle</SelectItem>
                                                 {POST_DATE_POLL_DURATION_PRESETS.map((preset) => (
                                                     <SelectItem key={preset.hours} value={String(preset.hours)}>
-                                                        {preset.emoji} {preset.label} (depuis maintenant)
+                                                        {preset.label} (depuis maintenant)
                                                     </SelectItem>
                                                 ))}
                                             </SelectContent>

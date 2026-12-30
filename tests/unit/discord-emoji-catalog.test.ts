@@ -42,12 +42,16 @@ describe("catalogue des emojis Discord", () => {
         expect(Object.keys(DISCORD_EMOJIS).length).toBe(DISCORD_EMOJI_LIST.length);
     });
 
-    it("les pictos de section gardent un repli unicode (jamais nu)", () => {
+    it("les pictos de section gardent un repli unicode (sauf les nouveaux pictos Dofus sans emoji-icône)", () => {
+        // Règle « zéro emoji-icône » : les pictos créés après la règle (Ocre,
+        // Métier, Tutorat) n'ont volontairement aucun repli emoji ; ils sont
+        // synchronisés comme emojis d'application (même contrat que les classes).
+        const SANS_REPLI_EMOJI = ["dofus_ocre", "dofus_metier", "dofus_tutorat"];
         const sections = DISCORD_EMOJI_LIST.filter(
             (e) => !e.name.startsWith(CLASS_EMOJI_PREFIX) && !e.name.startsWith(ACHIEVEMENT_EMOJI_PREFIX)
         );
         expect(sections.length).toBeGreaterThan(20);
-        expect(sections.filter((e) => !e.fallback).map((e) => e.name)).toEqual([]);
+        expect(sections.filter((e) => !e.fallback).map((e) => e.name).sort()).toEqual([...SANS_REPLI_EMOJI].sort());
     });
 
     it("les 27 succès visés ont leur picto, repli « • » (puce historique)", () => {

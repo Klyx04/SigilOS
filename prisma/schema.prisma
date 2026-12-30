@@ -229,6 +229,9 @@ model PlatformConfig {
   ticketMaxPerUserCap           Int     @default(5)
   ticketMaxGuildCap             Int     @default(100)
   forceDarkModeUpdatedBy String?
+  // Décors saisonniers globaux pilotés depuis le panneau God (JSON validé Zod).
+  // Absent / invalide ⇒ désactivé (fail-closed).
+  seasonalTheme Json?
 }
 
 /// Délégation d'accès au dashboard God (sub-gods) avec scopes granulaires.
@@ -426,7 +429,6 @@ model GuildConfig {
   /** mapping `ServiceCategory → id de tag forum` (tags existants, jamais créés par nous). */
   servicesForumTags                Json?
   loansNotifyChannelId             String?
-  vaultNotifyChannelId             String?
   systemNotifyChannelId            String?
   lifecycleNotifyChannelId         String?
   /** Salon qui reçoit l'embed « fin d'essai » d'un membre (25/10/2026). */
@@ -465,8 +467,6 @@ model GuildConfig {
   serviceLoansMessage              String?
   serviceMarketplaceEnabled        Boolean                 @default(true)
   serviceMarketplaceMessage        String?
-  serviceVaultEnabled              Boolean                 @default(true)
-  serviceVaultMessage              String?
   missionManagementNotifyChannelId String?
   missionManagementNotifyRoleId    String?
   newsBroadcastEnabled             Boolean                 @default(false)
@@ -522,7 +522,6 @@ model GuildConfig {
   /// Lot 7 — activité Discord de **tous** les membres (y compris sans profil dashboard).
   discordMemberActivities          DiscordMemberActivity[]
   seniorityRoleAnnouncements       SeniorityRoleAnnouncement[]
-  vaultEntries                     VaultEntry[]
   allowedPingRoleIds               String[]                @default([])
   calendarPingRoleIds              String[]                @default([])
   raidPingRoleIds                  String[]                @default([])
@@ -631,12 +630,15 @@ model UserSkin {
   createdAt        DateTime    @default(now())
   updatedAt        DateTime    @default(now()) @updatedAt
   discordMessageId String?     @unique
+  /// Dernier contrôle de santé de l'URL source (404/410 → skin retiré de la galerie).
+  skinHealthCheckedAt DateTime?
   votes            SkinVote[]
   profile          UserProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
 
   @@index([profileId])
   @@index([url])
   @@index([discordMessageId])
+  @@index([skinHealthCheckedAt])
 }
 
 model SkinVote {
@@ -868,6 +870,9 @@ model UserProfile {
   trialValidated             Boolean                    @default(false)
   /// Date d'arrivée en guilde saisie à la main (registre). Repli = createdAt.
   guildJoinedAt              DateTime?
+  /// Traçabilité de l'embed de bienvenue envoyé manuellement par le staff.
+  welcomeSentAt              DateTime?
+  welcomeSentByName          String?
   recruitedById              String?
   departureReason            String?
   departureCategory          String?
@@ -923,7 +928,7 @@ model UserProfile {
   guild                      GuildConfig                @relation(fields: [guildId], references: [id], onDelete: Cascade)
   user                       User                       @relation(fields: [userId], references: [id], onDelete: Cascade)
   skins                      UserSkin[]
-  vaultEntries               VaultEntry[]
+  galleryBuilds              GalleryBuild[]
   /** Module « Marché » — annonces du vendeur (relation nommée, cf. §6.10). */
   marketListings             MarketListing[]            @relation("MarketListingsAsSeller")
   helpedSubmissions          Submission[]               @relation("SubmissionHelpers")
@@ -1133,6 +1138,9 @@ model MemberRegistryEntry {
   recruitedById  String?
   trialValidated Boolean     @default(false)
   trialEndsAt    DateTime?
+  /// Traçabilité de l'embed de bienvenue envoyé manuellement par le staff.
+  welcomeSentAt     DateTime?
+  welcomeSentByName String?
   altPseudos     Json?
   createdAt      DateTime    @default(now())
   updatedAt      DateTime    @updatedAt
@@ -2151,7 +2159,7 @@ model DocPage {
   isPublished Boolean        @default(true)
   updatedAt   DateTime       @updatedAt
   createdAt   DateTime       @default(now())
-  accessLevel DocAccessLevel @default(PUBLIC)
+  accessLevel DocAccessLevel @default(MEMBER)
   guildId     String?
 
   @@index([category, order])
@@ -3017,26 +3025,6 @@ model GuildLoan {
   @@index([borrowerId])
 }
 
-model VaultEntry {
-  id                String      @id @default(cuid())
-  guildId           String
-  profileId         String
-  action            VaultAction
-  itemName          String
-  quantity          Int?        @default(1)
-  description       String?
-  proofUrl          String?
-  createdAt         DateTime    @default(now())
-  linkedItemIconUrl String?
-  discordChannelId  String?
-  discordMessageId  String?
-  guild             GuildConfig @relation(fields: [guildId], references: [id], onDelete: Cascade)
-  profile           UserProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
-
-  @@index([guildId, createdAt])
-  @@index([profileId])
-}
-
 model ServiceActivityLog {
   id        String      @id @default(cuid())
   guildId   String
@@ -3077,6 +3065,8 @@ model TrialChecklistTemplate {
   guildId      String
   name         String
   description  String?
+  /// Durée par défaut de la période d'essai (en jours, null = réglage global de la guilde).
+  durationDays Int?
   isDefault    Boolean                   @default(false)
   autoValidate Boolean                   @default(false)
   createdById  String?
@@ -3484,6 +3474,42 @@ model BuildVote {
   @@index([guildId])
 }
 
+/// Galerie Stuff — table de lecture dédiée (indexée, paginée/triée en SQL).
+///
+/// Source : `UserProfile.dofusBookLinks` (JSON, conservé en secours et comme source
+/// d'écriture pour le moment). `buildId` reprend l'identifiant du lien (et de
+/// `BuildVote.buildId`) pour garder votes et variantes compatibles ; `guildId`
+/// est l'id interne de `GuildConfig` (comme `BuildVote.guildId`).
+model GalleryBuild {
+  id               String      @id @default(cuid())
+  guildId          String
+  profileId        String
+  buildId          String
+  url              String
+  dofusbookId      String?
+  name             String
+  tags             String[]    @default([])
+  classId          String?
+  previewData      Json?
+  variants         Json?
+  votesCount       Int         @default(0)
+  discordMessageId String?
+  lastSyncedAt     DateTime?
+  nextRefreshAt    DateTime?
+  /// OK | PENDING | ERROR | PAUSED — piloté par le worker de rafraîchissement.
+  syncStatus       String      @default("OK")
+  syncAttempts     Int         @default(0)
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+  profile          UserProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@unique([guildId, buildId])
+  @@index([guildId, updatedAt])
+  @@index([guildId, classId])
+  @@index([guildId, nextRefreshAt])
+  @@index([profileId])
+}
+
 /// Représente un Dofus (les 23 Dofus du jeu — assets dans /public/module-dofus/)
 model DofusItem {
   id                String                @id @default(cuid())
@@ -3572,6 +3598,9 @@ model DofusQuestEntry {
   positions          Json?                      @default("[]")
   dofusdbUrl         String?
   dofuspourlesnoobsUrl String?
+  /// Localisations résolues pour la carte du monde : clés de tuile `worldId:x:y`
+  /// et de carte `map:<id>` (backfill idempotent, voir scripts/backfill-dofus-quest-locations.ts).
+  tileKeys           String[]                   @default([])
   chain              DofusQuestChain            @relation(fields: [chainId], references: [id], onDelete: Cascade)
   playerProgress     PlayerDofusQuestProgress[]
   prerequisitesFrom  DofusQuestPrerequisite[]   @relation("PrerequisiteFrom")
@@ -3580,6 +3609,8 @@ model DofusQuestEntry {
   @@index([chainId])
   @@index([chainId, stepOrder])
   @@index([parentEntryId])
+  @@index([mapId])
+  @@index([tileKeys(ops: ArrayOps)], type: Gin)
 }
 
 /// Progression d'un joueur sur un Dofus spécifique (obtenu ou non)
@@ -4238,6 +4269,8 @@ enum ServiceCategory {
   OCRE
   AUTRE
   TUTORAT
+  PACK
+  COMBAT_QUETE
 }
 
 enum ServiceStatus {
@@ -4265,11 +4298,6 @@ enum LoanStatus {
   RETURNED
   PARTIAL
   CANCELLED
-}
-
-enum VaultAction {
-  DEPOSIT
-  WITHDRAW
 }
 
 enum KamaDonationStatus {
@@ -4987,6 +5015,11 @@ model MarketListing {
   elementPotionId     Int?      // = GameItem.ankamaId de la potion (typeId 26) ; null si non siphonnée
   elementPotionTier   Int?      // palier de la potion (50|65|80) — porte la donnée de jeu
   huntingWeapon       String?   // libellé DÉCLARÉ de l'arme de chasse (ARMES uniquement)
+  // ── Dracorunes 3.8 (lot 4b, additif / nullable) ─────────────────────────
+  dracoruneType       String?   // EMERAUDE | TURQUOISE | POURPRE | OCRE | IVOIRE | EBENE
+  dracoruneLabel      String?   // libellé dénormalisé (« Dracorune Émeraude »…)
+  dracoruneFrom       String?   // lignes converties (résumé lisible)
+  dracoruneTo         String?   // cible (« Agilité », « Résistance Eau », « Puissance + Dommages »)
 
   // ── Contenu ─────────────────────────────────────────────────────────────
   title          String              // titre affiché (pré-rempli : nom de l'item)
@@ -5108,6 +5141,12 @@ model MarketListingComponent {
   // annonce unitaire) : sa miniature Discord est la carte des stats, régénérée
   // à chaque édition du jet. `NULL` = vente brute (ressource, cosmétique…).
   statsHash     String?
+
+  // ── Dracorunes 3.8 (lot 4b, miroir additif / nullable) ────────────────────
+  dracoruneType  String?
+  dracoruneLabel String?
+  dracoruneFrom  String?
+  dracoruneTo    String?
 
   // ── 🧺 Option A — un message Discord **par objet** ────────────────────────
   // Le message de l'**annonce** reste dans `MarketDiscordMessage`

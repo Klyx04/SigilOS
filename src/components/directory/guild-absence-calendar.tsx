@@ -1,73 +1,232 @@
 "use client";
 
-import { useState, useMemo, useRef, useEffect } from "react";
+import { memo, useMemo, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
-import { DAYS_OF_WEEK, TIME_SLOTS, type GlobalAvailability, type DayOfWeek, type TimeSlot } from "@/lib/dofus-assets";
-import { format, addWeeks, startOfWeek, endOfWeek, getISOWeek, getYear } from "date-fns";
+import { DAYS_OF_WEEK, type DayOfWeek, type TimeSlot } from "@/lib/dofus-assets";
+import { format, addWeeks, startOfWeek, endOfWeek, startOfMonth, differenceInWeeks, addMonths, isSameMonth } from "date-fns";
 import { fr } from "date-fns/locale";
-import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, CalendarDays, Plane, Sunrise, Sun, Moon, AlertCircle, Search, Sunset, Sparkles } from "lucide-react";
+import {
+    CalendarDays,
+    ChevronLeft,
+    ChevronRight,
+    ChevronsLeft,
+    ChevronsRight,
+    Moon,
+    Plane,
+    Search,
+    Sun,
+    Sunrise,
+    Sunset,
+    type LucideIcon,
+} from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { DiscordAvatarImage } from "@/components/shared/discord-avatar-image";
+import { ClassIcon } from "@/components/shared/class-icon";
 import Link from "next/link";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { startOfMonth, differenceInWeeks, addMonths, isSameMonth } from "date-fns";
+import {
+    computeBestSlots,
+    computeMemberWeekState,
+    getWeekKey,
+    matchesMemberFilter,
+    planningMemberName,
+    planningMemberRole,
+    preparePlanningMembers,
+    summarizeDayStates,
+    type DaySummary,
+    type MemberFilter,
+    type MemberWeekState,
+    type PlanningMemberLike,
+} from "@/lib/planning-availability";
+import { PLANNING_SLOTS, PLANNING_SLOT_ORDER, type PlanningSlotIconName } from "@/lib/planning-slots";
 
-const SLOT_INFO: Record<TimeSlot, { icon: any, label: string, shortLabel: string, hours: string, color: string, bg: string, border: string }> = {
-    matin: { icon: Sunrise, label: "Matin", shortLabel: "Mat.", hours: "06h - 12h", color: "text-amber-400", bg: "bg-amber-400/10", border: "border-amber-400/25" },
-    midi: { icon: Sun, label: "Après-midi", shortLabel: "Aprem", hours: "12h - 18h", color: "text-warning", bg: "bg-warning/10", border: "border-warning/25" },
-    soir: { icon: Sunset, label: "Soirée", shortLabel: "Soir", hours: "18h - 00h", color: "text-violet-400", bg: "bg-violet-500/10", border: "border-violet-500/25" },
-    nuit: { icon: Moon, label: "Nuit", shortLabel: "Nuit", hours: "00h - 06h", color: "text-info", bg: "bg-info/10", border: "border-info/25" },
+const SLOT_ICONS: Record<PlanningSlotIconName, LucideIcon> = {
+    sunrise: Sunrise,
+    sun: Sun,
+    sunset: Sunset,
+    moon: Moon,
+};
+
+const DAY_SHORT: Record<DayOfWeek, string> = {
+    lundi: "Lun",
+    mardi: "Mar",
+    mercredi: "Mer",
+    jeudi: "Jeu",
+    vendredi: "Ven",
+    samedi: "Sam",
+    dimanche: "Dim",
 };
 
 interface GuildAbsenceCalendarProps {
-    members: any[];
+    members: PlanningMemberLike[];
     guildId: string;
     /** #91 — met en évidence la ligne de ce membre (l'utilisateur courant). */
     highlightProfileId?: string;
 }
 
-// Removed TIME_SLOT_COLORS as we use SLOT_INFO now
+const PAGE_SIZE = 50;
+
+type PlanningRow = {
+    member: PlanningMemberLike;
+    week: MemberWeekState;
+    name: string;
+};
+
+const MemberIdentity = memo(function MemberIdentity({
+    member,
+    guildId,
+    highlighted,
+}: {
+    member: PlanningMemberLike;
+    guildId: string;
+    highlighted: boolean;
+}) {
+    const name = planningMemberName(member);
+    return (
+        <div className="flex min-w-0 items-center gap-2.5">
+            <Avatar className="h-9 w-9 shrink-0 border border-border">
+                <DiscordAvatarImage src={member.user?.image} />
+                <AvatarFallback className="bg-surface text-xs font-bold text-muted-foreground">
+                    {name.substring(0, 2).toUpperCase()}
+                </AvatarFallback>
+            </Avatar>
+            <div className="min-w-0">
+                <div className="flex min-w-0 items-center gap-1.5">
+                    {member.classe && <ClassIcon classId={String(member.classe)} size={16} className="shrink-0" />}
+                    <Link
+                        href={`/dashboard/${guildId}/members/${encodeURIComponent(member.pseudoDofus || member.id)}`}
+                        className="truncate text-xs font-semibold text-foreground transition-colors hover:text-info"
+                    >
+                        {name}
+                    </Link>
+                    {highlighted && (
+                        <span className="da-planning-you shrink-0 px-1.5 py-0.5 text-[10px] font-semibold">
+                            Vous
+                        </span>
+                    )}
+                </div>
+                <p className="truncate text-[11px] text-muted-foreground">{planningMemberRole(member)}</p>
+            </div>
+        </div>
+    );
+});
+
+const SlotCell = memo(function SlotCell({
+    vacation,
+    slots,
+    vacationReason,
+}: {
+    vacation: boolean;
+    slots: readonly TimeSlot[];
+    vacationReason: string | null;
+}) {
+    if (vacation) {
+        return (
+            <div
+                className="da-planning-absence flex h-full min-h-[44px] w-full flex-col items-center justify-center gap-0.5 px-1"
+                title={vacationReason ? `En congés : ${vacationReason}` : "En congés"}
+            >
+                <Plane className="h-3.5 w-3.5" aria-hidden="true" />
+                <span className="text-[10px] font-semibold">Absent</span>
+            </div>
+        );
+    }
+    if (slots.length === 0) {
+        return (
+            <div
+                className="da-planning-empty flex h-full min-h-[44px] w-full items-center justify-center"
+                title="Disponibilité non définie"
+            >
+                <span aria-hidden="true" className="text-[11px]">—</span>
+                <span className="sr-only">Disponibilité non définie</span>
+            </div>
+        );
+    }
+    return (
+        <div className="grid w-full max-w-[148px] grid-cols-2 gap-1">
+            {slots.slice(0, 4).map((slot) => {
+                const info = PLANNING_SLOTS[slot as TimeSlot];
+                if (!info) return null;
+                const Icon = SLOT_ICONS[info.icon];
+                return (
+                    <div
+                        key={slot}
+                        title={`${info.label} (${info.hours})`}
+                        className={cn(
+                            "da-planning-slot da-planning-slot-chip flex items-center justify-center gap-1 px-1 py-0.5",
+                            info.tone,
+                        )}
+                    >
+                        <Icon className="h-3 w-3 shrink-0" aria-hidden="true" />
+                        <span className="truncate text-[10px] font-semibold">{info.shortLabel}</span>
+                    </div>
+                );
+            })}
+        </div>
+    );
+});
+
+const DesktopRow = memo(function DesktopRow({
+    row,
+    guildId,
+    highlighted,
+    todayDays,
+}: {
+    row: PlanningRow;
+    guildId: string;
+    highlighted: boolean;
+    todayDays: ReadonlySet<DayOfWeek>;
+}) {
+    const vacationReason = row.member.vacationReason ?? null;
+    return (
+        <div
+            className={cn(
+                "da-planning-row grid grid-cols-[minmax(12rem,15rem)_repeat(7,minmax(0,1fr))] [content-visibility:auto] [contain-intrinsic-size:auto_64px]",
+                highlighted && "da-planning-row--self",
+            )}
+        >
+            <div className="flex min-w-0 items-center px-4 py-2.5">
+                <MemberIdentity member={row.member} guildId={guildId} highlighted={highlighted} />
+            </div>
+            {DAYS_OF_WEEK.map((day) => {
+                const dayState = row.week.days[day];
+                return (
+                    <div
+                        key={day}
+                        className={cn(
+                            "da-planning-daycell flex min-w-0 items-center justify-center px-1.5 py-2",
+                            todayDays.has(day) && "da-planning-daycell--today",
+                        )}
+                    >
+                        <SlotCell vacation={dayState.vacation} slots={dayState.slots} vacationReason={vacationReason} />
+                    </div>
+                );
+            })}
+        </div>
+    );
+});
 
 export function GuildAbsenceCalendar({ members, guildId, highlightProfileId }: GuildAbsenceCalendarProps) {
     const [weekOffset, setWeekOffset] = useState(0);
     const [search, setSearch] = useState("");
+    const [memberFilter, setMemberFilter] = useState<MemberFilter>("ALL");
+    const [mobileDay, setMobileDay] = useState<DayOfWeek>("lundi");
+    const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+    const boardRef = useRef<HTMLDivElement>(null);
 
-    // ── Virtualisation (chantier #98) : seules les lignes visibles sont rendues ──
-    // Avec des centaines de membres, une table complète = des milliers de nœuds DOM
-    // → lag au scroll. On fixe une hauteur de ligne constante et on ne monte que
-    // les lignes du viewport (+ overscan), dans un conteneur à défilement propre.
-    const ROW_HEIGHT = 88;
-    const OVERSCAN = 6;
-    const [scrollTop, setScrollTop] = useState(0);
-    const [viewportHeight, setViewportHeight] = useState(600);
-    const scrollContainerRef = useRef<HTMLDivElement>(null);
-
-    // Observe la hauteur du conteneur de scroll (responsive).
-    useEffect(() => {
-        const el = scrollContainerRef.current;
-        if (!el) return;
-        const update = () => setViewportHeight(el.clientHeight || 600);
-        update();
-        const ro = new ResizeObserver(update);
-        ro.observe(el);
-        return () => ro.disconnect();
-    }, []);
+    // Pré-indexation unique : disponibilités + bornes de congés (jamais par cellule).
+    const preparedMembers = useMemo(() => preparePlanningMembers(members), [members]);
 
     const currentMonday = useMemo(() => {
-        const now = new Date();
-        const start = startOfWeek(now, { weekStartsOn: 1 });
+        const start = startOfWeek(new Date(), { weekStartsOn: 1 });
         return addWeeks(start, weekOffset);
     }, [weekOffset]);
 
-    const currentWeekKey = useMemo(() => {
-        const year = getYear(currentMonday);
-        const week = getISOWeek(currentMonday);
-        return `${year}-W${week}`;
-    }, [currentMonday]);
+    const currentWeekKey = useMemo(() => getWeekKey(currentMonday), [currentMonday]);
 
     const weekDates = useMemo(() => {
-        const dates: Record<DayOfWeek, Date> = {} as any;
+        const dates = {} as Record<DayOfWeek, Date>;
         DAYS_OF_WEEK.forEach((day, idx) => {
             const date = new Date(currentMonday);
             date.setDate(currentMonday.getDate() + idx);
@@ -76,353 +235,386 @@ export function GuildAbsenceCalendar({ members, guildId, highlightProfileId }: G
         return dates;
     }, [currentMonday]);
 
+    const todayDays = useMemo(() => {
+        const today = new Date();
+        const days = new Set<DayOfWeek>();
+        for (const day of DAYS_OF_WEEK) {
+            const date = weekDates[day];
+            if (
+                today.getDate() === date.getDate() &&
+                today.getMonth() === date.getMonth() &&
+                today.getFullYear() === date.getFullYear()
+            ) {
+                days.add(day);
+            }
+        }
+        return days;
+    }, [weekDates]);
+
     const isToday = (date: Date) => {
         const today = new Date();
-        return today.getDate() === date.getDate() &&
-            today.getMonth() === date.getMonth() &&
-            today.getFullYear() === date.getFullYear();
+        return today.getDate() === date.getDate() && today.getMonth() === date.getMonth() && today.getFullYear() === date.getFullYear();
     };
 
-    const isVacation = (member: any, date: Date) => {
-        if (!member.vacationStart || !member.vacationEnd) return false;
-        const d = new Date(date); d.setHours(12, 0, 0, 0);
-        const start = new Date(member.vacationStart); start.setHours(0, 0, 0, 0);
-        const end = new Date(member.vacationEnd); end.setHours(23, 59, 59, 999);
-        return d >= start && d <= end;
-    };
-
-    const getMemberAvailabilityForDay = (member: any, day: DayOfWeek) => {
-        const availability = member.availability as GlobalAvailability | undefined;
-        if (!availability) return null;
-        
-        // Handle both new GlobalAvailability and legacy format
-        const isLegacy = Object.keys(availability).some(k => DAYS_OF_WEEK.includes(k as any));
-        const template = isLegacy ? availability : (availability.template || {});
-        const weekData = (!isLegacy && availability.weeks) ? availability.weeks[currentWeekKey] : null;
-        
-        const effectiveData = weekData || template;
-        return effectiveData[day] || [];
-    };
-
-    const filteredMembers = useMemo(() => {
-        const searchTerm = search.toLowerCase();
-        
-        // 1. Filter members first
-        const matched = members.filter(m => {
-            const match = 
-                (m.pseudoDofus || "").toLowerCase().includes(searchTerm) ||
-                (m.user?.name || "").toLowerCase().includes(searchTerm) ||
-                (m.discordNickname || "").toLowerCase().includes(searchTerm);
-            return match;
+    const { rows, total, vacationCount, availableCount, summaries, bestSlots } = useMemo(() => {
+        const term = search.trim().toLowerCase();
+        const matched = preparedMembers.filter((entry) => {
+            if (!term) return true;
+            const member = entry.member;
+            const haystack = `${planningMemberName(member)} ${member.classe || ""} ${planningMemberRole(member)}`.toLowerCase();
+            return haystack.includes(term);
         });
 
-        // 2. Precompute vacation status for the current week to avoid overhead in the sort loop
-        const membersWithVacationStatus = matched.map(m => {
-            const hasVacationThisWeek = DAYS_OF_WEEK.some(day => isVacation(m, weekDates[day]));
-            return {
-                member: m,
-                hasVacationThisWeek,
-                name: (m.pseudoDofus || m.discordNickname || m.user?.name || "").toLowerCase()
-            };
-        });
+        const enriched: PlanningRow[] = matched.map((entry) => ({
+            member: entry.member,
+            week: computeMemberWeekState(entry, weekDates, currentWeekKey),
+            name: planningMemberName(entry.member).toLowerCase(),
+        }));
 
-        // 3. Sort on precomputed values
-        membersWithVacationStatus.sort((a, b) => {
-            if (a.hasVacationThisWeek && !b.hasVacationThisWeek) return -1;
-            if (!a.hasVacationThisWeek && b.hasVacationThisWeek) return 1;
+        const filtered = enriched.filter((row) => matchesMemberFilter(row.week, memberFilter));
+
+        filtered.sort((a, b) => {
+            if (a.week.hasVacation !== b.week.hasVacation) return a.week.hasVacation ? -1 : 1;
             return a.name.localeCompare(b.name);
         });
 
-        // 4. Return original objects
-        return membersWithVacationStatus.map(x => x.member);
-    }, [members, search, weekDates]);
+        const daySummaries = summarizeDayStates(filtered.map((row) => row.week));
 
-    // #91 — recentre la vue sur la ligne de l'utilisateur courant (avec virtualisation).
-    useEffect(() => {
-        if (!highlightProfileId) return;
-        const t = setTimeout(() => {
-            const idx = filteredMembers.findIndex(m => m.id === highlightProfileId);
-            if (idx >= 0) {
-                scrollContainerRef.current?.scrollTo({
-                    top: Math.max(0, idx * ROW_HEIGHT - 180),
-                    behavior: "smooth"
-                });
-            }
-        }, 250);
-        return () => clearTimeout(t);
-    }, [highlightProfileId, filteredMembers]);
+        return {
+            rows: filtered,
+            total: enriched.length,
+            vacationCount: enriched.filter((row) => row.week.hasVacation).length,
+            availableCount: enriched.filter((row) => row.week.hasSlots).length,
+            summaries: daySummaries,
+            bestSlots: computeBestSlots(filtered.map((row) => row.week), 3),
+        };
+    }, [preparedMembers, search, memberFilter, weekDates, currentWeekKey]);
 
-    // Fenêtre de lignes visibles (virtualisation).
-    const totalRows = filteredMembers.length;
-    const startIndex = Math.max(0, Math.floor(scrollTop / ROW_HEIGHT) - OVERSCAN);
-    const endIndex = Math.min(totalRows, Math.ceil((scrollTop + viewportHeight) / ROW_HEIGHT) + OVERSCAN);
-    const visibleMembers = filteredMembers.slice(startIndex, endIndex);
+    const visibleRows = rows.slice(0, visibleCount);
+    const remaining = rows.length - visibleRows.length;
+    const mobileSummary: DaySummary = summaries[mobileDay];
+
+    const handleBestSlotClick = (day: DayOfWeek) => {
+        setMobileDay(day);
+        boardRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    };
 
     return (
-        <div className="space-y-6 animate-in fade-in duration-300">
-            {/* Toolbar */}
-            <div className="relative overflow-hidden flex flex-col md:flex-row items-center justify-between gap-4 p-5 rounded-[2rem] bg-background/40 border border-border shadow-2xl backdrop-blur-3xl group/toolbar">
-                <div className="noise-overlay absolute inset-0 opacity-[0.03] pointer-events-none" />
-                <div className="absolute inset-0 bg-gradient-to-br from-white/[0.02] to-transparent pointer-events-none" />
-                
-                <div className="relative w-full md:w-72 group/search">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground group-focus-within/search:text-info transition-colors" />
-                    <Input
-                        placeholder="Chercher un membre..."
-                        value={search}
-                        onChange={(e) => setSearch(e.target.value)}
-                        className="pl-10 bg-surface border-border hover:border-border-strong focus-visible:ring-ring/30 rounded-xl"
-                    />
-                </div>
-
-                <div className="flex items-center gap-1 bg-surface p-1.5 rounded-xl border border-border shadow-inner">
-                    <button
-                        onClick={() => setWeekOffset(prev => prev - 4)}
-                        className="p-1.5 hover:bg-surface rounded-lg text-muted-foreground hover:text-foreground transition-all"
-                        title="-1 Mois"
-                    >
-                        <ChevronsLeft className="w-4 h-4" />
-                    </button>
-                    <button
-                        onClick={() => setWeekOffset(prev => prev - 1)}
-                        className="p-1.5 hover:bg-surface rounded-lg text-muted-foreground hover:text-foreground transition-all"
-                        title="-1 Semaine"
-                    >
-                        <ChevronLeft className="w-5 h-5" />
-                    </button>
-                    <Popover>
-                        <PopoverTrigger asChild>
-                            <div className="px-4 text-sm font-black text-foreground min-w-[180px] text-center flex items-center justify-center gap-2 cursor-pointer hover:text-info  transition-all duration-300 group/week" title="Choisir un mois">
-                                <CalendarDays className={cn(
-                                    "w-4 h-4 transition-colors",
-                                    weekOffset === 0 ? "text-info" : "text-muted-foreground group-hover:text-info"
-                                )} />
-                                <span className="uppercase tracking-widest italic">
-                                    {weekOffset === 0 ? "Cette semaine" : format(currentMonday, "d MMM", { locale: fr }) + " - " + format(endOfWeek(currentMonday, { weekStartsOn: 1 }), "d MMM yyyy", { locale: fr })}
-                                </span>
-                            </div>
-                        </PopoverTrigger>
-                        <PopoverContent className="w-[320px] p-4 glass-premium border-border shadow-2xl overflow-hidden" align="center">
-                            <div className="noise-overlay absolute inset-0 opacity-[0.03] pointer-events-none" />
-                            <div className="relative z-10">
-                                <div className="flex items-center gap-2 mb-4">
-                                    <div className="w-8 h-8 rounded-lg bg-info/10 flex items-center justify-center border border-info/20">
-                                        <Sparkles className="w-4 h-4 text-info" />
-                                    </div>
-                                    <h4 className="text-caption font-black uppercase text-muted-foreground tracking-[0.2em]">Sauter vers un mois</h4>
-                                </div>
-                                
-                                <div className="grid grid-cols-2 gap-2">
-                                    {[0, 1, 2, 3, 4, 5].map((monthAdd) => {
-                                        const targetMonth = addMonths(new Date(), monthAdd);
-                                        const isActive = isSameMonth(targetMonth, currentMonday);
-                                        
-                                        return (
-                                            <button
-                                                key={monthAdd}
-                                                onClick={() => {
-                                                    const now = new Date();
-                                                    const startOfTarget = startOfMonth(targetMonth);
-                                                    const mondayOfTarget = startOfWeek(startOfTarget, { weekStartsOn: 1 });
-                                                    const mondayOfNow = startOfWeek(now, { weekStartsOn: 1 });
-                                                    const offset = differenceInWeeks(mondayOfTarget, mondayOfNow);
-                                                    setWeekOffset(offset);
-                                                }}
-                                                className={cn(
-                                                    "group/m relative flex flex-col items-center justify-center p-3 rounded-xl border transition-all duration-300 h-20 overflow-hidden",
-                                                    isActive
-                                                        ? "bg-info/20 border-info/40 "
-                                                        : "bg-surface border-border hover:bg-surface hover:border-border"
-                                                )}
-                                            >
-                                                <span className={cn(
-                                                    "text-caption font-black uppercase tracking-widest transition-colors",
-                                                    isActive ? "text-info" : "text-muted-foreground group-hover/m:text-foreground"
-                                                )}>
-                                                    {format(targetMonth, "yyyy")}
-                                                </span>
-                                                <span className={cn(
-                                                    "text-sm font-black uppercase transition-all",
-                                                    isActive ? "text-foreground scale-110" : "text-muted-foreground group-hover/m:text-foreground"
-                                                )}>
-                                                    {format(targetMonth, "MMMM", { locale: fr })}
-                                                </span>
-                                                {isActive && (
-                                                    <div className="absolute -bottom-4 -right-4 w-12 h-12 bg-info/20 blur-xl rounded-full" />
-                                                )}
-                                            </button>
-                                        );
-                                    })}
-                                </div>
-
-                                <button 
-                                    onClick={() => setWeekOffset(0)}
-                                    className="w-full mt-4 p-2 rounded-lg border border-border bg-surface hover:bg-surface text-caption font-black uppercase tracking-widest text-muted-foreground hover:text-foreground transition-all flex items-center justify-center gap-2"
-                                >
-                                    <ChevronsLeft className="w-3 h-3" />
-                                    Retour au présent
-                                </button>
-                            </div>
-                        </PopoverContent>
-                    </Popover>
-                    <button
-                        onClick={() => setWeekOffset(prev => prev + 1)}
-                        className="p-1.5 hover:bg-surface rounded-lg text-muted-foreground hover:text-foreground transition-all"
-                        title="+1 Semaine"
-                    >
-                        <ChevronRight className="w-5 h-5" />
-                    </button>
-                    <button
-                        onClick={() => setWeekOffset(prev => prev + 4)}
-                        className="p-1.5 hover:bg-surface rounded-lg text-muted-foreground hover:text-foreground transition-all"
-                        title="+1 Mois"
-                    >
-                        <ChevronsRight className="w-4 h-4" />
-                    </button>
-                </div>
-            </div>
-
-            {/* Calendar Grid — virtualisé (#98) : seule la fenêtre visible est rendue */}
-            <div className="relative rounded-2xl border border-border bg-background/40 overflow-hidden">
-                <div
-                    ref={scrollContainerRef}
-                    onScroll={(e) => setScrollTop(e.currentTarget.scrollTop)}
-                    className="max-h-[68vh] overflow-auto premium-scrollbar overscroll-contain scroll-smooth"
-                >
-                    <div className="min-w-[800px]">
-                        {/* En-tête sticky */}
-                        <div className="sticky top-0 z-20 grid grid-cols-[16rem_repeat(7,1fr)] border-b border-border bg-surface/95 backdrop-blur">
-                            <div className="px-5 py-3 flex items-center">
-                                <span className="text-caption font-bold text-muted-foreground uppercase tracking-wider">Membre</span>
-                            </div>
-                            {DAYS_OF_WEEK.map(day => {
-                                const date = weekDates[day];
-                                const today = isToday(date);
-                                return (
-                                    <div key={day} className={cn("px-2 py-3 text-center border-l border-border", today && "bg-info/[0.05]")}>
-                                        <div className="flex flex-col items-center gap-0.5">
-                                            <span className={cn("text-caption font-semibold uppercase leading-none", today ? "text-info" : "text-muted-foreground")}>
-                                                {format(date, "EEE", { locale: fr })}
-                                            </span>
-                                            <span className={cn("text-lg font-bold leading-none", today ? "text-foreground" : "text-foreground")}>
-                                                {format(date, "d")}
-                                            </span>
-                                        </div>
-                                    </div>
-                                );
-                            })}
+        <div ref={boardRef} className="space-y-4">
+            <div className="da-planning-toolbar flex flex-col gap-3 p-4">
+                <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+                    <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                        <div className="relative w-full sm:w-64">
+                            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+                            <Input
+                                placeholder="Chercher un membre, une classe..."
+                                aria-label="Chercher un membre"
+                                value={search}
+                                onChange={(e) => {
+                                    setSearch(e.target.value);
+                                    setVisibleCount(PAGE_SIZE);
+                                }}
+                                className="da-planning-search h-10 pl-9 text-xs"
+                            />
                         </div>
-                        {/* Corps virtualisé : seules les lignes visibles (+ overscan) sont montées */}
-                        <div className="relative" style={{ height: totalRows * ROW_HEIGHT }}>
-                            {visibleMembers.map((member, i) => {
-                                const rowIndex = startIndex + i;
-                                const isHighlighted = !!highlightProfileId && member.id === highlightProfileId;
-                                return (
-                                    <div
-                                        key={member.id}
-                                        className={cn(
-                                            "absolute left-0 right-0 grid grid-cols-[16rem_repeat(7,1fr)] border-b border-border transition-colors",
-                                            isHighlighted
-                                                ? "bg-success/[0.06] ring-1 ring-inset ring-success/40"
-                                                : "hover:bg-surface"
-                                        )}
-                                        style={{ top: rowIndex * ROW_HEIGHT, height: ROW_HEIGHT }}
+
+                        <div className="da-planning-nav flex items-center gap-1 p-1">
+                            <button
+                                type="button"
+                                onClick={() => setWeekOffset((prev) => prev - 4)}
+                                className="da-planning-iconbtn inline-flex h-11 w-11 items-center justify-center transition-colors"
+                                title="Semaine précédente (4)"
+                                aria-label="Reculer d'un mois"
+                            >
+                                <ChevronsLeft className="h-4 w-4" aria-hidden="true" />
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setWeekOffset((prev) => prev - 1)}
+                                className="da-planning-iconbtn inline-flex h-11 w-11 items-center justify-center transition-colors"
+                                title="Semaine précédente"
+                                aria-label="Semaine précédente"
+                            >
+                                <ChevronLeft className="h-5 w-5" aria-hidden="true" />
+                            </button>
+
+                            <Popover>
+                                <PopoverTrigger asChild>
+                                    <button
+                                        type="button"
+                                        className="da-planning-weekbtn flex h-11 min-w-0 items-center justify-center gap-2 px-3 text-xs font-semibold transition-colors sm:min-w-[190px]"
+                                        title="Choisir un mois"
                                     >
-                                        <div className="px-4 flex items-center overflow-hidden">
-                                            <Link
-                                                href={`/dashboard/${guildId}/members/${encodeURIComponent(member.pseudoDofus || member.id)}`}
-                                                className="flex items-center gap-3 min-w-0 w-full group/member outline-none"
-                                            >
-                                                <Avatar className="w-10 h-10 shrink-0 border border-border">
-                                                    <DiscordAvatarImage src={member.user?.image} />
-                                                    <AvatarFallback className="bg-surface text-xs font-bold text-muted-foreground">
-                                                        {(member.pseudoDofus || member.discordNickname || member.user?.name || "?").substring(0, 2).toUpperCase()}
-                                                    </AvatarFallback>
-                                                </Avatar>
-                                                <div className="flex flex-col min-w-0">
-                                                    <div className="flex items-center gap-1.5 min-w-0">
-                                                        <span className="font-semibold text-foreground text-body-sm truncate group-hover/member:text-info transition-colors">
-                                                            {member.pseudoDofus || member.discordNickname || member.user?.name}
-                                                        </span>
-                                                        {isHighlighted && (
-                                                            <span className="shrink-0 text-caption font-bold text-success bg-success/15 border border-success/30 rounded-full px-1.5 py-0.5">Vous</span>
-                                                        )}
-                                                    </div>
-                                                    <span className="text-caption text-muted-foreground truncate">{member.roleName || "Membre"}</span>
-                                                </div>
-                                            </Link>
-                                        </div>
-                                        {DAYS_OF_WEEK.map(day => {
-                                            const onVacation = isVacation(member, weekDates[day]);
-                                            const slots = getMemberAvailabilityForDay(member, day);
-                                            const hasSlots = slots && slots.length > 0;
+                                        <CalendarDays
+                                            className={cn("h-4 w-4 shrink-0", weekOffset === 0 ? "da-planning-current" : "text-muted-foreground")}
+                                            aria-hidden="true"
+                                        />
+                                        <span className="truncate">
+                                            {weekOffset === 0
+                                                ? "Cette semaine"
+                                                : `${format(currentMonday, "d MMM", { locale: fr })} - ${format(endOfWeek(currentMonday, { weekStartsOn: 1 }), "d MMM yyyy", { locale: fr })}`}
+                                        </span>
+                                    </button>
+                                </PopoverTrigger>
+                                <PopoverContent className="w-[min(20rem,calc(100vw-2rem))] border-border bg-surface p-4" align="center">
+                                    <p className="mb-3 text-[11px] font-semibold text-muted-foreground">Sauter vers un mois</p>
+                                    <div className="grid grid-cols-2 gap-2">
+                                        {[0, 1, 2, 3, 4, 5].map((monthAdd) => {
+                                            const targetMonth = addMonths(new Date(), monthAdd);
+                                            const active = isSameMonth(targetMonth, currentMonday);
                                             return (
-                                                <div key={day} className="px-1.5 py-1.5 border-l border-border flex items-center justify-center">
-                                                    {onVacation ? (
-                                                        <div className="w-full h-full min-h-[60px] rounded-lg bg-info/10 border border-info/20 flex flex-col items-center justify-center gap-0.5" title={member.vacationReason ? `En congés : ${member.vacationReason}` : "En congés"}>
-                                                            <Plane className="w-4 h-4 text-info" />
-                                                            <span className="text-caption font-bold text-info/80">Absent</span>
-                                                        </div>
-                                                    ) : hasSlots ? (
-                                                        <div className="grid grid-cols-2 gap-1 w-full max-w-[125px]">
-                                                            {slots.slice(0, 4).map((slot: TimeSlot) => {
-                                                                const Info = SLOT_INFO[slot];
-                                                                const Icon = Info.icon;
-                                                                return (
-                                                                    <div
-                                                                        key={slot}
-                                                                        className={cn("flex items-center justify-center gap-1 px-1 py-0.5 rounded-md border text-[10px] font-bold shadow-xs transition-colors", Info.bg, Info.border)}
-                                                                        title={`${Info.label} (${Info.hours})`}
-                                                                    >
-                                                                        <Icon className={cn("w-3 h-3 shrink-0", Info.color)} />
-                                                                        <span className={cn("text-[9.5px] font-extrabold uppercase tracking-tight truncate", Info.color)}>{Info.shortLabel}</span>
-                                                                    </div>
-                                                                );
-                                                            })}
-                                                        </div>
-                                                    ) : (
-                                                        <div className="w-8 h-8 rounded-lg bg-surface/50 border border-dashed border-border flex items-center justify-center" title="Disponibilité non définie">
-                                                            <AlertCircle className="w-3.5 h-3.5 opacity-50" />
-                                                        </div>
+                                                <button
+                                                    key={monthAdd}
+                                                    type="button"
+                                                    onClick={() => {
+                                                        const now = new Date();
+                                                        const startOfTarget = startOfMonth(targetMonth);
+                                                        const mondayOfTarget = startOfWeek(startOfTarget, { weekStartsOn: 1 });
+                                                        const mondayOfNow = startOfWeek(now, { weekStartsOn: 1 });
+                                                        setWeekOffset(differenceInWeeks(mondayOfTarget, mondayOfNow));
+                                                    }}
+                                                    className={cn(
+                                                        "da-planning-month flex h-16 flex-col items-center justify-center px-2 text-center transition-colors",
+                                                        active && "da-planning-month--active",
                                                     )}
-                                                </div>
+                                                >
+                                                    <span className="text-[11px] text-muted-foreground">{format(targetMonth, "yyyy")}</span>
+                                                    <span className="text-xs font-semibold">{format(targetMonth, "MMMM", { locale: fr })}</span>
+                                                </button>
                                             );
                                         })}
                                     </div>
-                                );
-                            })}
-                            {totalRows === 0 && (
-                                <div className="absolute inset-x-0 top-0 p-8 text-center text-muted-foreground">
-                                    Aucun membre trouvé.
-                                </div>
-                            )}
+                                    <button
+                                        type="button"
+                                        onClick={() => setWeekOffset(0)}
+                                        className="da-planning-reset mt-3 flex h-10 w-full items-center justify-center gap-2 text-xs font-semibold transition-colors"
+                                    >
+                                        <ChevronsLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                                        Retour au présent
+                                    </button>
+                                </PopoverContent>
+                            </Popover>
+
+                            <button
+                                type="button"
+                                onClick={() => setWeekOffset((prev) => prev + 1)}
+                                className="da-planning-iconbtn inline-flex h-11 w-11 items-center justify-center transition-colors"
+                                title="Semaine suivante"
+                                aria-label="Semaine suivante"
+                            >
+                                <ChevronRight className="h-5 w-5" aria-hidden="true" />
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setWeekOffset((prev) => prev + 4)}
+                                className="da-planning-iconbtn inline-flex h-11 w-11 items-center justify-center transition-colors"
+                                title="Semaine suivante (4)"
+                                aria-label="Avancer d'un mois"
+                            >
+                                <ChevronsRight className="h-4 w-4" aria-hidden="true" />
+                            </button>
                         </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filtrer les membres">
+                        {([
+                            { key: "ALL", label: "Tous", count: total },
+                            { key: "AVAILABLE", label: "Dispos cette semaine", count: availableCount },
+                            { key: "VACATION", label: "En congés", count: vacationCount },
+                        ] as const).map((item) => (
+                            <button
+                                key={item.key}
+                                type="button"
+                                aria-pressed={memberFilter === item.key}
+                                onClick={() => {
+                                    setMemberFilter(item.key);
+                                    setVisibleCount(PAGE_SIZE);
+                                }}
+                                className="da-planning-filter inline-flex h-10 items-center gap-1.5 px-3 text-xs font-semibold transition-colors"
+                            >
+                                {item.label}
+                                <span className="text-[11px] text-muted-foreground">{item.count}</span>
+                            </button>
+                        ))}
                     </div>
                 </div>
             </div>
 
-            {/* Legend with explicit hours */}
-            <div className="flex flex-wrap items-center justify-center gap-4 px-4 py-3 bg-surface/80 border border-border rounded-xl text-xs font-medium text-muted-foreground shadow-sm">
-                {TIME_SLOTS.map(slot => {
-                    const Info = SLOT_INFO[slot];
-                    const Icon = Info.icon;
+            {/* Bandeau « Meilleurs créneaux » : calculé en useMemo sur les lignes filtrées */}
+            <section className="da-planning-best flex flex-col gap-2 p-4 sm:flex-row sm:items-center sm:justify-between" aria-label="Meilleurs créneaux de la semaine">
+                <div className="min-w-0">
+                    <h2 className="da-planning-best-title text-sm font-bold">Meilleurs créneaux</h2>
+                    <p className="text-[11px] text-muted-foreground">Créneaux où le plus de membres affichés sont disponibles cette semaine.</p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                    {bestSlots.length === 0 ? (
+                        <span className="text-xs text-muted-foreground">Aucune disponibilité renseignée sur les membres affichés.</span>
+                    ) : (
+                        bestSlots.map((item) => {
+                            const meta = PLANNING_SLOTS[item.slot];
+                            return (
+                                <button
+                                    key={`${item.day}-${item.slot}`}
+                                    type="button"
+                                    onClick={() => handleBestSlotClick(item.day)}
+                                    className="da-planning-best-chip inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs transition-colors"
+                                    title={`Voir ${DAY_SHORT[item.day]} — ${meta.label} (${meta.hours})`}
+                                >
+                                    <span className={cn("da-planning-slot da-planning-slot-dot h-2 w-2 shrink-0 rounded-full", meta.tone)} aria-hidden="true" />
+                                    <span className="font-semibold">{DAY_SHORT[item.day]}</span>
+                                    <span className="da-mono text-[11px]">{meta.shortHours}</span>
+                                    <span className="da-planning-best-count text-[11px] font-semibold">{item.count} dispo</span>
+                                </button>
+                            );
+                        })
+                    )}
+                </div>
+            </section>
+
+            {/* Vue mobile : un jour à la fois, aucun scroll horizontal */}
+            <div className="space-y-3 lg:hidden">
+                <div className="da-planning-daystrip grid grid-cols-7 gap-1 p-1.5" role="group" aria-label="Choisir un jour">
+                    {DAYS_OF_WEEK.map((day) => {
+                        const date = weekDates[day];
+                        const active = mobileDay === day;
+                        return (
+                            <button
+                                key={day}
+                                type="button"
+                                aria-pressed={active}
+                                onClick={() => setMobileDay(day)}
+                                className="da-planning-daytab flex min-h-[52px] flex-col items-center justify-center gap-0.5 px-1 py-1 text-center transition-colors"
+                            >
+                                <span className="text-[10px] font-semibold">{DAY_SHORT[day]}</span>
+                                <span className={cn("text-sm font-bold", isToday(date) && "text-info")}>{format(date, "d")}</span>
+                            </button>
+                        );
+                    })}
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-[11px] text-muted-foreground">
+                    <span className="font-semibold text-foreground">{format(weekDates[mobileDay], "EEEE d MMMM", { locale: fr })}</span>
+                    <span className="da-planning-day-summary">
+                        <span className="da-planning-day-summary-available">{mobileSummary.available} dispo</span>
+                        <span aria-hidden="true"> · </span>
+                        <span>{mobileSummary.absent} absent</span>
+                    </span>
+                </div>
+
+                <div className="da-planning-board da-planning-mobile-list">
+                    {visibleRows.map((row) => {
+                        const member = row.member;
+                        const dayState = row.week.days[mobileDay];
+                        const highlighted = !!highlightProfileId && member.id === highlightProfileId;
+                        return (
+                            <div
+                                key={member.id}
+                                className={cn(
+                                    "da-planning-mobile-row flex items-center justify-between gap-3 p-3 [content-visibility:auto] [contain-intrinsic-size:auto_64px]",
+                                    highlighted && "da-planning-mobile-row--self",
+                                )}
+                            >
+                                <div className="min-w-0 flex-1">
+                                    <MemberIdentity member={member} guildId={guildId} highlighted={highlighted} />
+                                </div>
+                                <div className="w-24 shrink-0 sm:w-32">
+                                    <SlotCell
+                                        vacation={dayState.vacation}
+                                        slots={dayState.slots}
+                                        vacationReason={member.vacationReason ?? null}
+                                    />
+                                </div>
+                            </div>
+                        );
+                    })}
+
+                    {rows.length === 0 && (
+                        <div className="p-8 text-center text-xs text-muted-foreground">
+                            Aucun membre trouvé.
+                        </div>
+                    )}
+                </div>
+            </div>
+
+            {/* Vue desktop : grille 7 jours dans le flux de la page (aucun scroll imbriqué) */}
+            <div className="hidden da-planning-board lg:block">
+                <div className="da-planning-board-head sticky top-0 z-10 grid grid-cols-[minmax(12rem,15rem)_repeat(7,minmax(0,1fr))]">
+                    <div className="flex items-center px-4 py-3">
+                        <span className="text-[11px] font-semibold text-muted-foreground">Membre</span>
+                    </div>
+                    {DAYS_OF_WEEK.map((day) => {
+                        const date = weekDates[day];
+                        const today = todayDays.has(day);
+                        const summary = summaries[day];
+                        return (
+                            <div key={day} className={cn("da-planning-dayhead px-2 py-2.5 text-center", today && "da-planning-dayhead--today")}>
+                                <div className="flex flex-col items-center gap-0.5">
+                                    <span className={cn("text-[10px] font-semibold", today ? "text-info" : "text-muted-foreground")}>
+                                        {DAY_SHORT[day]}
+                                    </span>
+                                    <span className="text-sm font-bold text-foreground">{format(date, "d MMM", { locale: fr })}</span>
+                                    <span className="da-planning-day-summary text-[10px]">
+                                        <span className="da-planning-day-summary-available">{summary.available} dispo</span>
+                                        <span aria-hidden="true"> · </span>
+                                        <span className="text-muted-foreground">{summary.absent} absent</span>
+                                    </span>
+                                </div>
+                            </div>
+                        );
+                    })}
+                </div>
+
+                {visibleRows.map((row) => {
+                    const member = row.member;
+                    return (
+                        <DesktopRow
+                            key={member.id}
+                            row={row}
+                            guildId={guildId}
+                            highlighted={!!highlightProfileId && member.id === highlightProfileId}
+                            todayDays={todayDays}
+                        />
+                    );
+                })}
+
+                {rows.length === 0 && (
+                    <div className="p-8 text-center text-xs text-muted-foreground">Aucun membre trouvé.</div>
+                )}
+            </div>
+
+            {remaining > 0 && (
+                <div className="flex justify-center">
+                    <button
+                        type="button"
+                        onClick={() => setVisibleCount((prev) => prev + PAGE_SIZE)}
+                        className="da-planning-more inline-flex h-10 items-center justify-center px-4 text-xs font-semibold transition-colors"
+                    >
+                        Afficher {Math.min(remaining, PAGE_SIZE)} membres de plus ({remaining} restants)
+                    </button>
+                </div>
+            )}
+
+            <div className="da-planning-legend flex flex-wrap items-center justify-center gap-x-4 gap-y-2 px-4 py-3 text-xs text-muted-foreground">
+                {PLANNING_SLOT_ORDER.map((slot) => {
+                    const info = PLANNING_SLOTS[slot];
+                    const Icon = SLOT_ICONS[info.icon];
                     return (
                         <div key={slot} className="flex items-center gap-1.5">
-                            <div className={cn("flex items-center justify-center w-5 h-5 rounded-md border", Info.bg, Info.border)}>
-                                <Icon className={cn("w-3 h-3", Info.color)} />
-                            </div>
-                            <span className="font-semibold text-foreground">{Info.label}</span>
-                            <span className="text-caption text-muted-foreground">({Info.hours})</span>
+                            <span className={cn("da-planning-slot da-planning-slot-chip flex h-5 w-5 items-center justify-center", info.tone)}>
+                                <Icon className="h-3 w-3" aria-hidden="true" />
+                            </span>
+                            <span className="font-semibold text-foreground">{info.label}</span>
+                            <span className="text-[11px] text-muted-foreground">({info.hours})</span>
                         </div>
                     );
                 })}
-                <div className="h-4 w-px bg-border mx-1 hidden sm:block" />
-                <div className="flex items-center gap-1.5 text-info">
-                    <Plane className="w-3.5 h-3.5" />
-                    <span className="font-semibold">Absent (Congés)</span>
+                <span className="hidden h-4 w-px bg-border sm:block" />
+                <div className="da-planning-absence flex items-center gap-1.5 px-1.5 py-0.5">
+                    <Plane className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span className="font-semibold">Absent (congés)</span>
                 </div>
                 <div className="flex items-center gap-1.5 text-muted-foreground">
-                    <AlertCircle className="w-3.5 h-3.5 opacity-50" />
+                    <span className="da-planning-empty flex h-5 w-5 items-center justify-center text-[11px]" aria-hidden="true">—</span>
                     <span>Non défini</span>
                 </div>
             </div>

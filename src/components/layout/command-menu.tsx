@@ -20,7 +20,6 @@ import {
     Compass,
     Shield,
     Database,
-    Package,
     Handshake,
     Calendar,
     Zap,
@@ -105,7 +104,6 @@ export function CommandMenu({ guildId, user }: CommandMenuProps) {
     const pageResults = results.filter(r => r.type === "PAGE");
     const gameDataResults = results.filter(r => r.type === "GAME_DATA");
     const serviceResults = results.filter(r => r.type === "SERVICE");
-    const vaultResults = results.filter(r => r.type === "VAULT");
     const loanResults = results.filter(r => r.type === "LOAN");
     const skinResults = results.filter(r => r.type === "SKIN");
     const eventResults = results.filter(r => r.type === "EVENT");
@@ -267,23 +265,8 @@ export function CommandMenu({ guildId, user }: CommandMenuProps) {
                                 </CommandGroup>
                             )}
 
-                            {(vaultResults.length > 0 || loanResults.length > 0) && (
-                                <CommandGroup heading={<span className="text-info font-black tracking-widest uppercase text-caption px-2 mb-2 block">Coffre & Prêts</span>}>
-                                    {vaultResults.map((r) => (
-                                        <CommandItem 
-                                            key={r.id} 
-                                            onSelect={() => runCommand(() => router.push(r.href))}
-                                            className="group mx-1 my-0.5 p-2.5 rounded-xl data-[selected=true]:bg-surface border border-transparent transition-all"
-                                        >
-                                            <div className="w-8 h-8 rounded-lg border border-info/20 bg-info/10 flex items-center justify-center mr-3 shrink-0">
-                                                <Package className="h-4 w-4 text-info" />
-                                            </div>
-                                            <div className="flex flex-col min-w-0">
-                                                <span className="font-bold text-foreground truncate text-sm group-hover:text-info transition-colors">{r.title}</span>
-                                                {r.subtitle && <span className="text-caption text-muted-foreground truncate">{r.subtitle}</span>}
-                                            </div>
-                                        </CommandItem>
-                                    ))}
+                            {loanResults.length > 0 && (
+                                <CommandGroup heading={<span className="text-info font-black tracking-widest uppercase text-caption px-2 mb-2 block">Prêts</span>}>
                                     {loanResults.map((r) => (
                                         <CommandItem 
                                             key={r.id} 

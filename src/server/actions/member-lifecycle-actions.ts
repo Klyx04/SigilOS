@@ -77,6 +77,9 @@ export interface LifecycleMemberSummary {
     /** Vacances déclarées (édition staff depuis la modale membre). */
     vacationStart: string | null;
     vacationEnd: string | null;
+    /** Traçabilité d'envoi de l'embed de bienvenue par le staff. */
+    welcomeSentAt: string | null;
+    welcomeSentByName: string | null;
 }
 
 export interface RecruiterLeaderboardEntry {
@@ -310,6 +313,8 @@ export async function getGuildLifecycleData(guildId: string): Promise<ActionResp
                 discordVoiceTimeWeekly: true,
                 vacationStart: true,
                 vacationEnd: true,
+                welcomeSentAt: true,
+                welcomeSentByName: true,
                 user: {
                     select: {
                         name: true,
@@ -395,6 +400,8 @@ export async function getGuildLifecycleData(guildId: string): Promise<ActionResp
                 discordVoiceTimeWeekly: p.discordVoiceTimeWeekly || 0,
                 vacationStart: p.vacationStart ? p.vacationStart.toISOString() : null,
                 vacationEnd: p.vacationEnd ? p.vacationEnd.toISOString() : null,
+                welcomeSentAt: p.welcomeSentAt ? p.welcomeSentAt.toISOString() : null,
+                welcomeSentByName: p.welcomeSentByName ?? null,
             };
         });
 
@@ -491,6 +498,8 @@ export interface RegistryDiscordEntry {
     recruitedById: string | null;
     trialValidated: boolean;
     trialEndsAt: string | null;
+    welcomeSentAt: string | null;
+    welcomeSentByName: string | null;
     mules: MemberAltInfo[];
     comments: RegistryComment[];
 }
@@ -687,6 +696,8 @@ export async function getMemberRegistryDiscordIndex(
                           recruitedById: entry.recruitedById,
                           trialValidated: entry.trialValidated,
                           trialEndsAt: entry.trialEndsAt ? entry.trialEndsAt.toISOString() : null,
+                          welcomeSentAt: entry.welcomeSentAt ? entry.welcomeSentAt.toISOString() : null,
+                          welcomeSentByName: entry.welcomeSentByName ?? null,
                           mules: normalizeMules(entry.altPseudos),
                           comments: commentsByDiscordId.get(discordId) ?? [],
                       }
@@ -1742,6 +1753,8 @@ export type MemberDiscordPresence = {
     noteMonthly: string | null;
     /** Mesure brute (tous les membres) — `null` tant que le bot n'a jamais vu la personne. */
     memberActivity: MemberActivitySnapshot | null;
+    /** Date de la toute première mesure observée par le bot sur cette guilde (transparence). */
+    measuredSinceAt: string | null;
 };
 
 const UNTRACKED_PRESENCE: MemberDiscordPresence = {
@@ -1763,6 +1776,7 @@ const UNTRACKED_PRESENCE: MemberDiscordPresence = {
     noteWeekly: null,
     noteMonthly: null,
     memberActivity: null,
+    measuredSinceAt: null,
 };
 
 /** Lit la ligne `DiscordMemberActivity` d'un membre (tous, inscrit ou non) — lot 7. */
@@ -1827,6 +1841,15 @@ export async function getMemberDiscordPresence(
         if (!guild) return { success: false, error: "Guilde introuvable" };
 
         const target = resolveRegistryTarget(parsed.data as RegistrySubject);
+        const guildStart = await db.discordMemberActivity
+            .aggregate({
+                where: { guildId: guild.id },
+                _min: { firstSeenAt: true },
+            })
+            .catch(() => null);
+        const measuredSinceAt = guildStart?._min.firstSeenAt
+            ? guildStart._min.firstSeenAt.toISOString()
+            : null;
 
         // Membre Discord sans profil : la mesure « tous membres » (lot 7) répond seule.
         if (target.kind !== "profile") {
@@ -1843,6 +1866,7 @@ export async function getMemberDiscordPresence(
                     lastMessageAt: activity.lastMessageAt,
                     lastVoiceAt: activity.lastVoiceAt,
                     memberActivity: activity,
+                    measuredSinceAt,
                 },
             };
         }
@@ -1897,6 +1921,11 @@ export async function getMemberDiscordPresence(
         const profileWeekly = resolveDiscordPresenceProfile(counters, "weekly");
         const profileMonthly = resolveDiscordPresenceProfile(counters, "monthly");
         const iso = (d: Date | null) => (d ? d.toISOString() : null);
+        const pickLatestIso = (a: string | null, b: string | null): string | null => {
+            if (!a) return b;
+            if (!b) return a;
+            return new Date(a).getTime() >= new Date(b).getTime() ? a : b;
+        };
 
         return {
             success: true,
@@ -1911,14 +1940,15 @@ export async function getMemberDiscordPresence(
                 repliesTotal: counters.repliesTotal,
                 reactionsReceivedTotal: counters.reactionsReceivedTotal,
                 streamTotal: counters.streamTotal,
-                lastMessageAt: iso(profile.lastDiscordMessageAt),
-                lastVoiceAt: iso(profile.lastDiscordVoiceAt),
+                lastMessageAt: pickLatestIso(iso(profile.lastDiscordMessageAt), memberActivity?.lastMessageAt ?? null),
+                lastVoiceAt: pickLatestIso(iso(profile.lastDiscordVoiceAt), memberActivity?.lastVoiceAt ?? null),
                 lastReactionAt: iso(profile.lastDiscordReactionAt),
                 profileWeekly,
                 profileMonthly,
                 noteWeekly: describePresenceProfile(profileWeekly, "weekly"),
                 noteMonthly: describePresenceProfile(profileMonthly, "monthly"),
                 memberActivity,
+                measuredSinceAt,
             },
         };
     } catch (err: unknown) {

@@ -1,9 +1,9 @@
 'use client';
-// dark-locked — module volontairement sombre (V2 Dual-Theme Phase 2C)
 
-import React from 'react';
-import { Clock, Trophy, CheckCircle2, Loader2, Eye, MapPin, Lock } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Clock, Trophy, CheckCircle2, Loader2, Eye, Lock } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useReducedMotion } from '@/lib/use-reduced-motion';
 
 interface Participant {
     userId: string;
@@ -42,71 +42,93 @@ export default function GeoguesserHUD({
     const activePlayers = participants.filter(p => !p.isSpectator && p.isConnected !== false);
     const guessedCount = activePlayers.filter(p => p.hasGuessed).length;
     const totalActive = activePlayers.length;
+    const reducedMotion = useReducedMotion();
+
+    // Le plafond de la jauge suit le plus grand temps vu dans la manche (aucune
+    // prop supplémentaire : le parent n'est pas modifié par ce lot).
+    const [timeCeiling, setTimeCeiling] = useState(() => Math.max(timeLeft, 1));
+    useEffect(() => {
+        setTimeCeiling(prev => (timeLeft > prev ? timeLeft : prev));
+    }, [timeLeft]);
+
+    const safeTime = Math.max(0, timeLeft);
+    const gaugePercent = Math.min(100, Math.max(0, (safeTime / Math.max(timeCeiling, 1)) * 100));
+    const isUrgent = timeLeft <= 5;
+    const isWarn = timeLeft <= 10 && !isUrgent;
 
     return (
-        <div className="flex flex-col items-center gap-2 pointer-events-auto select-none">
+        <div
+            data-da="wakfu"
+            data-block="emeraude"
+            data-quality={reducedMotion ? "low" : "high"}
+            className="da-portal da-minijeux-hud"
+        >
             {/* Top Bar: Round + Timer + Score */}
-            <div className="flex items-center justify-center gap-2 sm:gap-3 bg-surface/90 backdrop-blur-md border border-border p-1.5 sm:p-2 rounded-2xl shadow-2xl">
-                {/* Round */}
-                <div className="flex items-center gap-2 px-3 py-1.5 bg-background/80 rounded-xl border border-border">
-                    <span className="text-caption font-bold text-muted-foreground uppercase">Round</span>
-                    <span className="text-sm font-black text-foreground">
-                        {round}<span className="text-muted-foreground font-normal text-xs">/{maxRounds}</span>
+            <div className="da-minijeux-hud-bar">
+                <div className="da-minijeux-hud-chip">
+                    <span>Round</span>
+                    <span className="da-minijeux-hud-value">
+                        {round}
+                        <small> / {maxRounds}</small>
                     </span>
                 </div>
 
-                {/* Timer — plus visible en jeu (#126) */}
-                <div className={cn(
-                    "flex items-center gap-2.5 px-5 py-2 rounded-xl border transition-all",
-                    timeLeft <= 5
-                        ? "bg-rose-500/25 border-rose-500/60 text-rose-500 animate-pulse"
-                        : timeLeft <= 10
-                            ? "bg-amber-500/25 border-amber-500/50 text-amber-500"
-                            : "bg-background/80 border-border text-foreground"
-                )}>
-                    <Clock size={18} className={cn("shrink-0", timeLeft <= 5 && "animate-spin")} />
-                    <span className="text-lg font-black font-mono tabular-nums leading-none">
-                        {timeLeft}s
-                    </span>
+                {/* Timer — fil de sève linéaire (plus de pulse) */}
+                <div
+                    className="da-minijeux-hud-timer"
+                    data-warn={isWarn ? "true" : undefined}
+                    data-urgent={isUrgent ? "true" : undefined}
+                >
+                    <div className="da-minijeux-hud-timer-top">
+                        <Clock size={15} aria-hidden="true" />
+                        <span>{safeTime}s</span>
+                    </div>
+                    <div
+                        className="da-minijeux-sap-track"
+                        role="progressbar"
+                        aria-label="Temps restant"
+                        aria-valuemin={0}
+                        aria-valuemax={timeCeiling}
+                        aria-valuenow={safeTime}
+                    >
+                        <span className="da-minijeux-sap-fill" style={{ width: `${gaugePercent}%` }} />
+                    </div>
                 </div>
 
-                {/* Score */}
-                <div className="flex items-center gap-2 px-3 py-1.5 bg-background/80 rounded-xl border border-border">
-                    <Trophy size={14} className="text-amber-500" />
-                    <span className="text-caption font-bold text-muted-foreground uppercase hidden sm:inline">Score</span>
-                    <span className="text-sm font-black text-amber-500 font-mono">
-                        {score}
-                    </span>
+                <div className="da-minijeux-hud-chip">
+                    <Trophy size={13} className="da-minijeux-amber" aria-hidden="true" />
+                    <span>Score</span>
+                    <span className="da-minijeux-hud-value">{score}</span>
                 </div>
             </div>
 
             {/* Sub-bar: Player Progress & Validation Status in Multiplayer */}
             {activePlayers.length > 1 && gamePhase === 'playing' && (
-                <div className="flex items-center gap-2 px-3 py-1 bg-surface/80 backdrop-blur-md border border-border rounded-full text-xs shadow-lg animate-in fade-in duration-200">
-                    <span className="text-muted-foreground text-caption font-medium">
-                        Validations : <strong className="text-foreground font-bold">{guessedCount}/{totalActive}</strong>
+                <div className="da-minijeux-hud-sub">
+                    <span className="da-minijeux-hud-sub-label">
+                        Validations : <strong>{guessedCount}/{totalActive}</strong>
                     </span>
 
-                    <div className="h-3 w-px bg-border mx-1" />
+                    <span className="da-minijeux-hud-chip-sep" aria-hidden="true" />
 
-                    <div className="flex items-center gap-1.5 overflow-x-auto max-w-[280px] sm:max-w-md custom-scrollbar">
+                    <div className="da-minijeux-hud-players da-minijeux-scroll">
                         {activePlayers.map((p) => {
                             const isMe = p.userId === currentUserId;
                             return (
                                 <div
                                     key={p.userId}
-                                    className={cn(
-                                        "flex items-center gap-1 px-2 py-0.5 rounded-full text-caption border transition-all",
-                                        p.hasGuessed
-                                            ? "bg-emerald-500/20 border-emerald-500/30 text-emerald-600 dark:text-emerald-300"
-                                            : "bg-background border-border text-muted-foreground"
-                                    )}
+                                    className="da-minijeux-player-chip"
+                                    data-guessed={p.hasGuessed ? "true" : undefined}
                                     title={`${p.userName} : ${p.hasGuessed ? 'A validé son choix' : 'En recherche...'}`}
                                 >
                                     {p.hasGuessed ? (
-                                        <CheckCircle2 size={10} className="text-emerald-500 shrink-0" />
+                                        <CheckCircle2 size={10} aria-hidden="true" />
                                     ) : (
-                                        <Loader2 size={10} className="animate-spin text-muted-foreground shrink-0" />
+                                        <Loader2
+                                            size={10}
+                                            aria-hidden="true"
+                                            className={cn('shrink-0', !reducedMotion && 'da-minijeux-spin')}
+                                        />
                                     )}
                                     <span className="truncate max-w-[70px] font-medium">
                                         {isMe ? 'Toi' : p.userName}
@@ -120,16 +142,16 @@ export default function GeoguesserHUD({
 
             {/* Personal Status Badge if Guessed */}
             {hasGuessed && gamePhase === 'playing' && (
-                <div className="flex items-center gap-1.5 px-3 py-1 bg-emerald-950/80 border border-emerald-500/40 text-emerald-300 text-caption font-bold rounded-full shadow-lg backdrop-blur-sm animate-in fade-in zoom-in-95">
-                    <Lock size={12} className="text-emerald-400" />
+                <div className="da-minijeux-hud-status">
+                    <Lock size={12} aria-hidden="true" />
                     <span>Position validée ! En attente de la fin du tour...</span>
                 </div>
             )}
 
             {/* Spectators indicator */}
             {spectators.length > 0 && (
-                <div className="flex items-center gap-1 text-caption text-zinc-500 font-medium">
-                    <Eye size={12} />
+                <div className="da-minijeux-hud-spectators">
+                    <Eye size={12} aria-hidden="true" />
                     <span>{spectators.length} spectateur{spectators.length > 1 ? 's' : ''}</span>
                 </div>
             )}

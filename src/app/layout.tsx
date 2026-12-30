@@ -135,6 +135,7 @@ export const viewport: Viewport = {
 
 import { auth } from "@/auth";
 import { SupportOrb } from "@/components/shared/support-orb";
+import { SeasonalDecor } from "@/components/shared/seasonal-decor";
 import { getPlatformConfig } from "@/server/actions/platform-config-actions";
 import { headers } from "next/headers";
 import { PwaRegistration, PwaInstallBanner } from "@/components/pwa/PwaRegistration";
@@ -180,6 +181,7 @@ export default async function RootLayout({
                 <PwaRegistration />
                 {/* Compteur anonyme des écrans publics (allowlist) — inerte partout ailleurs. */}
                 <PublicViewBeacon />
+                <SeasonalDecor config={platformConfig?.seasonalTheme ?? null} />
                 {children}
                 {donationsEnabled && <SupportOrb />}
                 <PwaInstallBanner />

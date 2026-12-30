@@ -5,7 +5,6 @@ import AccessDenied from "@/components/access-denied";
 import { isModuleEnabled } from "@/server/actions/module-actions";
 import { getServiceListings, getServiceRequests } from "@/server/actions/service-actions";
 import { getLoans } from "@/server/actions/loan-actions";
-import { getVaultEntries, getVaultBalance } from "@/server/actions/vault-actions";
 import { getServicesStatusPublic } from "@/server/actions/admin-actions";
 import { getServiceFeedbacks, getProviderRankings } from "@/server/actions/service-feedback-actions";
 import { resolveServiceRequestsChannelId } from "@/lib/service-discord";
@@ -13,7 +12,6 @@ import { PassagesClient } from "./_components/passages-client";
 import { db } from "@/lib/prisma";
 import { UnifiedModuleHeader } from "@/components/layout/unified-module-header";
 import { ModuleHelpActions } from "@/components/doc/module-help-actions";
-import { ModuleTourReplayButton } from "@/components/tour/module-tour-replay-button";
 import { ConciergeBell } from "lucide-react";
 import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
 
@@ -32,12 +30,10 @@ export default async function ServicesPage({ params }: { params: Promise<{ guild
     }
 
     // Fetch all data in parallel
-    const [listingsRes, requestsRes, loansRes, vaultRes, vaultBalanceRes, statusRes, feedbacksRes, rankingsRes, guildConfig] = await Promise.all([
+    const [listingsRes, requestsRes, loansRes, statusRes, feedbacksRes, rankingsRes, guildConfig] = await Promise.all([
         getServiceListings(guildId),
         getServiceRequests(guildId),
         getLoans(guildId),
-        getVaultEntries(guildId),
-        getVaultBalance(guildId),
         getServicesStatusPublic(guildId),
         getServiceFeedbacks(guildId),
         getProviderRankings(guildId),
@@ -48,7 +44,6 @@ export default async function ServicesPage({ params }: { params: Promise<{ guild
                 servicesNotifyChannelId: true,
                 servicesRequestsChannelId: true,
                 servicesListingsChannelId: true,
-                vaultNotifyChannelId: true,
             },
         }),
     ]);
@@ -61,7 +56,6 @@ export default async function ServicesPage({ params }: { params: Promise<{ guild
     const servicesDiscordConfigured = !!requestsChannelId;
     const listingsDiscordConfigured = !!guildConfig?.servicesListingsChannelId;
     const loansDiscordConfigured = !!guildConfig?.loansNotifyChannelId;
-    const vaultDiscordConfigured = !!guildConfig?.vaultNotifyChannelId;
 
     // #71 — prévisu du salon : résout le nom du canal « prêts » pour l'afficher dans la modale.
     let loansChannelName: string | null = null;
@@ -80,13 +74,19 @@ export default async function ServicesPage({ params }: { params: Promise<{ guild
             <div data-tour="services-header">
                 <UnifiedModuleHeader
                     title="Services & Artisans"
-                    description="Commandez des services, empruntez du kamas et gérez la banque de guilde."
+                    description="Commandez des services, empruntez du kamas et partagez vos avis."
                     icon={ConciergeBell}
                     backHref={`/dashboard/${guildId}`}
+                    sceneSrc="/assets/illustrations/services/entete-services.webp"
+                    className="da-services-header"
                     actions={
-                        <div className="flex items-center gap-2">
-                            <ModuleHelpActions docSlug="services" docTitle="Services & Artisans" tourPhase="services" />
-                            <ModuleTourReplayButton phase="services" />
+                        <div className="flex items-center h-9 overflow-hidden rounded-lg border border-border bg-surface/40">
+                            <ModuleHelpActions
+                                docSlug="services"
+                                docTitle="Services & Artisans"
+                                tourPhase="services"
+                                appearance="grouped"
+                            />
                         </div>
                     }
                     gouache
@@ -106,18 +106,14 @@ export default async function ServicesPage({ params }: { params: Promise<{ guild
                         feedbacks={feedbacksRes.success ? JSON.parse(JSON.stringify(feedbacksRes.data || [])) : []}
                         rankings={rankingsRes.success ? JSON.parse(JSON.stringify(rankingsRes.data || [])) : []}
                         loans={loansRes.success ? JSON.parse(JSON.stringify(loansRes.data || [])) : []}
-                        vaultEntries={vaultRes.success ? JSON.parse(JSON.stringify(vaultRes.data || [])) : []}
-                        vaultSummary={vaultBalanceRes.success ? JSON.parse(JSON.stringify(vaultBalanceRes.data || [])) : []}
                         maintenance={statusRes.success ? JSON.parse(JSON.stringify(statusRes.data)) : undefined}
                         servicesDiscordConfigured={servicesDiscordConfigured}
-                listingsDiscordConfigured={listingsDiscordConfigured}
+                        listingsDiscordConfigured={listingsDiscordConfigured}
                         loansDiscordConfigured={loansDiscordConfigured}
                         loansChannelName={loansChannelName}
-                        vaultDiscordConfigured={vaultDiscordConfigured}
                     />
                 </Suspense>
             </div>
         </div>
     );
 }
-

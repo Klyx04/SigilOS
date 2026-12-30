@@ -7,11 +7,10 @@ import { Badge } from "@/components/ui/badge";
 import { Loader2, Save, Hash, AlertTriangle } from "lucide-react";
 import { toast } from "sonner";
 import { UnsavedChangesGuard, isDirty } from "@/components/ui/unsaved-changes-guard";
-import { getLoansConfig, updateLoansChannel, getVaultConfig, updateVaultChannel, getServicesStatusConfig, updateServicesStatusConfig } from "@/server/actions/admin-actions";
+import { getLoansConfig, updateLoansChannel, getServicesStatusConfig, updateServicesStatusConfig } from "@/server/actions/admin-actions";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-import { Separator } from "@/components/ui/separator";
 import { DiscordChannelPicker } from "@/components/shared/DiscordChannelPicker";
 
 interface LoansSettingsClientProps {
@@ -20,45 +19,37 @@ interface LoansSettingsClientProps {
 
 export function LoansSettingsClient({ guildId }: LoansSettingsClientProps) {
     const [channelId, setChannelId] = useState<string>("");
-    const [vaultChannelId, setVaultChannelId] = useState<string>("");
     const [isLoading, setIsLoading] = useState(true);
     const [isPending, startTransition] = useTransition();
     const [isConfigured, setIsConfigured] = useState(false);
-    const [vaultIsConfigured, setVaultIsConfigured] = useState(false);
 
-    // Maintenance States
+    // Maintenance States (Services + Prêts — le Coffre a été retiré du module)
     const [marketplaceEnabled, setMarketplaceEnabled] = useState(true);
     const [marketplaceMessage, setMarketplaceMessage] = useState("");
     const [loansEnabled, setLoansEnabled] = useState(true);
     const [loansMessage, setLoansMessage] = useState("");
-    const [vaultEnabled, setVaultEnabled] = useState(true);
-    const [vaultMessage, setVaultMessage] = useState("");
 
     // — Détection « modifications non sauvegardées » (snapshot chargé vs état courant)
     const [initialConfig, setInitialConfig] = useState<{
-        channelId: string; vaultChannelId: string;
+        channelId: string;
         marketplaceEnabled: boolean; marketplaceMessage: string;
         loansEnabled: boolean; loansMessage: string;
-        vaultEnabled: boolean; vaultMessage: string;
     } | null>(null);
     const hasUnsavedChanges = isDirty({
-        channelId, vaultChannelId,
+        channelId,
         marketplaceEnabled, marketplaceMessage: marketplaceMessage.trim(),
         loansEnabled, loansMessage: loansMessage.trim(),
-        vaultEnabled, vaultMessage: vaultMessage.trim(),
     }, initialConfig ? {
         ...initialConfig,
         marketplaceMessage: initialConfig.marketplaceMessage.trim(),
         loansMessage: initialConfig.loansMessage.trim(),
-        vaultMessage: initialConfig.vaultMessage.trim(),
     } : null);
 
     useEffect(() => {
         async function loadConfig() {
-            const [loansRes, vaultRes, servicesRes] = await Promise.all([
+            const [loansRes, servicesRes] = await Promise.all([
                 getLoansConfig(guildId),
-                getVaultConfig(guildId),
-                getServicesStatusConfig(guildId)
+                getServicesStatusConfig(guildId),
             ]);
 
             if (loansRes.success && loansRes.data) {
@@ -66,29 +57,19 @@ export function LoansSettingsClient({ guildId }: LoansSettingsClientProps) {
                 setIsConfigured(!!loansRes.data.loansNotifyChannelId);
             }
 
-            if (vaultRes.success && vaultRes.data) {
-                setVaultChannelId(vaultRes.data.vaultNotifyChannelId || "");
-                setVaultIsConfigured(!!vaultRes.data.vaultNotifyChannelId);
-            }
-
             if (servicesRes.success && servicesRes.data) {
                 setMarketplaceEnabled(servicesRes.data.serviceMarketplaceEnabled);
                 setMarketplaceMessage(servicesRes.data.serviceMarketplaceMessage || "");
                 setLoansEnabled(servicesRes.data.serviceLoansEnabled);
                 setLoansMessage(servicesRes.data.serviceLoansMessage || "");
-                setVaultEnabled(servicesRes.data.serviceVaultEnabled);
-                setVaultMessage(servicesRes.data.serviceVaultMessage || "");
             }
 
             setInitialConfig({
                 channelId: loansRes.success && loansRes.data ? (loansRes.data.loansNotifyChannelId || "") : "",
-                vaultChannelId: vaultRes.success && vaultRes.data ? (vaultRes.data.vaultNotifyChannelId || "") : "",
                 marketplaceEnabled: servicesRes.success && servicesRes.data ? servicesRes.data.serviceMarketplaceEnabled : true,
                 marketplaceMessage: servicesRes.success && servicesRes.data ? (servicesRes.data.serviceMarketplaceMessage || "") : "",
                 loansEnabled: servicesRes.success && servicesRes.data ? servicesRes.data.serviceLoansEnabled : true,
                 loansMessage: servicesRes.success && servicesRes.data ? (servicesRes.data.serviceLoansMessage || "") : "",
-                vaultEnabled: servicesRes.success && servicesRes.data ? servicesRes.data.serviceVaultEnabled : true,
-                vaultMessage: servicesRes.success && servicesRes.data ? (servicesRes.data.serviceVaultMessage || "") : "",
             });
 
             setIsLoading(false);
@@ -111,21 +92,6 @@ export function LoansSettingsClient({ guildId }: LoansSettingsClientProps) {
         });
     };
 
-    const handleSaveVaultChannel = () => {
-        startTransition(async () => {
-            const trimmed = vaultChannelId.trim();
-            const result = await updateVaultChannel(guildId, trimmed || null);
-            if (result.success) {
-                toast.success("Salon du coffre configuré !");
-                setVaultChannelId(trimmed);
-                setVaultIsConfigured(!!trimmed);
-                setInitialConfig((prev) => prev ? { ...prev, vaultChannelId: trimmed } : prev);
-            } else {
-                toast.error(result.error || "Erreur lors de la sauvegarde");
-            }
-        });
-    };
-
     const handleSaveMaintenance = () => {
         startTransition(async () => {
             const maintenance = {
@@ -133,8 +99,6 @@ export function LoansSettingsClient({ guildId }: LoansSettingsClientProps) {
                 serviceMarketplaceMessage: marketplaceMessage.trim() || null,
                 serviceLoansEnabled: loansEnabled,
                 serviceLoansMessage: loansMessage.trim() || null,
-                serviceVaultEnabled: vaultEnabled,
-                serviceVaultMessage: vaultMessage.trim() || null,
             };
             const result = await updateServicesStatusConfig(guildId, maintenance);
 
@@ -142,12 +106,10 @@ export function LoansSettingsClient({ guildId }: LoansSettingsClientProps) {
                 toast.success("Statuts des services mis à jour !");
                 setMarketplaceMessage(maintenance.serviceMarketplaceMessage || "");
                 setLoansMessage(maintenance.serviceLoansMessage || "");
-                setVaultMessage(maintenance.serviceVaultMessage || "");
                 setInitialConfig((prev) => prev ? {
                     ...prev,
                     marketplaceEnabled, marketplaceMessage: maintenance.serviceMarketplaceMessage || "",
                     loansEnabled, loansMessage: maintenance.serviceLoansMessage || "",
-                    vaultEnabled, vaultMessage: maintenance.serviceVaultMessage || "",
                 } : prev);
             } else {
                 toast.error(result.error || "Erreur lors de la sauvegarde");
@@ -199,15 +161,12 @@ export function LoansSettingsClient({ guildId }: LoansSettingsClientProps) {
                                 <Button onClick={handleSaveChannel} disabled={isPending} className="min-w-[120px] bg-success hover:bg-success">
                                     {isPending ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="w-4 h-4 mr-2" />}
                                     Sauvegarder
-                                    {hasUnsavedChanges && !isPending && <span className="ml-2 w-2 h-2 rounded-full bg-white animate-pulse" title="Modifications non sauvegardées" />}
                                 </Button>
                             </div>
                             {isConfigured && (
                                 <div className="flex justify-end">
                                     <Button
                                         variant="ghost" size="sm"
-                                        // Bypass direct (pas handleSaveChannel) : celui-ci lirait
-                                        // le state pas encore à jour (closure périmée).
                                         onClick={() => {
                                             setChannelId("");
                                             startTransition(async () => {
@@ -245,71 +204,6 @@ export function LoansSettingsClient({ guildId }: LoansSettingsClientProps) {
                         </div>
                     </CardContent>
                 </Card>
-
-                {/* Salon du coffre (séparé) */}
-                <Card className="lg:col-span-2 bg-surface/60 border-border">
-                    <CardHeader>
-                        <div className="flex items-center justify-between">
-                            <CardTitle className="flex items-center gap-2 text-base">
-                                <span className="bg-teal-500/20 text-teal-400 p-2 rounded-lg">
-                                    <Hash className="w-4 h-4" />
-                                </span>
-                                Salon du coffre
-                            </CardTitle>
-                            {vaultIsConfigured ? (
-                                <Badge className="bg-teal-500/10 text-teal-400 border-teal-500/20">Actif</Badge>
-                            ) : (
-                                <Badge variant="outline" className="text-muted-foreground">Inactif</Badge>
-                            )}
-                        </div>
-                        <CardDescription>
-                            Quand un mouvement de coffre est enregistré, le bot postera un message récapitulatif dans ce salon.
-                        </CardDescription>
-                    </CardHeader>
-                    <CardContent className="space-y-4">
-                        <div className="space-y-2">
-                            <div className="flex gap-2">
-                                <div className="flex-1 min-w-0">
-                                    <DiscordChannelPicker
-                                        guildId={guildId}
-                                        value={vaultChannelId}
-                                        onChange={setVaultChannelId}
-                                    />
-                                </div>
-                                <Button onClick={handleSaveVaultChannel} disabled={isPending} className="min-w-[120px] bg-teal-600 hover:bg-teal-500">
-                                    {isPending ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="w-4 h-4 mr-2" />}
-                                    Sauvegarder
-                                    {hasUnsavedChanges && !isPending && <span className="ml-2 w-2 h-2 rounded-full bg-white animate-pulse" title="Modifications non sauvegardées" />}
-                                </Button>
-                            </div>
-                            {vaultIsConfigured && (
-                                <div className="flex justify-end">
-                                    <Button
-                                        variant="ghost" size="sm"
-                                        // Bypass direct : voir ci-dessus (closure périmée).
-                                        onClick={() => {
-                                            setVaultChannelId("");
-                                            startTransition(async () => {
-                                                const result = await updateVaultChannel(guildId, null);
-                                                if (result.success) {
-                                                    setVaultIsConfigured(false);
-                                                    setInitialConfig((prev) => prev ? { ...prev, vaultChannelId: "" } : prev);
-                                                    toast.success("Notifications coffre désactivées");
-                                                } else {
-                                                    toast.error(result.error || "Erreur lors de la désactivation");
-                                                }
-                                            });
-                                        }}
-                                        disabled={isPending}
-                                        className="text-danger hover:text-danger hover:bg-danger/20 text-xs"
-                                    >
-                                        Désactiver
-                                    </Button>
-                                </div>
-                            )}
-                        </div>
-                    </CardContent>
-                </Card>
             </div>
 
             <Card className="bg-surface/60 border-border overflow-hidden relative">
@@ -317,7 +211,6 @@ export function LoansSettingsClient({ guildId }: LoansSettingsClientProps) {
                     <Button onClick={handleSaveMaintenance} disabled={isPending} className="bg-success hover:bg-success">
                         {isPending ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="w-4 h-4 mr-2" />}
                         Enregistrer les statuts
-                        {hasUnsavedChanges && !isPending && <span className="ml-2 w-2 h-2 rounded-full bg-white animate-pulse" title="Modifications non sauvegardées" />}
                     </Button>
                 </div>
                 <CardHeader>
@@ -330,13 +223,12 @@ export function LoansSettingsClient({ guildId }: LoansSettingsClientProps) {
                     </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-6">
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-                        {/* Marketplace */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                         <div className="space-y-4">
                             <div className="flex items-center justify-between">
                                 <div className="space-y-0.5">
                                     <Label className="text-sm font-bold">Services (Marketplace)</Label>
-                                    <p className="text-caption text-muted-foreground uppercase tracking-widest">Onglet principal</p>
+                                    <p className="text-xs text-muted-foreground">Onglet principal</p>
                                 </div>
                                 <Switch
                                     checked={marketplaceEnabled}
@@ -344,24 +236,23 @@ export function LoansSettingsClient({ guildId }: LoansSettingsClientProps) {
                                 />
                             </div>
                             {!marketplaceEnabled && (
-                                <div className="space-y-1.5 animate-in slide-in-from-top-1 duration-200">
-                                    <Label className="text-caption text-muted-foreground font-black uppercase tracking-widest">Message d'indisponibilité</Label>
+                                <div className="space-y-1.5">
+                                    <Label className="text-xs text-muted-foreground font-semibold">Message d&apos;indisponibilité</Label>
                                     <Textarea
                                         value={marketplaceMessage}
                                         onChange={(e) => setMarketplaceMessage(e.target.value)}
                                         placeholder="Ex: Le marketplace est en maintenance..."
-                                        className="h-20 bg-black/40 border-border text-xs resize-none"
+                                        className="h-20 bg-background border-border text-xs resize-none"
                                     />
                                 </div>
                             )}
                         </div>
 
-                        {/* Loans */}
                         <div className="space-y-4">
                             <div className="flex items-center justify-between">
                                 <div className="space-y-0.5">
                                     <Label className="text-sm font-bold">Prêts</Label>
-                                    <p className="text-caption text-muted-foreground uppercase tracking-widest">Emprunts & Retours</p>
+                                    <p className="text-xs text-muted-foreground">Emprunts &amp; Retours</p>
                                 </div>
                                 <Switch
                                     checked={loansEnabled}
@@ -369,38 +260,13 @@ export function LoansSettingsClient({ guildId }: LoansSettingsClientProps) {
                                 />
                             </div>
                             {!loansEnabled && (
-                                <div className="space-y-1.5 animate-in slide-in-from-top-1 duration-200">
-                                    <Label className="text-caption text-muted-foreground font-black uppercase tracking-widest">Message d'indisponibilité</Label>
+                                <div className="space-y-1.5">
+                                    <Label className="text-xs text-muted-foreground font-semibold">Message d&apos;indisponibilité</Label>
                                     <Textarea
                                         value={loansMessage}
                                         onChange={(e) => setLoansMessage(e.target.value)}
                                         placeholder="Ex: Les prêts sont suspendus pour inventaire..."
-                                        className="h-20 bg-black/40 border-border text-xs resize-none"
-                                    />
-                                </div>
-                            )}
-                        </div>
-
-                        {/* Vault */}
-                        <div className="space-y-4">
-                            <div className="flex items-center justify-between">
-                                <div className="space-y-0.5">
-                                    <Label className="text-sm font-bold">Coffre</Label>
-                                    <p className="text-caption text-muted-foreground uppercase tracking-widest">Historique & Trésorerie</p>
-                                </div>
-                                <Switch
-                                    checked={vaultEnabled}
-                                    onCheckedChange={setVaultEnabled}
-                                />
-                            </div>
-                            {!vaultEnabled && (
-                                <div className="space-y-1.5 animate-in slide-in-from-top-1 duration-200">
-                                    <Label className="text-caption text-muted-foreground font-black uppercase tracking-widest">Message d'indisponibilité</Label>
-                                    <Textarea
-                                        value={vaultMessage}
-                                        onChange={(e) => setVaultMessage(e.target.value)}
-                                        placeholder="Ex: Le coffre est inaccessible suite à une réorganisation..."
-                                        className="h-20 bg-black/40 border-border text-xs resize-none"
+                                        className="h-20 bg-background border-border text-xs resize-none"
                                     />
                                 </div>
                             )}

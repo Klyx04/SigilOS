@@ -14,6 +14,10 @@ import { sendGlobalStatusPingCore } from "../server/status-ping-core";
 import { sendDailySummaryReport } from "../server/actions/daily-report-actions";
 // ── Ladder Sync ──────────────────────────────────────────────────────────────
 import { ladderSyncWorker, ladderQueue } from "./ladder-sync-worker";
+// ── Galerie Stuff : rafraîchissement automatique (budget + disjoncteur) ──────
+import "./stuff-refresh-worker";
+// ── Galerie Skins : retrait des skins supprimés à la source (404/410) ────────
+import "./skin-cleanup-worker";
 // ── Discord Outbox (P3.1) : flush des écritures Discord en mode dégradé ───────
 import { discordOutboxWorker } from "./discord-outbox-worker";
 import { gameDataWorker } from "./game-data-worker";

@@ -49,8 +49,15 @@ function webp(size = 120): Buffer {
 }
 
 describe("registre des familles d'icônes client", () => {
-    it("expose 4 familles fermées avec un libellé FR", () => {
-        expect(GAME_DATA_ICON_FAMILIES).toEqual(["items", "monsters", "monster_sprites", "spells"]);
+    it("expose 6 familles fermées avec un libellé FR", () => {
+        expect(GAME_DATA_ICON_FAMILIES).toEqual([
+            "items",
+            "monsters",
+            "monster_sprites",
+            "spells",
+            "achievements",
+            "challenges",
+        ]);
         for (const family of GAME_DATA_ICON_FAMILIES) {
             expect(isGameDataIconFamily(family)).toBe(true);
             expect(GAME_DATA_ICON_FAMILY_LABEL[family]).toBeTruthy();
@@ -64,6 +71,8 @@ describe("registre des familles d'icônes client", () => {
         expect(gameDataIconTargetFileName("monsters", 31)).toBe("31.webp");
         expect(gameDataIconTargetFileName("monster_sprites", 3)).toBe("3.sprite.webp");
         expect(gameDataIconTargetFileName("spells", 15561)).toBe("sort_15561.webp");
+        expect(gameDataIconTargetFileName("achievements", 203)).toBe("203.webp");
+        expect(gameDataIconTargetFileName("challenges", 977)).toBe("977.webp");
         expect(() => gameDataIconTargetFileName("items", 0)).toThrow();
     });
 });

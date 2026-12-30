@@ -35,7 +35,7 @@ describe("smithmagic — référentiel de forge réelle (S8.1)", () => {
         expect(SMITHMAGIC_TRANSCENDENCE_TYPE_ID).toBe(211);
         expect(SMITHMAGIC_ELEMENT_POTION_TYPE_ID).toBe(26);
         expect([...SMITHMAGIC_PALIERS]).toEqual(["Ta", "PaTa", "RaTa"]);
-        expect([...SMITHMAGIC_POTION_TIERS]).toEqual([50, 65, 80]);
+        expect([...SMITHMAGIC_POTION_TIERS]).toEqual([10, 100]);
         expect(TRANSCENDENCE_LABEL).toBe("Empêche les futures forgemagies");
     });
 
@@ -117,14 +117,14 @@ describe("smithmagic — référentiel de forge réelle (S8.1)", () => {
         expect(runes.every((rune) => rune.palier === "Ta")).toBe(true);
     });
 
-    it("déclare les 12 potions (4 éléments × 3 paliers)", () => {
-        expect(ELEMENT_POTION_DEFINITIONS).toHaveLength(12);
+    it("déclare les 8 potions 3.8 (4 éléments × 2 paliers : 10 / 100 %)", () => {
+        expect(ELEMENT_POTION_DEFINITIONS).toHaveLength(8);
         const byTier = new Map<number, number>();
         for (const definition of ELEMENT_POTION_DEFINITIONS) {
             byTier.set(definition.tier, (byTier.get(definition.tier) ?? 0) + 1);
             expect(SMITHMAGIC_ELEMENTS).toContain(definition.element);
         }
-        expect(SMITHMAGIC_POTION_TIERS.map((tier) => byTier.get(tier))).toEqual([4, 4, 4]);
+        expect(SMITHMAGIC_POTION_TIERS.map((tier) => byTier.get(tier))).toEqual([4, 4]);
     });
 
     it("résout l'élément de frappe d'un libellé ou d'un nom de potion", () => {
@@ -132,8 +132,10 @@ describe("smithmagic — référentiel de forge réelle (S8.1)", () => {
         expect(resolveStrikeElement("air")).toBe("Air");
         expect(resolveStrikeElement("Potion de Secousse")).toBe("Terre");
         expect(resolveStrikeElement("Potion de Courant d'Air")).toBe("Air");
-        expect(resolveStrikeElement("Potion d'Éboulement")).toBe("Terre");
-        expect(resolveStrikeElement("Potion de Rafale")).toBe("Air");
+        expect(resolveStrikeElement("Potion de Séisme")).toBe("Terre");
+        expect(resolveStrikeElement("Potion d'Ouragan")).toBe("Air");
+        // Les potions 65 % (Flambée, Averse, Éboulement, Rafale) ont disparu en 3.7.
+        expect(resolveStrikeElement("Potion de Rafale")).toBeNull();
         // Jamais d'invention : libellé inconnu → null.
         expect(resolveStrikeElement("Nawak")).toBeNull();
         expect(resolveStrikeElement(null)).toBeNull();
@@ -144,12 +146,12 @@ describe("smithmagic — référentiel de forge réelle (S8.1)", () => {
             ankamaId: 1338,
             name: "Potion de Secousse",
             element: "Terre",
-            tier: 50,
+            tier: 10,
             iconUrl: "/api/assets-dofus/items/1338",
         });
         // Match par nom seul (l'ankamaId peut différer d'un environnement à l'autre).
         expect(parseElementPotion({ ankamaId: 111111, name: "Potion de Séisme" })?.element).toBe("Terre");
-        expect(parseElementPotion({ ankamaId: 1345, name: "Anonyme" })?.tier).toBe(80);
+        expect(parseElementPotion({ ankamaId: 1345, name: "Anonyme" })?.tier).toBe(100);
         expect(parseElementPotion({ ankamaId: 1, name: "Épée de test" })).toBeNull();
         expect(
             parseElementPotions([
@@ -159,25 +161,20 @@ describe("smithmagic — référentiel de forge réelle (S8.1)", () => {
         ).toHaveLength(1);
     });
 
-    it("résout le référentiel complet des 12 potions (S8.3)", () => {
-        // Base partielle (8 lignes sur 12) : les 4 potions à 65 % restent
-        // proposées avec `ankamaId: null`, jamais absentes.
+    it("résout le référentiel complet des 8 potions 3.8 (S8.3)", () => {
         const potions = resolveElementPotions([
             { ankamaId: 1333, name: "Potion d'Étincelle" },
             { ankamaId: 1345, name: "Potion d'Incendie" },
         ]);
-        expect(potions).toHaveLength(12);
+        expect(potions).toHaveLength(8);
         expect(potions.find((p) => p.name === "Potion d'Étincelle")?.ankamaId).toBe(1333);
         expect(potions.find((p) => p.name === "Potion d'Incendie")?.ankamaId).toBe(1345);
-        // Le palier 65 % n'est pas siphonné en base → fallback statique `null`.
-        const flambee = potions.find((p) => p.name === "Potion de Flambée");
-        expect(flambee).toMatchObject({ element: "Feu", tier: 65, ankamaId: null });
-        // Chaque élément est couvert à chaque palier.
+        expect(potions.find((p) => p.name === "Potion de Flambée")).toBeUndefined();
         for (const tier of SMITHMAGIC_POTION_TIERS) {
             expect(potions.filter((p) => p.tier === tier)).toHaveLength(4);
         }
-        // Aucun doublon de potion.
-        expect(new Set(potions.map((p) => p.name)).size).toBe(12);
+        expect(new Set(potions.map((p) => p.name)).size).toBe(8);
+        expect(potions.every((p) => p.iconUrl !== null)).toBe(true);
     });
 
     it("construit le bloc STATUT dans l'ordre et n'affiche que le déclaré", () => {

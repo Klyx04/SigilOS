@@ -106,6 +106,9 @@ export interface RosterRow {
     /** Vacances déclarées (dates ISO), `null` = aucune. */
     vacationStart: string | null;
     vacationEnd: string | null;
+    /** Traçabilité de l'embed de bienvenue envoyé manuellement par le staff. */
+    welcomeSentAt?: string | null;
+    welcomeSentByName?: string | null;
 }
 
 /** Profil dashboard vu par la liste (forme structurelle d'un `LifecycleMemberSummary`). */
@@ -132,6 +135,8 @@ export interface RosterProfileInput {
     /** Vacances déclarées (optionnel : les lignes hors dashboard n'en portent pas). */
     vacationStart?: string | null;
     vacationEnd?: string | null;
+    welcomeSentAt?: string | null;
+    welcomeSentByName?: string | null;
     /** Compte de bot Discord (jamais compté comme joueur en guilde). */
     isBot?: boolean;
 }
@@ -154,6 +159,8 @@ export interface RosterDiscordOnlyInput {
         guildJoinedAt: string | null;
         trialValidated: boolean;
         trialEndsAt: string | null;
+        welcomeSentAt?: string | null;
+        welcomeSentByName?: string | null;
         mules: RosterMule[];
         comments: RegistryComment[];
     } | null;
@@ -275,6 +282,8 @@ export function buildMemberRoster(input: {
             comments: p.comments,
             vacationStart: p.vacationStart ?? null,
             vacationEnd: p.vacationEnd ?? null,
+            welcomeSentAt: p.welcomeSentAt ?? null,
+            welcomeSentByName: p.welcomeSentByName ?? null,
         });
     }
 
@@ -342,6 +351,8 @@ export function buildMemberRoster(input: {
             comments: entry?.comments ?? [],
             vacationStart: null,
             vacationEnd: null,
+            welcomeSentAt: entry?.welcomeSentAt ?? null,
+            welcomeSentByName: entry?.welcomeSentByName ?? null,
         });
     }
 
@@ -363,6 +374,9 @@ export type RosterStatusFilter = "ALL" | RosterStatus;
 /** Filtre d'essai : tout, ou seulement les essais qui attendent une décision. */
 export type RosterTrialFilter = "ALL" | "TO_VALIDATE";
 
+/** Filtre d'accueil : tout, ou seulement les membres à accueillir sur Discord. */
+export type RosterWelcomeFilter = "ALL" | "TO_WELCOME";
+
 /** État des filtres de la liste unifiée. */
 export interface RosterFilters {
     search: string;
@@ -372,6 +386,8 @@ export interface RosterFilters {
     roleId: string;
     /** `TO_VALIDATE` = essais échus non validés (file de décision du staff). */
     trial: RosterTrialFilter;
+    /** `TO_WELCOME` = membres actifs (ou hors dashboard) n'ayant pas encore reçu l'embed de bienvenue. */
+    welcome?: RosterWelcomeFilter;
 }
 
 export const DEFAULT_ROSTER_FILTERS: RosterFilters = {
@@ -380,6 +396,7 @@ export const DEFAULT_ROSTER_FILTERS: RosterFilters = {
     status: "ALL",
     roleId: "ALL",
     trial: "ALL",
+    welcome: "ALL",
 };
 
 /** Durée d'essai par défaut si la guilde n'a jamais réglé `trialDurationDays` (même valeur que le schéma). */
@@ -411,12 +428,25 @@ export function matchesRosterFilters(row: RosterRow, filters: RosterFilters): bo
     if (filters.dashboard === "MISSING" && row.dashboard) return false;
     if (filters.status !== "ALL" && row.status !== filters.status) return false;
     if (filters.trial === "TO_VALIDATE" && !isTrialAwaitingValidation(row.trial)) return false;
+    if (filters.welcome === "TO_WELCOME" && !isMemberToWelcome(row)) return false;
     return true;
+}
+
+/** Un membre doit être accueilli s'il n'est ni archivé ni exclu, n'est pas un bot, et n'a pas encore reçu l'embed. */
+export function isMemberToWelcome(row: RosterRow): boolean {
+    if (row.isBot === true) return false;
+    if (row.status === "ARCHIVED" || row.status === "BANNED") return false;
+    return !row.welcomeSentAt;
 }
 
 /** Nombre d'essais qui attendent une décision (badge du filtre « À valider »). */
 export function countTrialsAwaitingValidation(rows: readonly RosterRow[]): number {
     return rows.reduce((count, row) => (isTrialAwaitingValidation(row.trial) ? count + 1 : count), 0);
+}
+
+/** Nombre de membres actifs / hors dashboard n'ayant pas encore reçu l'embed de bienvenue. */
+export function countMembersToWelcome(rows: readonly RosterRow[]): number {
+    return rows.reduce((count, row) => (isMemberToWelcome(row) ? count + 1 : count), 0);
 }
 
 /** Compteurs par statut (badges de filtres) + total, profils dashboard et hors dashboard. */
@@ -531,6 +561,8 @@ export function mergeExclusions(
             comments: [],
             vacationStart: null,
             vacationEnd: null,
+            welcomeSentAt: null,
+            welcomeSentByName: null,
         });
     }
 

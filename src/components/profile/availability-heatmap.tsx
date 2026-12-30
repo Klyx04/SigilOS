@@ -1,67 +1,30 @@
 "use client";
 
-import { useState, useCallback, useMemo, useEffect } from "react";
+import { useState, useCallback, useMemo, useRef } from "react";
 import { cn } from "@/lib/utils";
 import { DAYS_OF_WEEK, TIME_SLOTS, type AvailabilityMap, type DayOfWeek, type TimeSlot, type GlobalAvailability } from "@/lib/dofus-assets";
 import { useDebouncedCallback } from "use-debounce";
-import { Clock, Sunrise, Sun, Moon, Sunset, ChevronLeft, ChevronRight, CalendarDays, Plane } from "lucide-react";
-import { format, addWeeks, startOfWeek, endOfWeek, isWithinInterval, getISOWeek, getYear } from "date-fns";
+import { Clock, Sunrise, Sun, Moon, Sunset, ChevronLeft, ChevronRight, CalendarDays, Plane, type LucideIcon } from "lucide-react";
+import { format, addWeeks, startOfWeek, endOfWeek, getISOWeek, getISOWeekYear } from "date-fns";
 import { fr } from "date-fns/locale";
+import { getWeekKey, isOnVacation } from "@/lib/planning-availability";
+import { PLANNING_SLOTS, type PlanningSlotIconName } from "@/lib/planning-slots";
+
+type SaveState = "idle" | "pending" | "saved" | "error";
 
 interface AvailabilityHeatmapProps {
     availability?: GlobalAvailability | AvailabilityMap; // Accept both for compatibility
-    onSave?: (availability: GlobalAvailability) => void;
+    onSave?: (availability: GlobalAvailability) => void | Promise<void>;
     readOnly?: boolean;
     vacationStart?: Date | null;
     vacationEnd?: Date | null;
 }
 
-const TIME_SLOT_LABELS: Record<TimeSlot, string> = {
-    matin: "Matin",
-    midi: "Après-midi",
-    soir: "Soirée",
-    nuit: "Nuit"
-};
-
-const TIME_SLOT_HOURS: Record<TimeSlot, string> = {
-    matin: "06h - 12h",
-    midi: "12h - 18h",
-    soir: "18h - 00h",
-    nuit: "00h - 06h"
-};
-
-const TIME_SLOT_ICONS: Record<TimeSlot, React.ReactNode> = {
-    matin: <Sunrise className="w-4 h-4 text-accent" />,
-    midi: <Sun className="w-4 h-4 text-warning" />,
-    soir: <Sunset className="w-4 h-4 text-info" />,
-    nuit: <Moon className="w-4 h-4 text-info" />
-};
-
-const TIME_SLOT_COLORS: Record<TimeSlot, { bg: string; border: string; glow: string; text: string }> = {
-    matin: {
-        bg: "bg-accent/20",
-        border: "border-accent/50",
-        glow: "",
-        text: "text-accent",
-    },
-    midi: {
-        bg: "bg-warning/20",
-        border: "border-warning/50",
-        glow: "",
-        text: "text-warning",
-    },
-    soir: {
-        bg: "bg-info/20",
-        border: "border-info/50",
-        glow: "",
-        text: "text-info",
-    },
-    nuit: {
-        bg: "bg-info/20",
-        border: "border-info/50",
-        glow: "",
-        text: "text-info",
-    },
+const SLOT_ICONS: Record<PlanningSlotIconName, LucideIcon> = {
+    sunrise: Sunrise,
+    sun: Sun,
+    sunset: Sunset,
+    moon: Moon,
 };
 
 const DAY_LABELS: Record<DayOfWeek, string> = {
@@ -101,6 +64,8 @@ export function AvailabilityHeatmap({
     }, [availability]);
 
     const [globalData, setGlobalData] = useState<GlobalAvailability>(initialData);
+    const [saveState, setSaveState] = useState<SaveState>("idle");
+    const lastSavedDataRef = useRef<GlobalAvailability>(initialData);
 
     // Week Navigation State (0 = current week)
     const [weekOffset, setWeekOffset] = useState(0);
@@ -117,12 +82,8 @@ export function AvailabilityHeatmap({
         return addWeeks(start, weekOffset);
     }, [weekOffset]);
 
-    // Generate Key for current week: "YYYY-W#"
-    const currentWeekKey = useMemo(() => {
-        const year = getYear(currentMonday);
-        const week = getISOWeek(currentMonday);
-        return `${year}-W${week}`;
-    }, [currentMonday]);
+    // Clé de semaine ISO canonique : "YYYY-WNN" (année ISO + padding)
+    const currentWeekKey = useMemo(() => getWeekKey(currentMonday), [currentMonday]);
 
     // Get actual dates for headers
     const weekDates = useMemo(() => {
@@ -142,25 +103,35 @@ export function AvailabilityHeatmap({
     // Get effective availability for current view
     // Priority: Specific Week > Template > Empty
     const currentWeekData = useMemo(() => {
-        return globalData.weeks?.[currentWeekKey] || globalData.template || {};
+        return globalData.weeks?.[currentWeekKey] ?? globalData.template ?? {};
     }, [globalData, currentWeekKey]);
+
+    const hasWeekOverride = !!globalData.weeks?.[currentWeekKey];
 
     const isSlotActive = useCallback((day: DayOfWeek, slot: TimeSlot) => {
         return currentWeekData[day]?.includes(slot) ?? false;
     }, [currentWeekData]);
 
     const isVacation = useCallback((day: DayOfWeek) => {
-        if (!vacationStart || !vacationEnd) return false;
-        const date = weekDates[day];
-        // Normalize time for comparison
-        const d = new Date(date); d.setHours(12, 0, 0, 0);
-        const start = new Date(vacationStart); start.setHours(0, 0, 0, 0);
-        const end = new Date(vacationEnd); end.setHours(23, 59, 59, 999);
-        return d >= start && d <= end;
+        return isOnVacation({ vacationStart, vacationEnd }, weekDates[day]);
     }, [weekDates, vacationStart, vacationEnd]);
 
-    const debouncedSave = useDebouncedCallback((data: GlobalAvailability) => {
-        onSave?.(data);
+    const debouncedSave = useDebouncedCallback(async (data: GlobalAvailability) => {
+        if (!onSave) {
+            lastSavedDataRef.current = data;
+            setSaveState("saved");
+            return;
+        }
+        setSaveState("pending");
+        try {
+            await onSave(data);
+            lastSavedDataRef.current = data;
+            setSaveState("saved");
+        } catch {
+            // Rollback affiché : l'état revient à la dernière sauvegarde confirmée.
+            setGlobalData(lastSavedDataRef.current);
+            setSaveState("error");
+        }
     }, 1000);
 
     const toggleSlot = (day: DayOfWeek, slot: TimeSlot) => {
@@ -168,34 +139,38 @@ export function AvailabilityHeatmap({
         if (isVacation(day)) return;
         if (isPast(day)) return; // Prevent editing past dates
 
-        setGlobalData(prev => {
-            // ... (rest of logic same as before, just ensuring we don't break indentation, but since I'm replacing the whole function start, I need to be careful. Actually, I will just replace the specific lines in the loop and the toggle function, but this tool requires contiguous blocks. I'll split into two edits for safety or replace the whole block if confident.)
-            // Wait, I can't replace `toggleSlot` AND the render loop in one contiguous block easily without including a huge chunk.
-            // I will replace `toggleSlot` first.
-            const existingWeekData = prev.weeks?.[currentWeekKey];
-            const baseData = existingWeekData || prev.template || {};
+        const existingWeekData = globalData.weeks?.[currentWeekKey];
+        const baseData = existingWeekData ?? globalData.template ?? {};
 
-            const currentSlots = baseData[day] || [];
-            const newSlots = currentSlots.includes(slot)
-                ? currentSlots.filter(s => s !== slot)
-                : [...currentSlots, slot];
+        const currentSlots = baseData[day] || [];
+        const newSlots = currentSlots.includes(slot)
+            ? currentSlots.filter(s => s !== slot)
+            : [...currentSlots, slot];
 
-            const newWeekData = {
-                ...baseData,
-                [day]: newSlots
-            };
+        const newWeekData = {
+            ...baseData,
+            [day]: newSlots
+        };
 
-            const newData = {
-                ...prev,
-                weeks: {
-                    ...(prev.weeks || {}),
-                    [currentWeekKey]: newWeekData
-                }
-            };
+        const newData: GlobalAvailability = {
+            ...globalData,
+            weeks: {
+                ...(globalData.weeks ?? {}),
+                [currentWeekKey]: newWeekData
+            }
+        };
 
-            debouncedSave(newData);
-            return newData;
-        });
+        setGlobalData(newData);
+        debouncedSave(newData);
+    };
+
+    const resetWeekToTemplate = () => {
+        if (readOnly || !globalData.weeks?.[currentWeekKey]) return;
+        const nextWeeks = { ...globalData.weeks };
+        delete nextWeeks[currentWeekKey];
+        const newData: GlobalAvailability = { ...globalData, weeks: nextWeeks };
+        setGlobalData(newData);
+        debouncedSave(newData);
     };
 
     // -------------------------------------------------------------------------
@@ -228,59 +203,83 @@ export function AvailabilityHeatmap({
                     <div>
                         <h3 className="text-sm font-medium text-foreground">Disponibilités</h3>
                         <p className="text-xs text-muted-foreground">
-                            Semaine {getISOWeek(currentMonday)} • Année {getYear(currentMonday)}
+                            Semaine {getISOWeek(currentMonday)} • Année {getISOWeekYear(currentMonday)}
                         </p>
                     </div>
                 </div>
 
-                <div className="flex items-center gap-2 bg-background/50 p-1 rounded-lg border border-border">
-                    <button
-                        onClick={() => setWeekOffset(prev => prev - 1)}
-                        className="p-1.5 hover:bg-surface rounded-md text-muted-foreground hover:text-foreground transition-colors"
-                    >
-                        <ChevronLeft className="w-4 h-4" />
-                    </button>
-                    <div className="px-2 text-xs font-medium text-foreground min-w-[140px] text-center flex items-center justify-center gap-2">
-                        <CalendarDays className="w-3.5 h-3.5 opacity-70" />
-                        {weekOffset === 0 ? "Cette semaine" : format(currentMonday, "d MMMM", { locale: fr }) + " - " + format(endOfWeek(currentMonday, { weekStartsOn: 1 }), "d MMMM", { locale: fr })}
+                <div className="flex flex-wrap items-center justify-end gap-2">
+                    {!readOnly && saveState !== "idle" && (
+                        <span
+                            aria-live="polite"
+                            className={cn(
+                                "text-caption",
+                                saveState === "error" ? "text-danger" : saveState === "saved" ? "text-success" : "text-muted-foreground",
+                            )}
+                        >
+                            {saveState === "pending" ? "Enregistrement…" : saveState === "saved" ? "Enregistré" : "Échec de sauvegarde"}
+                        </span>
+                    )}
+                    {!readOnly && hasWeekOverride && (
+                        <button
+                            type="button"
+                            onClick={resetWeekToTemplate}
+                            className="px-2 py-1 text-caption font-medium rounded-lg border border-border bg-background text-muted-foreground hover:text-foreground hover:bg-surface transition-colors"
+                        >
+                            Revenir au modèle
+                        </button>
+                    )}
+                    <div className="flex items-center gap-2 bg-background/50 p-1 rounded-lg border border-border">
+                        <button
+                            onClick={() => setWeekOffset(prev => prev - 1)}
+                            className="p-1.5 hover:bg-surface rounded-md text-muted-foreground hover:text-foreground transition-colors"
+                            aria-label="Semaine précédente"
+                        >
+                            <ChevronLeft className="w-4 h-4" aria-hidden="true" />
+                        </button>
+                        <div className="px-2 text-xs font-medium text-foreground min-w-[140px] text-center flex items-center justify-center gap-2">
+                            <CalendarDays className="w-3.5 h-3.5 opacity-70" />
+                            {weekOffset === 0 ? "Cette semaine" : format(currentMonday, "d MMMM", { locale: fr }) + " - " + format(endOfWeek(currentMonday, { weekStartsOn: 1 }), "d MMMM", { locale: fr })}
+                        </div>
+                        <button
+                            onClick={() => setWeekOffset(prev => prev + 1)}
+                            className="p-1.5 hover:bg-surface rounded-md text-muted-foreground hover:text-foreground transition-colors"
+                            aria-label="Semaine suivante"
+                        >
+                            <ChevronRight className="w-4 h-4" aria-hidden="true" />
+                        </button>
                     </div>
-                    <button
-                        onClick={() => setWeekOffset(prev => prev + 1)}
-                        className="p-1.5 hover:bg-surface rounded-md text-muted-foreground hover:text-foreground transition-colors"
-                    >
-                        <ChevronRight className="w-4 h-4" />
-                    </button>
                 </div>
             </div>
 
             {/* Heatmap Grid */}
             <div className="flex-1 overflow-x-auto min-h-[220px] flex items-center justify-center">
-                <div className="relative">
-                    <table className="w-full border-separate border-spacing-1.5">
+                <div className="relative max-w-full">
+                    <table className="w-full border-separate border-spacing-1 sm:border-spacing-1.5">
                         <thead>
                             <tr>
-                                <th className="w-24"></th>
+                                <th className="w-16 sm:w-24"></th>
                                 {DAYS_OF_WEEK.map(day => {
                                     const date = weekDates[day];
                                     const isVacationDay = isVacation(day);
 
                                     return (
-                                        <th key={day} className="text-center w-14 pb-2 relative group">
+                                        <th key={day} className="text-center w-10 sm:w-14 pb-2 relative group">
                                             <div className={cn(
-                                                "flex flex-col items-center gap-1 py-1 px-2 rounded-lg transition-colors border",
+                                                "flex flex-col items-center gap-1 py-1 px-1 sm:px-2 rounded-lg transition-colors border",
                                                 isToday(day)
                                                     ? "bg-primary/10 border-primary/30"
                                                     : "border-transparent",
                                                 isVacationDay && "opacity-50 grayscale"
                                             )}>
                                                 <span className={cn(
-                                                    "text-xs font-semibold uppercase tracking-wider",
+                                                    "text-[11px] sm:text-xs font-semibold uppercase tracking-wider",
                                                     isToday(day) ? "text-primary" : "text-muted-foreground"
                                                 )}>
                                                     {DAY_LABELS[day]}
                                                 </span>
                                                 <span className={cn(
-                                                    "text-lg font-bold",
+                                                    "text-base sm:text-lg font-bold",
                                                     isToday(day) ? "text-primary" : "text-muted-foreground"
                                                 )}>
                                                     {date.getDate()}
@@ -300,20 +299,21 @@ export function AvailabilityHeatmap({
                         </thead>
                         <tbody>
                             {TIME_SLOTS.map(slot => {
-                                const colors = TIME_SLOT_COLORS[slot];
+                                const meta = PLANNING_SLOTS[slot];
+                                const Icon = SLOT_ICONS[meta.icon];
                                 return (
                                     <tr key={slot}>
-                                        <td className="py-1 pr-3">
-                                            <div className="flex items-center gap-2">
-                                                <span className={cn("shrink-0", colors.text)}>
-                                                    {TIME_SLOT_ICONS[slot]}
+                                        <td className="py-1 pr-1 sm:pr-3">
+                                            <div className="flex items-center gap-1.5 sm:gap-2">
+                                                <span className={cn("da-planning-slot da-planning-slot-text shrink-0", meta.tone)}>
+                                                    <Icon className="w-3.5 h-3.5 sm:w-4 sm:h-4" aria-hidden="true" />
                                                 </span>
                                                 <div className="flex flex-col">
-                                                    <span className="text-xs font-medium text-muted-foreground">
-                                                        {TIME_SLOT_LABELS[slot]}
+                                                    <span className="text-[11px] sm:text-xs font-medium text-muted-foreground">
+                                                        {meta.label}
                                                     </span>
                                                     <span className="text-caption text-muted-foreground">
-                                                        {TIME_SLOT_HOURS[slot]}
+                                                        {meta.hours}
                                                     </span>
                                                 </div>
                                             </div>
@@ -323,30 +323,32 @@ export function AvailabilityHeatmap({
                                             const isVacationDay = isVacation(day);
                                             const isPastDay = isPast(day);
                                             const isHovered = hoveredSlot?.day === day && hoveredSlot?.slot === slot;
+                                            const activeTone = isActive && !isVacationDay && !isPastDay;
 
                                             return (
                                                 <td key={`${day}-${slot}`} className="p-0 relative">
                                                     <button
+                                                        type="button"
                                                         onClick={() => toggleSlot(day, slot)}
                                                         onMouseEnter={() => !readOnly && setHoveredSlot({ day, slot })}
                                                         onMouseLeave={() => !readOnly && setHoveredSlot(null)}
                                                         disabled={readOnly || isVacationDay || isPastDay}
+                                                        aria-pressed={isActive}
+                                                        aria-label={`${DAY_LABELS[day]} — ${meta.label} (${meta.hours})`}
                                                         className={cn(
-                                                            "w-14 h-11 rounded-lg transition-all duration-200 border transform relative overflow-hidden",
-                                                            // Normal State (Active Future)
-                                                            !isVacationDay && !isPastDay && isActive
-                                                                ? cn(colors.bg, colors.border, "")
-                                                                : "bg-surface border-border",
+                                                            "da-planning-heat-cell w-10 sm:w-14 h-11 rounded-lg transition-colors duration-150 relative overflow-hidden",
+                                                            activeTone && "da-planning-slot",
+                                                            activeTone && meta.tone,
+                                                            !activeTone && !isVacationDay && !isPastDay && "da-planning-heat-idle",
 
                                                             // Hover States (Active Future)
-                                                            !readOnly && !isVacationDay && !isPastDay && isHovered && !isActive && "scale-105 bg-elevated border-border-strong",
-                                                            !readOnly && !isVacationDay && !isPastDay && isHovered && isActive && cn("scale-105", colors.bg, colors.border),
+                                                            !readOnly && !isVacationDay && !isPastDay && isHovered && "scale-105",
 
                                                             // Past State
-                                                            isPastDay && "cursor-not-allowed opacity-30 grayscale brightness-50 border-transparent",
+                                                            isPastDay && "cursor-not-allowed opacity-30 grayscale brightness-50",
 
                                                             // Vacation State (High Contrast Fix)
-                                                            isVacationDay && !isPastDay && "cursor-not-allowed opacity-70 bg-danger/10 border-danger/20 grayscale-0",
+                                                            isVacationDay && !isPastDay && "cursor-not-allowed opacity-70 da-planning-heat-vacation grayscale-0",
                                                             readOnly && "cursor-default"
                                                         )}
                                                     >
@@ -356,11 +358,8 @@ export function AvailabilityHeatmap({
                                                             isActive && !isVacationDay ? "opacity-100" : "opacity-0"
                                                         )}>
                                                             <div className={cn(
-                                                                "w-2.5 h-2.5 rounded-full ",
-                                                                slot === "matin" && "bg-warning",
-                                                                slot === "midi" && "bg-warning",
-                                                                slot === "soir" && "bg-info",
-                                                                slot === "nuit" && "bg-info"
+                                                                "da-planning-slot da-planning-slot-dot w-2.5 h-2.5 rounded-full",
+                                                                meta.tone
                                                             )} />
                                                         </div>
 
@@ -384,11 +383,20 @@ export function AvailabilityHeatmap({
 
             {/* Minimal Legend with Hours */}
             <div className="flex flex-wrap items-center justify-center gap-4 mt-6 pt-4 border-t border-border text-caption text-muted-foreground">
-                <div className="flex items-center gap-1.5"><div className="w-2 h-2 rounded-full bg-accent" /> <Sunrise className="w-3.5 h-3.5 text-accent" /> <span>Matin (06h - 12h)</span></div>
-                <div className="flex items-center gap-1.5"><div className="w-2 h-2 rounded-full bg-warning" /> <Sun className="w-3.5 h-3.5 text-warning" /> <span>Après-midi (12h - 18h)</span></div>
-                <div className="flex items-center gap-1.5"><div className="w-2 h-2 rounded-full bg-info" /> <Sunset className="w-3.5 h-3.5 text-info" /> <span>Soirée (18h - 00h)</span></div>
-                <div className="flex items-center gap-1.5"><div className="w-2 h-2 rounded-full bg-info" /> <Moon className="w-3.5 h-3.5 text-info" /> <span>Nuit (00h - 06h)</span></div>
-                <div className="flex items-center gap-1.5 ml-2 text-info"><Plane className="w-3.5 h-3.5" /> <span>Absent (Congés)</span></div>
+                {TIME_SLOTS.map(slot => {
+                    const meta = PLANNING_SLOTS[slot];
+                    const Icon = SLOT_ICONS[meta.icon];
+                    return (
+                        <div key={slot} className="flex items-center gap-1.5">
+                            <span className={cn("da-planning-slot da-planning-slot-dot w-2 h-2 rounded-full", meta.tone)} aria-hidden="true" />
+                            <span className={cn("da-planning-slot da-planning-slot-text", meta.tone)}>
+                                <Icon className="w-3.5 h-3.5" aria-hidden="true" />
+                            </span>
+                            <span>{meta.label} ({meta.hours})</span>
+                        </div>
+                    );
+                })}
+                <div className="flex items-center gap-1.5 ml-2 text-info"><Plane className="w-3.5 h-3.5" aria-hidden="true" /> <span>Absent (Congés)</span></div>
             </div>
         </div>
     );

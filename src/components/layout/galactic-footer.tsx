@@ -21,6 +21,7 @@ import { useSession } from "next-auth/react";
 import { cn } from "@/lib/utils";
 import { loginWithDiscord } from "@/server/actions/auth-actions";
 import { useI18n } from "@/lib/i18n/client";
+import { SUPPORT_URL } from "@/lib/support";
 
 type SystemStatus = "online" | "degraded" | "offline";
 
@@ -45,8 +46,6 @@ const LEGAL_LINKS = [
     { label: "Mentions légales", href: "/legal/mentions" },
     { label: "FAQ", href: "/legal/faq" },
 ];
-
-const SUPPORT_URL = "https://ko-fi.com/wylan";
 
 /** Serveur Discord d'entraide — seule invitation publique connue. */
 const DISCORD_INVITE_URL = process.env.NEXT_PUBLIC_DISCORD_INVITE_URL || "https://discord.gg/uX7G6SUDgN";

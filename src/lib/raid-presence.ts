@@ -41,6 +41,26 @@ export const RAID_PRESENCE_LABELS: Record<RaidPresenceStatus, string> = {
 /** Décision D5 du 31/10/2026 : on garde 90 jours, pas plus. */
 export const RAID_PRESENCE_RETENTION_DAYS = 90;
 
+/**
+ * Vrai si la période de vacances déclarée du membre couvre la date de l'événement.
+ * Sert à pré-remplir `EXCUSE` dans la feuille de présence (Lot 2).
+ */
+export function isUserOnVacationAt(
+    vacationStart: Date | string | null | undefined,
+    vacationEnd: Date | string | null | undefined,
+    eventDate: Date | string,
+): boolean {
+    if (!vacationStart) return false;
+    const target = new Date(eventDate).getTime();
+    const start = new Date(vacationStart).getTime();
+    if (!Number.isFinite(target) || !Number.isFinite(start)) return false;
+    if (target < start) return false;
+    if (!vacationEnd) return true;
+    const end = new Date(vacationEnd).getTime();
+    if (!Number.isFinite(end)) return true;
+    return target <= end;
+}
+
 /** Borne dure : au-delà, ce n'est plus un raid (même plafond que la clôture, 32 présents). */
 export const RAID_PRESENCE_MAX_ROWS = 32;
 

@@ -33,6 +33,7 @@ export const BRAND_ICONS = {
   dofusdb: { src: "/assets/brands/dofusdb.png", label: "DofusDB" },
   dofensive: { src: "/assets/brands/dofensive.png", label: "Dofensive" },
   metamob: { src: "/assets/brands/metamob.png", label: "Metamob" },
+  barbofus: { src: "/assets/brands/barbofus.png", label: "Barbofus" },
 } as const satisfies Record<string, BrandIcon>;
 
 export type BrandIconKey = keyof typeof BRAND_ICONS;
@@ -53,5 +54,6 @@ export function brandIconForUrl(url?: string | null): BrandIcon | null {
   if (host.includes("dofusdb")) return BRAND_ICONS.dofusdb;
   if (host.includes("dofensive")) return BRAND_ICONS.dofensive;
   if (host.includes("metamob")) return BRAND_ICONS.metamob;
+  if (host.includes("barbofus")) return BRAND_ICONS.barbofus;
   return null;
 }

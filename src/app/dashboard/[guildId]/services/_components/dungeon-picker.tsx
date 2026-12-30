@@ -168,8 +168,8 @@ export function DungeonPicker({ guildId, onSelect, value, disabled = false }: Du
                         {selectedDungeon.achievements.map((ach) => {
                             const iconUrl = getAchievementIconUrl(ach.challenge.slug, ach.challenge.iconUrl);
                             return (
-                                <div key={ach.id} className={`flex items-center gap-2.5 rounded-lg px-2 py-1.5 transition-colors cursor-pointer ${selectedAchievements.has(ach.id) ? "bg-info/10 border border-info/20" : "border border-transparent hover:bg-surface"
-                                    }`} onClick={() => handleToggleAchievement(ach.id)}>
+                                <div key={ach.id} className={`flex items-center gap-2.5 rounded-lg px-2 py-1.5 transition-colors ${selectedAchievements.has(ach.id) ? "bg-info/10 border border-info/20" : "border border-transparent hover:bg-surface"
+                                    }`}>
                                     <Checkbox
                                         id={`ach-${ach.id}`}
                                         checked={selectedAchievements.has(ach.id)}
@@ -180,16 +180,17 @@ export function DungeonPicker({ guildId, onSelect, value, disabled = false }: Du
                                         <div className="relative h-7 w-7 shrink-0">
                                             <Image
                                                 src={iconUrl}
-                                                alt={ach.challenge.name}
+                                                alt=""
                                                 fill
                                                 className="object-contain"
+                                                aria-hidden="true"
                                                 onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = "none"; }}
                                             />
                                         </div>
                                     )}
                                     <Label
                                         htmlFor={`ach-${ach.id}`}
-                                        className="text-sm text-foreground cursor-pointer flex-1"
+                                        className="text-sm text-foreground cursor-pointer flex-1 truncate"
                                     >
                                         {ach.challenge.name}
                                     </Label>

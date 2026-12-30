@@ -82,7 +82,7 @@ export type StorageGuildEntry = {
     kamaCount: number;
     kamaBytes: number;
     kamaFiles: DiskFile[];
-    // preuves prêts & coffre
+    // preuves prêts
     loansProofsDir: string;
     loansProofsCount: number;
     loansProofsBytes: number;
@@ -91,7 +91,7 @@ export type StorageGuildEntry = {
     presentationCount: number;
     presentationBytes: number;
     presentationFiles: DiskFile[];
-    activeLoanProofs: number; // nb de prêts/coffre actifs avec proofUrl en DB
+    activeLoanProofs: number; // nb de prêts actifs avec proofUrl en DB
     // pending
     pendingMissions: number;
     pendingKamas: number;
@@ -329,11 +329,8 @@ export async function getStorageOverview(force = false): Promise<{ success: bool
                     });
                 };
 
-                // Les fichiers du dossier /proofs/ sont partagés entre Kama Donations et Prêts/Coffre
-                const activeLoanProofs = await Promise.all([
-                    db.guildLoan.count({ where: { guildId: g.id, proofUrl: { not: null } } }),
-                    db.vaultEntry.count({ where: { guildId: g.id, proofUrl: { not: null } } }),
-                ]).then(([loans, vault]) => loans + vault);
+                // Les fichiers du dossier /proofs/ sont partagés entre Kama Donations et Prêts
+                const activeLoanProofs = await db.guildLoan.count({ where: { guildId: g.id, proofUrl: { not: null } } });
 
                 const [pendingMissions, pendingKamas] = await Promise.all([
                     db.submission.count({ where: { mission: { guildId: g.id }, status: "PENDING" } }),
@@ -439,8 +436,7 @@ export async function getStorageOverview(force = false): Promise<{ success: bool
         const dbProofsArray = await Promise.all([
             db.submission.findMany({ where: { proofUrl: { not: "" } }, select: { proofUrl: true } }),
             (kamaDb as any).kamaDonation ? (kamaDb as any).kamaDonation.findMany({ where: { proofUrl: { not: "" } }, select: { proofUrl: true } }).catch(() => []) : Promise.resolve([]),
-            db.guildLoan.findMany({ where: { proofUrl: { not: null } }, select: { proofUrl: true } }),
-            db.vaultEntry.findMany({ where: { proofUrl: { not: null } }, select: { proofUrl: true } })
+            db.guildLoan.findMany({ where: { proofUrl: { not: null } }, select: { proofUrl: true } })
         ]);
 
         const allValidUrls = new Set<string>();
@@ -496,7 +492,7 @@ export async function getStorageOverview(force = false): Promise<{ success: bool
                 const { getGuildAdminsWithPermission } = await import("@/server/guild-admins");
                 const { PERMISSIONS } = await import("@/lib/permissions");
                 const admins = await getGuildAdminsWithPermission(e.discordGuildId, PERMISSIONS.SYSTEM_CONFIG);
-                const { createNotification } = await import("./notification-actions");
+                const { createNotification } = await import("@/server/notifications/create");
                 for (const a of admins) {
                     await createNotification(
                         a.userId,
@@ -558,8 +554,7 @@ export async function cleanOrphanStorage(): Promise<{ success: boolean; deletedC
         const dbProofsArray = await Promise.all([
             db.submission.findMany({ where: { proofUrl: { not: "" } }, select: { proofUrl: true } }),
             (kamaDb as any).kamaDonation ? (kamaDb as any).kamaDonation.findMany({ where: { proofUrl: { not: "" } }, select: { proofUrl: true } }).catch(() => []) : Promise.resolve([]),
-            db.guildLoan.findMany({ where: { proofUrl: { not: null } }, select: { proofUrl: true } }),
-            db.vaultEntry.findMany({ where: { proofUrl: { not: null } }, select: { proofUrl: true } })
+            db.guildLoan.findMany({ where: { proofUrl: { not: null } }, select: { proofUrl: true } })
         ]);
 
         const validFilenames = new Set<string>();
@@ -730,7 +725,7 @@ export type AssetDbField = "iconUrl" | "presentationBannerUrl" | "presentationPh
 
 /**
  * Après une suppression God, purge les références DB pointant vers ce fichier
- * (preuves de prêts/coffre/kamas/missions/succès) pour éviter les images cassées
+ * (preuves de prêts/kamas/missions/succès) pour éviter les images cassées
  * et les références mortes. Best-effort : chaque table est traitée en try/catch.
  *
  * Match par NOM DE FICHIER (UUID unique) plutôt que par URL exacte → couvre les
@@ -746,7 +741,7 @@ async function clearProofDbReferences(fileUrl: string): Promise<void> {
     const byName = { contains: filename };
     const tasks: Promise<unknown>[] = [];
 
-    // Prêts & coffre : pas de file de validation en attente → on vide juste la preuve.
+    // Prêts : pas de file de validation en attente → on vide juste la preuve.
     try {
         // #201 — supprimer d'abord les embeds Discord associés (sinon image noire)
         try {
@@ -761,22 +756,8 @@ async function clearProofDbReferences(fileUrl: string): Promise<void> {
                 }
             }
         } catch { /* best-effort */ }
-        try {
-            const vaults = await db.vaultEntry.findMany({
-                where: { proofUrl: byName },
-                select: { id: true, discordChannelId: true, discordMessageId: true },
-            });
-            for (const v of vaults) {
-                if (v.discordChannelId && v.discordMessageId) {
-                    const { deleteChannelMessage } = await import("@/server/discord");
-                    await deleteChannelMessage(v.discordChannelId, v.discordMessageId).catch(() => {});
-                }
-            }
-        } catch { /* best-effort */ }
-
         tasks.push(db.guildLoan.updateMany({ where: { proofUrl: byName }, data: { proofUrl: null } }));
         tasks.push(db.guildLoan.updateMany({ where: { returnProofUrl: byName }, data: { returnProofUrl: null } }));
-        tasks.push(db.vaultEntry.updateMany({ where: { proofUrl: byName }, data: { proofUrl: null } }));
     } catch { /* best-effort */ }
 
     // Missions / succès / kamas : rejette les validations PENDING (disparaissent de la file)
@@ -863,7 +844,7 @@ export async function godDeleteFile(
         }
     }
 
-    // 🔗 Purge des références de preuves (prêts/coffre/kamas/missions/succès) pour
+    // 🔗 Purge des références de preuves (prêts/kamas/missions/succès) pour
     // ne jamais laisser d'image cassée ni de référence morte après suppression.
     await clearProofDbReferences(fileUrl);
 

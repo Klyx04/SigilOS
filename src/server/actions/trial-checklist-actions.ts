@@ -31,9 +31,18 @@ export type TrialTemplateView = {
     id: string;
     name: string;
     description: string | null;
+    durationDays: number | null;
     isDefault: boolean;
     autoValidate: boolean;
     items: TrialTemplateItemView[];
+};
+
+export type TrialTemplateChoice = {
+    id: string;
+    name: string;
+    durationDays: number | null;
+    isDefault: boolean;
+    itemCount: number;
 };
 
 export type TrialCatalogDungeon = {
@@ -129,6 +138,7 @@ const templateSchema = z.object({
     id: z.string().trim().max(64).optional(),
     name: z.string().trim().min(2).max(80),
     description: z.string().trim().max(500).nullable().optional(),
+    durationDays: z.number().int().min(1).max(180).nullable().optional(),
     isDefault: z.boolean().default(false),
     autoValidate: z.boolean().default(false),
     items: z.array(templateItemSchema).min(1).max(40),
@@ -241,6 +251,7 @@ export async function getTrialTemplates(guildId: string): Promise<{
                     id: template.id,
                     name: template.name,
                     description: template.description,
+                    durationDays: template.durationDays ?? null,
                     isDefault: template.isDefault,
                     autoValidate: template.autoValidate,
                     items: template.items.map((item) => ({
@@ -316,6 +327,7 @@ export async function saveTrialTemplate(
                       data: {
                           name: parsed.data.name,
                           description: parsed.data.description?.trim() || null,
+                          durationDays: parsed.data.durationDays ?? null,
                           isDefault: parsed.data.isDefault,
                           autoValidate: parsed.data.autoValidate,
                       },
@@ -326,6 +338,7 @@ export async function saveTrialTemplate(
                           guildId: guild.id,
                           name: parsed.data.name,
                           description: parsed.data.description?.trim() || null,
+                          durationDays: parsed.data.durationDays ?? null,
                           isDefault: parsed.data.isDefault,
                           autoValidate: parsed.data.autoValidate,
                           createdById: ctx.id ?? null,
@@ -469,10 +482,64 @@ export async function assignTrialChecklist(
             select: { id: true },
         });
 
+        if (template.durationDays && template.durationDays >= 1) {
+            const targetEndsAt = new Date(Date.now() + template.durationDays * 86_400_000);
+            if (profileId) {
+                await db.userProfile.updateMany({
+                    where: { id: profileId, guildId: guild.id, trialEndsAt: null },
+                    data: { trialEndsAt: targetEndsAt },
+                });
+            } else if (discordId) {
+                await db.memberRegistryEntry.updateMany({
+                    where: { guildId: guild.id, discordId, trialEndsAt: null },
+                    data: { trialEndsAt: targetEndsAt },
+                });
+            }
+        }
+
         return { success: true, checklistId: created.id, alreadyAssigned: false };
     } catch (error) {
         logger.error("[assignTrialChecklist]", error);
         return { success: false, error: "Affectation impossible" };
+    }
+}
+
+/** Liste légère des modèles disponibles pour l'affectation dans la fiche membre (staff). */
+export async function listTrialTemplateChoices(guildId: string): Promise<{
+    success: boolean;
+    error?: string;
+    data?: TrialTemplateChoice[];
+}> {
+    const ctx = await requireStaff(guildId);
+    if (!ctx) return { success: false, error: "Accès réservé au staff" };
+    const guild = await resolveGuild(guildId);
+    if (!guild) return { success: false, error: "Guilde introuvable" };
+    try {
+        const templates = await db.trialChecklistTemplate.findMany({
+            where: { guildId: guild.id },
+            orderBy: [{ isDefault: "desc" }, { name: "asc" }],
+            take: 20,
+            select: {
+                id: true,
+                name: true,
+                durationDays: true,
+                isDefault: true,
+                _count: { select: { items: true } },
+            },
+        });
+        return {
+            success: true,
+            data: templates.map((t) => ({
+                id: t.id,
+                name: t.name,
+                durationDays: t.durationDays ?? null,
+                isDefault: t.isDefault,
+                itemCount: t._count.items,
+            })),
+        };
+    } catch (error) {
+        logger.error("[listTrialTemplateChoices]", error);
+        return { success: false, error: "Modèles indisponibles" };
     }
 }
 

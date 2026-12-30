@@ -16,7 +16,7 @@ import { revalidatePath } from 'next/cache';
 import { auth } from '@/auth';
 import { ChangelogCategory } from '@prisma/client';
 import { after } from 'next/server';
-import { notifyChangelogPublished } from '@/server/changelog-notifications';
+import { notifyChangelogPublished, purgeChangelogNotifications } from '@/server/changelog-notifications';
 import { getAppBaseUrl } from '@/lib/utils';
 import { DEFAULT_LOCALE, type Locale } from '@/lib/i18n/types';
 import { getServerLocale } from '@/lib/i18n/server';
@@ -174,6 +174,9 @@ export async function deleteChangelogEntry(id: string) {
             where: { id }
         });
 
+        // Purge les notifications de compte liées à l'entrée supprimée (type + lien).
+        await purgeChangelogNotifications(id);
+
         revalidatePath('/god/changelog');
 
         return { success: true };
@@ -211,19 +214,40 @@ function localizeChangelogEntry<
     };
 }
 
+const changelogCategorySchema = z.nativeEnum(ChangelogCategory);
+const changelogIdSchema = z.string().trim().min(1).max(64);
+
 /**
- * Get all changelog entries (public access)
+ * Get all changelog entries
  * Optional category filter
  * `locale` : sélectionne les traductions EN quand elles existent (repli FR).
+ *
+ * 🔒 **Public par défaut** (`onlyPublic = true`) : les brouillons `isInternal` ne
+ * sortent que si un super-admin demande explicitement `onlyPublic: false`.
  */
 export async function getChangelogEntries(
     category?: ChangelogCategory,
-    onlyPublic: boolean = false,
+    onlyPublic: boolean = true,
     locale: Locale = DEFAULT_LOCALE
 ) {
     try {
+        if (!onlyPublic) {
+            const isAdmin = await isSuperAdmin();
+            if (!isAdmin) {
+                logger.warn('[Changelog] lecture admin refusée : super-admin requis');
+                return [];
+            }
+        }
+
         const where: Record<string, unknown> = {};
-        if (category) where.category = category;
+        if (category !== undefined) {
+            const parsedCategory = changelogCategorySchema.safeParse(category);
+            if (!parsedCategory.success) {
+                logger.warn('[Changelog] catégorie invalide');
+                return [];
+            }
+            where.category = parsedCategory.data;
+        }
         if (onlyPublic) where.isInternal = false;
 
         const entries = await db.changelogEntry.findMany({
@@ -245,12 +269,23 @@ export async function getChangelogEntries(
  * Get a single changelog entry by ID
  */
 export async function getChangelogEntry(id: string) {
+    const parsedId = changelogIdSchema.safeParse(id);
+    if (!parsedId.success) {
+        return null;
+    }
+
     try {
         const entry = await db.changelogEntry.findUnique({
-            where: { id }
+            where: { id: parsedId.data }
         });
 
         if (!entry) return null;
+
+        // 🔒 Une entrée interne (brouillon God) ne sort que pour un super-admin.
+        if (entry.isInternal) {
+            const isAdmin = await isSuperAdmin();
+            if (!isAdmin) return null;
+        }
 
         return {
             ...entry,
@@ -332,10 +367,16 @@ export async function markChangelogAsSeen(changelogId: string) {
     const session = await auth();
     if (!session?.user?.id) return { success: false };
 
+    const parsedId = changelogIdSchema.safeParse(changelogId);
+    if (!parsedId.success) {
+        logger.warn('[Changelog] markChangelogAsSeen refusé : identifiant invalide');
+        return { success: false };
+    }
+
     try {
         await db.user.update({
             where: { id: session.user.id },
-            data: { lastSeenChangelogId: changelogId }
+            data: { lastSeenChangelogId: parsedId.data }
         });
 
         return { success: true };
@@ -409,7 +450,9 @@ export async function updatePlatformConfig(data: {
     // Chantier #16 — toggle God « Forcer le mode sombre » (kill-switch fail-closed)
     forceDarkMode?: boolean,
     // Refonte onboarding — kill-switch God « Auto-onboarding » (nouvelles guildes)
-    autoOnboardingEnabled?: boolean
+    autoOnboardingEnabled?: boolean,
+    // Décors saisonniers globaux (JSON validé Zod, fail-closed)
+    seasonalTheme?: unknown
 }) {
     const isAdmin = await isSuperAdmin();
     if (!isAdmin) return { success: false, error: 'Unauthorized' };
@@ -449,6 +492,27 @@ export async function updatePlatformConfig(data: {
     // Refonte onboarding — le kill-switch « Auto-onboarding » est un booléen strict (fail-closed).
     if (data.autoOnboardingEnabled !== undefined && typeof data.autoOnboardingEnabled !== "boolean") {
         return { success: false, error: "Valeur invalide pour autoOnboardingEnabled (booléen requis)" };
+    }
+
+    // Décors saisonniers — validation Zod stricte (fail-closed sur preset / dates / portée).
+    let validatedSeasonalTheme: Record<string, unknown> | undefined;
+    if (data.seasonalTheme !== undefined) {
+        const { seasonalThemeSchema } = await import("@/lib/seasonal-theme");
+        const parsedSeason = seasonalThemeSchema.safeParse(data.seasonalTheme);
+        if (!parsedSeason.success) {
+            return {
+                success: false,
+                error: parsedSeason.error.issues[0]?.message || "Configuration de décor saisonnier invalide",
+            };
+        }
+        validatedSeasonalTheme = {
+            enabled: parsedSeason.data.enabled,
+            preset: parsedSeason.data.preset,
+            scope: parsedSeason.data.scope,
+            intensity: parsedSeason.data.intensity,
+            startDate: parsedSeason.data.startDate ?? null,
+            endDate: parsedSeason.data.endDate ?? null,
+        };
     }
 
     try {
@@ -499,6 +563,9 @@ export async function updatePlatformConfig(data: {
                 // Refonte onboarding — kill-switch « Auto-onboarding » (nouvelles guildes)
                 ...(data.autoOnboardingEnabled !== undefined && {
                     autoOnboardingEnabled: data.autoOnboardingEnabled,
+                }),
+                ...(validatedSeasonalTheme !== undefined && {
+                    seasonalTheme: validatedSeasonalTheme,
                 })
             },
             create: { 
@@ -522,7 +589,10 @@ export async function updatePlatformConfig(data: {
                 dofusQuestHeaderIcon: data.dofusQuestHeaderIcon ?? "serie-de-quete",
                 rbacUsersMappingEnabled: data.rbacUsersMappingEnabled ?? true,
                 forceDarkMode: data.forceDarkMode ?? false,
-                autoOnboardingEnabled: data.autoOnboardingEnabled ?? true
+                autoOnboardingEnabled: data.autoOnboardingEnabled ?? true,
+                ...(validatedSeasonalTheme !== undefined && {
+                    seasonalTheme: validatedSeasonalTheme,
+                })
             }
         });
 

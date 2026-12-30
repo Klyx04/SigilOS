@@ -29,11 +29,14 @@ export function toPublicPlatformConfig(row: PublicPlatformConfigRow): PublicPlat
     };
 }
 
+import { parseSeasonalTheme, type SeasonalThemeConfig } from "@/lib/seasonal-theme";
+
 export const PUBLIC_LAYOUT_CONFIG_SELECT = {
     donationsEnabled: true,
     forceDarkMode: true,
     maintenanceMode: true,
     autoOnboardingEnabled: true,
+    seasonalTheme: true,
 } as const;
 
 export type PublicLayoutConfig = {
@@ -41,9 +44,12 @@ export type PublicLayoutConfig = {
     forceDarkMode: boolean;
     maintenanceMode: boolean;
     autoOnboardingEnabled: boolean;
+    seasonalTheme: SeasonalThemeConfig;
 };
 
-type PublicLayoutConfigRow = Partial<PublicLayoutConfig> | null | undefined;
+type PublicLayoutConfigRow = (Partial<Omit<PublicLayoutConfig, "seasonalTheme">> & {
+    seasonalTheme?: unknown;
+}) | null | undefined;
 
 export function toPublicLayoutConfig(row: PublicLayoutConfigRow): PublicLayoutConfig {
     return {
@@ -51,5 +57,6 @@ export function toPublicLayoutConfig(row: PublicLayoutConfigRow): PublicLayoutCo
         forceDarkMode: row?.forceDarkMode ?? false,
         maintenanceMode: row?.maintenanceMode ?? false,
         autoOnboardingEnabled: row?.autoOnboardingEnabled ?? true,
+        seasonalTheme: parseSeasonalTheme(row?.seasonalTheme),
     };
 }

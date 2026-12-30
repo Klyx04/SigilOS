@@ -13900,6 +13900,64 @@ html.light [data-da="wakfu"].da-public .da-public-hero-title { text-shadow: none
   background-color: color-mix(in srgb, var(--da-acc) 22%, var(--da-panel));
 }
 
+/* Index alphabétique documenté compact — bas de /bestiaire */
+[data-da="wakfu"].da-public .da-public-index-letters {
+  padding: 6px;
+  border: 1.5px solid var(--da-line);
+  border-radius: 10px 6px 10px 6px;
+  background: color-mix(in srgb, var(--da-field) 45%, var(--da-card));
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--da-outline) 40%, transparent);
+}
+[data-da="wakfu"].da-public .da-public-index-letter-link {
+  border: 1.5px solid transparent;
+  border-radius: 7px 4px 7px 4px;
+  background: transparent;
+  color: var(--da-muted);
+  font-family: var(--da-font-mono);
+  text-decoration: none;
+}
+[data-da="wakfu"].da-public .da-public-index-letter-link:hover,
+[data-da="wakfu"].da-public .da-public-index-letter-link:focus-visible {
+  border-color: var(--da-acc2);
+  background: var(--da-field);
+  color: var(--da-ink);
+}
+[data-da="wakfu"].da-public .da-public-index-letter-title {
+  border: 1.5px solid var(--da-line);
+  border-radius: 7px 4px 7px 4px;
+  background: var(--da-field);
+  color: var(--da-ink);
+  font-family: var(--da-font-title);
+}
+[data-da="wakfu"].da-public .da-public-index-family {
+  padding: 8px;
+  border-radius: 9px 5px 9px 5px;
+}
+[data-da="wakfu"].da-public .da-public-index-family-icon {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+}
+[data-da="wakfu"].da-public .da-public-index-family-fallback {
+  border: 1.5px dashed var(--da-line);
+  border-radius: 7px 4px 7px 4px;
+  background: var(--da-field);
+  color: var(--da-muted);
+}
+[data-da="wakfu"].da-public .da-public-index-chip {
+  border: 1px solid var(--da-line);
+  border-radius: 6px 3px 6px 3px;
+  background: var(--da-field);
+  color: var(--da-muted);
+  text-decoration: none;
+}
+[data-da="wakfu"].da-public .da-public-index-chip:hover,
+[data-da="wakfu"].da-public .da-public-index-chip:focus-visible {
+  border-color: var(--da-acc2);
+  background: color-mix(in srgb, var(--da-acc2) 14%, var(--da-card));
+  color: var(--da-ink);
+}
+
 /* ── 8. Overlay Encyclopédie (PiP) — mêmes onglets que la page interne ─────────── */
 [data-da="wakfu"].da-overlay-encyclo {
   height: 100dvh;

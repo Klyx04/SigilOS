@@ -49,8 +49,8 @@ export function ResourcesTabs({
 
     return (
         <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full">
-            <div className="da-ressources-tabs-wrap mb-6" data-tour="ressources-tabs">
-                <TabsList className="da-ressources-tabs">
+            <div className="da-ressources-tabs-wrap mb-6 max-w-full" data-tour="ressources-tabs">
+                <TabsList className="da-ressources-tabs h-auto w-max max-w-none flex-nowrap">
                     {TABS.map((t) => (
                         <TabsTrigger
                             key={t.value}

@@ -46,11 +46,10 @@ import {
     Ticket,
     Terminal,
     Store,
-    MessageCircle,
-    ExternalLink,
-    Coffee,
 } from "lucide-react";
 import { SidebarSearch } from "./sidebar-search";
+import { DiscordIcon } from "@/components/shared/icons";
+import { GameIcon } from "@/components/shared/game-icon";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { type UserContext } from "@/server/actions/user-actions";
 import { type GuildHeaderData } from "@/server/actions/guild-actions";
@@ -873,7 +872,7 @@ export function AppSidebar({
                             un 4ᵉ lien déborderait s'il restait sur une seule ligne. */}
                         <div className="da-side-links flex flex-wrap items-center gap-1">
                             <Link href="/docs" className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-surface transition-colors duration-150" title="Documentation">
-                                <BookOpen className="w-4 h-4" />
+                                <GameIcon src="/assets/dofus/modules/guide.png" className="h-4 w-4" />
                                 <span className="text-caption font-medium">Docs</span>
                             </Link>
                             <a
@@ -883,16 +882,15 @@ export function AppSidebar({
                                 className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-surface transition-colors duration-150"
                                 title={DISCORD_INVITE_LABEL}
                             >
-                                <MessageCircle className="w-4 h-4" />
+                                <DiscordIcon className="h-4 w-4" />
                                 <span className="text-caption font-medium">Discord</span>
-                                <ExternalLink className="w-3 h-3 opacity-60" aria-hidden="true" />
                             </a>
                             <Link href={`/dashboard/${guildId}/changelog`} className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-surface transition-colors duration-150" title="Nouveautés">
-                                <History className="w-4 h-4" aria-hidden="true" />
+                                <GameIcon src="/assets/dofus/modules/timeline.png" className="h-4 w-4" />
                                 <span className="text-caption font-medium">Nouveautés</span>
                             </Link>
                             <Link href={`/dashboard/${guildId}/tracker`} className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-surface transition-colors duration-150" title="Signalements">
-                                <Bug className="w-4 h-4" aria-hidden="true" />
+                                <GameIcon src="/assets/dofus/game-icons/circle-warning.png" className="h-4 w-4" />
                                 <span className="text-caption font-medium">Signalements</span>
                             </Link>
                             <a
@@ -902,7 +900,7 @@ export function AppSidebar({
                                 className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-surface transition-colors duration-150"
                                 title="Soutenir SigilOS"
                             >
-                                <Coffee className="w-4 h-4" aria-hidden="true" />
+                                <GameIcon src="/assets/dofus/game-icons/gift.png" className="h-4 w-4" />
                                 <span className="text-caption font-medium">Soutenir</span>
                             </a>
                         </div>

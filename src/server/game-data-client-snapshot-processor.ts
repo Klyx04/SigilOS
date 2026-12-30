@@ -10,10 +10,10 @@
  *   · marque `journaledAt` / `journaledCount` seulement après succès complet.
  */
 
-import { createHash } from "crypto";
-import { createReadStream } from "fs";
-import { compose } from "stream";
-import { createGunzip } from "zlib";
+import { createHash } from "node:crypto";
+import { createReadStream } from "node:fs";
+import { compose } from "node:stream";
+import { createGunzip } from "node:zlib";
 import { db } from "@/lib/prisma";
 import { logger } from "@/lib/logger";
 import {

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Bell, ChevronDown, ExternalLink, Hash, RefreshCw } from "lucide-react";
+import { DiscordIcon } from "@/components/shared/icons";
 import { toast } from "sonner";
 import { useParams } from "next/navigation";
 import { cn } from "@/lib/utils";
@@ -277,7 +278,7 @@ export function NewsGrid({
                                             title="Partager sur Discord"
                                             aria-label="Partager sur Discord"
                                         >
-                                            <Bell className="h-3.5 w-3.5" aria-hidden="true" />
+                                            <DiscordIcon className="h-3.5 w-3.5" />
                                         </button>
                                     )}
                                 </div>
@@ -330,7 +331,7 @@ export function NewsGrid({
                                         title="Partager sur Discord"
                                         aria-label="Partager sur Discord"
                                     >
-                                        <Bell className="h-3 w-3" aria-hidden="true" />
+                                        <DiscordIcon className="h-3 w-3" />
                                     </button>
                                 )}
                             </a>

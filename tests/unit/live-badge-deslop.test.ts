@@ -40,10 +40,13 @@ describe("bloc live — déslop", () => {
         expect(CODE).not.toContain("thumbnail");
     });
 
-    it("les deux boutons portent un `aria-label` (icône/avatar seul ne porte pas le sens)", () => {
+    it("le badge est un seul bouton explicite, sans croix de fermeture (demande user du 30/12/2026)", () => {
         const labels = BADGE.match(/aria-label=/g) ?? [];
-        expect(labels.length).toBeGreaterThanOrEqual(2);
-        expect(BADGE).toContain("Masquer les annonces de live");
+        expect(labels.length).toBeGreaterThanOrEqual(1);
+        expect(BADGE).not.toContain("Masquer les annonces de live");
+        expect(BADGE).not.toContain("DISMISS_MS");
+        expect(BADGE).not.toContain("live-badge-dismissed");
+        expect(BADGE).toContain("da-live-badge");
     });
 
     it("le dialogue est borné à la largeur de l'écran (mobile 320 px)", () => {

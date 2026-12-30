@@ -5,21 +5,26 @@ import { buildProfileHref } from "@/lib/profile-slug";
 
 import { db } from "@/lib/prisma";
 import { getUserContext } from "./user-actions";
-import { MissionStatus } from "@prisma/client";
 
 export type SearchResult = {
     id: string;
     title: string;
     subtitle?: string;
-    type: "MEMBER" | "MISSION" | "PAGE" | "GAME_DATA" | "SERVICE" | "LOAN" | "SKIN" | "EVENT" | "ACTION";
+    type: "MEMBER" | "MISSION" | "PAGE" | "GAME_DATA" | "SERVICE" | "LOAN" | "SKIN" | "EVENT" | "ACTION" | "DOC";
     href: string;
     icon?: string;
 };
 
-export async function globalSearch(query: string, guildId: string): Promise<SearchResult[]> {
-    if (!query || query.length < 2) return [];
-    if (!guildId || !/^\d+$/.test(guildId)) return [];
+const GlobalSearchSchema = z.object({
+    query: z.string().trim().min(2).max(80),
+    guildId: z.string().regex(/^\d{1,20}$/),
+});
 
+export async function globalSearch(query: string, guildId: string): Promise<SearchResult[]> {
+    const parsed = GlobalSearchSchema.safeParse({ query, guildId });
+    if (!parsed.success) return [];
+    query = parsed.data.query;
+    guildId = parsed.data.guildId;
     const ctx = await getUserContext(guildId);
     
     if (!ctx.isAuthenticated || !ctx.isMember) {
@@ -77,27 +82,50 @@ export async function globalSearch(query: string, guildId: string): Promise<Sear
         });
     }
 
-    // 3. Static Pages (Match query against titles and keywords)
+    // 3. Static Pages (all modules + admin surfaces, filtered by real permissions)
     const pages = [
-        { title: "Missions hebdomadaires", href: `/dashboard/${guildId}/missions`, perm: ctx.canViewMissions, keywords: ["mission", "hebdo", "quete"] },
-        { title: "Ladder", href: `/dashboard/${guildId}/ladder`, perm: ctx.canViewLadder, keywords: ["classement", "score", "succes", "top"] },
-        { title: "Songes", href: `/dashboard/${guildId}/songes`, perm: ctx.canViewSonges, keywords: ["songe", "etage", "reve"] },
-        { title: "Quête Ocre", href: `/dashboard/${guildId}/profile?tab=ocre`, perm: ctx.canViewProfile, keywords: ["ocre", "archi", "monstre", "ame"] },
-        { title: "Donjons & Quêtes", href: `/dashboard/${guildId}/donjons-et-quetes`, perm: ctx.canViewMissions, keywords: ["donjon", "dj", "boss"] },
-        { title: "Profil", href: `/dashboard/${guildId}/profile`, perm: ctx.canViewProfile, keywords: ["profil", "perso", "compte", "absence"] },
+        { title: "Tableau de bord", href: `/dashboard/${guildId}`, perm: ctx.canViewDashboard, keywords: ["dashboard", "accueil", "tableau"] },
+        { title: "Missions hebdomadaires", href: `/dashboard/${guildId}/missions`, perm: ctx.canViewMissions, keywords: ["mission", "hebdo", "guildatons", "xp"] },
+        { title: "Ladder", href: `/dashboard/${guildId}/ladder`, perm: ctx.canViewLadder, keywords: ["classement", "score", "top"] },
+        { title: "Succès", href: `/dashboard/${guildId}/succes`, perm: ctx.canViewSucces, keywords: ["succes", "haut fait", "objectif"] },
+        { title: "Défis de Guilde", href: `/dashboard/${guildId}/defis`, perm: ctx.canViewDefis, keywords: ["defi", "challenge", "pvm"] },
+        { title: "Objectif Dofus", href: `/dashboard/${guildId}/quetes-dofus`, perm: ctx.canViewQuests, keywords: ["dofus", "quete", "objectif"] },
+        { title: "Encyclopédie", href: `/dashboard/${guildId}/encyclopedie`, perm: ctx.canViewEncyclopedie, keywords: ["encyclopedie", "objet", "item", "monstre", "boss"] },
+        { title: "Donjons & Quêtes", href: `/dashboard/${guildId}/donjons-et-quetes`, perm: ctx.canViewQuests, keywords: ["donjon", "dj", "boss", "quete"] },
+        { title: "Songes Infinis", href: `/dashboard/${guildId}/songes`, perm: ctx.canViewSonges, keywords: ["songe", "etage", "reve"] },
+        { title: "Galerie de Stuff", href: `/dashboard/${guildId}/galerie-stuff`, perm: ctx.canViewStuffGallery, keywords: ["stuff", "skin", "equipement", "mode", "galerie", "build"] },
+        { title: "Services & Artisans", href: `/dashboard/${guildId}/services`, perm: ctx.canViewServices, keywords: ["artisan", "metier", "craft", "passage", "pret", "service"] },
+        { title: "Marché", href: `/dashboard/${guildId}/marche`, perm: ctx.canViewMarket, keywords: ["marche", "vente", "achat", "annonce", "kama"] },
+        { title: "Planning", href: `/dashboard/${guildId}/planning`, perm: ctx.canViewAvailability, keywords: ["planning", "disponibilite", "absence", "vacances"] },
+        { title: "Carte du Monde", href: `/dashboard/${guildId}/worldmap`, perm: ctx.canViewWorldmap, keywords: ["carte", "map", "monde", "avis", "recherche"] },
+        { title: "Mini-Jeux", href: `/dashboard/${guildId}/mini-jeux`, perm: ctx.canViewMiniGames, keywords: ["jeu", "mini", "gartic", "geoguess", "bomb", "atelier"] },
+        { title: "Sondages", href: `/dashboard/${guildId}/sondages`, perm: ctx.canViewPolls, keywords: ["sondage", "vote", "poll"] },
         { title: "Annuaire des membres", href: `/dashboard/${guildId}/members`, perm: ctx.canViewRoster, keywords: ["annuaire", "membre", "joueur", "roster"] },
+        { title: "Calendrier", href: `/dashboard/${guildId}/calendar`, perm: ctx.canViewCalendar, keywords: ["calendrier", "evenement", "sortie", "agenda"] },
         { title: "La Guilde (Hub)", href: `/dashboard/${guildId}/guild-hub`, perm: ctx.isMember, keywords: ["hub", "guilde", "kama", "banque"] },
-        { title: "Ressources communautaires", href: `/dashboard/${guildId}/ressources`, perm: ctx.isMember, keywords: ["doc", "tuto", "aide", "ressource"] },
-        { title: "Galerie de Stuff", href: `/dashboard/${guildId}/stuff-hub`, perm: ctx.isMember, keywords: ["stuff", "skin", "equipement", "mode"] },
-        { title: "Services & Artisans", href: `/dashboard/${guildId}/services`, perm: ctx.isMember, keywords: ["artisan", "metier", "craft", "passage", "pret"] },
-        { title: "Carte du Monde", href: `/dashboard/${guildId}/worldmap`, perm: ctx.isMember, keywords: ["carte", "map", "monde", "avis", "recherche"] },
-        { title: "Mini-Jeux", href: `/dashboard/${guildId}/mini-jeux`, perm: ctx.isMember, keywords: ["jeu", "mini", "gartic", "geoguess"] },
-        { title: "Validation", href: `/dashboard/${guildId}/admin/validation`, perm: ctx.canValidateMissions, keywords: ["valider", "admin"] },
-        { title: "Paramètres Admin", href: `/dashboard/${guildId}/admin/settings`, perm: ctx.isAdmin, keywords: ["parametre", "admin", "config"] },
+        { title: "Ressources communautaires", href: `/dashboard/${guildId}/ressources`, perm: ctx.canViewResources, keywords: ["ressource", "almanax", "actualite", "lien", "outil"] },
+        { title: "Commandes du bot Discord", href: `/dashboard/${guildId}/commandes`, perm: ctx.canViewCommands, keywords: ["discord", "commande", "bot", "slash"] },
+        { title: "Documentation", href: "/docs", perm: ctx.canViewDocs, keywords: ["doc", "documentation", "guide", "tuto", "aide"] },
+        { title: "Mises à jour / Changelog", href: `/dashboard/${guildId}/changelog`, perm: ctx.isMember, keywords: ["changelog", "mise a jour", "nouveaute", "release", "version"] },
+        { title: "Tracker de signalements", href: `/dashboard/${guildId}/tracker`, perm: ctx.isMember, keywords: ["tracker", "bug", "signalement", "feedback"] },
+        { title: "Profil", href: `/dashboard/${guildId}/profile`, perm: ctx.canViewProfile, keywords: ["profil", "perso", "compte", "absence", "build", "stuff"] },
+        { title: "Quête Ocre", href: `/dashboard/${guildId}/profile?tab=ocre`, perm: ctx.canViewProfile, keywords: ["ocre", "archi", "monstre", "ame", "metamob"] },
+        { title: "Réglages du profil", href: `/dashboard/${guildId}/profile?tab=settings`, perm: ctx.canViewProfile, keywords: ["reglage", "parametre", "compte", "notification"] },
+        { title: "Gestion des Missions", href: `/dashboard/${guildId}/missions/manage`, perm: ctx.canManageMissions, keywords: ["admin", "mission", "gerer"] },
+        { title: "Validation", href: `/dashboard/${guildId}/admin/validation`, perm: ctx.canValidateMissions, keywords: ["valider", "admin", "validation"] },
+        { title: "Membres & Recrutement", href: `/dashboard/${guildId}/admin/members`, perm: ctx.canManageMembers || ctx.canManageRelance, keywords: ["admin", "membre", "recrutement", "staff", "essai", "blacklist"] },
+        { title: "Suivi des absences", href: `/dashboard/${guildId}/admin/absence`, perm: ctx.canManageMembers || ctx.canViewAvailability, keywords: ["admin", "absence", "vacances", "planning"] },
+        { title: "Paramètres Admin", href: `/dashboard/${guildId}/admin/settings`, perm: ctx.canViewSettings, keywords: ["parametre", "admin", "config", "reglage"] },
+        { title: "Rôles & Permissions", href: `/dashboard/${guildId}/admin/permissions`, perm: ctx.canManageRBAC, keywords: ["rbac", "permission", "role", "admin"] },
+        { title: "Modules de la guilde", href: `/dashboard/${guildId}/admin/modules`, perm: ctx.isAdmin, keywords: ["module", "activation", "admin"] },
+        { title: "Logs d'audit", href: `/dashboard/${guildId}/admin/logs`, perm: ctx.canViewAuditLogs, keywords: ["log", "audit", "historique", "admin"] },
+        { title: "Points de contribution", href: `/dashboard/${guildId}/admin/points`, perm: ctx.canManagePoints, keywords: ["point", "contribution", "kama", "admin"] },
     ];
 
+    const matches = (haystack: string, needle: string) => haystack.includes(needle);
     pages.forEach((p) => {
-        if (p.perm && (p.title.toLowerCase().includes(lowerQuery) || p.keywords?.some(k => k.toLowerCase().includes(lowerQuery)))) {
+        const title = p.title.toLowerCase();
+        if (p.perm && (matches(title, lowerQuery) || p.keywords?.some(k => k.toLowerCase().includes(lowerQuery) || lowerQuery.includes(k.toLowerCase())))) {
             results.push({
                 id: p.href,
                 title: p.title,
@@ -106,6 +134,56 @@ export async function globalSearch(query: string, guildId: string): Promise<Sear
             });
         }
     });
+
+    // 3 bis. Documentation (guides accessibles au contexte, sans importer l'action doc)
+    if (ctx.isMember && ctx.canViewDocs) {
+        try {
+            const allowedLevels: Array<"PUBLIC" | "MEMBER" | "ADMIN"> = ctx.canViewAdminDocs
+                ? ["PUBLIC", "MEMBER", "ADMIN"]
+                : ["PUBLIC", "MEMBER"];
+            const allDbDocs = await db.docPage.findMany({
+                where: { OR: [{ guildId: null }, { guildId }] },
+                select: { slug: true, title: true, category: true, content: true, isPublished: true, accessLevel: true },
+                take: 500,
+            });
+            const dbSlugs = new Set(allDbDocs.map((doc) => doc.slug));
+            const dbDocs = allDbDocs.filter(
+                (doc) => doc.isPublished === true && allowedLevels.includes(doc.accessLevel as "PUBLIC" | "MEMBER" | "ADMIN"),
+            );
+            const { OFFICIAL_DOCS } = await import("@/lib/docs-catalog");
+            const catalogDocs = OFFICIAL_DOCS
+                .filter((doc) => {
+                    const level = doc.accessLevel || "ADMIN";
+                    return !dbSlugs.has(doc.slug) && allowedLevels.includes(level);
+                })
+                .map((doc) => ({
+                    slug: doc.slug,
+                    title: doc.title,
+                    category: doc.category,
+                    content: doc.content,
+                }));
+            const matchesDoc = (doc: { title: string; category: string; content: string }) => {
+                const title = doc.title.toLowerCase();
+                const category = doc.category.toLowerCase();
+                const excerpt = doc.content.replace(/<[^>]*>/g, " ").toLowerCase();
+                return title.includes(lowerQuery) || category.includes(lowerQuery) || excerpt.includes(lowerQuery);
+            };
+            [...dbDocs, ...catalogDocs]
+                .filter(matchesDoc)
+                .slice(0, 5)
+                .forEach((doc) => {
+                    results.push({
+                        id: `doc-${doc.slug}`,
+                        title: doc.title,
+                        subtitle: `Documentation — ${doc.category}`,
+                        type: "DOC",
+                        href: `/docs/${doc.slug}`,
+                    });
+                });
+        } catch (error) {
+            logger.warn("[globalSearch] Documentation indisponible", { error });
+        }
+    }
 
     // 4. Intelligent Game Data Search (Dungeons, Monsters, Bounties)
     if (ctx.isMember && query.length >= 3) {

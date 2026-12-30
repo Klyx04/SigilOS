@@ -2,8 +2,10 @@
 
 import type { ReactNode } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Copy, ExternalLink, Eye, Loader2, Pencil, RefreshCw, Share2, Shirt, Star, Trash2, Users } from "lucide-react";
+import { Copy, Eye, Loader2, Pencil, RefreshCw, Shirt, Star, Trash2, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { DiscordIcon } from "@/components/shared/icons";
+import { SourceLinkIcon } from "@/components/ui/source-link-icon";
 import { toast } from "sonner";
 import { DO_TAGS } from "@/lib/dofus-tags";
 import { getDofusClassByDofusbookId } from "@/lib/dofus-assets";
@@ -342,7 +344,7 @@ export function GalleryBuildCard({
                             title={shareConfigured ? "Partager sur Discord" : "Salon de partage non configuré"}
                             aria-label="Partager ce build sur Discord"
                         >
-                            {sharing ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Share2 className="h-4 w-4" aria-hidden="true" />}
+                            {sharing ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <DiscordIcon className="h-4 w-4" />}
                         </button>
                     )}
                     <a
@@ -353,7 +355,7 @@ export function GalleryBuildCard({
                         title="Ouvrir ce build sur Dofusbook"
                         aria-label="Ouvrir ce build sur Dofusbook"
                     >
-                        <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                        <SourceLinkIcon url={build.url} className="h-4 w-4 object-contain" fallbackClassName="h-4 w-4" />
                     </a>
                 </span>
             </div>

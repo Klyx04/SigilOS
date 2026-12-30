@@ -190,18 +190,20 @@ export default async function AdminMembersPage({ params, searchParams }: AdminMe
 
     return (
         <div className="container mx-auto max-w-7xl px-4 py-6 lg:py-10">
-            <div className="mb-6 flex items-start justify-between gap-4" data-tour="admin-members-header">
-                <div>
-                    <h1 className="text-2xl font-semibold tracking-tight">Membres &amp; Recrutement</h1>
+            <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between" data-tour="admin-members-header">
+                <div className="min-w-0">
+                    <h1 className="text-2xl font-semibold tracking-tight break-words">Membres &amp; Recrutement</h1>
                     <p className="mt-1 text-sm text-muted-foreground">
                         Une seule liste : audit Discord, registre du staff, essais, mules, archivage et relances.
                     </p>
                 </div>
-                <ModuleHelpActions
-                    docSlug="admin-members"
-                    docTitle="Audit & Gestion des Membres"
-                    tourPhase="adminMembers"
-                />
+                <div className="shrink-0">
+                    <ModuleHelpActions
+                        docSlug="admin-members"
+                        docTitle="Audit & Gestion des Membres"
+                        tourPhase="adminMembers"
+                    />
+                </div>
             </div>
             <Suspense fallback={<AdminMembersSkeleton />}>
                 <div data-tour="admin-members-table">

@@ -4,7 +4,7 @@ description: Refonte publique V2 — landing (hiérarchie visuelle, overlays, Di
 
 # 🛠️ Refonte publique V2 — landing, `/boss`, `/bestiaire`, annuaire & Discord
 
-> **Statut : Lot C livré le 20/12/2026** (landing V2, 7 visuels originaux, overlays, Communauté) — lots A/B/D/E à venir.
+> **Statut : Lots A et C livrés** — Lot A `/boss` V2 le 30/12/2026, Lot C (landing V2, 7 visuels originaux, overlays, Communauté) le 20/12/2026 — lots B/D/E à venir.
 > **Hors périmètre (plans dédiés, 21/12/2026)** : guides autonomes / DofusPlanet → `PLAN-GUIDES-AUTONOMES.md` ; stats membre / vocal / entraide / essai → `PLAN-STATS-MEMBRE.md` ; dashboard Gouache → `docs/plans/PERF-WEB.md` + rang 66.
 > Mesures prises sur la bêta `00c0ca0`, Chrome 1440×900, 20/12/2026.
 > Décisions user : `/boss` et `/bestiaire` trop lourds et mal câblés (Duffus plus propre) ; pas de mise en
@@ -38,6 +38,7 @@ Conditions réseau locales rapides : sur mobile, ces volumes se paient directeme
 - **Perf cible** : HTML < 300 Ko, DOM < 1 500 nœuds, hauteur < ~8 000 px, images lazy avec dimensions, zéro appel serveur par frappe.
 - **Gouache + i18n** : portée `da-public`, `DaWakfuFilters`, header `surface="wakfu"`, libellés FR/EN.
 - **SEO** : `ItemList` JSON-LD, canonique `/boss`, pages filtrées en `noindex, follow` ou canonical vers `/boss`.
+- **✅ Livré (Lot A, 30/12/2026)** : `src/lib/boss-catalog.ts` (périmètre boss-only : 255 fiches réelles — 149 donjons, 91 avis, 2 titans, 11 anomalies, 2 raids ; filtres/tri/recherche normalisée/pagination 48/URL, fail-open si type absent) ; `/boss` SSR filtré/paginé (`?type=&niveau=&q=&tri=&page=`, `noindex, follow` si filtrée, canonical `/boss`, JSON-LD `BreadcrumbList` + `ItemList`, lien `/bestiaire` SSR) ; client mémoire (`history.replaceState`, 0 requête serveur par frappe) ; chips Gouache (`#da-brush`), grille 2/3/4–6 colonnes, images lazy 72/96 px ; i18n `bossPage.catalog` FR/EN. **Mesures locales Chrome** : 211 Ko HTML, 904–907 nœuds, 64 images, 2 837 px à 1440 (5 765 px à 390), 0 débordement à 390/768/1024/1440 (avant : 1,34 Mo / 8 067 nœuds / 569 images / 24 346 px). Verrou `tests/unit/boss-catalog-v2.test.ts` + tests adaptés `monster-fiche-locale`, `succes-lot-d-public`, `retours-27-12-final`.
 
 ## 3. Diagnostic `/bestiaire`
 
@@ -113,7 +114,7 @@ Conditions réseau locales rapides : sur mobile, ces volumes se paient directeme
 
 ## 8. Lots proposés (itération suivante)
 
-1. **Lot A — `/boss` V2** : périmètre boss/donjons seul, onglets + filtres URL, pagination, cartes Gouache, i18n ; tests `seo-horizon-indexation`, `sitemap-runtime-db`, `boss-fiche-tabs-parite` + nouveau verrou catalogue.
+1. **Lot A — `/boss` V2** : ✅ **livré 30/12/2026** — périmètre boss/donjons seul, filtres URL, pagination 48, cartes Gouache, i18n, `ItemList`/noindex ; verrou `boss-catalog-v2` + `seo-horizon-indexation`, `sitemap-runtime-db`, `boss-fiche-tabs-parite` préservés.
 2. **Lot B — `/bestiaire` V2** : vues Créatures/Familles, pagination serveur, filtres Gouache, suppression `sr-only`, i18n ; adapter `bestiary-hub-cache`, `seo-horizon-indexation`, `sitemap-runtime-db`.
 3. **Lot C — Landing V2 + Discord + Overlays** : ✅ **livré 20/12/2026** — hero carte illustrée + 7 visuels WebP originaux + section Overlays + popover « Communauté » ; verrous `landing-wakfu` et `landing-discord-encart` adaptés.
 4. **Lot D — Annuaire `/guilds`** : visibilité par défaut, fiches minimales propres, opt-out admin, filtres/recherche, sitemap/noindex, tag visiteur ; migration additive à valider.

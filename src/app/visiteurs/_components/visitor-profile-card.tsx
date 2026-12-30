@@ -12,7 +12,6 @@ import {
     Users,
 } from "lucide-react";
 import { GameIcon } from "@/components/shared/game-icon";
-import { VisitorProfileLists } from "./visitor-profile-lists";
 import { formatDofusLevel } from "@/lib/dofus-level";
 import type { VisitorProfile } from "@/lib/public-directory";
 import { MAIN_CHARACTER_SLOT } from "@/lib/succes-characters";
@@ -20,10 +19,12 @@ import type { Translations } from "@/lib/i18n/locales/fr";
 import type { Locale } from "@/lib/i18n/types";
 
 /**
- * Corps de la fiche visiteur (V2e, enrichi V5 bis le 16/11/2026). Composant **serveur pur** :
- * il ne reçoit qu'un `VisitorProfile` déjà filtré par la couche serveur. La fiche est en
- * lecture seule par conception ; les sections Rush et Metamob ne sont rendues que si le DTO
- * les porte (consentement `showRushProgress`, `metamobVerified`). Aucune clé ne transite.
+ * Fiche visiteur **simplifiée** (lot profil public + nettoyage).
+ *
+ * On garde l'essentiel déclaré : identité, trois compteurs, personnages, activités,
+ * présentation/objectifs (seulement s'ils sont remplis), métiers, Rush partagé et
+ * Metamob déclaré. Les longues listes filtrables de succès/avis et les statistiques
+ * issues du ladder Ankama ont quitté la fiche publique.
  */
 export function VisitorProfileCard({
     profile,
@@ -40,16 +41,6 @@ export function VisitorProfileCard({
     const dateLocale = locale === "en" ? enUS : fr;
     const summary = [
         {
-            label: labels.profile.level,
-            value: formatDofusLevel(profile.level),
-            icon: "/assets/dofus/game-icons/experience.png",
-        },
-        {
-            label: labels.profile.successPoints,
-            value: profile.successPoints ?? "—",
-            icon: "/assets/dofus/game-icons/trophy-1.png",
-        },
-        {
             label: labels.profile.achievements,
             value: profile.achievements,
             icon: "/assets/dofus-ui/pictos/donjon.png",
@@ -59,7 +50,14 @@ export function VisitorProfileCard({
             value: profile.bountiesDone,
             icon: "/assets/avis/avitons.png",
         },
+        {
+            label: labels.profile.jobs,
+            value: profile.jobs.length,
+            icon: "/assets/dofus/game-icons/hammer.png",
+        },
     ];
+    const hasStory = Boolean(profile.introduction || profile.objectifs);
+    const hasRush = Array.isArray(profile.rush) && profile.rush.length > 0;
 
     return (
         <>
@@ -105,7 +103,7 @@ export function VisitorProfileCard({
                     </div>
                 </div>
 
-                <dl className="grid grid-cols-2 gap-3 border-t border-border p-5 sm:grid-cols-4 sm:p-6">
+                <dl className="grid grid-cols-1 gap-3 border-t border-border p-5 sm:grid-cols-3 sm:p-6">
                     {summary.map((item) => (
                         <div
                             key={item.label}
@@ -187,50 +185,62 @@ export function VisitorProfileCard({
                 </div>
             ) : null}
 
-            <div className="mt-4 grid gap-4 sm:grid-cols-2">
-                <section className="rounded-xl border border-border bg-surface p-4 sm:p-5">
-                    <h2 className="reg-eyebrow flex items-center gap-2">
-                        <Sparkles className="size-3.5" aria-hidden="true" />
-                        {labels.profile.presentation}
-                    </h2>
-                    <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-muted-foreground">
-                        {profile.introduction ?? labels.profile.empty}
-                    </p>
-                </section>
-                <section className="rounded-xl border border-border bg-surface p-4 sm:p-5">
-                    <h2 className="reg-eyebrow flex items-center gap-2">
-                        <Target className="size-3.5" aria-hidden="true" />
-                        {labels.profile.objectives}
-                    </h2>
-                    <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-muted-foreground">
-                        {profile.objectifs ?? labels.profile.empty}
-                    </p>
-                </section>
-            </div>
+            {hasStory ? (
+                <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                    {profile.introduction ? (
+                        <section className="rounded-xl border border-border bg-surface p-4 sm:p-5">
+                            <h2 className="reg-eyebrow flex items-center gap-2">
+                                <Sparkles className="size-3.5" aria-hidden="true" />
+                                {labels.profile.presentation}
+                            </h2>
+                            <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-muted-foreground">
+                                {profile.introduction}
+                            </p>
+                        </section>
+                    ) : null}
+                    {profile.objectifs ? (
+                        <section className="rounded-xl border border-border bg-surface p-4 sm:p-5">
+                            <h2 className="reg-eyebrow flex items-center gap-2">
+                                <Target className="size-3.5" aria-hidden="true" />
+                                {labels.profile.objectives}
+                            </h2>
+                            <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-muted-foreground">
+                                {profile.objectifs}
+                            </p>
+                        </section>
+                    ) : null}
+                </div>
+            ) : null}
 
-                        <VisitorProfileLists
-                achievements={profile.achievementList}
-                achievementsTotal={profile.achievements}
-                bounties={profile.bountyList}
-                bountiesTotal={profile.bountiesDone}
-                jobs={profile.jobs}
-                labels={labels}
-            />
+            {profile.jobs.length > 0 ? (
+                <section className="mt-4 rounded-xl border border-border bg-surface p-4 sm:p-5">
+                    <h2 className="reg-eyebrow flex items-center gap-2">
+                        <GameIcon src="/assets/dofus/game-icons/hammer.png" className="size-3.5" />
+                        {labels.profile.jobs}
+                    </h2>
+                    <ul className="mt-3 flex flex-wrap gap-2">
+                        {profile.jobs.map((job) => (
+                            <li
+                                key={job.id}
+                                className="inline-flex items-center gap-2 rounded-md border border-border bg-background px-2.5 py-1.5 text-xs"
+                            >
+                                <GameIcon src={job.icon} className="size-4 shrink-0" />
+                                <span className="font-medium text-foreground">{job.name}</span>
+                                <span className="reg-mono text-muted-foreground">{job.level}</span>
+                            </li>
+                        ))}
+                    </ul>
+                </section>
+            ) : null}
 
-<section className="mt-4 rounded-xl border border-border bg-surface p-4 sm:p-5">
-                <h2 className="reg-eyebrow flex items-center gap-2">
-                    <Swords className="size-3.5" aria-hidden="true" />
-                    {labels.profile.rush}
-                </h2>
-                {profile.rush === null ? (
-                    <p className="mt-2 text-sm text-muted-foreground">
-                        {labels.profile.rushNotShared}
-                    </p>
-                ) : profile.rush.length === 0 ? (
-                    <p className="mt-2 text-sm text-muted-foreground">{labels.profile.noRush}</p>
-                ) : (
+            {hasRush ? (
+                <section className="mt-4 rounded-xl border border-border bg-surface p-4 sm:p-5">
+                    <h2 className="reg-eyebrow flex items-center gap-2">
+                        <Swords className="size-3.5" aria-hidden="true" />
+                        {labels.profile.rush}
+                    </h2>
                     <ul className="mt-3 grid gap-2 sm:grid-cols-2">
-                        {profile.rush.map((character) => (
+                        {profile.rush!.map((character) => (
                             <li
                                 key={character.characterSlot}
                                 className="rounded-lg border border-border bg-background p-3"
@@ -257,8 +267,7 @@ export function VisitorProfileCard({
                                 </div>
                                 <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
                                     <span>
-                                        {character.completedMilestones}{" "}
-                                        {labels.profile.rushBlocks}
+                                        {character.completedMilestones} {labels.profile.rushBlocks}
                                     </span>
                                     <span>
                                         {character.completedSteps} {labels.profile.rushSteps}
@@ -277,8 +286,8 @@ export function VisitorProfileCard({
                             </li>
                         ))}
                     </ul>
-                )}
-            </section>
+                </section>
+            ) : null}
 
             {profile.metamob ? (
                 <section className="mt-4 rounded-xl border border-border bg-surface p-4 sm:p-5">

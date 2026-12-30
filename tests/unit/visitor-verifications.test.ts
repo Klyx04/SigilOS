@@ -1,18 +1,17 @@
 /**
- * Espace visiteur (rang 57) — verrou des **vérifications** (D-V16).
+ * Espace visiteur (rang 57) — verrou des **vérifications** (D-V16, révisé par le lot
+ * « profil public + nettoyage »).
  *
- * Deux vérifications, un même vocabulaire :
- *  · **pseudo Dofus** auprès du ladder Ankama — helper partagé avec le profil interne,
- *    repli manuel du toggle God, et **fail-open** (worker indisponible ≠ refus) ;
- *  · **clé Metamob** vérifiée immédiatement (`/v1/me`), sans attendre le worker.
+ * La vérification du pseudo Dofus auprès du ladder Ankama a quitté l'espace public : le
+ * pseudo et les mules sont **déclarés** (le helper reste réservé au profil interne). Seule
+ * la clé **Metamob** est encore prouvée en ligne (`/v1/me`), sans attendre le worker.
  *
- * La règle de message est pure et testée ; le câblage (garde, rate limit, écriture
- * `where: { userId }`) est verrouillé à la source, comme les autres verrous visiteurs.
+ * Le câblage (garde, rate limit, écriture `where: { userId }`) est verrouillé à la source,
+ * comme les autres verrous visiteurs.
  */
 
 import { describe, expect, it } from "vitest";
-import { readFileSync } from "node:fs";
-import { describePseudoVerification } from "@/lib/pseudo-verification";
+import { existsSync, readFileSync } from "node:fs";
 
 const read = (path: string) => readFileSync(path, "utf8");
 
@@ -23,52 +22,23 @@ const IDENTITY = "src/app/espace-visiteur/_components/identity-form.tsx";
 const MULES = "src/app/espace-visiteur/_components/mules-form.tsx";
 const METAMOB = "src/app/espace-visiteur/_components/metamob-form.tsx";
 
-describe("Vérification du pseudo — les quatre issues, un seul message", () => {
-    it("pseudo trouvé : succès", () => {
-        expect(describePseudoVerification({ found: true, manual: false }).tone).toBe("success");
+describe("Vérification du pseudo — le ladder reste réservé au profil interne", () => {
+    it("le helper ladder est partagé par le profil interne, jamais par les actions publiques", () => {
+        expect(read(LADDER)).toMatch(/export async function checkPseudoExistsOnLadder/);
+        expect(read(PROFILE_ACTIONS)).toMatch(/from "@\/server\/ladder-pseudo"/);
+        expect(read(PROFILE_ACTIONS)).not.toMatch(/async function checkPseudoExistsOnLadder/);
+        expect(read(ACTIONS)).not.toContain("ladder-pseudo");
+        expect(read(ACTIONS)).not.toContain("verifyPublicPseudo");
+        expect(existsSync("src/lib/pseudo-verification.ts")).toBe(false);
     });
 
-    it("pseudo introuvable : avertissement, et le message ne promet pas que ça passera", () => {
-        const outcome = describePseudoVerification({ found: false, manual: false });
-        expect(outcome.tone).toBe("warning");
-        expect(outcome.message).toContain("introuvable");
-        // Renversé le 08/11/2026 : l'ancien texte (« Tu peux quand même l'enregistrer »)
-        // contredisait le refus serveur de `createPublicProfile` et `updatePublicMules`.
-        expect(outcome.message).not.toContain("enregistrer");
-    });
-
-    it("worker indisponible : avertissement, jamais un refus (fail-open)", () => {
-        const outcome = describePseudoVerification({ found: null, manual: false });
-        expect(outcome.tone).toBe("warning");
-        expect(outcome.message).toContain("indisponible");
-        // Même raison : le message ne doit plus dire « Tu peux enregistrer ».
-        expect(outcome.message).not.toContain("Tu peux");
-    });
-
-    it("toggle God « Fallback Pseudo Manuel » : contrôle court-circuité", () => {
-        const outcome = describePseudoVerification({ found: null, manual: true });
-        expect(outcome.tone).toBe("warning");
-        expect(outcome.message).toContain("manuelle");
+    it("les formulaires identité et mules n'appellent plus de vérification de pseudo", () => {
+        expect(read(IDENTITY)).not.toContain("verifyPublicPseudo");
+        expect(read(MULES)).not.toContain("verifyPublicPseudo");
     });
 });
 
 describe("Câblage des vérifications", () => {
-    it("le helper ladder est partagé, plus recopié dans le profil interne", () => {
-        expect(read(LADDER)).toMatch(/export async function checkPseudoExistsOnLadder/);
-        expect(read(PROFILE_ACTIONS)).toMatch(/from "@\/server\/ladder-pseudo"/);
-        expect(read(PROFILE_ACTIONS)).not.toMatch(/async function checkPseudoExistsOnLadder/);
-    });
-
-    it("`verifyPublicPseudo` garde, limite et lit le toggle God", () => {
-        const code = read(ACTIONS);
-        const start = code.indexOf("export async function verifyPublicPseudo");
-        const block = code.slice(start, code.indexOf("export async function verifyPublicMetamob"));
-        expect(block).toMatch(/getPublicSession\(\)/);
-        expect(block).toMatch(/limit\("pseudo-check"/);
-        expect(block).toMatch(/isLadderManualFallbackEnabled\(\)/);
-        expect(block).toMatch(/checkPseudoExistsOnLadder\(/);
-    });
-
     it("`verifyPublicMetamob` garde, limite, lit la clé et n'écrit que sur le compte courant", () => {
         const code = read(ACTIONS);
         const block = code.slice(code.indexOf("export async function verifyPublicMetamob"));
@@ -79,10 +49,10 @@ describe("Câblage des vérifications", () => {
         expect(block).toMatch(/metamobVerified: true/);
     });
 
-    it("les trois formulaires appellent les actions", () => {
-        expect(read(IDENTITY)).toMatch(/verifyPublicPseudo\(\{ pseudo, dofusServerId/);
-        expect(read(MULES)).toMatch(/verifyPublicPseudo\(\{ pseudo, dofusServerId: serverId \}/);
+    it("le formulaire Metamob appelle l'action de vérification", () => {
         expect(read(METAMOB)).toMatch(/verifyPublicMetamob\(\)/);
+        expect(read(IDENTITY)).not.toMatch(/verifyPublicPseudo\(/);
+        expect(read(MULES)).not.toMatch(/verifyPublicPseudo\(/);
     });
 
     /**

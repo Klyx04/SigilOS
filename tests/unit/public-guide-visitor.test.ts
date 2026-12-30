@@ -3,8 +3,8 @@
  *
  * Trois règles, et une seule façon de les casser :
  *
- * 1. **DTO étanche** : les scalaires publics du visiteur (pseudo, classe, serveur, niveau, points
- *    de succès, pseudo Metamob, vérification Metamob, alignement, **consentement de présence**) —
+ * 1. **DTO étanche** : les scalaires publics du visiteur (pseudo, classe, serveur, pseudo
+ *    Metamob, vérification Metamob, alignement, **consentement de présence**) —
  *    jamais les mules, jamais la **clé** Metamob, jamais `userId`. Le test n'interdit pas le mot
  *    « Metamob » (la tuile V2a-3 existe) : il liste les identifiants autorisés et refuse **tout
  *    autre** `metamob*` ;
@@ -48,8 +48,6 @@ describe("Tuile du guide — un DTO étanche, rien d'autre", () => {
             pseudoDofus: "MonIop",
             classe: "iop",
             dofusServerId: 295,
-            dofusLevel: 200,
-            successPoints: 12_345,
             metamobPseudo: "MonMetamob",
             metamobVerified: true,
             alignment: "bontarien",
@@ -61,8 +59,6 @@ describe("Tuile du guide — un DTO étanche, rien d'autre", () => {
             pseudo: "MonIop",
             classe: "iop",
             serverId: 295,
-            level: 200,
-            successPoints: 12_345,
             metamobPseudo: "MonMetamob",
             metamobVerified: true,
             alignment: "bontarien",
@@ -75,7 +71,6 @@ describe("Tuile du guide — un DTO étanche, rien d'autre", () => {
             "alignment",
             "alignmentOrder",
             "classe",
-            "level",
             "metamobPseudo",
             "metamobVerified",
             "mules",
@@ -83,7 +78,6 @@ describe("Tuile du guide — un DTO étanche, rien d'autre", () => {
             "rushMulti",
             "serverId",
             "showPresence",
-            "successPoints",
         ]);
     });
 
@@ -92,8 +86,6 @@ describe("Tuile du guide — un DTO étanche, rien d'autre", () => {
             pseudoDofus: null,
             classe: null,
             dofusServerId: 295,
-            dofusLevel: null,
-            successPoints: null,
             metamobPseudo: null,
             metamobVerified: false,
             alignment: null,
@@ -103,7 +95,6 @@ describe("Tuile du guide — un DTO étanche, rien d'autre", () => {
         });
         expect(visitor.pseudo).toBeNull();
         expect(visitor.classe).toBeNull();
-        expect(visitor.level).toBeNull();
         expect(visitor.metamobPseudo).toBeNull();
         expect(visitor.alignment).toBeNull();
         expect(visitor.mules).toEqual([]);
@@ -128,6 +119,9 @@ describe("Tuile du guide — un DTO étanche, rien d'autre", () => {
         const visitor = toPublicGuideVisitor(leaky);
         expect(JSON.stringify(visitor)).not.toContain("cle-secrete");
         expect(Object.keys(visitor)).not.toContain("metamobApiKey");
+        // Les stats ladder ne sont plus recopiées dans le guide public.
+        expect(Object.keys(visitor)).not.toContain("level");
+        expect(Object.keys(visitor)).not.toContain("successPoints");
         // Les mules sont PUBLIQUES (fiche `/visiteurs/<id>`) et n'emportent que pseudo + classe :
         // ni niveau, ni alignement, ni quoi que ce soit d'autre ne fuit par ce chemin.
         expect(Object.keys(visitor.mules[0]).sort()).toEqual(["classe", "pseudo"]);

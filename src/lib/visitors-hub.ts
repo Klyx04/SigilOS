@@ -1,15 +1,15 @@
 /**
  * Hub « Communauté SigilOS » (`/visiteurs`) — **règles pures** (aucune I/O).
  *
- * Le hub rassemble trois lectures dans **une seule page** : les profils consentants du
- * serveur (V2e), les succès en commun (F16 / D-V9) et les échanges Metamob (chantier 2).
+ * Le hub rassemble deux lectures dans **une seule page** : les profils consentants du
+ * serveur (V2e) et les succès en commun (F16 / D-V9). Les échanges Metamob ont été retirés.
  * Ce module ne connaît ni session ni base : il borne les paramètres d'URL, fabrique les
  * liens et construit les tableaux partagés. C'est lui que le verrou
  * `tests/unit/visitors-hub.test.ts` protège.
  *
  * Invariants :
- *  · **trois vues** seulement (`profils`, `succes`, `echanges`) — une valeur inconnue
- *    retombe sur les profils, jamais une page blanche ;
+ *  · **deux vues** seulement (`profils`, `succes`) — une valeur inconnue (y compris
+ *    l'ancien `echanges`) retombe sur les profils, jamais une page blanche ;
  *  · **aucun champ privé** dans un membre (`id`, pseudo, classe) : pas de mules, pas de
  *    Metamob, pas de `userId` ;
  *  · le **serveur n'est pas un paramètre** : il vient du profil du lecteur, résolu côté
@@ -20,8 +20,8 @@
 
 import { z } from "zod";
 
-/** Les trois vues du hub : profils, succès en commun, échanges Metamob. */
-export const VISITORS_HUB_VIEWS = ["profils", "succes", "echanges"] as const;
+/** Les deux vues du hub : profils et succès en commun. */
+export const VISITORS_HUB_VIEWS = ["profils", "succes"] as const;
 export type VisitorsHubView = (typeof VISITORS_HUB_VIEWS)[number];
 
 /**
@@ -46,8 +46,6 @@ export const SHARED_SUCCES_KEY_MAX = 80;
  */
 export const SHARED_SUCCES_MEMBERS_SHOWN = 12;
 
-export type VisitorsHubTradeType = "boss" | "archimonstre";
-
 /** Filtre de la vue « succes » : la même zone maître-détail montre les donjons ou les avis. */
 export const VISITORS_HUB_SUCCES_LISTS = ["donjons", "avis"] as const;
 export type VisitorsHubSuccesList = (typeof VISITORS_HUB_SUCCES_LISTS)[number];
@@ -60,8 +58,6 @@ export type VisitorsHubSearch = {
     bounty: string | null;
     /** Recherche de donjon — seulement dans la vue « succes » (la vue profils a son propre `q`). */
     q: string;
-    /** Filtre de la vue « echanges » : Boss / Archimonstres. */
-    type: VisitorsHubTradeType | null;
     /**
      * Filtre de la vue « succes » : `donjons` (défaut) ou `avis`. Une seule liste et un
      * seul détail sont rendus — jamais les avis empilés sous les donjons.
@@ -120,25 +116,18 @@ export function parseVisitorsHubSearch(
     );
     const q = qParsed.success ? qParsed.data.trim().slice(0, SHARED_SUCCES_SEARCH_MAX) : "";
 
-    const rawType = first(raw?.type);
-    const type: VisitorsHubTradeType | null =
-        rawType === "boss" || rawType === "archimonstre" ? rawType : null;
-
     const rawListe = first(raw?.liste);
     const listeParam = VISITORS_HUB_SUCCES_LISTS.includes(rawListe as VisitorsHubSuccesList)
         ? (rawListe as VisitorsHubSuccesList)
         : null;
 
-    if (vue !== "succes" && vue !== "echanges") {
-        return { vue, donjon: null, bounty: null, q: "", type: null, liste: null };
+    if (vue !== "succes") {
+        return { vue, donjon: null, bounty: null, q: "", liste: null };
     }
-    if (vue === "succes") {
-        // Un ancien lien peut porter `donjon` ET `avis` : l'avis sélectionné est le
-        // dernier geste, il gagne ; le filtre `liste` explicite reste prioritaire.
-        const liste = listeParam ?? (bounty ? "avis" : "donjons");
-        return { vue, donjon, bounty, q, type: null, liste };
-    }
-    return { vue, donjon: null, bounty: null, q: "", type, liste: null };
+    // Un ancien lien peut porter `donjon` ET `avis` : l'avis sélectionné est le
+    // dernier geste, il gagne ; le filtre `liste` explicite reste prioritaire.
+    const liste = listeParam ?? (bounty ? "avis" : "donjons");
+    return { vue, donjon, bounty, q, liste };
 }
 
 /**
@@ -151,7 +140,6 @@ export function buildVisitorsHubHref(input: {
     donjon?: string | null;
     bounty?: string | null;
     q?: string | null;
-    type?: VisitorsHubTradeType | null;
     /** Vue « succes » : `avis` est explicite ; `donjons` est le défaut (omis de l'URL). */
     liste?: VisitorsHubSuccesList | null;
 }): string {
@@ -163,7 +151,6 @@ export function buildVisitorsHubHref(input: {
         if (input.liste === "avis") params.set("liste", "avis");
         if (input.q) params.set("q", input.q);
     }
-    if (input.vue === "echanges" && input.type) params.set("type", input.type);
     const query = params.toString();
     return query ? `/visiteurs?${query}` : "/visiteurs";
 }

@@ -2,9 +2,9 @@
  * Guide public du Rush — **identité du visiteur connecté** (V2a), règle pure (aucune I/O).
  *
  * La tuile « Personnage actif » du guide affiche ce que le visiteur a de public : qui il est
- * (pseudo + classe), son serveur, ses **deux chiffres** (niveau, points de succès — remplis
- * par V1e) et son **lien Metamob** (V2a-3 : `metamobPseudo` + `metamobVerified`, jamais la
- * clé). Rien d'autre.
+ * (pseudo + classe), son serveur et son **lien Metamob** (V2a-3 : `metamobPseudo` +
+ * `metamobVerified`, jamais la clé). Aucun chiffre issu du ladder Ankama : le profil public
+ * est déclaratif depuis le lot « profil public + nettoyage » (30/12/2026). Rien d'autre.
  *
  * Pourquoi un module : la page ne doit pas passer la ligne Prisma entière au composant client
  * (piège du DTO, cf. `public-profile-dto.ts`). Ici, une liste blanche de sept scalaires — la
@@ -19,8 +19,6 @@ export type PublicGuideVisitor = {
     /** Id de classe (`iop`, `feca`) — jamais un libellé : l'icône se résout par `getClass`. */
     classe: string | null;
     serverId: number;
-    level: number | null;
-    successPoints: number | null;
     /** Pseudo Metamob déclaré (V2a-3) — `null` tant que rien n'est lié. */
     metamobPseudo: string | null;
     /** Lien Metamob vérifié par l'API ? La clé, elle, reste dans `metamobApiKey` côté serveur. */
@@ -57,8 +55,6 @@ export function toPublicGuideVisitor(profile: {
     pseudoDofus: string | null;
     classe: string | null;
     dofusServerId: number;
-    dofusLevel: number | null;
-    successPoints: number | null;
     metamobPseudo: string | null;
     metamobVerified: boolean;
     alignment: string | null;
@@ -72,8 +68,6 @@ export function toPublicGuideVisitor(profile: {
         pseudo: profile.pseudoDofus,
         classe: profile.classe,
         serverId: profile.dofusServerId,
-        level: profile.dofusLevel,
-        successPoints: profile.successPoints,
         metamobPseudo: profile.metamobPseudo,
         metamobVerified: profile.metamobVerified,
         alignment: profile.alignment,

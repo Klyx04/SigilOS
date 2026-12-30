@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { GameIcon } from "@/components/shared/game-icon";
 import { getClass } from "@/lib/dofus-assets";
-import { formatDofusLevel } from "@/lib/dofus-level";
 import { visitorProfileHref } from "@/lib/public-directory";
 import { ALL_DOFUS_SERVER_ENTRIES } from "@/lib/presentation-constants";
 import type { DirectoryViewer } from "@/server/public-directory";
@@ -11,9 +10,8 @@ import type { Translations } from "@/lib/i18n/locales/fr";
  * Bandeau « toi » du hub : le lecteur se reconnaît avant de lire les autres.
  *
  * Aucune donnée nouvelle : le résumé vient de **sa propre** fiche (`DirectoryViewer`),
- * étendue dans `resolveDirectoryViewer`. Les quatre chiffres sont ceux que l'annuaire
- * affiche déjà (succès cochés, métiers, niveau, points de succès) — pas d'invention, pas
- * de score calculé côté client.
+ * étendue dans `resolveDirectoryViewer`. Les deux chiffres sont **déclarés** (succès cochés,
+ * métiers) — aucune statistique issue du ladder Ankama, aucun score calculé côté client.
  */
 export function VisitorsViewerBanner({
     viewer,
@@ -34,16 +32,6 @@ export function VisitorsViewerBanner({
             label: labels.hub.metricJobs,
             value: viewer.jobs,
             icon: "/assets/dofus/game-icons/hammer.png",
-        },
-        {
-            label: labels.hub.metricLevel,
-            value: formatDofusLevel(viewer.level),
-            icon: "/assets/dofus/game-icons/experience.png",
-        },
-        {
-            label: labels.hub.metricSuccessPoints,
-            value: viewer.successPoints ?? "—",
-            icon: "/assets/dofus/modules/success.png",
         },
     ];
 
@@ -69,7 +57,7 @@ export function VisitorsViewerBanner({
                     </div>
                 </div>
 
-                <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:min-w-[22rem]">
+                <dl className="grid grid-cols-2 gap-3 lg:min-w-[14rem]">
                     {metrics.map((metric) => (
                         <div key={metric.label} className="reg-panel px-3 py-2">
                             <dt className="flex items-center gap-1.5 text-[11px] leading-tight text-muted-foreground">

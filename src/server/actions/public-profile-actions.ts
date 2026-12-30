@@ -16,7 +16,6 @@
 
 import { revalidatePath, revalidateTag } from "next/cache";
 import { z, type ZodError } from "zod";
-import { invalidateCache } from "@/lib/cache";
 import { db } from "@/lib/prisma";
 import { logger } from "@/lib/logger";
 import { rateLimit } from "@/lib/ratelimit";
@@ -24,13 +23,9 @@ import { getPublicAccount, getPublicSession } from "@/server/public-account";
 import { getMetamobMe, verifyMetamobUser, MetamobApiError, getSelfQuestDetails, getQuestTemplateMonsters, bulkUpdateMonsters, normalizeQuestMonster, type QuestMonster } from "@/lib/metamob-client";
 import { readVisitorMetamob, resolveVisitorOcreSlug } from "@/server/public-metamob";
 import { internalDofusDbImageUrl } from "@/lib/dofus-image-url";
-import { publicTradesMatchesCacheKey, publicTradesQuestCacheKey } from "@/lib/public-trades";
 import { redis } from "@/lib/redis";
 import { OCRE_TOTAL_STEPS, classifyOcreType, isOcreMonsterNeeded } from "@/lib/ocre-soul-stones";
 import { ORDERS } from "@/lib/dofus-assets";
-import { checkPseudoExistsOnLadder } from "@/server/ladder-pseudo";
-import { fetchLadderSnapshot, type LadderSnapshot } from "@/server/ladder-snapshot";
-import { isLadderManualFallbackEnabled } from "@/server/actions/profile-actions";
 import { isSuperAdmin } from "@/server/actions/super-admin-actions";
 import { SUCCES_DUNGEONS_TAKE, findSuccesLevelBracketStrict } from "@/lib/succes-level-brackets";
 import {
@@ -47,8 +42,6 @@ import {
     publicMetamobSchema,
     publicMulesSchema,
     publicPresentationSchema,
-    publicPseudoSchema,
-    publicServerIdSchema,
     publicProfessionsSchema,
     publicSettingsSchema,
     sanitizePreferredActivities,
@@ -58,13 +51,6 @@ type ActionResult = { success: true } | { success: false; error: string };
 
 const SESSION_EXPIRED = "Ta session a expiré. Reconnecte-toi pour continuer.";
 const RATE_LIMITED = "Trop de modifications d'affilée. Réessaie dans une minute.";
-
-/**
- * F13/F15 (08/11/2026) — même refus pour un profil et pour une mule. Il ne dit que ce qu'on
- * sait : le ladder a répondu qu'il ne connaît pas ce pseudo sur ce serveur.
- */
-const PSEUDO_NOT_ON_LADDER =
-    "Ce pseudo n'apparaît pas au classement de ce serveur. Vérifie l'orthographe, la casse et le serveur choisi.";
 
 /**
  * F14 (08/11/2026) — Metamob a refusé la clé (ou n'a pas répondu) : rien n'est écrit, donc la
@@ -117,22 +103,6 @@ function emptyToNull(value: string | null | undefined): string | null {
     return trimmed.length > 0 ? trimmed : null;
 }
 
-/**
- * Mapping **unique** d'un snapshot ladder vers les colonnes du profil public.
- *
- * Deux appelants (enregistrement de l'identité, bouton « Vérifier ») : une seule conversion,
- * sinon les deux chemins divergent au premier champ ajouté. `lastLadderUpdate` (nom du profil
- * interne) devient `lastLadderSync` (nom du profil public) — c'est le seul écart de nom.
- */
-function ladderUpdateData(snapshot: LadderSnapshot) {
-    return {
-        ...(snapshot.dofusLevel !== undefined ? { dofusLevel: snapshot.dofusLevel } : {}),
-        ...(snapshot.totalXp !== undefined ? { totalXp: snapshot.totalXp } : {}),
-        ...(snapshot.successPoints !== undefined ? { successPoints: snapshot.successPoints } : {}),
-        ...(snapshot.lastLadderUpdate ? { lastLadderSync: snapshot.lastLadderUpdate } : {}),
-    };
-}
-
 /** Création du profil public — la seule action ouverte à une session **sans** profil. */
 export async function createPublicProfile(raw: unknown): Promise<ActionResult> {
     const parsed = createPublicProfileSchema.safeParse(raw);
@@ -150,24 +120,7 @@ export async function createPublicProfile(raw: unknown): Promise<ActionResult> {
     });
     if (existing) return { success: false, error: "Ton profil existe déjà." };
 
-    /**
-     * F13 (08/11/2026) — la vérification du pseudo est **bloquante avant** la création : un
-     * profil ouvert avec un pseudo absent du classement n'a ni niveau, ni succès, ni guilde,
-     * et l'annuaire le porte comme un trou.
-     *
-     * Seul `false` bloque. `checkPseudoExistsOnLadder` rend `null` quand le worker ladder est
-     * injoignable, et sa règle est explicitement **fail-open** (`src/server/ladder-pseudo.ts`) :
-     * bloquer là-dessus fermerait la création pendant toute panne du ladder. Le toggle God
-     * « Fallback Pseudo Manuel » court-circuite l'appel, comme pour `verifyPublicPseudo`.
-     */
-    if (!(await isLadderManualFallbackEnabled())) {
-        const found = await checkPseudoExistsOnLadder(
-            parsed.data.pseudoDofus,
-            String(parsed.data.dofusServerId)
-        );
-        if (found === false) return { success: false, error: PSEUDO_NOT_ON_LADDER };
-    }
-
+    // Le pseudo est **déclaré** : le ladder Ankama reste réservé au profil interne.
     try {
         await db.publicProfile.create({
             data: {
@@ -198,46 +151,11 @@ export async function updatePublicIdentity(raw: unknown): Promise<ActionResult> 
     const limited = await limit("identity", account.userId, 20);
     if (limited) return limited;
 
-    /**
-     * F13 (08/11/2026, suite) — **l'édition** vérifie aussi, et c'était le trou : la création
-     * bloquait, pas le formulaire « Identité ». Changer son pseudo pour un nom absent du
-     * classement vidait silencieusement niveau, XP et points de succès (le snapshot ladder ne
-     * trouve rien et n'écrit que ce qu'il trouve).
-     *
-     * On ne vérifie que si le **pseudo ou le serveur** change : enregistrer sa classe ou son
-     * nom de guilde ne doit pas dépendre de la disponibilité du worker. Même règle qu'à la
-     * création — seul `false` bloque, `null` reste fail-open, toggle God honoré.
-     */
-    const pseudoChanged =
-        parsed.data.pseudoDofus.toLowerCase() !== (account.profile.pseudoDofus ?? "").toLowerCase();
-    const serverChanged = parsed.data.dofusServerId !== account.profile.dofusServerId;
-    if ((pseudoChanged || serverChanged) && !(await isLadderManualFallbackEnabled())) {
-        const found = await checkPseudoExistsOnLadder(
-            parsed.data.pseudoDofus,
-            String(parsed.data.dofusServerId)
-        );
-        if (found === false) return { success: false, error: PSEUDO_NOT_ON_LADDER };
-    }
-
-    /**
-     * Snapshot ladder immédiat (V1e) : le visiteur qui enregistre son pseudo récupère son
-     * niveau, son XP et ses points de succès — sans quoi l'annuaire affiche « — ».
-     *
-     * **Best effort**, timeout court (6 s) : un worker lent ou absent ne doit jamais empêcher
-     * d'enregistrer son identité. On n'écrit **jamais** `classe` depuis le ladder : le profil
-     * public stocke un **id** (`iop`, `feca`) et le ladder renvoie un **libellé** (« Iop ») —
-     * l'écrire casserait le filtre par classe de l'annuaire.
-     */
-    const ladderData = parsed.data.pseudoDofus
-        ? await fetchLadderSnapshot(parsed.data.pseudoDofus, parsed.data.dofusServerId, 6_000)
-        : {};
-
     const data = {
         dofusServerId: parsed.data.dofusServerId,
         pseudoDofus: parsed.data.pseudoDofus,
         classe: parsed.data.classe,
         declaredGuildName: parsed.data.declaredGuildName,
-        ...ladderUpdateData(ladderData),
     };
 
     try {
@@ -395,77 +313,11 @@ export async function updatePublicMetamob(raw: unknown): Promise<ActionResult> {
     try {
         await db.publicProfile.update({ where: { userId: account.userId }, data });
         revalidatePath(PATHS.general);
-        // La vue « Échanges » met en cache la quête et les matches **par lecteur** : une clé
-        // ou un pseudo qui change doit repartir de zéro (l'ancien compte resterait sinon
-        // visible jusqu'à 10 min). `invalidateCache` avale ses propres erreurs Redis.
-        await Promise.all([
-            invalidateCache(publicTradesMatchesCacheKey(account.userId)),
-            invalidateCache(publicTradesQuestCacheKey(account.userId)),
-        ]);
         return { success: true };
     } catch (error) {
         logger.error("[Espace visiteur] Metamob non enregistré", { error });
         return { success: false, error: "Impossible d'enregistrer tes informations Metamob." };
     }
-}
-
-/**
- * Vérification du pseudo Dofus auprès du ladder Ankama (bouton « Vérifier »).
- *
- * **Fail-open** : un worker indisponible rend `found: null` — jamais un refus d'enregistrement.
- * Le toggle God « Fallback Pseudo Manuel » (`PlatformConfig.ladderManualFallback`) court-circuite
- * l'appel et rend `manual: true`. Même helper que le profil interne (`src/server/ladder-pseudo.ts`).
- */
-export type PublicPseudoCheck =
-    | { success: true; found: boolean | null; manual: boolean }
-    | { success: false; error: string };
-
-export async function verifyPublicPseudo(raw: unknown): Promise<PublicPseudoCheck> {
-    const parsed = z
-        .object({ pseudo: publicPseudoSchema, dofusServerId: publicServerIdSchema })
-        .safeParse(raw);
-    if (!parsed.success) return { success: false, error: firstIssue(parsed.error) };
-
-    const visitor = await getPublicSession();
-    if (!visitor) return { success: false, error: SESSION_EXPIRED };
-
-    const limited = await limit("pseudo-check", visitor.userId, 10);
-    if (limited) return limited;
-
-    if (await isLadderManualFallbackEnabled()) {
-        return { success: true, found: null, manual: true };
-    }
-
-    const found = await checkPseudoExistsOnLadder(parsed.data.pseudo, String(parsed.data.dofusServerId));
-
-    /**
-     * V1e — « Vérifier » **son propre** pseudo rafraîchit le classement. C'est le seul moyen
-     * de remplir les profils créés avant V1e sans leur demander de ré-enregistrer leur identité.
-     *
-     * On n'écrit que si le pseudo vérifié est **celui du profil** et sur le **même serveur** :
-     * vérifier un pseudo qu'on n'a pas encore enregistré ne doit rien modifier.
-     */
-    if (found === true) {
-        const profile = await db.publicProfile.findUnique({
-            where: { userId: visitor.userId },
-            select: { pseudoDofus: true, dofusServerId: true },
-        });
-        const isOwnPseudo =
-            !!profile?.pseudoDofus &&
-            profile.pseudoDofus.toLowerCase() === parsed.data.pseudo.toLowerCase() &&
-            profile.dofusServerId === parsed.data.dofusServerId;
-
-        if (isOwnPseudo) {
-            const snapshot = await fetchLadderSnapshot(parsed.data.pseudo, parsed.data.dofusServerId, 6_000);
-            const data = ladderUpdateData(snapshot);
-            if (Object.keys(data).length > 0) {
-                await db.publicProfile.update({ where: { userId: visitor.userId }, data });
-                revalidatePath(PATHS.general);
-            }
-        }
-    }
-
-    return { success: true, found, manual: false };
 }
 
 /**
@@ -519,32 +371,7 @@ export async function updatePublicMules(raw: unknown): Promise<ActionResult> {
     const limited = await limit("mules", account.userId, 20);
     if (limited) return limited;
 
-    /**
-     * F15 (08/11/2026) — vérification **bloquante** des mules **nouvelles**.
-     *
-     * On ne revérifie pas celles déjà déclarées : le ladder ne sert ici qu'à empêcher
-     * d'**ajouter** un pseudo qui n'existe pas. Même règle que F13 — seul `false` bloque,
-     * `null` (worker injoignable) laisse passer, et le toggle God « Fallback Pseudo Manuel »
-     * court-circuite l'appel.
-     *
-     * Le serveur est celui du profil, lu côté serveur : il n'est jamais fourni par le client.
-     */
-    if (!(await isLadderManualFallbackEnabled())) {
-        const known = new Set(account.profile.altPseudos.map((mule) => mule.pseudo.toLowerCase()));
-        const fresh = parsed.data.filter((mule) => !known.has(mule.pseudo.toLowerCase()));
-        const serverId = String(account.profile.dofusServerId);
-        const checks = await Promise.all(
-            fresh.map((mule) => checkPseudoExistsOnLadder(mule.pseudo, serverId))
-        );
-        const rejected = fresh.find((_mule, index) => checks[index] === false);
-        if (rejected) {
-            return {
-                success: false,
-                error: `« ${rejected.pseudo} » n'apparaît pas au classement de ce serveur. Vérifie l'orthographe, la casse et le serveur choisi.`,
-            };
-        }
-    }
-
+    // Les mules sont **déclarées** : aucune vérification ladder côté public.
     try {
         const mules = parsed.data.map((mule) => ({
             pseudo: mule.pseudo,

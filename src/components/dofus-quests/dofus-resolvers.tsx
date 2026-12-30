@@ -46,19 +46,36 @@ async function fetchDofusDB(endpoint: string) {
 }
 
 // ─── NPC Name + Coords Resolver ───────────────────────────────────────────────
+const npcNameCache = new Map<string, string | null>();
+
 export function NpcName({ npcId, fallback }: { npcId?: string; fallback?: string }) {
-    const [data, setData] = useState<{ name: string; x?: number; y?: number } | null>(null);
+    const [name, setName] = useState<string | null>(() => (npcId ? (npcNameCache.get(npcId) ?? null) : null));
 
     useEffect(() => {
         if (!npcId) return;
-        fetchDofusDB(`/npcs/${npcId}`).then((d) => {
-            if (d?.name?.fr) setData({ name: d.name.fr, x: d.subarea?.x, y: d.subarea?.y });
-            else if (d?.name) setData({ name: d.name });
-        });
+        const cached = npcNameCache.get(npcId);
+        if (cached !== undefined) {
+            setName(cached);
+            return;
+        }
+        let cancelled = false;
+        fetch(`/api/npcs/${encodeURIComponent(npcId)}`, { cache: "force-cache" })
+            .then(async (res) => (res.ok ? ((await res.json()) as { name?: unknown }).name : null))
+            .then((rawName) => {
+                const clean = typeof rawName === "string" && rawName.trim() ? rawName.trim() : null;
+                npcNameCache.set(npcId, clean);
+                if (!cancelled) setName(clean);
+            })
+            .catch(() => {
+                if (!cancelled) setName(null);
+            });
+        return () => {
+            cancelled = true;
+        };
     }, [npcId]);
 
     if (!npcId) return <span>{fallback || "PNJ"}</span>;
-    return <span className="text-info font-bold italic">{data?.name || fallback || `PNJ #${npcId}`}</span>;
+    return <span className="text-info font-bold italic">{name || fallback || `PNJ #${npcId}`}</span>;
 }
 
 // ─── Item Resolver with Icon ──────────────────────────────────────────────────

@@ -42,6 +42,7 @@ import {
     getClientQuestNpcs,
     loadNpcCatalog,
     resetNpcCatalogCache,
+    resolveQuestNpcLocal,
     searchClientNpcEntries,
 } from "@/server/game/npc-catalog";
 
@@ -144,6 +145,13 @@ describe("loadNpcCatalog — snapshot client", () => {
             },
         ]);
         expect(await getClientNpcShops(196)).toHaveLength(1);
+        expect(
+            await resolveQuestNpcLocal({ steps: [{ objectives: [{ text: "Aller voir {npc,196}" }] }] }),
+        ).toEqual({ id: 196, name: "Wogew l'hewmite" });
+        expect(
+            await resolveQuestNpcLocal({ steps: [{ objectives: [{ text: "Aller voir {npc,7123}" }] }] }),
+        ).toBeNull();
+        expect(await resolveQuestNpcLocal({ steps: [] })).toBeNull();
         expect(mockSnapshotFindMany).toHaveBeenCalledTimes(1);
         expect(mockSnapshotFindMany.mock.calls[0][0].where).toEqual({
             status: "COMPLETE",

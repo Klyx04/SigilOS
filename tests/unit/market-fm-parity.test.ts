@@ -32,7 +32,6 @@ function extractGuidePwrTable(rel: string): string[][] {
         [...row.matchAll(/<t[dh][^>]*>([\s\S]*?)<\/t[dh]>/g)].map((match) =>
             match[1]
                 .replace(/<[^>]+>/g, " ")
-                .replace(/&amp;/g, "&")
                 .replace(/&nbsp;/g, " ")
                 .replace(/\s+/g, " ")
                 .trim()

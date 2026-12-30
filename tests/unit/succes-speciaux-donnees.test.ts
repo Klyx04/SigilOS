@@ -243,7 +243,7 @@ describe("icône de succès — proxy d'abord, plus de case noire", () => {
     });
 
     it("le proxy connaît les deux nouveaux espaces d'icône", () => {
-        expect(PROXY).toMatch(/const validTypes = \['monsters', 'items', 'spells', 'challenges', 'achievements'\] as const;/);
+        expect(PROXY).toMatch(/const validTypes = \['monsters', 'items', 'spells', 'challenges', 'achievements', 'npcs'\] as const;/);
         expect(PROXY).toContain("`https://api.dofusdb.fr/img/${assetType}/${safeId}.png`");
     });
 });

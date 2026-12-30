@@ -12,8 +12,8 @@
  * Le premier objectif qui en porte un est le donneur — on le lit **dans la donnée déjà en base**,
  * donc aucun changement de schéma, aucun siphon, aucune requête supplémentaire.
  *
- * ⚠️ Le **portrait** n'existe nulle part (ni DofusDB, ni DofusDude, et `public/game-data/npcs/`
- * est vide) : on n'affiche donc que le **nom**, jamais une image inventée.
+ * Le **portrait** est rendu hors ligne depuis le `look` client et servi par
+ * `/api/assets-dofus/npcs/<id>` (repli nom si absent, jamais d'image inventée).
  */
 
 export interface NpcNameEntry {

@@ -3,7 +3,7 @@
  *
  * Contrat **pur** partagé entre les routes machine `/api/game-data/ingest/icons/*`,
  * le stockage serveur et God :
- *   - allowlist fermée des familles (objets, monstres, sprites de monstres, sorts, succès, challenges) ;
+ *   - allowlist fermée des familles (objets, monstres, sprites de monstres, sorts, succès, challenges, PNJ) ;
  *   - bornes de transport (manifeste, chunks gzip, entrées base64, octets décodés) ;
  *   - schémas Zod du manifeste et de chaque entrée d'un chunk NDJSON gzip ;
  *   - noms de fichiers cibles = ceux que le proxy `/api/assets-dofus` et l'app lisent déjà.
@@ -23,6 +23,7 @@ export const GAME_DATA_ICON_FAMILIES = [
     "spells",
     "achievements",
     "challenges",
+    "npcs",
 ] as const;
 export type GameDataIconFamily = (typeof GAME_DATA_ICON_FAMILIES)[number];
 
@@ -33,10 +34,11 @@ export const GAME_DATA_ICON_FAMILY_LABEL: Record<GameDataIconFamily, string> = {
     spells: "Icônes de sorts",
     achievements: "Icônes de succès",
     challenges: "Icônes de challenges",
+    npcs: "Portraits de PNJ",
 };
 
 /** Types de dossiers existants du volume `public/uploads/assets-dofus/<type>/`. */
-export type GameDataIconAssetType = "items" | "monsters" | "spells" | "achievements" | "challenges";
+export type GameDataIconAssetType = "items" | "monsters" | "spells" | "achievements" | "challenges" | "npcs";
 
 export const GAME_DATA_ICON_FAMILY_ASSET_TYPE: Record<GameDataIconFamily, GameDataIconAssetType> = {
     items: "items",
@@ -45,6 +47,7 @@ export const GAME_DATA_ICON_FAMILY_ASSET_TYPE: Record<GameDataIconFamily, GameDa
     spells: "spells",
     achievements: "achievements",
     challenges: "challenges",
+    npcs: "npcs",
 };
 
 /** Bornes de transport (miroir de l'outil privé + marges serveur). */
@@ -69,6 +72,7 @@ export const GAME_DATA_ICON_FAMILY_MAX_ENTRIES: Record<GameDataIconFamily, numbe
     spells: 10000,
     achievements: 5000,
     challenges: 5000,
+    npcs: 10000,
 };
 
 const ICON_FAMILY_SET = new Set<string>(GAME_DATA_ICON_FAMILIES);
@@ -91,6 +95,7 @@ export function gameDataIconTargetFileName(family: GameDataIconFamily, target: n
         case "monsters":
         case "achievements":
         case "challenges":
+        case "npcs":
             return `${id}.webp`;
         case "monster_sprites":
             return `${id}.sprite.webp`;

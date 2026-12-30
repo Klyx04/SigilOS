@@ -31,6 +31,7 @@ import {
     buildVisitorDirectoryWhere,
     isPublicProfileId,
     parseVisitorDirectoryFilters,
+    visitorProfileHref,
     toVisitorDirectoryEntry,
     toVisitorProfile,
     type VisitorDirectoryRow,
@@ -51,9 +52,6 @@ const ROW: VisitorDirectoryRow = {
     classe: "iop",
     dofusServerId: 295,
     declaredGuildName: "Les Veilleurs",
-    dofusLevel: 200,
-    totalXp: 0n,
-    successPoints: 12_345,
     updatedAt: new Date("2026-11-06T10:00:00Z"),
     professions: [
         { metierId: "forgeron", level: 100 },
@@ -251,13 +249,13 @@ describe("Annuaire des visiteurs — aucun champ privé ne sort", () => {
             "guildName",
             "id",
             "jobs",
-            "level",
             "pseudo",
             "server",
-            "successPoints",
         ]);
         expect(entry).not.toHaveProperty("userId");
         expect(entry).not.toHaveProperty("altPseudos");
+        expect(entry).not.toHaveProperty("level");
+        expect(entry).not.toHaveProperty("successPoints");
         expect(JSON.stringify(entry).toLowerCase()).not.toContain("metamob");
     });
 
@@ -273,7 +271,7 @@ describe("Annuaire des visiteurs — aucun champ privé ne sort", () => {
         expect(entry.server?.name).toBe("Draconiros");
     });
 
-    it("la fiche ajoute les données déclarées, les listes et le Rush sous consentement", () => {
+    it("la fiche ajoute les données déclarées, les compteurs et le Rush sous consentement", () => {
         const profile = toVisitorProfile(
             {
                 ...ROW,
@@ -285,32 +283,6 @@ describe("Annuaire des visiteurs — aucun champ privé ne sort", () => {
                 metamobPseudo: "MonIop",
                 metamobVerified: true,
                 showRushProgress: true,
-                achievements: [
-                    {
-                        dungeonAchievementId: "ach-1",
-                        characterSlot: "PRINCIPAL",
-                        completedAt: new Date("2026-11-16T10:00:00Z"),
-                        dungeonAchievement: {
-                            points: 30,
-                            imageUrl: null,
-                            challenge: { name: "Sans peur", slug: "sans-peur", iconUrl: null },
-                            dungeon: { name: "Donjon des Tofus", imageUrl: null },
-                        },
-                    },
-                ],
-                bountyCompletions: [
-                    {
-                        bountyId: "bounty-1",
-                        characterSlot: "MonIop-Mule",
-                        completedAt: new Date("2026-11-16T10:00:00Z"),
-                        bounty: {
-                            name: "Ronce",
-                            level: 60,
-                            zoneName: "Amakna",
-                            imageUrl: "/assets/dofus/icons/boss.png",
-                        },
-                    },
-                ],
             },
             [
                 {
@@ -332,16 +304,6 @@ describe("Annuaire des visiteurs — aucun champ privé ne sort", () => {
         expect(profile.mules[0]?.pseudo).toBe("MonIop-Mule");
         expect(profile.mules[0]?.level).toBe(120);
         expect(profile.activities.map((activity) => activity.id)).toEqual(["pvm"]);
-        expect(profile.achievementList[0]).toMatchObject({
-            name: "Sans peur",
-            dungeonName: "Donjon des Tofus",
-            points: 30,
-        });
-        expect(profile.bountyList[0]).toMatchObject({
-            name: "Ronce",
-            level: 60,
-            zoneName: "Amakna",
-        });
         expect(profile.rush?.[0]).toMatchObject({
             completedMilestones: 2,
             completedSteps: 1,
@@ -352,26 +314,27 @@ describe("Annuaire des visiteurs — aucun champ privé ne sort", () => {
             url: "https://www.metamob.fr/profile/MonIop",
         });
         expect(Object.keys(profile).sort()).toEqual([
-            "achievementList",
             "achievements",
             "activities",
             "bountiesDone",
-            "bountyList",
             "classe",
             "guildName",
             "id",
             "introduction",
             "jobs",
-            "level",
             "metamob",
             "mules",
             "objectifs",
             "pseudo",
             "rush",
             "server",
-            "successPoints",
             "updatedAt",
         ]);
+        // Les grosses listes de succès/avis et les stats ladder ne sortent plus de la fiche.
+        expect(profile).not.toHaveProperty("achievementList");
+        expect(profile).not.toHaveProperty("bountyList");
+        expect(profile).not.toHaveProperty("level");
+        expect(profile).not.toHaveProperty("successPoints");
     });
 
     it("la fiche ne devine pas : Rush non partagé et Metamob non vérifié restent absents", () => {
@@ -386,8 +349,6 @@ describe("Annuaire des visiteurs — aucun champ privé ne sort", () => {
                 metamobPseudo: "MonIop",
                 metamobVerified: false,
                 showRushProgress: false,
-                achievements: [],
-                bountyCompletions: [],
             },
             [
                 {
@@ -481,15 +442,19 @@ describe("Verrou de source — l'annuaire ne lit pas hors périmètre", () => {
         const listStart = server.indexOf("const LIST_SELECT_BASE");
         const listEnd = server.indexOf("} satisfies", listStart);
         const listSelect = server.slice(listStart, listEnd);
-        // La LISTE ne lit jamais les mules, Metamob ni les listes de succès/avis.
+        // Ni la liste ni la fiche ne lisent les mules sur la liste, ni les grosses listes.
         expect(listSelect).not.toContain("altPseudos");
         expect(listSelect).not.toContain("metamobPseudo");
-        expect(listSelect).not.toMatch(/achievements:\s*\{/);
-        // La FICHE les lit, mais jamais la clé Metamob ni `userId`.
+        expect(listSelect).not.toContain("dofusLevel");
+        expect(listSelect).not.toContain("successPoints");
+        // La FICHE lit les données déclarées, mais jamais la clé Metamob ni `userId`.
         expect(server).toContain("altPseudos: true");
         expect(server).toContain("metamobVerified: true");
         expect(server).not.toContain("metamobApiKey");
         expect(server).not.toContain("userId: true");
+        // Les longues listes de succès/avis ne sont plus chargées pour la fiche publique.
+        expect(server).not.toContain("PUBLIC_PROFILE_ACHIEVEMENTS_TAKE");
+        expect(server).not.toContain("bountyCompletions: {");
     });
 
     it("ne lit le Rush qu'avec le consentement showRushProgress", () => {
@@ -538,6 +503,27 @@ describe("Verrou de source — l'annuaire ne lit pas hors périmètre", () => {
         expect(page).toContain("resolveDirectoryViewer()");
         expect(page).toContain("if (!profile) notFound()");
         expect(page).toContain("index: false");
+    });
+
+    it("l'URL de fiche préfère le pseudo et garde le cuid en repli", () => {
+        expect(
+            visitorProfileHref({ id: "cmw6s33jk0000hwog8qq95niy", pseudo: "Wylan" })
+        ).toBe("/visiteurs/Wylan");
+        expect(
+            visitorProfileHref({ id: "cmw6s33jk0000hwog8qq95niy", pseudo: "Jean Luc" })
+        ).toBe("/visiteurs/Jean%20Luc");
+        expect(
+            visitorProfileHref({ id: "cmw6s33jk0000hwog8qq95niy", pseudo: null })
+        ).toBe("/visiteurs/cmw6s33jk0000hwog8qq95niy");
+    });
+
+    it("la fiche accepte un pseudo, un cuid, et choisit en cas d'homonyme", () => {
+        const server = stripComments(read("src/server/public-directory.ts"));
+        expect(server).toContain('pseudoDofus: { equals: key, mode: "insensitive" }');
+        expect(server).toContain("take: 2");
+        expect(server).toContain("showOnDirectory: true");
+        // D3 — consentement global : la fiche n'est plus bornée au serveur du lecteur.
+        expect(server).not.toContain("dofusServerId: viewer.serverId");
     });
 
     it("les menus de filtre sont exclusifs et refermables (bug du 06/11)", () => {

@@ -16,7 +16,7 @@ const SEGMENTS = [
     { href: "/espace-visiteur/presentation", label: "Présentation" },
     { href: "/espace-visiteur/succes", label: "Succès" },
     { href: "/espace-visiteur/metiers", label: "Métiers" },
-    { href: "/visiteurs", label: "Communauté SigilOS" },
+    { href: "/visiteurs", label: "Joueurs" },
     { href: "/espace-visiteur/reglages", label: "Réglages" },
 ] as const;
 

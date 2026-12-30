@@ -3,7 +3,6 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { auth } from "@/auth";
 import { getServerI18n } from "@/lib/i18n/server";
-import { formatDofusLevel } from "@/lib/dofus-level";
 import { getPublicVisitor, resolveDirectoryViewer } from "@/server/public-directory";
 import { getPublicOcreProgress } from "@/server/actions/public-profile-actions";
 import { VisitorAccess } from "../_components/visitor-access";
@@ -83,9 +82,9 @@ export default async function VisitorProfilePage({
                                 {candidate.pseudo ?? labels.anonymous}
                             </Link>
                             <span className="text-sm text-muted-foreground">
-                                {candidate.classe?.name ?? ""}
-                                {candidate.server ? ` · ${candidate.server.name}` : ""}
-                                {` · ${labels.profile.level} ${formatDofusLevel(candidate.level)}`}
+                                {[candidate.classe?.name, candidate.server?.name]
+                                    .filter(Boolean)
+                                    .join(" · ")}
                             </span>
                         </li>
                     ))}

@@ -2900,8 +2900,8 @@ export function PublicRushGuideClient({ guide, milestones: rawMilestones, dofusI
               </p>
               <p className="mt-0.5 text-[11px] leading-snug text-muted-foreground">
                 {locale === "en"
-                  ? "Visitors of your server see the quests you validated, the one in progress and your dungeons · progress saved across devices · Metamob Ocre."
-                  : "Les visiteurs de ton serveur voient tes quêtes validées, celle en cours et tes donjons · progression sauvegardée d'un appareil à l'autre · Metamob Ocre."}
+                  ? "Visitors of your server see the quests you validated, the one in progress and your dungeons · progress saved across devices."
+                  : "Les visiteurs de ton serveur voient tes quêtes validées, celle en cours et tes donjons · progression sauvegardée d'un appareil à l'autre."}
               </p>
             </div>
           </div>

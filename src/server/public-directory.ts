@@ -16,12 +16,9 @@
 
 import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/prisma";
-import { toTotalDofusLevel } from "@/lib/dofus-level";
 import { getPublicSession } from "@/server/public-account";
 import {
     PUBLIC_DIRECTORY_PAGE_SIZE,
-    PUBLIC_PROFILE_ACHIEVEMENTS_TAKE,
-    PUBLIC_PROFILE_BOUNTIES_TAKE,
     PUBLIC_PROFILE_RUSH_TAKE,
     buildVisitorDirectoryWhere,
     isPublicProfileId,
@@ -43,8 +40,6 @@ export type DirectoryViewer = {
     /** Résumé **du lecteur** pour le bandeau du hub — sa propre fiche, rien de plus. */
     pseudo: string | null;
     classe: string | null;
-    level: number | null;
-    successPoints: number | null;
     achievements: number;
     jobs: number;
     /** Le lecteur apparaît-il lui-même dans l'annuaire ? (lien « voir mon profil public ») */
@@ -76,9 +71,6 @@ export async function resolveDirectoryViewer(): Promise<DirectoryAccess> {
             dofusServerId: true,
             pseudoDofus: true,
             classe: true,
-            dofusLevel: true,
-            totalXp: true,
-            successPoints: true,
             showOnDirectory: true,
             _count: {
                 select: {
@@ -100,8 +92,6 @@ export async function resolveDirectoryViewer(): Promise<DirectoryAccess> {
             serverId: profile.dofusServerId,
             pseudo: profile.pseudoDofus,
             classe: profile.classe,
-            level: toTotalDofusLevel(profile.dofusLevel, profile.totalXp),
-            successPoints: profile.successPoints,
             achievements: profile._count.achievements,
             jobs: profile._count.professions,
             showOnDirectory: profile.showOnDirectory,
@@ -135,9 +125,6 @@ const LIST_SELECT_BASE = {
     classe: true,
     dofusServerId: true,
     declaredGuildName: true,
-    dofusLevel: true,
-    totalXp: true,
-    successPoints: true,
     updatedAt: true,
     _count: { select: { achievements: true } },
 } satisfies Prisma.PublicProfileSelect;
@@ -160,7 +147,7 @@ function listSelect(jobFilter?: string) {
     };
 }
 
-/** Liste blanche de la **fiche** : la même, plus les données déclarées et les listes bornées. */
+/** Liste blanche de la **fiche** : la même, plus les données déclarées (sans les grosses listes). */
 const PROFILE_SELECT = {
     ...LIST_SELECT_BASE,
     introduction: true,
@@ -174,35 +161,8 @@ const PROFILE_SELECT = {
     // Consentement Rush : la lecture de `PublicRushProgress` est faite séparément, et seulement
     // si ce booléen est vrai (`hydrateProfile`).
     showRushProgress: true,
-    // La fiche affiche « Avis faits » : compteur dédié, tous personnages.
+    // Compteurs seulement : les longues listes de succès/avis ont quitté la fiche publique.
     _count: { select: { achievements: true, bountyCompletions: true } },
-    achievements: {
-        select: {
-            dungeonAchievementId: true,
-            characterSlot: true,
-            completedAt: true,
-            dungeonAchievement: {
-                select: {
-                    points: true,
-                    imageUrl: true,
-                    challenge: { select: { name: true, slug: true, iconUrl: true } },
-                    dungeon: { select: { name: true, imageUrl: true } },
-                },
-            },
-        },
-        orderBy: { completedAt: "desc" },
-        take: PUBLIC_PROFILE_ACHIEVEMENTS_TAKE,
-    },
-    bountyCompletions: {
-        select: {
-            bountyId: true,
-            characterSlot: true,
-            completedAt: true,
-            bounty: { select: { name: true, level: true, zoneName: true, imageUrl: true } },
-        },
-        orderBy: { completedAt: "desc" },
-        take: PUBLIC_PROFILE_BOUNTIES_TAKE,
-    },
     professions: {
         where: { level: { gte: 1 } },
         select: { metierId: true, level: true },

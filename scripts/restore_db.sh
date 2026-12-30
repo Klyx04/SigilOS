@@ -111,6 +111,7 @@ APP_CONTAINERS=(
     "sigilos-worker-${TARGET_ENV}"
     "sigilos-ws-${TARGET_ENV}"
     "sigilos-discord-bot-${TARGET_ENV}"
+    "sigilos-postgres-exporter"
 )
 RUNNING_APPS=""
 for app_container in "${APP_CONTAINERS[@]}"; do

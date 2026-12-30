@@ -153,6 +153,7 @@ describe("Restauration — elle ne ment plus sur son résultat", () => {
         expect(source).toMatch(/APP_CONTAINERS=\(/);
         expect(source).toMatch(/"sigilos-\$\{TARGET_ENV\}"/);
         expect(source).toMatch(/"sigilos-worker-\$\{TARGET_ENV\}"/);
+        expect(source).toMatch(/"sigilos-postgres-exporter"/);
         // L'ancien message promettait de conserver le dump en clair en cas d'échec.
         expect(source).not.toMatch(/conservé pour rejouer/);
     });

@@ -24,6 +24,7 @@ describe("public-api-routes — liste blanche exacte (privé par défaut)", () =
         expect(isPublicApiRoute("GET", "/api/dofusdb/quests")).toBe(true);
         expect(isPublicApiRoute("GET", "/api/proxy-image")).toBe(true);
         expect(isPublicApiRoute("GET", "/api/worldmap/location")).toBe(true);
+        expect(isPublicApiRoute("GET", "/api/games/geoguesser/round/v1.abc.def.ghi")).toBe(true);
         expect(isPublicApiRoute("GET", "/api/rush/map-at")).toBe(true);
         expect(isPublicApiRoute("GET", "/api/dj/minimap")).toBe(true);
         expect(isPublicApiRoute("GET", "/api/og/build/abc")).toBe(true);
@@ -60,6 +61,9 @@ describe("public-api-routes — liste blanche exacte (privé par défaut)", () =
             ["GET", "/api/og/build"],
             ["GET", "/api/og/other"],
             ["GET", "/api/worldmap/other"],
+            ["GET", "/api/games/geoguesser/round/"],
+            ["GET", "/api/games/geoguesser/round/v1.a.b.c/extra"],
+            ["POST", "/api/games/geoguesser/round/v1.abc.def.ghi"],
             ["GET", "/api/god/audit-logs"],
             ["GET", "/api/market/items/search"],
             ["POST", "/api/upload"],

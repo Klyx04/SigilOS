@@ -2,7 +2,7 @@ import { getUserContext } from "@/server/actions/user-actions";
 import { redirect } from "next/navigation";
 import AccessDenied from "@/components/access-denied";
 import { isModuleEnabled } from "@/server/actions/module-actions";
-import { getPoll, checkUserHasPollRole, getPollSettings, getPollPublicConfig } from "@/server/actions/poll-actions";
+import { getPoll, checkUserCanCreatePoll, getPollSettings, getPollPublicConfig } from "@/server/actions/poll-actions";
 import { PollDetail } from "@/components/sondages/poll-detail";
 import { auth } from "@/auth";
 import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
@@ -25,7 +25,7 @@ export default async function PollDetailPage({
 
     const result = await getPoll(guildId, pollId);
     const session = await auth();
-    const hasMicro = session?.user?.id ? await checkUserHasPollRole(guildId, session.user.id) : false;
+    const canCreatePoll = session?.user?.id ? await checkUserCanCreatePoll(guildId, session.user.id) : false;
 
     const settings = user.isAdmin
         ? await getPollSettings(guildId)
@@ -44,7 +44,7 @@ export default async function PollDetailPage({
                 guildId={guildId}
                 isAdmin={user.isAdmin}
                 currentProfileId={user.profileId}
-                hasMicro={hasMicro}
+                canCreate={canCreatePoll}
                 isDiscordConfigured={isDiscordConfigured}
                 initialPollSettings={initialPollSettings}
             />

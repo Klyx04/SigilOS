@@ -42,7 +42,7 @@ export type AuditAction =
     | "POLL_CREATED"          // Poll created
     | "POLL_CLOSED"           // Poll closed
     | "POLL_DELETED"          // Poll deleted
-    | "POLL_CREATOR_ROLE_ACQUIRED" // Member took the guild micro
+    | "POLL_CREATOR_ROLE_ACQUIRED" // Ancien verrou micro (historique)
     // Sondages de dates rattachés aux posts + sondages libres Discord `/poll`
     | "POST_DATE_POLL_CREATED"
     | "POST_DATE_POLL_UPDATED"

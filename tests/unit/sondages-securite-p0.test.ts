@@ -14,8 +14,8 @@
  *    uniques) ;
  * ⑤ le module `polls` désactivé refuse `getPolls` / `getPoll` / `castVote` ;
  * ⑥ `updatePollSettings` valide en Zod borné et rate-limite ;
- * ⑦ micro : acquisition atomique (transaction Serializable), rate-limit
- *    acquire/release, `getMicroStatus` ordonné ;
+ * ⑦ droit de créer un sondage : rôle RBAC permanent `polls:create` (ou admin),
+ *    plus aucun verrou « micro » temporaire exposé en server action ;
  * ⑧ `autoCloseExpiredPolls` n'est plus une server action exportée, est borné
  *    (`take(200)`) et vit dans un core interne importé par le cron ;
  * ⑨ la route Discord applique module + permission aux votes `poll:vote` et
@@ -100,18 +100,18 @@ import { getInternalGuildId } from "@/server/guild-id";
 import { deleteChannelMessage, validateChannelBelongsToGuild } from "@/server/discord";
 import { publishPollResultToDiscord, publishPollToDiscord } from "@/server/polls/publish";
 import {
-    acquirePollCreatorRole,
     castVote,
-    checkUserHasPollRole,
+    checkCanCreatePoll,
+    checkUserCanCreatePoll,
     closePoll,
-    getMicroStatus,
+    createPoll,
     getPoll,
     getPolls,
     publishPollEmbed,
-    releasePollCreatorRole,
     updatePoll,
     updatePollSettings,
 } from "@/server/actions/poll-actions";
+import { PERMISSIONS, PERMISSION_DETAILS, PERMISSION_GUILD_MODULES } from "@/lib/permissions";
 import { processPollVoteCore } from "@/server/polls/poll-vote-core";
 import { AUTO_CLOSE_POLLS_BATCH_SIZE, autoCloseExpiredPolls } from "@/server/polls/auto-close-core";
 import * as pollActions from "@/server/actions/poll-actions";
@@ -153,6 +153,7 @@ beforeEach(() => {
         isAuthenticated: true,
         isMember: true,
         canViewPolls: true,
+        canCreatePolls: false,
         isAdmin: false,
         isSuperAdmin: false,
         profileId: "profile-web",
@@ -444,7 +445,16 @@ describe("S-1 ③ — updatePoll accepte le payload d'édition du client", () =>
                 { id: "opt-b", order: 1 },
             ],
         });
-        mockDb.sigilRoleGrant.findMany.mockResolvedValue([{ id: "grant-1" }]);
+        mockedCtx.mockResolvedValue({
+            isAuthenticated: true,
+            isMember: true,
+            canViewPolls: true,
+            canCreatePolls: true,
+            isAdmin: false,
+            isSuperAdmin: false,
+            profileId: "profile-web",
+            name: "Membre",
+        });
         mockDb.pollOption.update.mockResolvedValue({ id: "opt-a" });
         mockDb.pollOption.update.mockImplementation(async ({ where }: any) => ({ id: where.id }));
 
@@ -576,121 +586,99 @@ describe("S-1 ⑥ — updatePollSettings : Zod borné + rate-limit", () => {
     });
 });
 
-describe("S-1 ⑦ — micro : atomique, rate-limité, ordre déterministe", () => {
-    it("acquiert le micro dans une transaction Serializable et trace l'audit", async () => {
+describe("S-1 ⑦ — rôle RBAC permanent polls:create (plus de verrou micro temporaire)", () => {
+    it("les actions de l'ancien micro n'existent plus et le code n'utilise plus sigilRoleGrant", () => {
+        const source = readFileSync("src/server/actions/poll-actions.ts", "utf8");
+        for (const gone of [
+            "acquirePollCreatorRole",
+            "releasePollCreatorRole",
+            "getMicroStatus",
+            "sigilRoleGrant",
+            "poll:micro",
+            "checkUserHasPollRole",
+        ]) {
+            expect(source, gone).not.toContain(gone);
+        }
+        // Le seul reste du mot est le commentaire historique de la modale (UI).
+        expect(source).not.toMatch(/role:\s*\{[^}]*poll-creator/);
+    });
+
+    it("la permission polls:create est déclarée, mappée au module polls et non sensible", () => {
+        expect(PERMISSIONS.POLLS_CREATE).toBe("polls:create");
+        expect(PERMISSION_DETAILS[PERMISSIONS.POLLS_CREATE]).toBeTruthy();
+        expect(PERMISSION_DETAILS[PERMISSIONS.POLLS_CREATE].sensitive).toBeUndefined();
+        expect(PERMISSION_GUILD_MODULES[PERMISSIONS.POLLS_CREATE]).toEqual(["polls"]);
+    });
+
+    it("checkUserCanCreatePoll utilise l'userId demandé et la permission du contexte", async () => {
+        const refused = await checkUserCanCreatePoll("discord-guild-1", "user-autre");
+        expect(refused).toBe(false);
+        expect(mockedCtx).not.toHaveBeenCalled();
+
         mockedCtx.mockResolvedValue({
             isAuthenticated: true,
             isMember: true,
+            canCreatePolls: false,
             isAdmin: false,
             isSuperAdmin: false,
-            profileId: "profile-micro",
-            name: "Membre",
+            profileId: "profile-web",
         });
-        mockDb.sigilRole.upsert.mockResolvedValue({ id: "role-1" });
-        mockDb.sigilRoleGrant.findFirst.mockResolvedValue(null);
-        mockDb.sigilRoleGrant.updateMany.mockResolvedValue({ count: 1 });
-        mockDb.sigilRoleGrant.upsert.mockResolvedValue({});
+        expect(await checkUserCanCreatePoll("discord-guild-1", "user-web")).toBe(false);
 
-        const res = await acquirePollCreatorRole("discord-guild-1");
-
-        expect(res).toEqual({ success: true });
-        expect(mockedRateLimit).toHaveBeenCalledWith("poll:micro:acquire:user-web:discord-guild-1", 10, 60_000);
-        expect(mockDb.$transaction).toHaveBeenCalledWith(expect.any(Function), {
-            isolationLevel: "Serializable",
-        });
-        expect(mockDb.sigilRoleGrant.upsert).toHaveBeenCalled();
-        expect(mockedAudit).toHaveBeenCalledWith(
-            expect.objectContaining({ action: "POLL_CREATOR_ROLE_ACQUIRED" })
-        );
-    });
-
-    it("refuse une acquisition quand le micro est déjà pris (sans écriture)", async () => {
         mockedCtx.mockResolvedValue({
             isAuthenticated: true,
             isMember: true,
+            canCreatePolls: true,
             isAdmin: false,
             isSuperAdmin: false,
-            profileId: "profile-micro",
-            name: "Membre",
+            profileId: "profile-web",
         });
-        mockDb.sigilRole.upsert.mockResolvedValue({ id: "role-1" });
-        mockDb.sigilRoleGrant.findFirst.mockResolvedValue({
-            profileId: "profile-other",
-            profile: { pseudoDofus: "Autre", discordNickname: null },
-        });
-
-        const res = await acquirePollCreatorRole("discord-guild-1");
-
-        expect(res.success).toBe(false);
-        expect(res.error).toContain("Autre");
-        expect(mockDb.sigilRoleGrant.updateMany).not.toHaveBeenCalled();
-        expect(mockDb.sigilRoleGrant.upsert).not.toHaveBeenCalled();
+        expect(await checkUserCanCreatePoll("discord-guild-1", "user-web")).toBe(true);
     });
 
-    it("rate-limite acquire et release", async () => {
-        mockedRateLimit.mockResolvedValue({ success: false, remaining: 0, reset: Date.now() + 1000 });
-        const acquire = await acquirePollCreatorRole("discord-guild-1");
-        expect(acquire.success).toBe(false);
-        expect(mockDb.$transaction).not.toHaveBeenCalled();
+    it("checkCanCreatePoll reflète canCreatePolls (fail-closed si absent)", async () => {
+        mockedCtx.mockResolvedValue({ isAuthenticated: true, isMember: true, canCreatePolls: false });
+        const denied = await checkCanCreatePoll("discord-guild-1");
+        expect(denied).toEqual({ success: true, data: { canCreate: false } });
 
-        const release = await releasePollCreatorRole("discord-guild-1");
-        expect(release.success).toBe(false);
-        expect(mockDb.sigilRoleGrant.updateMany).not.toHaveBeenCalled();
+        mockedCtx.mockResolvedValue({ isAuthenticated: true, isMember: true, canCreatePolls: true });
+        const allowed = await checkCanCreatePoll("discord-guild-1");
+        expect(allowed).toEqual({ success: true, data: { canCreate: true } });
     });
 
-    it("release révoque le grant actif du profil et trace l'audit", async () => {
+    it("createPoll refuse sans polls:create (fail-closed) et accepte le rôle permanent", async () => {
+        const payload = {
+            guildId: "discord-guild-1",
+            title: "Question de test valide",
+            description: "Une description suffisamment longue pour passer le schéma Zod.",
+            category: "SUGGESTION" as const,
+            options: [{ label: "Oui" }, { label: "Non" }],
+            allowMultipleVotes: false,
+            publishToDiscord: false,
+            mentionEveryone: false,
+            mentionRoleIds: [],
+        };
+
         mockedCtx.mockResolvedValue({
             isAuthenticated: true,
             isMember: true,
+            canViewPolls: true,
+            canCreatePolls: false,
             isAdmin: false,
             isSuperAdmin: false,
-            profileId: "profile-micro",
+            profileId: "profile-web",
             name: "Membre",
         });
-        mockDb.sigilRoleGrant.updateMany.mockResolvedValue({ count: 1 });
+        const refused = await createPoll(payload);
+        expect(refused.success).toBe(false);
+        expect(refused.error).toContain("permission");
+        expect(mockedRateLimit).not.toHaveBeenCalled();
 
-        const res = await releasePollCreatorRole("discord-guild-1");
-
-        expect(res).toEqual({ success: true });
-        expect(mockDb.sigilRoleGrant.updateMany).toHaveBeenCalledWith(
-            expect.objectContaining({
-                where: expect.objectContaining({
-                    profileId: "profile-micro",
-                    revokedAt: null,
-                }),
-            })
-        );
-        expect(mockedRateLimit).toHaveBeenCalledWith("poll:micro:release:user-web:discord-guild-1", 10, 60_000);
-    });
-
-    it("getMicroStatus lit le grant actif avec un ordre déterministe", async () => {
-        mockDb.sigilRoleGrant.findFirst.mockResolvedValue(null);
-
-        const res = await getMicroStatus("discord-guild-1");
-
-        expect(res.success).toBe(true);
-        expect(mockDb.sigilRoleGrant.findFirst).toHaveBeenCalledWith(
-            expect.objectContaining({
-                orderBy: [{ grantedAt: "desc" }, { id: "desc" }],
-            })
-        );
-    });
-
-    it("checkUserHasPollRole utilise l'userId demandé (et refuse une autre session)", async () => {
-        const res = await checkUserHasPollRole("discord-guild-1", "user-autre");
-        expect(res).toBe(false);
-        expect(mockDb.sigilRoleGrant.findMany).not.toHaveBeenCalled();
-
-        mockDb.sigilRoleGrant.findMany.mockResolvedValue([{ id: "grant-1" }]);
-        const ok = await checkUserHasPollRole("discord-guild-1", "user-web");
-        expect(ok).toBe(true);
-        expect(mockDb.sigilRoleGrant.findMany).toHaveBeenCalledWith(
-            expect.objectContaining({
-                where: expect.objectContaining({
-                    profile: expect.objectContaining({ userId: "user-web" }),
-                }),
-            })
-        );
+        // Le contexte RBAC est la seule source du droit : `user-actions` projette
+        // explicitement `polls:create` (admin ou rôle permanent) dans `canCreatePolls`.
+        const userActions = readFileSync("src/server/actions/user-actions.ts", "utf8");
+        expect(userActions).toContain("PERMISSIONS.POLLS_CREATE");
+        expect(userActions).toMatch(/canCreatePolls:\s*!!applyModule\(!!mod\?\.polls/);
     });
 
     it("le cooldown de création filtre par guilde et les doublons isAdmin ont disparu", () => {

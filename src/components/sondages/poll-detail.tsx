@@ -98,7 +98,7 @@ interface PollDetailProps {
     guildId: string;
     isAdmin: boolean;
     currentProfileId?: string;
-    hasMicro?: boolean;
+    canCreate?: boolean;
     isDiscordConfigured?: boolean;
     initialPollSettings?: {
         pollsNotifyChannelId: string | null;
@@ -526,7 +526,7 @@ function ClosePollDialog({
     );
 }
 
-export function PollDetail({ poll, guildId, isAdmin, currentProfileId, hasMicro, isDiscordConfigured, initialPollSettings }: PollDetailProps) {
+export function PollDetail({ poll, guildId, isAdmin, currentProfileId, canCreate, isDiscordConfigured, initialPollSettings }: PollDetailProps) {
     const [isPending, startTransition] = useTransition();
     const [votedOptionIds, setVotedOptionIds] = useState<string[]>(poll.userVotedOptionIds);
     const [localOptions, setLocalOptions] = useState(poll.options);
@@ -720,11 +720,11 @@ export function PollDetail({ poll, guildId, isAdmin, currentProfileId, hasMicro,
                 </Link>
 
                 <div className="flex items-center gap-4">
-                    {canManage && isActive && (isAdmin || (isCreator && hasMicro)) && (
+                    {canManage && isActive && (isAdmin || (isCreator && canCreate)) && (
                         <PollCreator
                             guildId={guildId}
                             editPoll={poll}
-                            initialMicroStatus={null}
+                            isAdmin={isAdmin}
                             initialPollSettings={initialPollSettings}
                             trigger={
                                 <Button

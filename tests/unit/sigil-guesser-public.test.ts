@@ -120,14 +120,20 @@ describe("startPublicGuesserRound — jeton scellé, aucune fuite", () => {
     });
 
     it("accepte le mode Spécial (tirage multi-mondes) et valide le mode par Zod", async () => {
+        const issuedAt = Date.now();
         const response = await startPublicGuesserRound("SPECIAL");
         expect(response).toEqual({
             token: expect.any(String),
             expiresAt: expect.any(Number),
         });
         expect(worldMapMock.getRandomMaps).toHaveBeenCalledWith(1, "SPECIAL");
-        if ("token" in response) {
+        if ("token" in response && "expiresAt" in response) {
             expect(openRoundMapId(response.token)).toBe(MAP_ID);
+            // Jeton aligné sur la durée du round Spécial (10 s) + 60 s de marge.
+            expect(response.expiresAt - issuedAt).toBeLessThanOrEqual(71_000);
+            expect(response.expiresAt - issuedAt).toBeGreaterThanOrEqual(60_000);
+            expect(openRoundMapId(response.token, issuedAt + 60_000)).toBe(MAP_ID);
+            expect(openRoundMapId(response.token, issuedAt + 71_000)).toBeNull();
         }
 
         worldMapMock.getRandomMaps.mockClear();

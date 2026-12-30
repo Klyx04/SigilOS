@@ -24,6 +24,12 @@ export type PublicGuesserMode = "NORMAL" | "SPECIAL";
 
 const modeSchema = z.enum(["NORMAL", "SPECIAL"]);
 const ROUND_TOKEN_TTL_MS = 5 * 60 * 1000;
+/** Marge après la fin du round — même règle que `GeoguesserRoom` (durée + 60 s). */
+const ROUND_GRACE_MS = 60 * 1000;
+const ROUND_DURATION_MS: Record<PublicGuesserMode, number> = {
+    NORMAL: 30_000,
+    SPECIAL: 10_000,
+};
 const START_RATE_LIMIT = 30;
 const START_RATE_WINDOW_MS = 60_000;
 const GUESS_RATE_LIMIT = 120;
@@ -108,8 +114,9 @@ export async function startPublicGuesserRound(
         }
 
         const now = Date.now();
-        const token = sealRoundMapId(mapId, ROUND_TOKEN_TTL_MS, now);
-        return { token, expiresAt: now + ROUND_TOKEN_TTL_MS };
+        const ttlMs = Math.min(ROUND_TOKEN_TTL_MS, ROUND_DURATION_MS[parsedMode.data] + ROUND_GRACE_MS);
+        const token = sealRoundMapId(mapId, ttlMs, now);
+        return { token, expiresAt: now + ttlMs };
     } catch (error) {
         logger.error("[SigilGuesser] démarrage d'un round public impossible", {
             error: errorMessage(error),

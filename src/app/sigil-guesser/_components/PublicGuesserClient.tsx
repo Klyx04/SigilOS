@@ -413,8 +413,14 @@ export function PublicGuesserClient() {
             setToken(null);
             setTileStatus("idle");
             setDeadline(null);
-            // En mode Spécial, montre le monde de la solution (le choix peut être sur un autre monde).
-            if (mode === "SPECIAL") setSelectedWorldId(response.target.worldId);
+            // En mode Spécial, montre le monde de la solution s'il est affichable (sinon on
+            // garde le monde courant pour ne pas bloquer le bouton « Round suivant »).
+            if (
+                mode === "SPECIAL" &&
+                worlds.some((world) => world.id === response.target.worldId)
+            ) {
+                setSelectedWorldId(response.target.worldId);
+            }
             setPhase("result");
             phaseRef.current = "result";
         } catch {
@@ -423,7 +429,7 @@ export function PublicGuesserClient() {
             submittingRef.current = false;
             setSubmitting(false);
         }
-    }, [mode, selectedWorldId]);
+    }, [mode, selectedWorldId, worlds]);
 
     const submitGuessRef = useRef(submitGuess);
     useEffect(() => {
@@ -1040,6 +1046,15 @@ export function PublicGuesserClient() {
                                                 }}
                                             >
                                                 Réessayer l'envoi
+                                            </button>
+                                        )}
+                                        {!submitting && (
+                                            <button
+                                                type="button"
+                                                className="da-map-cta"
+                                                onClick={() => void startRound(currentRound)}
+                                            >
+                                                Nouvelle carte
                                             </button>
                                         )}
                                     </p>

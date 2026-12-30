@@ -1,0 +1,439 @@
+/* Copilote de recherche — habillage DA Gouache, jetons --da-* uniquement. */
+
+.modal {
+    max-height: min(85dvh, 44rem);
+}
+
+.inputBar {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0 1rem;
+    border-bottom: 1.5px solid var(--da-line);
+}
+
+.searchIcon {
+    width: 1rem;
+    height: 1rem;
+    flex: none;
+    color: var(--da-muted);
+}
+
+.input {
+    flex: 1;
+    min-width: 0;
+    height: 3.5rem;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--da-ink);
+    font-family: var(--da-font-text);
+    font-size: 0.875rem;
+    font-weight: 500;
+}
+
+.input::placeholder {
+    color: var(--da-muted);
+}
+
+.spinner {
+    width: 1rem;
+    height: 1rem;
+    flex: none;
+    color: var(--da-muted);
+    animation: copilot-spin 1s linear infinite;
+}
+
+@keyframes copilot-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .spinner {
+        animation: none;
+    }
+}
+
+.sendButton {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 2.75rem;
+    height: 2.75rem;
+    min-width: 44px;
+    min-height: 44px;
+    border: 1.5px solid var(--da-line);
+    border-radius: 8px 5px 8px 5px;
+    background: var(--da-field);
+    color: var(--da-ink);
+    cursor: pointer;
+    transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+.sendButton:hover:not(:disabled),
+.sendButton:focus-visible {
+    border-color: var(--da-acc);
+    color: var(--da-acc-ink);
+}
+
+.sendButton:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.typingHint {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.4rem 1rem;
+    border-bottom: 1px solid var(--da-line);
+    background: var(--da-field);
+    color: var(--da-muted);
+    font-size: 11px;
+}
+
+.scroll {
+    flex: 1;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    padding: 0.5rem;
+}
+
+.list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 0 0.25rem;
+}
+
+.itemButton {
+    width: 100%;
+    border: 1.5px solid transparent;
+    background: transparent;
+    color: var(--da-ink);
+    font: inherit;
+    text-align: left;
+}
+
+.itemButton:hover,
+.itemButton:focus-visible {
+    border-color: var(--da-line);
+    background: var(--da-field);
+}
+
+.itemButton:focus-visible {
+    outline: 2px solid var(--da-acc);
+    outline-offset: 2px;
+}
+
+.itemText {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+}
+
+.itemTitle {
+    overflow: hidden;
+    color: var(--da-ink);
+    font-size: 0.875rem;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.itemSubtitle {
+    color: var(--da-muted);
+    font-size: 0.75rem;
+}
+
+.logout .itemTitle {
+    color: var(--da-warn);
+}
+
+.separator {
+    height: 1.5px;
+    margin: 0.5rem 0.25rem;
+    background: var(--da-line);
+}
+
+.empty {
+    padding: 2.5rem 1rem;
+    text-align: center;
+    color: var(--da-muted);
+    font-size: 0.75rem;
+}
+
+.thread {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    padding: 0 0.25rem;
+}
+
+.fallback {
+    margin-top: 0.5rem;
+    padding-top: 0.25rem;
+    border-top: 1.5px solid var(--da-line);
+}
+
+.exchange {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    padding: 0.65rem 0.5rem;
+    border-bottom: 1px solid var(--da-line);
+}
+
+.exchange:last-child {
+    border-bottom: 0;
+}
+
+.question {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.4rem;
+    margin: 0;
+}
+
+.role {
+    color: var(--da-acc-ink);
+    font-family: var(--da-font-mono);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+.questionText {
+    color: var(--da-ink);
+    font-size: 0.875rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.assistant {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    padding-left: 0.75rem;
+    border-left: 2px solid var(--da-line);
+    min-width: 0;
+}
+
+.answerText {
+    margin: 0;
+    color: var(--da-ink);
+    font-size: 0.875rem;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.pending {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0;
+    color: var(--da-muted);
+    font-size: 0.8rem;
+}
+
+.error {
+    margin: 0;
+    color: var(--da-warn);
+    font-size: 0.8rem;
+}
+
+.cards {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0.5rem;
+    min-width: 0;
+}
+
+@media (min-width: 640px) {
+    .cards {
+        grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+    }
+}
+
+.card {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.6rem;
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    padding: 0.55rem 0.6rem;
+    border: 1.5px solid var(--da-line);
+    border-radius: 8px 5px 8px 5px;
+    background: var(--da-field);
+    color: var(--da-ink);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.card:hover,
+.card:focus-visible {
+    border-color: var(--da-acc);
+    background: var(--da-card);
+}
+
+.card:focus-visible {
+    outline: 2px solid var(--da-acc);
+    outline-offset: 2px;
+}
+
+.cardIcon {
+    width: 34px;
+    height: 34px;
+    flex: none;
+}
+
+.cardBody {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    flex-direction: column;
+    gap: 0.2rem;
+}
+
+.cardTitle {
+    color: var(--da-ink);
+    font-size: 0.85rem;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.cardSubtitle {
+    color: var(--da-muted);
+    font-size: 0.75rem;
+    overflow-wrap: anywhere;
+}
+
+.facts {
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+    margin-top: 0.15rem;
+}
+
+.fact {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    font-size: 0.72rem;
+    line-height: 1.35;
+    min-width: 0;
+}
+
+.factLabel {
+    color: var(--da-muted);
+    font-family: var(--da-font-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.factSeparator {
+    color: var(--da-muted);
+}
+
+.factValue {
+    color: var(--da-ink);
+    overflow-wrap: anywhere;
+}
+
+.cardChevron {
+    width: 1rem;
+    height: 1rem;
+    flex: none;
+    align-self: center;
+    color: var(--da-muted);
+}
+
+.sources {
+    margin: 0;
+    color: var(--da-muted);
+    font-family: var(--da-font-mono);
+    font-size: 0.7rem;
+    overflow-wrap: anywhere;
+}
+
+.suggestionChips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+}
+
+.chip {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0.35rem 0.7rem;
+    border: 1.5px solid var(--da-line);
+    border-radius: 8px 5px 8px 5px;
+    background: var(--da-field);
+    color: var(--da-ink);
+    font-family: var(--da-font-text);
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.chip:hover,
+.chip:focus-visible {
+    border-color: var(--da-acc);
+    background: var(--da-card);
+}
+
+.chip:focus-visible {
+    outline: 2px solid var(--da-acc);
+    outline-offset: 2px;
+}
+
+.foot {
+    flex: none;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.7rem 1rem;
+    border-top: 1.5px solid var(--da-line);
+    color: var(--da-muted);
+    font-size: 0.72rem;
+}
+
+.footKeys {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.helpLink {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-height: 44px;
+    color: var(--da-ink);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.helpLink:hover,
+.helpLink:focus-visible {
+    color: var(--da-acc-ink);
+    text-decoration: underline;
+}

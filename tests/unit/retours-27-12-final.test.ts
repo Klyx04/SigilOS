@@ -39,7 +39,8 @@ describe("Nouveaux boss — vrais visuels client, plus de cartes cassées", () =
     it("le catalogue public résout l'image par l'URL stockée (gfx), pas par `Dungeon.dofusdbId` (id de donjon)", () => {
         const catalog = codeOf("src/app/boss/_components/PublicBossCatalogClient.tsx");
         expect(catalog).toContain("resolveMonsterDisplayImageUrl(boss.imageUrl, null)");
-        expect(catalog).toContain('boss.type === "monstre" || boss.type === "titan" || boss.type === "bounty"');
+        expect(catalog).toContain('boss.type === "titan" || boss.type === "bounty"');
+        expect(catalog).not.toContain('"monstre"');
         // Un donjon/raid porte un id de DONJON dans `dofusdbId` : jamais passé comme id de monstre.
         expect(catalog).not.toContain('`/api/assets-dofus/monsters/${boss.dofusdbId}`');
         expect(catalog).not.toContain("`/api/assets-dofus/monsters/${monsterId}");

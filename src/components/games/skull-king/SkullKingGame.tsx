@@ -14,6 +14,10 @@ import { buildWsUrl } from "@/lib/socket-utils";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
 import {
     DEFAULT_SKULL_KING_CONFIG,
+    bidSubmitLabel,
+    isBidConfirmEnabled,
+    shouldConfirmLeave,
+    suitNameFr,
     type GameEvent,
     type SkullKingConfig,
 } from "@/lib/games/skull-king";
@@ -42,8 +46,16 @@ import {
 } from "@/components/games/shell/MiniGamePrimitives";
 import { MiniGameTutorial } from "@/components/games/tutorial/MiniGameTutorial";
 import { useMiniGameTutorial } from "@/components/games/tutorial/useMiniGameTutorial";
-import { SkullKingCardFace, safeCardLabel, safeCardName } from "./SkullKingCard";
+import {
+    SkullKingCardFace,
+    cardBackPreloadUrls,
+    cardPreloadUrlsForHand,
+    preloadImages,
+    safeCardLabel,
+    safeCardName,
+} from "./SkullKingCard";
 import { SkullKingTable, phaseLabel } from "./SkullKingTable";
+import { SkullKingLeaveDialog } from "./SkullKingLeaveDialog";
 import {
     SkullKingRoomBrowser,
     SkullKingLobbyRoom,
@@ -152,7 +164,8 @@ export default function SkullKingGame({
     const [error, setError] = useState<string | null>(null);
     const [pending, setPending] = useState(false);
     const [selectedCardId, setSelectedCardId] = useState<string | null>(null);
-    const [bidValue, setBidValue] = useState(0);
+    const [bidValue, setBidValue] = useState<number | null>(null);
+    const [leaveConfirmOpen, setLeaveConfirmOpen] = useState(false);
     const [copied, setCopied] = useState(false);
     const [liveMessage, setLiveMessage] = useState("");
     const [lastEvent, setLastEvent] = useState<GameEvent | null>(null);
@@ -260,14 +273,24 @@ export default function SkullKingGame({
     const isLobby = state?.status === "LOBBY";
     const isSpectator = Boolean(lobby?.you?.isSpectator);
     const mySeat = view?.self?.seat ?? null;
+    const handKey = view?.self?.hand.join("|") ?? "";
 
     useEffect(() => {
         setSelectedCardId(null);
     }, [view?.version]);
 
     useEffect(() => {
-        setBidValue(0);
+        setBidValue(null);
     }, [view?.round, view?.cardsDealt, view?.phase]);
+
+    useEffect(() => {
+        preloadImages(cardBackPreloadUrls());
+    }, []);
+
+    useEffect(() => {
+        if (!handKey) return;
+        preloadImages(cardPreloadUrlsForHand(handKey.split("|")));
+    }, [handKey]);
 
     useEffect(() => {
         if (!lastEvent) return;
@@ -338,10 +361,11 @@ export default function SkullKingGame({
     }, [emitWithPending]);
 
     const handleLeave = useCallback(() => {
+        setLeaveConfirmOpen(false);
         socket?.emit("skullking:room:leave", {});
         setState(null);
         setSelectedCardId(null);
-        setBidValue(0);
+        setBidValue(null);
         setPrivateNotice(null);
         setLastEvent(null);
         setLiveMessage("");
@@ -349,6 +373,15 @@ export default function SkullKingGame({
         setPending(false);
         socket?.emit("skullking:room:list", {});
     }, [socket]);
+
+    const isGameInProgress = shouldConfirmLeave(state?.status, view?.phase);
+    const requestLeave = useCallback(() => {
+        if (isGameInProgress) {
+            setLeaveConfirmOpen(true);
+            return;
+        }
+        handleLeave();
+    }, [handleLeave, isGameInProgress]);
 
     const handleCopyCode = useCallback(() => {
         const roomId = stateRef.current?.roomId;
@@ -404,7 +437,7 @@ export default function SkullKingGame({
     }, [emitWithPending]);
 
     const handleSubmitBid = useCallback(() => {
-        if (!view || pending) return;
+        if (!view || pending || bidValue === null) return;
         if (emitWithPending("skullking:bid", {
             value: bidValue,
             actionId: nextActionId(),
@@ -505,7 +538,7 @@ export default function SkullKingGame({
                             Comment jouer ?
                         </MiniGameButton>
                         {state ? (
-                            <MiniGameButton variant="ghost" onClick={handleLeave}>
+                            <MiniGameButton variant="ghost" onClick={requestLeave}>
                                 <LogOut size={15} aria-hidden="true" />
                                 Quitter
                             </MiniGameButton>
@@ -653,7 +686,7 @@ export default function SkullKingGame({
                                         <div className="da-sk-action-row">
                                             <MiniGameButton
                                                 variant="main"
-                                                disabled={pending}
+                                                disabled={!isBidConfirmEnabled(bidValue, pending)}
                                                 onClick={handleSubmitBid}
                                             >
                                                 <Loader2
@@ -661,7 +694,7 @@ export default function SkullKingGame({
                                                     aria-hidden="true"
                                                     className={pending ? "da-sk-spin" : undefined}
                                                 />
-                                                Valider la mise {bidValue}
+                                                {bidSubmitLabel(bidValue)}
                                             </MiniGameButton>
                                             {view.self.bid !== null ? (
                                                 <span className="da-sk-stat" data-tone="bid">
@@ -834,7 +867,7 @@ export default function SkullKingGame({
                                                     )
                                                 }
                                             >
-                                                <SkullKingCardFace cardId={cardId} size={280} />
+                                                <SkullKingCardFace cardId={cardId} size={280} loading="eager" />
                                             </button>
                                         );
                                     })}
@@ -916,29 +949,32 @@ export default function SkullKingGame({
                                                     <MiniGameButton
                                                         variant="main"
                                                         disabled={pending}
+                                                        data-suit="G"
                                                         onClick={() =>
                                                             handlePlayCard({ wildSuit: "G" })
                                                         }
                                                     >
-                                                        Plume d&apos;Émeraude
+                                                        {suitNameFr("G")}
                                                     </MiniGameButton>
                                                     <MiniGameButton
                                                         variant="ghost"
                                                         disabled={pending}
+                                                        data-suit="Y"
                                                         onClick={() =>
                                                             handlePlayCard({ wildSuit: "Y" })
                                                         }
                                                     >
-                                                        Coffre de Kamas
+                                                        {suitNameFr("Y")}
                                                     </MiniGameButton>
                                                     <MiniGameButton
                                                         variant="ghost"
                                                         disabled={pending}
+                                                        data-suit="B"
                                                         onClick={() =>
                                                             handlePlayCard({ wildSuit: "B" })
                                                         }
                                                     >
-                                                        Carte des Songes
+                                                        {suitNameFr("B")}
                                                     </MiniGameButton>
                                                 </>
                                             ) : (
@@ -974,6 +1010,13 @@ export default function SkullKingGame({
                 onClose={tutorial.closeTutorial}
                 viewerKey={userId}
                 block="emeraude"
+            />
+
+            <SkullKingLeaveDialog
+                open={leaveConfirmOpen}
+                busy={pending}
+                onCancel={() => setLeaveConfirmOpen(false)}
+                onConfirm={handleLeave}
             />
         </MiniGameShell>
     );

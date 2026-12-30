@@ -840,6 +840,12 @@ export class SkullKingManager {
         const userId = typeof socket.data?.userId === "string" ? socket.data.userId : null;
         if (room) {
             room.detachSocket(socket.id, options);
+            const attached = new Set(room.getAttachedSocketIds());
+            for (const [otherSocketId, mappedRoomId] of Array.from(this.socketToRoom.entries())) {
+                if (mappedRoomId === roomId && !attached.has(otherSocketId)) {
+                    this.socketToRoom.delete(otherSocketId);
+                }
+            }
             if (
                 userId &&
                 this.userToRoom.get(userId) === roomId &&

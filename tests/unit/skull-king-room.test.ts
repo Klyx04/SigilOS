@@ -1070,6 +1070,10 @@ describe("Skull King — chronos serveur, rythme et réserve", () => {
             expect(
                 (room as any).players.find((player: any) => player.id === "user-1").consecutiveOmissions,
             ).toBe(1);
+            // Le timeout est survenu après base + réserve : la réserve est consommée.
+            expect(
+                (room as any).players.find((player: any) => player.id === "user-1").reserveMs,
+            ).toBe(0);
             expect(lastState(host.socket)?.lobby.players.find((p) => p.id === "user-1")?.absent).toBe(false);
 
             // Fin manche 1 puis manche 2.
@@ -1527,6 +1531,178 @@ describe("Skull King — absences, déconnexions, reprise, exclusion et maintena
             expect(lastState(host2.socket)?.lobby.players.find((p) => p.id === "user-1")?.absent).toBe(false);
         } finally {
             room.destroy();
+        }
+    });
+
+    it("reconnexion dans la grâce : conserve l'échéance d'origine et le timeout consomme la réserve", async () => {
+        let clock = 20_000;
+        const room = new SkullKingRoom(makeIo(), {
+            id: "SK-GRACE3",
+            guildId: "guild-1",
+            host: { userId: "user-1", userName: "Alice" },
+            rng: createSeededRng("grace-reconnect-deadline"),
+            now: () => clock,
+            timings: {
+                bidMs: 60_000,
+                cardMs: 40,
+                cardReserveMs: 20,
+                abilityMs: 60_000,
+                scoreMs: 60_000,
+            },
+            trickPauseMs: 0,
+            botDelayMs: 60_000,
+            disconnectGraceMs: 500,
+        });
+        try {
+            const host = makeSocket("s-h", "user-1");
+            const guest = makeSocket("s-g", "user-2");
+            room.attachSocket(host.socket, { userId: "user-1", userName: "Alice" }, false);
+            room.attachSocket(guest.socket, { userId: "user-2", userName: "Bob" }, false);
+            room.setReady("user-2", true);
+            room.start("user-1");
+            room.handleBid("user-1", { value: 0, actionId: "g3-h" });
+            room.handleBid("user-2", { value: 0, actionId: "g3-g" });
+            const initialDeadline = clock + 40 + 20;
+            expect(lastState(host.socket)?.timer).toMatchObject({
+                kind: "card",
+                seat: 0,
+                deadlineAt: initialDeadline,
+                reserveMs: 20,
+            });
+            room.detachSocket("s-h");
+            clock = 20_030;
+            const host2 = makeSocket("s-h2", "user-1");
+            room.attachSocket(host2.socket, { userId: "user-1", userName: "Alice" }, false);
+            // Pas de délai plein offert par la reconnexion : l'échéance d'origine est conservée.
+            expect(lastState(host2.socket)?.timer).toMatchObject({
+                kind: "card",
+                seat: 0,
+                deadlineAt: initialDeadline,
+                reserveMs: 20,
+            });
+            await waitUntil(() => (room.getGameState()!.trick?.plays.length ?? 0) >= 1);
+            const seat = (room as any).players.find((player: any) => player.id === "user-1");
+            expect(seat.reserveMs).toBe(0);
+            expect(seat.consecutiveOmissions).toBe(1);
+            expect(seat.absent).toBe(false);
+        } finally {
+            room.destroy();
+        }
+    });
+
+    it("ROUND_SCORING : le reclaim d'un absent retire sa confirmation automatique", () => {
+        const room = new SkullKingRoom(makeIo(), {
+            id: "SK-SCORE-RECLAIM",
+            guildId: "guild-1",
+            host: { userId: "user-1", userName: "Alice" },
+            rng: createSeededRng("score-reclaim"),
+            now: () => 30_000,
+            timings: { bidMs: 60_000, cardMs: 60_000, scoreMs: 60_000 },
+            trickPauseMs: 0,
+            botDelayMs: 60_000,
+        });
+        try {
+            const host = makeSocket("s-h", "user-1");
+            const guest = makeSocket("s-g", "user-2");
+            room.attachSocket(host.socket, { userId: "user-1", userName: "Alice" }, false);
+            room.attachSocket(guest.socket, { userId: "user-2", userName: "Bob" }, false);
+            room.setReady("user-2", true);
+            room.start("user-1");
+            room.handleBid("user-1", { value: 0, actionId: "sr-h" });
+            room.handleBid("user-2", { value: 0, actionId: "sr-g" });
+            let state = room.getGameState()!;
+            expect(playFromAction(room, "user-1", state)).toBe(true);
+            state = room.getGameState()!;
+            expect(playFromAction(room, "user-2", state)).toBe(true);
+            expect(room.getGameState()!.phase).toBe("ROUND_SCORING");
+            const player2 = (room as any).players.find((player: any) => player.id === "user-2");
+            player2.absent = true;
+            (room as any).syncScoreConfirmations(room.getGameState());
+            expect(Array.from((room as any).scoreConfirmations)).toContain("user-2");
+            expect((room as any).scoreConfirmations.has("user-1")).toBe(false);
+            room.reclaim("user-2");
+            expect(player2.absent).toBe(false);
+            expect((room as any).scoreConfirmations.has("user-2")).toBe(false);
+            room.handleContinueRound("user-1", { actionId: "sr-c-h" });
+            expect(room.getGameState()!.phase).toBe("ROUND_SCORING");
+            room.handleContinueRound("user-2", { actionId: "sr-c-g" });
+            expect(room.getGameState()!.phase).toBe("BIDDING");
+            expect(room.getGameState()!.round).toBe(2);
+        } finally {
+            room.destroy();
+        }
+    });
+
+    it("ROUND_SCORING : un départ volontaire réévalue les confirmations et lance la suite", () => {
+        const room = new SkullKingRoom(makeIo(), {
+            id: "SK-SCORE-LEAVE",
+            guildId: "guild-1",
+            host: { userId: "user-1", userName: "Alice" },
+            rng: createSeededRng("score-leave"),
+            now: () => 31_000,
+            timings: { bidMs: 60_000, cardMs: 60_000, scoreMs: 60_000 },
+            trickPauseMs: 0,
+            botDelayMs: 60_000,
+        });
+        try {
+            const host = makeSocket("s-h", "user-1");
+            const guest = makeSocket("s-g", "user-2");
+            room.attachSocket(host.socket, { userId: "user-1", userName: "Alice" }, false);
+            room.attachSocket(guest.socket, { userId: "user-2", userName: "Bob" }, false);
+            room.setReady("user-2", true);
+            room.start("user-1");
+            room.handleBid("user-1", { value: 0, actionId: "sl-h" });
+            room.handleBid("user-2", { value: 0, actionId: "sl-g" });
+            let state = room.getGameState()!;
+            expect(playFromAction(room, "user-1", state)).toBe(true);
+            state = room.getGameState()!;
+            expect(playFromAction(room, "user-2", state)).toBe(true);
+            expect(room.getGameState()!.phase).toBe("ROUND_SCORING");
+            room.handleContinueRound("user-1", { actionId: "sl-c-h" });
+            expect(room.getGameState()!.phase).toBe("ROUND_SCORING");
+            room.detachSocket("s-g", { voluntary: true });
+            expect(room.getGameState()!.phase).toBe("BIDDING");
+            expect(room.getGameState()!.round).toBe(2);
+        } finally {
+            room.destroy();
+        }
+    });
+
+    it("départ volontaire en partie : les autres onglets du joueur sont retirés des maps du manager", async () => {
+        const manager = new SkullKingManager(makeIo(), {
+            roomOptions: { botDelayMs: 60_000, trickPauseMs: 0, now: () => 12_000 },
+        });
+        try {
+            const host = makeSocket("s-host", "user-1", "guild-1");
+            const tab1 = makeSocket("s-g1", "user-2", "guild-1");
+            const tab2 = makeSocket("s-g2", "user-2", "guild-1");
+            manager.registerSocket(host.socket);
+            manager.registerSocket(tab1.socket);
+            manager.registerSocket(tab2.socket);
+            await host.handlers.get("skullking:room:create")!({});
+            const created = await waitForState(host.socket);
+            const roomId = created.roomId;
+            await tab1.handlers.get("skullking:room:join")!({ roomId });
+            await tab2.handlers.get("skullking:room:join")!({ roomId });
+            await waitForState(host.socket, (p) => p.lobby.players.length === 2);
+            await tab1.handlers.get("skullking:room:ready")!({ ready: true });
+            await waitForState(host.socket, (p) => p.lobby.canStart === true);
+            await host.handlers.get("skullking:room:start")!({});
+            await waitForState(host.socket, (p) => p.status === "IN_GAME");
+            await waitForState(tab2.socket, (p) => p.status === "IN_GAME");
+            expect((manager as any).socketToRoom.has("s-g1")).toBe(true);
+            expect((manager as any).socketToRoom.has("s-g2")).toBe(true);
+
+            await tab1.handlers.get("skullking:room:leave")!({});
+            await waitForState(
+                host.socket,
+                (p) => p.lobby.players.find((player) => player.id === "user-2")?.left === true,
+            );
+            expect((manager as any).socketToRoom.has("s-g1")).toBe(false);
+            expect((manager as any).socketToRoom.has("s-g2")).toBe(false);
+            expect(lastError(tab2.socket)?.code).toBe("PLAYER_LEFT");
+        } finally {
+            manager.destroy();
         }
     });
 

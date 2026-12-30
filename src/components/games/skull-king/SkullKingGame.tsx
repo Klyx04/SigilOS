@@ -462,6 +462,7 @@ export default function SkullKingGame({
         view?.phase === "ABILITY_PENDING" &&
         view.pendingAbility?.prompt &&
         view.self &&
+        !selfAbsent &&
         view.pendingAbility.playerId === view.self.seat
             ? view.pendingAbility.prompt
             : null;
@@ -896,7 +897,7 @@ export default function SkullKingGame({
                                         {view.players.length} mises posées
                                     </MiniGameChip>
                                 </div>
-                                {!isSpectator && view.self && !view.self.bidSubmitted ? (
+                                {!isSpectator && !selfAbsent && view.self && !view.self.bidSubmitted ? (
                                     <>
                                         <p className="da-sk-muted">
                                             Choisis un nombre exact entre 0 et {view.cardsDealt}. Les
@@ -945,7 +946,9 @@ export default function SkullKingGame({
                                     <p className="da-sk-muted">
                                         {view.self?.bidSubmitted
                                             ? `Mise enregistrée${view.self.bid !== null ? ` : ${view.self.bid}` : ""}. En attente des autres joueurs...`
-                                            : "En attente des mises des joueurs..."}
+                                            : selfAbsent
+                                              ? "Absence en cours : un bot mise à ta place. Clique sur « Je reviens » pour reprendre."
+                                              : "En attente des mises des joueurs..."}
                                     </p>
                                 )}
                             </MiniGamePanel>
@@ -963,6 +966,7 @@ export default function SkullKingGame({
                                 {view.config.scoringMode === "rascal" &&
                                 view.config.cannonball &&
                                 !isSpectator &&
+                                !selfAbsent &&
                                 view.self &&
                                 !view.self.stanceChosen ? (
                                     <>
@@ -992,7 +996,9 @@ export default function SkullKingGame({
                                     <p className="da-sk-muted">
                                         {view.config.scoringMode === "rascal" &&
                                         view.config.cannonball
-                                            ? "En attente des choix Grapeshot / Cannonball..."
+                                            ? selfAbsent
+                                                ? "Absence en cours : un bot choisit à ta place."
+                                                : "En attente des choix Grapeshot / Cannonball..."
                                             : "Les plis vont commencer..."}
                                     </p>
                                 )}
@@ -1014,7 +1020,11 @@ export default function SkullKingGame({
                                             <p className="da-sk-kicker">Pouvoir en attente</p>
                                             <h2 className="da-sk-section-title">
                                                 {view.pendingAbility
-                                                    ? `${seatPlayerName(view, view.pendingAbility.playerId)} choisit un pouvoir`
+                                                    ? view.self &&
+                                                      view.pendingAbility.playerId === view.self.seat &&
+                                                      selfAbsent
+                                                        ? "Absence : un bot choisit ton pouvoir"
+                                                        : `${seatPlayerName(view, view.pendingAbility.playerId)} choisit un pouvoir`
                                                     : "Pouvoir en attente"}
                                             </h2>
                                         </div>
@@ -1086,7 +1096,8 @@ export default function SkullKingGame({
                                 </div>
                                 <div className="da-sk-hand" role="group" aria-label="Ta main">
                                     {view.self.hand.map((cardId) => {
-                                        const isPlayable = isMyTurn && playableIds.has(cardId);
+                                        const isPlayable =
+                                            isMyTurn && !selfAbsent && playableIds.has(cardId);
                                         const isSelected = selectedCard === cardId;
                                         const isForced = view.self?.forcedCard === cardId;
                                         return (
@@ -1128,7 +1139,7 @@ export default function SkullKingGame({
                                     </div>
                                 ) : null}
 
-                                {selectedCard && isMyTurn ? (
+                                {selectedCard && isMyTurn && !selfAbsent ? (
                                     <div className="da-sk-declare" role="group" aria-label="Validation de la carte">
                                         <p className="da-sk-declare-text">
                                             Carte choisie : <strong>{safeCardLabel(selectedCard)}</strong>

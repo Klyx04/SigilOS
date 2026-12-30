@@ -460,6 +460,18 @@ describe("Le Roi des Crânes — page, socket et sécurité client", () => {
         expect(browserHtml).toContain("manche 3/10");
         expect(browserHtml).toContain("Reprendre");
     });
+
+    it("un joueur absent ne garde aucun contrôle d'action actif en attendant « Je reviens »", () => {
+        const game = codeOnly(read("src/components/games/skull-king/SkullKingGame.tsx"));
+        expect(game).toMatch(/!selfAbsent\s*&&\s*view\.self\s*&&\s*!view\.self\.bidSubmitted/);
+        expect(game).toMatch(/!selfAbsent\s*&&\s*view\.self\s*&&\s*!view\.self\.stanceChosen/);
+        expect(game).toMatch(/isMyTurn\s*&&\s*!selfAbsent\s*&&\s*playableIds\.has\(cardId\)/);
+        expect(game).toContain("selectedCard && isMyTurn && !selfAbsent");
+        expect(game).toContain("selfAbsent");
+        expect(game).toContain("view.pendingAbility.playerId === view.self.seat &&");
+        expect(game).toContain("Absence en cours : un bot mise à ta place");
+        expect(game).toContain("Absence : un bot choisit ton pouvoir");
+    });
 });
 
 describe("Le Roi des Crânes — CSS Gouache et tutoriel", () => {

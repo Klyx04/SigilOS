@@ -490,6 +490,7 @@ export class SkullKingRoom {
                     "Vous avez quitté cette partie : le siège est tenu par un bot jusqu'à la fin.",
                 );
             }
+            const wasAbsent = existing.absent;
             const wasUnavailable = !existing.connected || existing.absent;
             existing.connected = true;
             existing.name = identity.userName;
@@ -498,10 +499,17 @@ export class SkullKingRoom {
             if (wasUnavailable) {
                 existing.absent = false;
                 existing.consecutiveOmissions = 0;
-                const seat = this.seatOfUser(identity.userId);
-                if (seat !== null && this.isPersonalDeadlineForSeat(seat)) {
-                    this.phaseKey = null;
-                    this.phaseStartedAt = null;
+                if (wasAbsent) {
+                    // Retour après remplacement par un bot : le siège reprend un tour neuf.
+                    // Une simple reconnexion dans la grâce conserve l'échéance d'origine.
+                    const seat = this.seatOfUser(identity.userId);
+                    if (seat !== null && this.isPersonalDeadlineForSeat(seat)) {
+                        this.phaseKey = null;
+                        this.phaseStartedAt = null;
+                    }
+                    if (this.game?.phase === "ROUND_SCORING") {
+                        this.scoreConfirmations.delete(identity.userId);
+                    }
                 }
             }
         }
@@ -559,8 +567,7 @@ export class SkullKingRoom {
                 this.phaseKey = null;
                 this.phaseStartedAt = null;
             }
-            this.scheduleTimers();
-            this.broadcastState();
+            this.finalizeStateChange(this.game.events.length);
             return;
         }
         const stillAttached = Array.from(this.sockets.values()).some(
@@ -727,6 +734,7 @@ export class SkullKingRoom {
             throw new SkullKingRoomError("ROOM_NOT_FOUND", SKULL_KING_ERROR_MESSAGES.ROOM_NOT_FOUND);
         }
         const player = this.requireRoomPlayer(userId);
+        const wasAbsent = player.absent;
         let changed = false;
         if (!player.connected) {
             player.connected = true;
@@ -739,10 +747,15 @@ export class SkullKingRoom {
         }
         this.clearGraceTimer(userId);
         if (!changed) return;
-        const seat = this.seatOfUser(userId);
-        if (seat !== null && this.isPersonalDeadlineForSeat(seat)) {
-            this.phaseKey = null;
-            this.phaseStartedAt = null;
+        if (wasAbsent) {
+            const seat = this.seatOfUser(userId);
+            if (seat !== null && this.isPersonalDeadlineForSeat(seat)) {
+                this.phaseKey = null;
+                this.phaseStartedAt = null;
+            }
+            if (this.game?.phase === "ROUND_SCORING") {
+                this.scoreConfirmations.delete(userId);
+            }
         }
         if (this.game) {
             this.scheduleTimers();
@@ -1455,6 +1468,11 @@ export class SkullKingRoom {
                 });
             }
         }
+        if (current === state || current.phase === "BIDDING") {
+            logger.warn("[SkullKing] Mise automatique incomplète", { roomId: this.id });
+            this.retryTimers();
+            return;
+        }
         this.game = current;
         this.finalizeStateChange(previousEventCount);
     }
@@ -1474,8 +1492,14 @@ export class SkullKingRoom {
             return;
         }
         const action = chooseSmallestLegalPlay(state, enginePlayer.id);
-        if (!action) return;
+        if (!action) {
+            logger.warn("[SkullKing] Aucune carte légale au timeout", { roomId: this.id });
+            this.retryTimers();
+            return;
+        }
         const previousEventCount = state.events.length;
+        // L'échéance inclut toute la réserve : un timeout la consomme intégralement.
+        roomPlayer.reserveMs = 0;
         roomPlayer.consecutiveOmissions += 1;
         if (roomPlayer.consecutiveOmissions >= 2) {
             roomPlayer.absent = true;
@@ -1485,13 +1509,18 @@ export class SkullKingRoom {
         }
         try {
             const next = applyAction(state, action, this.rng);
-            if (next === state) return;
+            if (next === state) {
+                logger.warn("[SkullKing] Carte automatique sans effet", { roomId: this.id });
+                this.retryTimers();
+                return;
+            }
             this.game = next;
         } catch (error) {
             logger.warn("[SkullKing] Carte automatique ignorée", {
                 roomId: this.id,
                 code: error instanceof SkullKingError ? error.code : "UNKNOWN",
             });
+            this.retryTimers();
             return;
         }
         this.finalizeStateChange(previousEventCount);
@@ -1519,6 +1548,11 @@ export class SkullKingRoom {
                 });
             }
         }
+        if (current === state || current.phase === "BID_REVEAL") {
+            logger.warn("[SkullKing] Choix de stance automatique incomplet", { roomId: this.id });
+            this.retryTimers();
+            return;
+        }
         this.game = current;
         this.finalizeStateChange(previousEventCount);
     }
@@ -1535,17 +1569,26 @@ export class SkullKingRoom {
         const roomPlayer = this.players.find((player) => player.id === enginePlayer.id);
         if (roomPlayer && (this.isBotControlled(roomPlayer) || !roomPlayer.connected)) return;
         const action = chooseTimeoutAbilityAction(state, enginePlayer.id, this.rng);
-        if (!action) return;
+        if (!action) {
+            logger.warn("[SkullKing] Aucun choix de pouvoir légal au timeout", { roomId: this.id });
+            this.retryTimers();
+            return;
+        }
         const previousEventCount = state.events.length;
         try {
             const next = applyAction(state, action, this.rng);
-            if (next === state) return;
+            if (next === state) {
+                logger.warn("[SkullKing] Pouvoir automatique sans effet", { roomId: this.id });
+                this.retryTimers();
+                return;
+            }
             this.game = next;
         } catch (error) {
             logger.warn("[SkullKing] Pouvoir automatique ignoré", {
                 roomId: this.id,
                 code: error instanceof SkullKingError ? error.code : "UNKNOWN",
             });
+            this.retryTimers();
             return;
         }
         this.finalizeStateChange(previousEventCount);
@@ -1556,7 +1599,10 @@ export class SkullKingRoom {
         if (this.destroyed || !state || state.phase !== "ROUND_SCORING") return;
         const actor =
             state.players.find((player) => player.id === state.hostPlayerId) ?? state.players[0];
-        if (!actor) return;
+        if (!actor) {
+            this.retryTimers();
+            return;
+        }
         const previousEventCount = state.events.length;
         try {
             const next = applyAction(
@@ -1564,13 +1610,20 @@ export class SkullKingRoom {
                 { type: "CONTINUE_ROUND", playerId: actor.id },
                 this.rng,
             );
-            if (next === state) return;
+            if (next === state) {
+                logger.warn("[SkullKing] Manche suivante automatique sans effet", {
+                    roomId: this.id,
+                });
+                this.retryTimers();
+                return;
+            }
             this.game = next;
         } catch (error) {
             logger.warn("[SkullKing] Manche suivante automatique ignorée", {
                 roomId: this.id,
                 code: error instanceof SkullKingError ? error.code : "UNKNOWN",
             });
+            this.retryTimers();
             return;
         }
         this.finalizeStateChange(previousEventCount);
@@ -1586,13 +1639,20 @@ export class SkullKingRoom {
                 { type: "RESOLVE_TRICK", playerId: state.hostPlayerId },
                 this.rng,
             );
-            if (next === state) return;
+            if (next === state) {
+                logger.warn("[SkullKing] Résolution automatique du pli sans effet", {
+                    roomId: this.id,
+                });
+                this.retryTimers();
+                return;
+            }
             this.game = next;
         } catch (error) {
             logger.warn("[SkullKing] Résolution automatique du pli ignorée", {
                 roomId: this.id,
                 code: error instanceof SkullKingError ? error.code : "UNKNOWN",
             });
+            this.retryTimers();
             return;
         }
         this.finalizeStateChange(previousEventCount);
@@ -1607,20 +1667,36 @@ export class SkullKingRoom {
             return;
         }
         const action = this.chooseActionForBot(state, actor);
-        if (!action) return;
+        if (!action) {
+            logger.warn("[SkullKing] Aucune action de bot générée", { roomId: this.id });
+            this.scheduleTimers();
+            return;
+        }
         const previousEventCount = state.events.length;
         try {
             const next = applyAction(state, action, this.rng);
-            if (next === state) return;
+            if (next === state) {
+                logger.warn("[SkullKing] Action de bot sans effet", { roomId: this.id });
+                this.scheduleTimers();
+                return;
+            }
             this.game = next;
         } catch (error) {
             logger.warn("[SkullKing] Action de bot ignorée", {
                 roomId: this.id,
                 code: error instanceof SkullKingError ? error.code : "UNKNOWN",
             });
+            this.scheduleTimers();
             return;
         }
         this.finalizeStateChange(previousEventCount);
+    }
+
+    /** Fail-safe : après un échec de timeout, réarme un cycle neuf sans boucler à 0 ms. */
+    private retryTimers(): void {
+        this.phaseKey = null;
+        this.phaseStartedAt = null;
+        this.scheduleTimers();
     }
 
     // ------------------------------------------------------------------

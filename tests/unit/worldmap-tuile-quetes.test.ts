@@ -16,15 +16,19 @@ import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 
-const { mockDb, mockAccess } = vi.hoisted(() => ({
+const { mockDb, mockAccess, mockGetQuestNpcs, mockLoadSnapshot } = vi.hoisted(() => ({
     mockDb: {
         dofusQuestEntry: { findMany: vi.fn() },
     },
     mockAccess: vi.fn(),
+    mockGetQuestNpcs: vi.fn(),
+    mockLoadSnapshot: vi.fn(),
 }));
 
 vi.mock("@/lib/prisma", () => ({ db: mockDb }));
 vi.mock("@/server/guild-access", () => ({ assertGuildMemberAccess: mockAccess }));
+vi.mock("@/server/game/npc-catalog", () => ({ getClientQuestNpcs: mockGetQuestNpcs }));
+vi.mock("@/server/game/quest-tile-snapshot", () => ({ loadQuestTileSnapshotIndex: mockLoadSnapshot }));
 
 import { getMapTileQuests } from "@/server/actions/map-tile-actions";
 import { GET as getLocation } from "@/app/api/worldmap/location/route";
@@ -70,6 +74,8 @@ const makeRow = (overrides: Record<string, unknown> = {}) => ({
 beforeEach(() => {
     vi.clearAllMocks();
     mockAccess.mockResolvedValue({ ok: true });
+    mockGetQuestNpcs.mockResolvedValue([]);
+    mockLoadSnapshot.mockResolvedValue(null);
 });
 
 describe("getMapTileQuests — quêtes d'une tuile", () => {
@@ -86,11 +92,14 @@ describe("getMapTileQuests — quêtes d'une tuile", () => {
         expect(call.take).toBe(30);
         expect(Object.keys(call.select).sort()).toEqual([
             "chain",
+            "dofusdbId",
+            "externalRef",
             "id",
             "isDungeon",
             "isOptional",
             "mapId",
             "name",
+            "npcName",
             "npcSubArea",
             "objectives",
             "posX",
@@ -237,11 +246,14 @@ describe("getMapTileQuests — quêtes d'une tuile", () => {
         expect(call.take).toBe(60);
         expect(Object.keys(call.select).sort()).toEqual([
             "chain",
+            "dofusdbId",
+            "externalRef",
             "id",
             "isDungeon",
             "isOptional",
             "mapId",
             "name",
+            "npcName",
             "npcSubArea",
             "objectives",
             "posX",
@@ -318,6 +330,54 @@ describe("getMapTileQuests — quêtes d'une tuile", () => {
         expect(or.some((clause) => "mapId" in clause && clause.mapId === 191105026)).toBe(false);
     });
 
+    it("avec worldId : ajoute les quêtes du snapshot client, liens DPLN/DofusDB et PNJ sans doublon", async () => {
+        mockDb.dofusQuestEntry.findMany.mockResolvedValue([
+            makeRow({ id: "q-1", name: "Six pieds sous terre", dofusdbId: 1976, npcName: "Gasdaure" }),
+        ]);
+        mockGetQuestNpcs.mockImplementation(async (questId: number) =>
+            questId === 1976
+                ? [{ npcId: 123, name: "Gasdaure", roles: ["giver"], known: true }]
+                : [],
+        );
+        mockLoadSnapshot.mockResolvedValue({
+            byKey: new Map([["1:5:-18", [1976, 999]]]),
+            quests: new Map([
+                [1976, { id: 1976, name: "Six pieds sous terre", levelMin: 20, levelMax: 20, type: 0, repeatType: 0, isEvent: false }],
+                [999, { id: 999, name: "Quête du catalogue", levelMin: 10, levelMax: 20, type: 2, repeatType: 0, isEvent: false }],
+            ]),
+        });
+
+        const res = await getMapTileQuests({
+            mapId: 191105026,
+            posX: 5,
+            posY: -18,
+            worldId: 1,
+            isPublic: true,
+        });
+        expect(res.success).toBe(true);
+        expect(res.data?.quests.map((quest) => quest.name)).toEqual([
+            "Six pieds sous terre",
+            "Quête du catalogue",
+        ]);
+
+        const [dofusQuest, catalogueQuest] = res.data!.quests;
+        expect(dofusQuest.origin).toBe("dofus");
+        expect(dofusQuest.npcs).toEqual([{ npcId: 123, name: "Gasdaure", roles: ["Donneur"] }]);
+        expect(dofusQuest.noobsUrl).toMatch(/^https:\/\/www\.dofuspourlesnoobs\.com\//);
+        expect(dofusQuest.dofusDbUrl).toBe("https://dofusdb.fr/fr/database/quest/1976");
+
+        expect(catalogueQuest).toMatchObject({
+            id: "game-999",
+            origin: "catalogue",
+            questTypeKey: "principale",
+            levelMin: 10,
+            levelMax: 20,
+            dofusDbUrl: "https://dofusdb.fr/fr/database/quest/999",
+        });
+        expect(catalogueQuest.noobsUrl).toMatch(/^https:\/\/www\.dofuspourlesnoobs\.com\//);
+        expect(JSON.stringify(res.data)).not.toContain("guild-secret");
+    });
+
     it("borne aussi le worldId dans Zod", async () => {
         for (const worldId of [0, -1, 1_000, 12.5]) {
             const res = await getMapTileQuests({ mapId: 1234, worldId, isPublic: true } as any);
@@ -352,6 +412,13 @@ describe("gardes de source — W-3", () => {
         expect(modal).toMatch(/getMapTileQuests\(\{[\s\S]*?worldId,/);
         expect(modal).toContain("Quêtes indisponibles pour cette tuile");
         expect(modal).toContain("certaines tuiles peuvent rester vides");
+        // Liens sources + PNJ + icône de type de quête, y compris en carte publique.
+        expect(modal).toContain("SourceLinkIcon");
+        expect(modal).toContain("NpcBadge");
+        expect(modal).toContain("questTypeIconPath(quest.questTypeKey)");
+        expect(modal).toContain("{quest.noobsUrl &&");
+        expect(modal).toContain("{quest.dofusDbUrl &&");
+        expect(modal).toContain('rel="noopener noreferrer"');
     });
 
     it("searchArchimonstresForMap limite les anonymes par IP et n'upsert plus sans session", () => {

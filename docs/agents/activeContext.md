@@ -6,13 +6,14 @@
 > consultables via `git log -p -- docs/agents/activeContext.md` (l'historique git n'est pas concerné).
 > En fin de session : ajouter le nouveau bloc EN HAUT, et **sortir le 7ᵉ** (récupérable via `git log`).
 
-## Session 30/12/2026 — **PNJ local : `NpcName` sans DofusDB, API `/api/npcs/[id]`, donneur Discord via l'annuaire** — branche `feat/pnj-local-lookup`
+## Session 30/12/2026 — **Quêtes sur les tuiles : toutes les quêtes du snapshot client + liens DPLN/DofusDB + PNJ + icône de type** — branche `feat/quetes-tuiles-toutes`
 
-> **Demande user** : suite PNJ — « NpcName des quêtes lit encore DofusDB (à passer en local) ».
-> **Mesures** : `NpcName` appelait `https://api.dofusdb.fr/npcs/{id}` à l'affichage ; `dungeon-finder-actions` lisait encore le JSON statique via `getNpcEntries()` (`npc-data.ts`).
-> **Fait** : `GET /api/npcs/[id]` (annuaire local `getClientNpcEntry`, 400/404/500 bornés, cache 1 h/300 s, aucun réseau) ; `NpcName` lit cette route avec cache client ; `resolveQuestNpcLocal` dans `npc-catalog` et les 3 appels de `dungeon-finder-actions` basculés dessus ; `src/server/game/npc-data.ts` supprimé (JSON statique = repli unique de `npc-catalog`) ; tests `npc-lookup-route` (5) + `npc-catalog-server` + `quest-npc` mis à jour.
-> **Preuves** : 15 tests ciblés verts ; `npx tsc --noEmit` 0 ; eslint ciblé 0 erreur ; suite complète 1 131 fichiers / 11 269 tests : 11 261 verts + 8 timeouts de scan 5 s sous charge, 8 fichiers rejoués seuls = 54/54 verts.
-> **Reste / ops** : étendre `NpcBadge` aux quêtes/Rush/Ressources et à la carte monde ; backfill `npcId` Rush ; dialogues `npcmessages`/`npcactions` ; pousser le pack F7 bêta.
+> **Demandes user** : « ya pourtant de + de 2000 quêtes, ya que 700 et quelques quêtes avec un pnj et une map ? » ; « on a pas les pnj ? ya un lot dédié en cours d'ailleurs, les icones de quêtes etc ? attention côté map public on pourrait ptet renvoyer chaque quête vers sa page DPLN favicon ou DofusDB aussi sans détailler les étapes non ? ».
+> **Mesures** : `DofusQuestEntry` = 786 lignes / 554 quêtes uniques (751 localisées, 286 avec PNJ) face à `GameQuest` 1 976 (bêta 1 998) ; « Six pieds sous terre » = 2 tuiles légitimes ([5,-18] objectif Gasdaure, [7,-19] départ) ; snapshot stable 3.8.4.9 = 1 998 quêtes / 2 249 étapes / 15 729 objectifs, déjà ingéré en bêta ; `dofus-noobs-links.json` 559 fiches + recherche de repli.
+> **Fait** : `src/lib/quest-tile-snapshot.ts` (index pur quêtes→tuiles depuis `quests`/`quest_steps`/`quest_objectives`, départs + objectifs, intérieurs projetés comme le backfill, clés `worldId:x:y`/`map:` bornées) + `src/server/game/quest-tile-snapshot.ts` (snapshot stable, cache 10 min, single-flight, repli `null` sans snapshot) ; `getMapTileQuests` complète les `DofusQuestEntry` avec toutes les quêtes du snapshot (dédup id/nom, borne 30), expose `origin`, `questTypeKey`, `levelMin/Max`, `npcs` (annuaire PNJ, rôles FR, repli `npcName`), `noobsUrl` (DPLN fiche/recherche) et `dofusDbUrl` ; `ZoneDetailModal` : icône de type (`quest-type-icon`), badges PNJ (`NpcBadge`), liens sources locaux (`SourceLinkIcon`) visibles aussi en carte publique, niveau affiché ; tests `quest-tile-snapshot` (3) + `worldmap-tuile-quetes` (catalogue/liens/PNJ + select).
+> **Preuves** : PR #1871 CI verte (suite complète) ; 60 tests ciblés verts (6 fichiers) ; `tsc` 0 ; eslint ciblé 0 erreur ; ROADMAP < 60 Ko.
+> **Reste / ops** : `deploy-beta` puis contrôle bêta carte publique + guilde ; portraits PNJ nécessitent le pack `npcs` en bêta (repli nom sinon) ; prod standby.
+
 ## Session 30/12/2026 — **Publics V2 : `/boss` + `/bestiaire` + overlay Encyclopédie (filtres, pagination, DA Gouache)** — branches `feat/public-boss-v2`, `feat/public-bestiaire-v2`, `feat/overlay-encyclopedie-v2`
 
 > **Demandes user** : après `/boss` V2, retours capture bêta — `/bestiaire` encore « laid » (mur de cartes/chips, hub massif) et overlay Encyclopédie « assez laid côté filtre » ; corriger aussi les cartes `/boss` écrasées (6 colonnes, noms tronqués).

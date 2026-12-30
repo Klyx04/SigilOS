@@ -204,7 +204,7 @@
 | ID | Chantier | Livré |
 |---|---|---|
 | `GUIDE-SYLVESTRE-VISUEL` | Guide public « Dofus Sylvestre : comment l'obtenir » — 6 parties / 28 étapes en langage joueur, galerie 14 Dofus, alignement Bonta/Brâkmar, visuels officiels locaux, étape 3.8 Dofus de la Source — verrou `sylvestre-guide-slice` (8) | 30/12/2026 |
-| `AUDIT-MODULES-30-12` | Audit 6 modules soldé : Planning P-2/absences/scène, Ocre→profil+Metamob, micro RBAC `polls:create`, quêtes tuiles, Atelier 3e carte+ladder DB, Guesser public multi+classement, Bomb règles/DA, Docs `accessLevel`, skill `mini-jeux-web` (#1839–#1858) | 30/12/2026 |
+| `AUDIT-MODULES-30-12` | Audit 6 modules soldé : Planning P-2/absences/scène, Ocre→profil+Metamob, micro RBAC `polls:create`, quêtes tuiles complètes (snapshot + liens DPLN/DofusDB + PNJ + icônes), Atelier 3e carte+ladder DB, Guesser public multi+classement, Bomb règles/DA, Docs `accessLevel`, skill `mini-jeux-web` (#1839–#1871) | 30/12/2026 |
 | `SONDAGES-DATES` | Sondages dates posts + `/poll` | 26/12/2026 |
 | `BULLMQ-6-SCHEDULERS` | BullMQ 6.9.2 : Job Schedulers, reprise des schedulers v5 + purge doublons — verrou `cron-schedulers` (9) | 26/12/2026 |
 | `ALERTES-SENTRY-CODEQL` | Hydratations, bruit Sentry, N+1 sync-members, CodeQL `guide-theme` — verrou `alertes-sentry-codeql` | 26/12/2026 |

@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Edit, ExternalLink, Search, Shield, Users, Globe, FileText, FilePlus2, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { getDocMeta, CATEGORY_META } from "@/lib/doc-meta";
+import { DocMetaIcon } from "@/components/doc/doc-meta-icon";
 import { groupDocsByCategory, docScopeOf, missingModuleDocSlugs, type DocListItem } from "@/lib/docs-modules";
 import { createMissingModuleDocsAction } from "@/server/actions/doc-actions";
 import { DeleteDocButton } from "./delete-button";
@@ -173,14 +174,13 @@ export function DocsLibrary({ docs }: { docs: DocPageData[] }) {
             )}
 
             {groups.map((group) => {
-                const catMeta = CATEGORY_META[group.category];
-                const CategoryIcon = catMeta?.icon ?? FileText;
+                const catMeta = CATEGORY_META[group.category] ?? { icon: FileText };
                 return (
                     <section key={group.category} className="da-docs-cat">
                         <header className="da-docs-cat-head">
                             <div className="flex min-w-0 items-center gap-3">
                                 <div className="da-docs-icon-tile da-docs-icon-tile-sm" aria-hidden="true">
-                                    <CategoryIcon className="h-4 w-4" />
+                                    <DocMetaIcon meta={catMeta} className="h-4 w-4" fallback={FileText} />
                                 </div>
                                 <h2 className="da-docs-cat-title">
                                     {group.category}
@@ -192,12 +192,12 @@ export function DocsLibrary({ docs }: { docs: DocPageData[] }) {
                         </header>
                         <ul>
                             {group.docs.map((doc) => {
-                                const DocIcon = getDocMeta(doc.slug).icon;
+                                const docMeta = getDocMeta(doc.slug);
                                 return (
                                     <li key={doc.id} className="da-docs-row da-docs-row-stack">
                                         <div className="flex min-w-0 flex-1 items-center gap-3">
                                             <div className="da-docs-icon-tile da-docs-icon-tile-sm" aria-hidden="true">
-                                                <DocIcon className="h-4 w-4" />
+                                                <DocMetaIcon meta={docMeta} className="h-4 w-4" fallback={FileText} />
                                             </div>
                                             <div className="min-w-0">
                                                 <div className="flex flex-wrap items-center gap-2">

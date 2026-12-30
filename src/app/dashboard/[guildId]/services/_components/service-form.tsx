@@ -11,7 +11,9 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Loader2, Plus, X, MessageSquare, Gamepad2, ArrowLeft } from "lucide-react";
+import { Loader2, Plus, X, ArrowLeft } from "lucide-react";
+import { DiscordIcon } from "@/components/shared/icons";
+import { GameIcon } from "@/components/shared/game-icon";
 import {
     Select,
     SelectContent,
@@ -1729,7 +1731,7 @@ export function ServiceForm({ open, onOpenChange, guildId, editing = null }: Ser
                                             : "border-border bg-surface text-muted-foreground hover:border-border-strong"
                                             }`}
                                     >
-                                        <MessageSquare className="h-3.5 w-3.5" />
+                                        <DiscordIcon className="h-3.5 w-3.5" />
                                         Ping Discord
                                     </button>
                                     <button
@@ -1740,7 +1742,7 @@ export function ServiceForm({ open, onOpenChange, guildId, editing = null }: Ser
                                             : "border-border bg-surface text-muted-foreground hover:border-border-strong"
                                             }`}
                                     >
-                                        <Gamepad2 className="h-3.5 w-3.5" />
+                                        <GameIcon src="/assets/dofus/modules/character.png" className="h-3.5 w-3.5" />
                                         Ping en jeu
                                     </button>
                                 </div>

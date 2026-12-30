@@ -4,7 +4,8 @@ import { useState, useEffect, useMemo, useRef, memo } from "react";
 import { getClassName, processDofusbookRawData, dofusbookItemIconUrl, dofusbookItemIconId, dofusbookCharacteristicRows, isDofusbookNonStatCode, DOFUSBOOK_STAT_LABELS as statLabelMapping, type DofusbookPreviewData, type DofusbookItem } from "@/lib/dofusbook-utils";
 import { dofusClassIconForDofusbookId, resolveDofusClassId } from "@/lib/dofus-assets";
 import { bakeDofusbookFromBrowser } from "@/lib/dofusbook-client-bake";
-import { ExternalLink, Users, Loader2, Zap, Move, Shield, Sparkles, RefreshCw, Copy, X, RotateCcw, Check, AlertTriangle } from "lucide-react";
+import { Users, Loader2, Zap, Move, Shield, Sparkles, RefreshCw, Copy, X, RotateCcw, Check, AlertTriangle } from "lucide-react";
+import { SourceLinkIcon } from "@/components/ui/source-link-icon";
 import NextImage from "next/image";
 import { cn } from "@/lib/utils";
 import { DO_TAGS } from "@/lib/dofus-tags";
@@ -1153,6 +1154,11 @@ export const DofusbookPreview = memo(function DofusbookPreview({ url, title, cla
                                 Lvl {data?.level || "???"}
                             </span>
                             <p className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider truncate">{resolvedClassName}</p>
+                            {url && (
+                                <span className="ml-auto flex h-6 w-6 shrink-0 items-center justify-center rounded-[4px] border border-border bg-surface" title="Source Dofusbook">
+                                    <SourceLinkIcon url={url} className="h-3.5 w-3.5 object-contain" fallbackClassName="hidden" />
+                                </span>
+                            )}
                         </div>
                     </div>
                 </div>
@@ -1219,7 +1225,7 @@ export const DofusbookPreview = memo(function DofusbookPreview({ url, title, cla
                             </div>
                         ) : (
                             <div className="absolute inset-0 flex flex-col items-center justify-center">
-                                <ExternalLink className="w-5 h-5 text-muted-foreground opacity-60" />
+                                <SourceLinkIcon url={url} className="w-5 h-5 object-contain opacity-60" fallbackClassName="w-5 h-5 text-muted-foreground opacity-60" />
                             </div>
                         )}
                     </TooltipProvider>
@@ -2091,7 +2097,7 @@ export const DofusbookPreview = memo(function DofusbookPreview({ url, title, cla
                                                 rel="noopener noreferrer"
                                                 className="w-full h-10 bg-surface/80 text-foreground hover:bg-elevated rounded-[4px] text-center text-label font-semibold transition-colors flex items-center justify-center gap-2 border border-border"
                                             >
-                                                Ouvrir sur Dofusbook <ExternalLink className="w-4 h-4 text-muted-foreground" />
+                                                <SourceLinkIcon url={url} className="w-4 h-4 object-contain" fallbackClassName="w-4 h-4 text-muted-foreground" /> Ouvrir sur Dofusbook
                                             </a>
                                         </div>
 

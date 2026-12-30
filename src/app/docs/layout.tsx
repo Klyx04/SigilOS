@@ -7,6 +7,7 @@ import { redirect } from "next/navigation";
 import { DocsSearch } from "@/components/doc/docs-search";
 import { cn } from "@/lib/utils";
 import { getDocMeta, CATEGORY_META } from "@/lib/doc-meta";
+import { DocMetaIcon } from "@/components/doc/doc-meta-icon";
 import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
 import { DaWakfuFilters } from "@/components/da/DaWakfuFilters";
 
@@ -118,12 +119,11 @@ export default async function DocsLayout({
                 const catMeta = CATEGORY_META[category] || {
                     icon: FileText
                 };
-                const CategoryIcon = catMeta.icon;
 
                 return (
                     <div key={category} className="da-docs-nav-section">
                         <div className="da-docs-nav-head">
-                            <CategoryIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                            <DocMetaIcon meta={catMeta} className="h-3.5 w-3.5 shrink-0" fallback={FileText} />
                             <h4 className="truncate">{category}</h4>
                         </div>
 
@@ -131,7 +131,6 @@ export default async function DocsLayout({
                             {groupedDocs[category].map(doc => {
                                 const isSubPage = doc.slug.includes("/");
                                 const docMeta = getDocMeta(doc.slug);
-                                const DocIcon = docMeta.icon;
 
                                 return (
                                     <li key={doc.id}>
@@ -140,7 +139,7 @@ export default async function DocsLayout({
                                             className={cn("da-docs-nav-link", isSubPage && "ml-3")}
                                             title={doc.title}
                                         >
-                                            <DocIcon className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                                            <DocMetaIcon meta={docMeta} className="mt-0.5 h-3.5 w-3.5 shrink-0" fallback={FileText} />
                                             <span className="min-w-0 leading-snug line-clamp-2">{doc.title}</span>
                                         </Link>
                                     </li>

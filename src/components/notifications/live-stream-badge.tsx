@@ -13,7 +13,7 @@
  * Aucune donnée inventée : si l'avatar manque, on retombe sur la marque, jamais sur un faux.
  */
 import { useEffect, useState } from "react";
-import { X, ExternalLink, Eye } from "lucide-react";
+import { ExternalLink, Eye } from "lucide-react";
 import { getLiveStreamers } from "@/server/actions/feed-actions";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -31,25 +31,14 @@ interface LiveStreamer {
     login?: string | null;
 }
 
-const DISMISS_MS = 4 * 60 * 60 * 1000;
 const POLL_MS = 5 * 60 * 1000;
 
 export function LiveStreamBadge({ guildId }: { guildId: string }) {
     const [liveStreamers, setLiveStreamers] = useState<LiveStreamer[]>([]);
     const [isHidden, setIsHidden] = useState(true);
-    const [isDismissed, setIsDismissed] = useState(false);
     const [isModalOpen, setIsModalOpen] = useState(false);
 
     useEffect(() => {
-        const lastDismiss = localStorage.getItem(`live-badge-dismissed-${guildId}`);
-        if (lastDismiss) {
-            const dismissTime = parseInt(lastDismiss, 10);
-            if (Number.isFinite(dismissTime) && Date.now() - dismissTime < DISMISS_MS) {
-                setIsDismissed(true);
-                return;
-            }
-        }
-
         const fetchLive = async () => {
             const res = await getLiveStreamers(guildId);
             if (res.success && res.data && res.data.length > 0) {
@@ -66,13 +55,6 @@ export function LiveStreamBadge({ guildId }: { guildId: string }) {
         return () => clearInterval(interval);
     }, [guildId]);
 
-    const handleDismiss = (event: React.SyntheticEvent) => {
-        event.preventDefault();
-        event.stopPropagation();
-        localStorage.setItem(`live-badge-dismissed-${guildId}`, Date.now().toString());
-        setIsDismissed(true);
-    };
-
     const handleBadgeClick = (event: React.MouseEvent) => {
         event.preventDefault();
         if (liveStreamers.length === 1) {
@@ -82,7 +64,7 @@ export function LiveStreamBadge({ guildId }: { guildId: string }) {
         }
     };
 
-    if (isHidden || isDismissed || liveStreamers.length === 0) return null;
+    if (isHidden || liveStreamers.length === 0) return null;
 
     const count = liveStreamers.length;
     const first = liveStreamers[0];
@@ -90,7 +72,7 @@ export function LiveStreamBadge({ guildId }: { guildId: string }) {
 
     return (
         <>
-            <div className="relative group/badge shrink-0">
+            <div className="relative shrink-0">
                 <button
                     type="button"
                     onClick={handleBadgeClick}
@@ -99,46 +81,36 @@ export function LiveStreamBadge({ guildId }: { guildId: string }) {
                             ? `${first.creatorId} est en direct — ouvrir le stream`
                             : `${count} créateurs en direct — voir la liste`
                     }
-                    className="flex min-h-11 items-center gap-2 rounded-lg border border-danger/30 bg-danger/10 pl-1 pr-2.5 transition-colors hover:bg-danger/15"
+                    className="da-live-badge"
                 >
-                    <span className="relative flex h-6 w-6 items-center justify-center shrink-0">
+                    <span className="relative flex h-6 w-6 shrink-0 items-center justify-center">
                         {first.avatarUrl ? (
                             <Avatar className="h-6 w-6">
                                 <AvatarImage src={first.avatarUrl} alt="" className="object-cover" />
-                                <AvatarFallback className="bg-danger/15 text-danger text-[10px] font-semibold">
+                                <AvatarFallback className="bg-elevated text-[10px] font-semibold text-foreground">
                                     {first.creatorId?.[0]?.toUpperCase() ?? "?"}
                                 </AvatarFallback>
                             </Avatar>
                         ) : (
-                            <TwitchIcon className="h-3.5 w-3.5 text-danger" />
+                            <TwitchIcon className="h-3.5 w-3.5" />
                         )}
-                        <span className="absolute -bottom-0.5 -right-0.5 h-2 w-2 rounded-full bg-danger ring-2 ring-background" />
+                        <span className="da-live-badge-dot absolute -bottom-0.5 -right-0.5 h-2 w-2 rounded-full" />
                     </span>
 
-                    <span className="hidden xl:inline text-xs font-semibold text-foreground max-w-[190px] truncate">{label}</span>
+                    <span className="hidden max-w-[190px] truncate text-xs font-semibold xl:inline">{label}</span>
 
                     {count > 1 && (
-                        <span className="text-[10px] font-semibold text-danger bg-danger/15 rounded-md px-1.5 py-0.5">
+                        <span className="rounded-[4px] border border-border bg-surface px-1.5 py-0.5 font-mono text-[10px] font-semibold">
                             {count}
                         </span>
                     )}
-                </button>
-
-                <button
-                    type="button"
-                    onClick={handleDismiss}
-                    aria-label="Masquer les annonces de live pendant 4 heures"
-                    title="Masquer pendant 4 heures"
-                    className="absolute -right-2 -top-2 z-10 flex h-7 w-7 items-center justify-center rounded-[4px] border border-border bg-surface text-muted-foreground transition-colors after:absolute after:-inset-2 after:content-[''] hover:text-foreground"
-                >
-                    <X className="h-3 w-3" aria-hidden="true" />
                 </button>
             </div>
 
             <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
                 <DialogContent
                     {...DA_DASHBOARD_SCOPE}
-                    className="da-modal da-portal grid max-h-[calc(100dvh-2rem)] w-[min(420px,calc(100vw-2rem))] grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-hidden p-0"
+                    className="da-modal da-portal da-live-dialog grid max-h-[calc(100dvh-2rem)] w-[min(420px,calc(100vw-2rem))] grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-hidden p-0"
                 >
                     <div className="da-modal-head flex-row items-center gap-3 pr-10">
                         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-surface text-danger">
@@ -157,7 +129,7 @@ export function LiveStreamBadge({ guildId }: { guildId: string }) {
                                 href={streamer.url}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="group flex min-h-11 items-center gap-3 rounded-lg p-2.5 transition-colors hover:bg-elevated/50"
+                                className="da-live-row group flex min-h-11 items-center gap-3 p-2.5 transition-colors"
                             >
                                 <div className="relative shrink-0">
                                     <Avatar className="h-9 w-9">

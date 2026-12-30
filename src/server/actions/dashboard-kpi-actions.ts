@@ -13,17 +13,25 @@ import {
     type DashboardMonthlyGrowth,
     type DashboardWeeklyActivity,
 } from "@/lib/dashboard-kpi";
+import { applyGodLocks, normalizeGodLocks } from "@/lib/module-lock";
+import { DEFAULT_MODULES, type ModuleKey } from "@/lib/module-types";
+import { getPlatformModuleState } from "@/server/platform-module-state";
 
 export type DashboardKpis = {
     generatedAt: string;
     vitrineMode: boolean;
+    missionsEnabled: boolean;
+    questsEnabled: boolean;
+    successesEnabled: boolean;
+    pollsEnabled: boolean;
+    calendarEnabled: boolean;
     members: {
         active: number;
         joinsMonth: number;
         leavesMonth: number;
         retentionRate: number;
         onVacation: number;
-        vacations: { name: string; start: string; end: string | null; image: string | null }[];
+        vacations: { name: string; start: string; end: string | null; image: string | null; reason?: string | null }[];
         trialsRunning: number;
         trialsExpired: number;
         growth: DashboardMonthlyGrowth[];
@@ -93,12 +101,26 @@ export async function getDashboardKpis(guildId: string): Promise<{
     try {
         const guildConfig = await db.guildConfig.findUnique({
             where: { discordGuildId: guildId },
-            select: { id: true, discordGuildId: true, missionVitrineMode: true },
+            select: { id: true, discordGuildId: true, missionVitrineMode: true, modules: true },
         });
         if (!guildConfig) return { success: false, error: "Guilde introuvable" };
 
         const internalGuildId = guildConfig.id;
         const vitrineMode = Boolean(guildConfig.missionVitrineMode);
+        const platformState = await getPlatformModuleState().catch(() => ({ locks: [] as ModuleKey[], notices: {} }));
+        const rawModules = guildConfig.modules === undefined
+            ? { ...DEFAULT_MODULES, missions: true, quests: true, succes: true, polls: true, calendar: true }
+            : guildConfig.modules;
+        const effectiveModules = applyGodLocks(
+            { ...DEFAULT_MODULES, ...(rawModules ?? {}) },
+            [...normalizeGodLocks((rawModules as { disabledByGod?: unknown } | null)?.disabledByGod), ...platformState.locks],
+        );
+        const moduleOn = (key: ModuleKey) => effectiveModules[key] !== false;
+        const missionsEnabled = moduleOn("missions");
+        const questsEnabled = moduleOn("quests");
+        const successesEnabled = moduleOn("succes");
+        const pollsEnabled = moduleOn("polls");
+        const calendarEnabled = moduleOn("calendar");
         const now = new Date();
         const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
         const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
@@ -123,6 +145,7 @@ export async function getDashboardKpis(guildId: string): Promise<{
             db.userProfile.findMany({
                 where: { guildId: internalGuildId },
                 select: {
+                    id: true,
                     createdAt: true,
                     archivedAt: true,
                     status: true,
@@ -134,6 +157,15 @@ export async function getDashboardKpis(guildId: string): Promise<{
                     trialEndsAt: true,
                     vacationStart: true,
                     vacationEnd: true,
+                    vacationReason: true,
+                    absences: {
+                        where: {
+                            startDate: { lte: now },
+                            OR: [{ endDate: null }, { endDate: { gte: now } }],
+                        },
+                        orderBy: { startDate: "asc" },
+                        select: { id: true, startDate: true, endDate: true, reason: true, visibility: true },
+                    },
                 },
             }),
             vitrineMode
@@ -173,8 +205,6 @@ export async function getDashboardKpis(guildId: string): Promise<{
                 by: ["profileId"],
                 where: { guildId: internalGuildId },
                 _avg: { completionPercent: true },
-                orderBy: { _avg: { completionPercent: "desc" } },
-                take: 10,
             }),
             db.achievementSubmission.count({
                 where: {
@@ -248,21 +278,36 @@ export async function getDashboardKpis(guildId: string): Promise<{
         const trialExpired = activeProfiles.filter(
             (p) => !p.trialValidated && p.trialEndsAt !== null && new Date(p.trialEndsAt) < now,
         ).length;
+        const isActivePeriod = (startValue: Date | string, endValue: Date | string | null | undefined) => {
+            const start = new Date(startValue);
+            if (Number.isNaN(start.getTime()) || start > now) return false;
+            if (!endValue) return true;
+            const end = new Date(endValue);
+            return !Number.isNaN(end.getTime()) && end >= now;
+        };
         const vacations = activeProfiles
-            .filter((p) => {
-                if (!p.vacationStart) return false;
-                const start = new Date(p.vacationStart);
-                if (Number.isNaN(start.getTime()) || start > now) return false;
-                if (!p.vacationEnd) return true;
-                const end = new Date(p.vacationEnd);
-                return !Number.isNaN(end.getTime()) && end >= now;
+            .flatMap((p) => {
+                const absences = p.absences ?? [];
+                if (absences.length > 0) {
+                    return absences
+                        .filter((absence) => isActivePeriod(absence.startDate, absence.endDate))
+                        .map((absence) => ({
+                            name: displayName(p),
+                            start: new Date(absence.startDate).toISOString(),
+                            end: absence.endDate ? new Date(absence.endDate).toISOString() : null,
+                            image: p.user?.image ?? null,
+                            reason: absence.visibility === "PRIVATE" ? null : (absence.reason ?? null),
+                        }));
+                }
+                if (!p.vacationStart || !isActivePeriod(p.vacationStart, p.vacationEnd)) return [];
+                return [{
+                    name: displayName(p),
+                    start: new Date(p.vacationStart).toISOString(),
+                    end: p.vacationEnd ? new Date(p.vacationEnd).toISOString() : null,
+                    image: p.user?.image ?? null,
+                    reason: p.vacationReason ?? null,
+                }];
             })
-            .map((p) => ({
-                name: displayName(p),
-                start: new Date(p.vacationStart as Date).toISOString(),
-                end: p.vacationEnd ? new Date(p.vacationEnd).toISOString() : null,
-                image: p.user?.image ?? null,
-            }))
             .sort((a, b) => a.start.localeCompare(b.start));
         const onVacation = vacations.length;
 
@@ -283,10 +328,14 @@ export async function getDashboardKpis(guildId: string): Promise<{
         const leaves6m = growth.reduce((sum, month) => sum + month.leaves, 0);
         const net6m = joins6m - leaves6m;
 
+        const activeIds = new Set(activeProfiles.map((p) => p.id).filter(Boolean));
+        const progressRows = activeIds.size > 0
+            ? dofusTop.filter((row) => activeIds.has(row.profileId))
+            : dofusTop;
         const dofusCompletionRate =
-            dofusTop.length > 0
+            progressRows.length > 0
                 ? Math.round(
-                      dofusTop.reduce((sum, row) => sum + (row._avg.completionPercent ?? 0), 0) / dofusTop.length,
+                      progressRows.reduce((sum, row) => sum + (row._avg.completionPercent ?? 0), 0) / progressRows.length,
                   )
                 : 0;
 
@@ -325,6 +374,11 @@ export async function getDashboardKpis(guildId: string): Promise<{
             data: {
                 generatedAt: now.toISOString(),
                 vitrineMode,
+                missionsEnabled,
+                questsEnabled,
+                successesEnabled,
+                pollsEnabled,
+                calendarEnabled,
                 members: {
                     active: activeProfiles.length,
                     joinsMonth: currentMonth?.joins ?? 0,
@@ -372,7 +426,7 @@ export async function getDashboardKpis(guildId: string): Promise<{
                 },
                 records: {
                     topXp:
-                        topXpMember && !vitrineMode
+                        topXpMember && !vitrineMode && missionsEnabled
                             ? { name: displayName(topXpMember), value: topXpMember.xp ?? 0 }
                             : null,
                     oldest:

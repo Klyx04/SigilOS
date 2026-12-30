@@ -15,6 +15,8 @@ import {
 } from "lucide-react";
 import type { DashboardKpis } from "@/server/actions/dashboard-kpi-actions";
 import { formatVoiceHours, type DashboardMonthlyGrowth, type DashboardWeeklyActivity } from "@/lib/dashboard-kpi";
+import { getClass } from "@/lib/dofus-assets";
+import { GameIcon } from "@/components/shared/game-icon";
 import { VacationMembersDialog } from "./vacation-members-dialog";
 
 function formatInt(value: number): string {
@@ -144,6 +146,13 @@ function WeeklyChart({ data }: { data: DashboardWeeklyActivity[] }) {
     );
 }
 
+const CLASS_FALLBACK_ICON = "/assets/dofus/game-icons/question-mark.png";
+
+function classIconFor(label: string): string {
+    if (label === "Autres" || label === "Inconnu") return CLASS_FALLBACK_ICON;
+    return getClass(label)?.icon ?? CLASS_FALLBACK_ICON;
+}
+
 function KpiStat({ label, value, hint }: { label: string; value: string; hint?: string }) {
     return (
         <div className="da-dash-stat">
@@ -213,7 +222,7 @@ export function DashboardKpiBoard({ guildId, data }: { guildId: string; data: Da
                     </header>
                     <dl className="da-dash-stats">
                         <KpiStat label="Actifs" value={formatInt(members.active)} />
-                        <KpiStat label="Rétention" value={`${members.retentionRate} %`} />
+                        <KpiStat label="Part actifs" value={`${members.retentionRate} %`} hint="sur les profils gérés" />
                         <KpiStat
                             label="Ce mois"
                             value={`${monthDelta >= 0 ? "+" : ""}${monthDelta}`}
@@ -244,14 +253,22 @@ export function DashboardKpiBoard({ guildId, data }: { guildId: string; data: Da
                         <h3>Progression guilde</h3>
                     </header>
                     <dl className="da-dash-stats">
-                        <KpiStat label="Avancement Dofus" value={`${progression.dofusCompletionRate} %`} hint="moyenne guilde" />
-                        <KpiStat label="Succès validés ce mois" value={formatInt(progression.successesMonth)} />
+                        {data.questsEnabled && (
+                            <KpiStat label="Avancement Dofus" value={`${progression.dofusCompletionRate} %`} hint="moyenne des membres actifs" />
+                        )}
+                        {data.successesEnabled && (
+                            <KpiStat label="Succès validés ce mois" value={formatInt(progression.successesMonth)} />
+                        )}
+                        {!data.questsEnabled && !data.successesEnabled && (
+                            <KpiStat label="Progression de jeu" value="—" hint="Modules Objectif Dofus et Succès désactivés" />
+                        )}
                     </dl>
                     <div className="mt-3 space-y-2">
                         <p className="text-caption text-muted-foreground">Répartition des classes ({formatInt(progression.classes.total)} actifs)</p>
                         {progression.classes.entries.length > 0 ? (
                             progression.classes.entries.map((row) => (
                                 <div key={row.classe} className="da-dash-class-row">
+                                    <GameIcon src={classIconFor(row.classe)} className="h-4 w-4 shrink-0" />
                                     <span className="w-20 shrink-0 truncate text-xs font-medium text-foreground" title={row.classe}>
                                         {row.classe}
                                     </span>
@@ -276,14 +293,20 @@ export function DashboardKpiBoard({ guildId, data }: { guildId: string; data: Da
                         <h3>Agenda &amp; groupes</h3>
                     </header>
                     <dl className="da-dash-stats">
-                        <KpiStat label="Sorties à venir" value={formatInt(activity.upcomingEvents)} />
+                        {data.calendarEnabled && (
+                            <KpiStat label="Sorties à venir" value={formatInt(activity.upcomingEvents)} />
+                        )}
                         <KpiStat label="Groupes actifs" value={formatInt(activity.activeGroups)} />
                         <KpiStat label="Remplissage groupes" value={`${activity.groupFillRate} %`} />
-                        <KpiStat label="Sondages ouverts" value={formatInt(activity.pollsActive)} />
+                        {data.pollsEnabled && (
+                            <KpiStat label="Sondages ouverts" value={formatInt(activity.pollsActive)} />
+                        )}
                     </dl>
                     <div className="mt-3 space-y-1.5">
                         <p className="text-caption text-muted-foreground">Prochain rendez-vous</p>
-                        {activity.nextEvent ? (
+                        {!data.calendarEnabled ? (
+                            <p className="text-xs text-muted-foreground">Module Calendrier désactivé.</p>
+                        ) : activity.nextEvent ? (
                             <Link
                                 href={`/dashboard/${guildId}/calendar`}
                                 className="da-dash-next-event"
@@ -325,17 +348,13 @@ export function DashboardKpiBoard({ guildId, data }: { guildId: string; data: Da
                         <h3>Records &amp; arrivées</h3>
                     </header>
                     <dl className="da-dash-stats da-dash-stats-single">
-                        <KpiStat
-                            label="Plus d'XP"
-                            value={records.topXp ? records.topXp.name : data.vitrineMode ? "Masqué" : "—"}
-                            hint={
-                                records.topXp
-                                    ? `${formatInt(records.topXp.value)} XP`
-                                    : data.vitrineMode
-                                      ? "Mode vitrine actif"
-                                      : undefined
-                            }
-                        />
+                        {records.topXp && data.missionsEnabled && !data.vitrineMode && (
+                            <KpiStat
+                                label="Plus d'XP"
+                                value={records.topXp.name}
+                                hint={`${formatInt(records.topXp.value)} XP`}
+                            />
+                        )}
                         <KpiStat
                             label="Doyen de la guilde"
                             value={records.oldest ? records.oldest.name : "—"}

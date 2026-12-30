@@ -18,6 +18,7 @@ const {
     mockDb: {
         guildConfig: { findUnique: vi.fn() },
         userProfile: { findMany: vi.fn(), findFirst: vi.fn() },
+        platformConfig: { findUnique: vi.fn().mockResolvedValue(null) },
         playerDofusProgress: { groupBy: vi.fn() },
         achievementSubmission: { count: vi.fn() },
         guildEvent: { findMany: vi.fn() },
@@ -71,7 +72,13 @@ beforeEach(() => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-12-27T18:00:00.000Z"));
     mockGetUserContext.mockResolvedValue(STAFF);
-    mockDb.guildConfig.findUnique.mockResolvedValue({ id: "guild-cuid", discordGuildId: "123456789012345678", missionVitrineMode: false });
+    mockDb.guildConfig.findUnique.mockResolvedValue({
+        id: "guild-cuid",
+        discordGuildId: "123456789012345678",
+        missionVitrineMode: false,
+        modules: { missions: true, quests: true, succes: true, polls: true, calendar: true, disabledByGod: [] },
+    });
+    mockDb.platformConfig.findUnique.mockResolvedValue(null);
     mockDb.userProfile.findMany.mockImplementation(async (args: { orderBy?: unknown }) => {
         if (args?.orderBy) {
             return [
@@ -79,15 +86,16 @@ beforeEach(() => {
             ];
         }
         return [
-            { createdAt: new Date("2026-12-10T10:00:00.000Z"), archivedAt: null, status: "ACTIVE", classe: "Iop", trialValidated: false, trialEndsAt: new Date("2026-12-20T00:00:00.000Z"), vacationStart: null, vacationEnd: null },
-            { createdAt: new Date("2026-07-05T10:00:00.000Z"), archivedAt: null, status: "ACTIVE", classe: "Eniripsa", pseudoDofus: "Wylàn", discordNickname: null, user: { name: "Wylàn", image: "https://cdn/x.png" }, trialValidated: true, trialEndsAt: null, vacationStart: new Date("2026-12-01T00:00:00.000Z"), vacationEnd: new Date("2026-12-31T00:00:00.000Z") },
-            { createdAt: new Date("2026-06-01T10:00:00.000Z"), archivedAt: new Date("2026-12-02T10:00:00.000Z"), status: "ARCHIVED", classe: "Iop", trialValidated: true, trialEndsAt: null, vacationStart: null, vacationEnd: null },
+            { id: "p1", createdAt: new Date("2026-12-10T10:00:00.000Z"), archivedAt: null, status: "ACTIVE", classe: "Iop", trialValidated: false, trialEndsAt: new Date("2026-12-20T00:00:00.000Z"), vacationStart: null, vacationEnd: null },
+            { id: "p2", createdAt: new Date("2026-07-05T10:00:00.000Z"), archivedAt: null, status: "ACTIVE", classe: "Eniripsa", pseudoDofus: "Wylàn", discordNickname: null, user: { name: "Wylàn", image: "https://cdn/x.png" }, trialValidated: true, trialEndsAt: null, vacationStart: new Date("2026-12-01T00:00:00.000Z"), vacationEnd: new Date("2026-12-31T00:00:00.000Z") },
+            { id: "p3", createdAt: new Date("2026-06-01T10:00:00.000Z"), archivedAt: new Date("2026-12-02T10:00:00.000Z"), status: "ARCHIVED", classe: "Iop", trialValidated: true, trialEndsAt: null, vacationStart: null, vacationEnd: null },
         ];
     });
     mockDb.userProfile.findFirst.mockResolvedValue({ pseudoDofus: "Wylan", discordNickname: null, xp: 123456, discordJoinedAt: new Date("2020-01-01T00:00:00.000Z"), user: { name: "Wylan" } });
     mockDb.playerDofusProgress.groupBy.mockResolvedValue([
         { profileId: "p1", _avg: { completionPercent: 80 } },
         { profileId: "p2", _avg: { completionPercent: 40 } },
+        { profileId: "p3", _avg: { completionPercent: 100 } },
     ]);
     mockDb.achievementSubmission.count.mockResolvedValue(7);
     mockDb.guildEvent.findMany.mockResolvedValue([
@@ -221,7 +229,12 @@ describe("dashboard — KPI staff", () => {
     });
 
     it("renvoie les KPI agrégés au staff sans exposer le top XP en mode vitrine", async () => {
-        mockDb.guildConfig.findUnique.mockResolvedValue({ id: "guild-cuid", discordGuildId: "123456789012345678", missionVitrineMode: true });
+        mockDb.guildConfig.findUnique.mockResolvedValue({
+            id: "guild-cuid",
+            discordGuildId: "123456789012345678",
+            missionVitrineMode: true,
+            modules: { missions: true, quests: true, succes: true, polls: true, calendar: true, disabledByGod: [] },
+        });
         const res = await getDashboardKpis("123456789012345678");
         expect(res.success).toBe(true);
         expect(res.data?.members).toMatchObject({ active: 2, joinsMonth: 1, leavesMonth: 1, onVacation: 1, trialsRunning: 1, trialsExpired: 1 });
@@ -232,6 +245,7 @@ describe("dashboard — KPI staff", () => {
         expect(res.data?.members.avgSeniorityDays).toBeGreaterThan(0);
         expect(res.data?.members.membersOverYearShare).toBe(0);
         expect(res.data?.members.net6m).toBe(res.data!.members.joins6m - res.data!.members.leaves6m);
+        // Moyenne des seuls profils ACTIFS (p1 = 80, p2 = 40) : le profil archivé p3 (100) est exclu.
         expect(res.data?.progression.dofusCompletionRate).toBe(60);
         expect(res.data?.progression.successesMonth).toBe(7);
         expect(res.data?.activity).toMatchObject({
@@ -256,6 +270,102 @@ describe("dashboard — KPI staff", () => {
         const res = await getDashboardKpis("123456789012345678");
         expect(res.success).toBe(true);
         expect(res.data?.records.topXp).toMatchObject({ name: "Wylan", value: 123456 });
+    });
+
+    it("liste les absences du planning (ProfileAbsence) et masque l'XP quand le module Missions est éteint", async () => {
+        mockDb.guildConfig.findUnique.mockResolvedValue({
+            id: "guild-cuid",
+            discordGuildId: "123456789012345678",
+            missionVitrineMode: false,
+            modules: { missions: false, quests: false, succes: false, polls: false, calendar: false, disabledByGod: [] },
+        });
+        mockDb.userProfile.findMany.mockImplementation(async (args: { orderBy?: unknown }) => {
+            if (args?.orderBy) {
+                return [{ pseudoDofus: "Wylan", discordNickname: null, createdAt: new Date("2026-12-20T10:00:00.000Z"), user: { name: "Wylan", image: null } }];
+            }
+            return [
+                {
+                    id: "p1",
+                    createdAt: new Date("2026-12-10T10:00:00.000Z"),
+                    archivedAt: null,
+                    status: "ACTIVE",
+                    classe: "Pandawa",
+                    pseudoDofus: "AbsentStaff",
+                    discordNickname: null,
+                    trialValidated: true,
+                    trialEndsAt: null,
+                    vacationStart: null,
+                    vacationEnd: null,
+                    vacationReason: null,
+                    user: { name: "AbsentStaff", image: null },
+                    absences: [{
+                        id: "abs1",
+                        startDate: new Date("2026-12-26T00:00:00.000Z"),
+                        endDate: null,
+                        reason: "Congés",
+                        visibility: "GUILD",
+                    }],
+                },
+                {
+                    id: "p2",
+                    createdAt: new Date("2026-07-05T10:00:00.000Z"),
+                    archivedAt: null,
+                    status: "ACTIVE",
+                    classe: "Iop",
+                    pseudoDofus: "Present",
+                    discordNickname: null,
+                    trialValidated: true,
+                    trialEndsAt: null,
+                    vacationStart: null,
+                    vacationEnd: null,
+                    vacationReason: null,
+                    user: { name: "Present", image: null },
+                    absences: [],
+                },
+            ];
+        });
+
+        const res = await getDashboardKpis("123456789012345678");
+        expect(res.success).toBe(true);
+        expect(res.data?.missionsEnabled).toBe(false);
+        expect(res.data?.questsEnabled).toBe(false);
+        expect(res.data?.successesEnabled).toBe(false);
+        expect(res.data?.pollsEnabled).toBe(false);
+        expect(res.data?.calendarEnabled).toBe(false);
+        expect(res.data?.records.topXp).toBeNull();
+        expect(res.data?.members.vacations).toEqual([
+            expect.objectContaining({ name: "AbsentStaff", reason: "Congés", end: null }),
+        ]);
+    });
+
+    it("fail-closed sans ligne GuildModules et respecte un verrou God disabledByGod", async () => {
+        mockDb.guildConfig.findUnique.mockResolvedValueOnce({
+            id: "guild-cuid",
+            discordGuildId: "123456789012345678",
+            missionVitrineMode: false,
+            modules: null,
+        });
+        const sansLigne = await getDashboardKpis("123456789012345678");
+        expect(sansLigne.success).toBe(true);
+        expect(sansLigne.data).toMatchObject({
+            missionsEnabled: false,
+            questsEnabled: false,
+            successesEnabled: false,
+            pollsEnabled: false,
+            calendarEnabled: false,
+        });
+        expect(sansLigne.data?.records.topXp).toBeNull();
+
+        mockDb.guildConfig.findUnique.mockResolvedValueOnce({
+            id: "guild-cuid",
+            discordGuildId: "123456789012345678",
+            missionVitrineMode: false,
+            modules: { missions: true, quests: true, succes: true, polls: true, calendar: true, disabledByGod: ["missions"] },
+        });
+        const verrouille = await getDashboardKpis("123456789012345678");
+        expect(verrouille.data?.missionsEnabled).toBe(false);
+        expect(verrouille.data?.records.topXp).toBeNull();
+        expect(verrouille.data?.calendarEnabled).toBe(true);
     });
 });
 
@@ -283,11 +393,20 @@ describe("dashboard — DA Gouache et visuels du calendrier", () => {
         expect(board).toContain("Ancienneté &amp; fidélité");
         expect(board).toContain("VacationMembersDialog");
         expect(board).toContain("da-dash-kpi-card-records");
+        expect(board).toContain("classIconFor(row.classe)");
+        expect(board).toContain("data.missionsEnabled");
+        expect(board).toContain("data.questsEnabled");
+        expect(board).toContain("data.successesEnabled");
+        expect(board).toContain("data.pollsEnabled");
+        expect(board).toContain("data.calendarEnabled");
+        expect(board).not.toContain("Mode vitrine actif");
         expect(board).not.toContain('href={`/dashboard/${guildId}/admin/absence`}\n                                className="da-dash-alert"');
         const dialog = read("src/app/dashboard/[guildId]/_components/vacation-members-dialog.tsx");
         expect(dialog).toContain("Membres en vacances");
         expect(dialog).toContain("DialogContent");
         expect(dialog).toContain("admin/absence");
+        expect(dialog).toContain("DA_DASHBOARD_SCOPE");
+        expect(dialog).toContain("da-modal da-portal");
         const css = read("src/app/da-wakfu.css");
         expect(css).toContain(".da-dash-kpi-card-records { grid-column: span 2; }");
     });

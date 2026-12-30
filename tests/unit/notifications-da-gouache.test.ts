@@ -120,11 +120,13 @@ describe("N-4 — DA Gouache des surfaces notifications / feedback / changelog",
         expect(bell).not.toMatch(/setInterval\s*\(/);
     });
 
-    it("le badge live n'a plus de hex Twitch ni de fermeture au survol seulement", () => {
+    it("le badge live est Gouache, sans hex Twitch ni croix de fermeture", () => {
         const live = codeOnly("src/components/notifications/live-stream-badge.tsx");
         expect(live).not.toContain("#9146FF");
         expect(live).not.toContain("hidden group-hover/badge:flex");
-        expect(live).toContain('aria-label="Masquer les annonces de live pendant 4 heures"');
+        expect(live).not.toContain("Masquer les annonces de live");
+        expect(live).not.toContain("live-badge-dismissed");
+        expect(live).toContain("da-live-badge");
         expect(live).toContain("DA_DASHBOARD_SCOPE");
         expect(live).toContain("da-modal da-portal");
     });
@@ -190,6 +192,7 @@ describe("N-4 — DA Gouache des surfaces notifications / feedback / changelog",
 
     it("le CSS Gouache porte les classes dédiées et laisse les pictos de la sidebar visibles", () => {
         const css = read("src/app/da-wakfu.css");
+        expect(css).not.toMatch(/\[data-da="wakfu"\]\.da-notif-page \.da-notif-panel,\s*\[data-da="wakfu"\]\.da-changelog-page \.da-changelog-entry,[\s\S]{0,100}\/\* ═══ Documentation/);
         for (const cls of [
             ".da-notif-page",
             ".da-notif-panel",

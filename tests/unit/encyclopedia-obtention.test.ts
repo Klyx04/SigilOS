@@ -190,6 +190,47 @@ describe("buildQuestRewardsByItem", () => {
         expect(summary!.objectives.find((objective) => objective.text.startsWith("Rapporter"))?.npcId).toBe(914);
     });
 
+    it("infère le type sans type_id et ne laisse jamais fuiter un identifiant brut", () => {
+        const objectives = [
+            {
+                id: 1,
+                type_id: null,
+                type_name: "Ramener à #1 : x#3 #2",
+                parameters: { parameter0: 196, parameter1: 11213, parameter2: 2 },
+                coords: { x: 1, y: 2 },
+                map_id: 0,
+            },
+            {
+                // Type inconnu du formateur : le placeholder disparaît, jamais l'id 999999.
+                id: 2,
+                type_id: null,
+                type_name: "Type inconnu #1",
+                parameters: { parameter0: 999999 },
+                coords: { x: 1, y: 2 },
+                map_id: 0,
+            },
+        ];
+        expect(collectQuestObjectiveLookupIds(objectives).itemIds).toEqual([11213]);
+        const map = buildQuestRewardsByItem(
+            [{ id: 7001, name: "Quête sans type_id", level_min: 1, step_ids: [700] }],
+            [{ id: 700, quest_id: 7001, name: "Étape", objective_ids: [1, 2], rewards_ids: [7000] }],
+            objectives,
+            [{ id: 7000, items: [{ id: 11196, name: "Kama de glace", quantity: 1 }] }],
+            [{ id: 196, name: "Wogew l'hewmite" }],
+            [],
+            { itemNames: new Map([[11213, "Tiques de Boufmouth"]]) },
+        );
+        const summary = map.get(11196)?.[0];
+        expect(summary?.objectives[0]).toEqual({
+            text: "Ramener à Wogew l'hewmite : x2 Tiques de Boufmouth",
+            x: 1,
+            y: 2,
+            npcId: 196,
+        });
+        expect(summary?.objectives[1]).toMatchObject({ text: "Type inconnu", npcId: null });
+        expect(summary?.objectives.some((objective) => objective.text.includes("999999"))).toBe(false);
+    });
+
     it("garde les coordonnées nulles et retombe sur la position de la carte", () => {
         const map = buildQuestRewardsByItem(
             QUESTS,
@@ -446,6 +487,10 @@ describe("fiche objet — câblage UI et action", () => {
         expect(ui).toContain("jobIconUrl");
         expect(ui).toContain("Utilisation — recettes");
         expect(ui).toContain("Voir les recettes");
+        expect(ui).toContain("quest.steps");
+        expect(ui).toContain("QuestObjectiveRow");
+        expect(ui).toContain("RewardRatioChip");
+        expect(ui).toContain("CopyNpcPositionButton");
 
         const page = readFileSync(
             path.join(

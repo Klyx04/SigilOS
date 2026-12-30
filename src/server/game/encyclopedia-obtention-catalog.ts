@@ -247,13 +247,19 @@ async function loadQuestsIndex(): Promise<Map<number, QuestRewardSummary[]>> {
                     ? db.gameItem.findMany({
                           where: { ankamaId: { in: itemIds } },
                           select: { ankamaId: true, name: true },
-                      }).catch(() => [])
+                      }).catch((error) => {
+                          logger.warn("[encyclopedia-obtention] noms d'objets indisponibles", { error: String(error) });
+                          return [];
+                      })
                     : Promise.resolve([]),
                 monsterIds.length > 0
                     ? db.monsterStat.findMany({
                           where: { monsterId: { in: monsterIds } },
                           select: { monsterId: true, monsterName: true },
-                      }).catch(() => [])
+                      }).catch((error) => {
+                          logger.warn("[encyclopedia-obtention] noms de monstres indisponibles", { error: String(error) });
+                          return [];
+                      })
                     : Promise.resolve([]),
             ]);
             const itemNames = new Map<number, string>();

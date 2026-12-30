@@ -80,7 +80,7 @@ describe("buildAchievementRewardsByItem", () => {
             {
                 id: 1472,
                 name: "Larve de Koutoulou (Prudent)",
-                description: "Vaincre la Larve de Koutoulou dans son donjon en validant le challenge [challenge,361].",
+                description: "Vaincre la Larve de Koutoulou dans son donjon en validant le challenge [challenge, 361].",
                 icon_id: 325,
                 category_name: "Niveaux 191 à 200",
                 points: 10,

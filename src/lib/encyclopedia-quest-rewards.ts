@@ -163,13 +163,25 @@ interface ObjectiveTextContext {
     mapPositions: ReadonlyMap<number, { x: number; y: number }>;
 }
 
+function resolveObjectiveTypeId(objective: Record<string, unknown>): number | null {
+    const raw = objective.type_id;
+    if (typeof raw === "number" && Number.isInteger(raw) && raw >= 0) return raw;
+    if (typeof raw === "string" && raw.trim() !== "") {
+        const parsed = Number(raw);
+        if (Number.isInteger(parsed) && parsed >= 0) return parsed;
+    }
+    const typeName = toText(objective.type_name, 160);
+    return typeName ? inferObjectiveTypeId(typeName) : null;
+}
+
 function formatPlaceholder(
     typeId: number | null,
     index: number,
     value: number,
     ctx: ObjectiveTextContext,
 ): string | null {
-    if (typeId === null) return formatNumber(value);
+    // Type inconnu : jamais d'identifiant Ankama brut dans le texte (repli vide).
+    if (typeId === null) return null;
     switch (typeId) {
         case 1:
         case 9:
@@ -219,7 +231,7 @@ function formatPlaceholder(
             if (index === 1) return formatNumber(value);
             return formatNumber(value);
         default:
-            return formatNumber(value);
+            return null;
     }
 }
 
@@ -294,8 +306,8 @@ export function collectQuestObjectiveLookupIds(objectivesRaw: readonly unknown[]
     for (const raw of objectivesRaw) {
         const objective = toRecord(raw);
         if (!objective) continue;
-        const typeId = Number(objective.type_id);
-        if (!Number.isInteger(typeId)) continue;
+        const typeId = resolveObjectiveTypeId(objective);
+        if (typeId === null) continue;
         const parameters = toRecord(objective.parameters) ?? {};
         const itemIndex = OBJECTIVE_ITEM_PARAM[typeId];
         if (itemIndex !== undefined) {
@@ -399,10 +411,7 @@ export function buildQuestRewardsByItem(
                 if (!objective) continue;
                 const typeName = toText(objective.type_name, 160);
                 if (!typeName) continue;
-                const typeIdRaw = Number(objective.type_id);
-                const typeId = Number.isInteger(typeIdRaw) && typeIdRaw >= 0
-                    ? typeIdRaw
-                    : inferObjectiveTypeId(typeName);
+                const typeId = resolveObjectiveTypeId(objective);
                 const parameters = toRecord(objective.parameters) ?? {};
                 const text = formatObjectiveText(typeId, typeName, parameters, objectiveContext);
                 if (!text) continue;
@@ -534,7 +543,7 @@ export function buildQuestRewardsByItem(
                 }),
             ),
             objectives: objectives.slice(0, MAX_OBJECTIVES_PER_QUEST),
-            steps: steps.slice(0, MAX_OBJECTIVES_PER_QUEST),
+            steps,
             items: [...itemTotals.entries()]
                 .map(([ankamaId, quantity]) => ({ ankamaId, quantity }))
                 .sort((a, b) => a.ankamaId - b.ankamaId),

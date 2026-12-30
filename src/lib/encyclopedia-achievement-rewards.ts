@@ -113,7 +113,7 @@ function itemQuantities(reward: SnapshotAchievementReward | Record<string, unkno
  */
 function resolveAchievementText(value: string | null, challengeNames: ReadonlyMap<number, string>): string | null {
     if (!value) return value;
-    return value.replace(/\[challenge,(\d+)\]/gi, (_match, rawId: string) => {
+    return value.replace(/\[challenge,\s*(\d+)\s*\]/gi, (_match, rawId: string) => {
         const id = Number(rawId);
         const name = Number.isInteger(id) ? challengeNames.get(id) : undefined;
         return name ?? "requis";

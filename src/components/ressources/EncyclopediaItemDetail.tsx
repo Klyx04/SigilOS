@@ -69,7 +69,9 @@ function CopyNpcPositionButton({ x, y }: { x: number; y: number }) {
 
 function formatRewardRatio(value: number): string {
     if (Number.isInteger(value)) return String(value);
-    return value.toFixed(3).replace(/\.?0+$/, "").replace(".", ",");
+    const fixed = value.toFixed(3).replace(/\.?0+$/, "");
+    const text = fixed === "" || fixed === "0" ? String(value) : fixed;
+    return text.replace(".", ",");
 }
 
 function RewardRatioChip({ kind, ratio }: { kind: "xp" | "kamas"; ratio: number }) {

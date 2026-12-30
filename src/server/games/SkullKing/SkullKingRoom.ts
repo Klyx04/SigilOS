@@ -53,6 +53,8 @@ const CONFIG_KEYS = new Set([
     "piratePowers",
 ]);
 
+export const MAX_SPECTATORS_PER_ROOM = 20;
+
 export class SkullKingRoomError extends Error {
     readonly code: string;
 
@@ -255,6 +257,28 @@ export class SkullKingRoom {
         return this.players.some((player) => !player.isBot && player.connected);
     }
 
+    /**
+     * Vrai si un socket non spectateur de ce membre est attaché au salon.
+     * `excludeSocketId` évalue l'état après le détachement de ce socket.
+     */
+    public hasConnectedUser(userId: string, excludeSocketId?: string): boolean {
+        for (const [socketId, entry] of this.sockets) {
+            if (socketId === excludeSocketId) continue;
+            if (!entry.spectator && entry.userId === userId) return true;
+        }
+        return false;
+    }
+
+    public getAttachedSocketIds(): string[] {
+        return Array.from(this.sockets.keys());
+    }
+
+    /** Vrai si ce socket est attaché au salon en tant que joueur (jamais spectateur). */
+    public isPlayerSocket(socketId: string): boolean {
+        const entry = this.sockets.get(socketId);
+        return entry !== undefined && !entry.spectator && entry.userId !== null;
+    }
+
     public getPlayerCount(): number {
         return this.players.length;
     }
@@ -285,12 +309,42 @@ export class SkullKingRoom {
         if (this.destroyed) {
             throw new SkullKingRoomError("ROOM_NOT_FOUND", SKULL_KING_ERROR_MESSAGES.ROOM_NOT_FOUND);
         }
+        const previous = this.sockets.get(socket.id);
         if (spectate) {
+            const alreadySpectator = previous?.spectator === true;
+            if (!alreadySpectator && this.countSpectators() >= MAX_SPECTATORS_PER_ROOM) {
+                throw new SkullKingRoomError(
+                    "SPECTATORS_FULL",
+                    SKULL_KING_ERROR_MESSAGES.SPECTATORS_FULL,
+                );
+            }
+            if (previous) this.removeSocketEntry(socket.id, false);
             this.sockets.set(socket.id, { socket, userId: null, spectator: true });
             this.broadcastState();
             return;
         }
-        const existing = this.players.find((player) => !player.isBot && player.id === identity.userId);
+        const previousIsSamePlayer =
+            previous !== undefined && !previous.spectator && previous.userId === identity.userId;
+        if (!previousIsSamePlayer) {
+            const seat = this.players.find(
+                (player) => !player.isBot && player.id === identity.userId,
+            );
+            if (!seat) {
+                if (this.game !== null) {
+                    throw new SkullKingRoomError(
+                        "ROOM_IN_PROGRESS",
+                        "Une partie est en cours : seuls les joueurs inscrits peuvent se reconnecter.",
+                    );
+                }
+                if (this.players.length >= this.getMaxPlayers()) {
+                    throw new SkullKingRoomError("ROOM_FULL", "Ce salon est complet.");
+                }
+            }
+            if (previous) this.removeSocketEntry(socket.id, false);
+        }
+        let existing = this.players.find(
+            (player) => !player.isBot && player.id === identity.userId,
+        );
         if (!existing) {
             if (this.game !== null) {
                 throw new SkullKingRoomError(
@@ -301,7 +355,7 @@ export class SkullKingRoom {
             if (this.players.length >= this.getMaxPlayers()) {
                 throw new SkullKingRoomError("ROOM_FULL", "Ce salon est complet.");
             }
-            this.players.push({
+            existing = {
                 id: identity.userId,
                 userId: identity.userId,
                 name: identity.userName,
@@ -309,7 +363,8 @@ export class SkullKingRoom {
                 isBot: false,
                 ready: false,
                 connected: true,
-            });
+            };
+            this.players.push(existing);
         } else {
             existing.connected = true;
             existing.name = identity.userName;
@@ -321,11 +376,15 @@ export class SkullKingRoom {
 
     /** Détache un socket (quitter / déconnexion) ; conserve le siège en partie. */
     public detachSocket(socketId: string): void {
+        this.removeSocketEntry(socketId, true);
+    }
+
+    private removeSocketEntry(socketId: string, broadcast: boolean): void {
         const entry = this.sockets.get(socketId);
         if (!entry) return;
         this.sockets.delete(socketId);
         if (entry.spectator || !entry.userId) {
-            this.broadcastState();
+            if (broadcast) this.broadcastState();
             return;
         }
         const userId = entry.userId;
@@ -335,7 +394,7 @@ export class SkullKingRoom {
         if (stillAttached) return;
         const player = this.players.find((candidate) => !candidate.isBot && candidate.id === userId);
         if (!player) {
-            this.broadcastState();
+            if (broadcast) this.broadcastState();
             return;
         }
         player.connected = false;
@@ -344,7 +403,15 @@ export class SkullKingRoom {
             if (index >= 0) this.players.splice(index, 1);
         }
         if (this.hostUserId === userId) this.transferHost();
-        this.broadcastState();
+        if (broadcast) this.broadcastState();
+    }
+
+    private countSpectators(): number {
+        let count = 0;
+        for (const entry of this.sockets.values()) {
+            if (entry.spectator) count += 1;
+        }
+        return count;
     }
 
     public emitSyncTo(socketId: string): void {
@@ -470,7 +537,7 @@ export class SkullKingRoom {
         this.runAutoTransitions();
         const finalState = this.game;
         const allEvents = [...finalState.events];
-        this.emitEvents(allEvents);
+        this.emitEvents(allEvents, finalState);
         this.emitPrivateForEvents(allEvents, finalState);
         this.broadcastState();
         this.scheduleBots();
@@ -645,7 +712,7 @@ export class SkullKingRoom {
         if (!player) {
             throw new SkullKingRoomError(
                 "SPECTATOR_READONLY",
-                "Seuls les joueurs inscrits peuvent agir.",
+                SKULL_KING_ERROR_MESSAGES.SPECTATOR_READONLY,
             );
         }
         return player;
@@ -677,7 +744,7 @@ export class SkullKingRoom {
         this.runAutoTransitions();
         const finalState = this.game ?? next;
         const newEvents = finalState.events.slice(previousEventCount);
-        this.emitEvents(newEvents);
+        this.emitEvents(newEvents, finalState);
         this.emitPrivateForEvents(newEvents, finalState);
         this.broadcastState();
         this.scheduleBots();
@@ -778,10 +845,20 @@ export class SkullKingRoom {
         }
     }
 
-    private emitEvents(events: GameEvent[]): void {
+    private emitEvents(events: GameEvent[], state: GameState): void {
         if (events.length === 0) return;
+        const stancesRevealed = state.players.every((player) => player.stanceChosen);
+        const safeEvents = events.map((event): GameEvent => {
+            if (!stancesRevealed && event.type === "STANCE_CHOSEN") {
+                // Choix simultané secret : on n'expose pas la stance avant la révélation.
+                const redacted: GameEvent = { ...event };
+                delete redacted.stance;
+                return redacted;
+            }
+            return event;
+        });
         for (const entry of this.sockets.values()) {
-            for (const event of events) {
+            for (const event of safeEvents) {
                 entry.socket.emit("skullking:event", { event });
             }
         }
@@ -874,7 +951,7 @@ export class SkullKingRoom {
             lobby: {
                 hostUserId: this.hostUserId,
                 players,
-                spectators: Array.from(this.sockets.values()).filter((entry) => entry.spectator).length,
+                spectators: this.countSpectators(),
                 config: { ...this.config },
                 maxPlayers,
                 canStart,

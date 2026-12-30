@@ -26,6 +26,7 @@ import {
 } from "@/lib/games/skull-king/protocol";
 
 export const MAX_ROOMS_PER_GUILD = 20;
+export const MAX_ACTIVE_ROOMS_PER_MEMBER = 1;
 const ROOM_ID_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
 const ActionIdSchema = z
@@ -317,7 +318,11 @@ export class SkullKingManager {
         return true;
     }
 
-    private getRoomFor(socket: Socket, identity: GameIdentity): SkullKingRoom | null {
+    private getRoomFor(
+        socket: Socket,
+        identity: GameIdentity,
+        requirePlayer = false,
+    ): SkullKingRoom | null {
         const roomId = this.socketToRoom.get(socket.id);
         const room = roomId ? this.rooms.get(roomId) : undefined;
         if (!room) {
@@ -326,6 +331,14 @@ export class SkullKingManager {
         }
         if (room.getGuildId() !== identity.guildId) {
             this.emitError(socket, "WRONG_GUILD", SKULL_KING_ERROR_MESSAGES.WRONG_GUILD);
+            return null;
+        }
+        if (requirePlayer && !room.isPlayerSocket(socket.id)) {
+            this.emitError(
+                socket,
+                "SPECTATOR_READONLY",
+                SKULL_KING_ERROR_MESSAGES.SPECTATOR_READONLY,
+            );
             return null;
         }
         return room;
@@ -355,7 +368,14 @@ export class SkullKingManager {
             (room) => room.getGuildId() === identity.guildId,
         );
         if (guildRooms.length >= MAX_ROOMS_PER_GUILD) {
-            this.emitError(socket, "ROOM_LIMIT", "Trop de salons ouverts dans cette guilde.");
+            this.emitError(socket, "ROOM_LIMIT", SKULL_KING_ERROR_MESSAGES.ROOM_LIMIT);
+            return;
+        }
+        if (
+            this.countActiveRoomsForUser(identity.guildId, identity.userId, socket.id) >=
+            MAX_ACTIVE_ROOMS_PER_MEMBER
+        ) {
+            this.emitError(socket, "ROOM_LIMIT", SKULL_KING_ERROR_MESSAGES.ACTIVE_ROOM_LIMIT);
             return;
         }
         this.leaveSocket(socket);
@@ -423,6 +443,18 @@ export class SkullKingManager {
             this.emitError(socket, "WRONG_GUILD", SKULL_KING_ERROR_MESSAGES.WRONG_GUILD);
             return;
         }
+        if (spectate !== true) {
+            const otherActiveRooms = this.countActiveRoomsForUser(
+                identity.guildId,
+                identity.userId,
+                socket.id,
+                roomId,
+            );
+            if (otherActiveRooms >= MAX_ACTIVE_ROOMS_PER_MEMBER) {
+                this.emitError(socket, "ROOM_LIMIT", SKULL_KING_ERROR_MESSAGES.ACTIVE_ROOM_LIMIT);
+                return;
+            }
+        }
         const existingRoomId = this.socketToRoom.get(socket.id);
         if (existingRoomId && existingRoomId !== roomId) {
             this.leaveSocket(socket);
@@ -443,6 +475,9 @@ export class SkullKingManager {
         }
         this.socketToRoom.set(socket.id, roomId);
         this.userToRoom.set(identity.userId, roomId);
+        if (!room.hasConnectedHumans()) {
+            this.scheduleCleanup(roomId, identity.guildId);
+        }
         this.broadcastRoomList(identity.guildId);
     }
 
@@ -466,7 +501,7 @@ export class SkullKingManager {
         }
         const identity = await this.guard(socket, "room:config", 10, 10_000, true);
         if (!identity) return;
-        const room = this.getRoomFor(socket, identity);
+        const room = this.getRoomFor(socket, identity, true);
         if (!room) return;
         try {
             room.updateConfig(identity.userId, parsed.data.config);
@@ -485,7 +520,7 @@ export class SkullKingManager {
         }
         const identity = await this.guard(socket, "room:ready", 10, 10_000, false);
         if (!identity) return;
-        const room = this.getRoomFor(socket, identity);
+        const room = this.getRoomFor(socket, identity, true);
         if (!room) return;
         try {
             room.setReady(identity.userId, parsed.data.ready);
@@ -502,7 +537,7 @@ export class SkullKingManager {
         }
         const identity = await this.guard(socket, "room:add-bot", 10, 10_000, true);
         if (!identity) return;
-        const room = this.getRoomFor(socket, identity);
+        const room = this.getRoomFor(socket, identity, true);
         if (!room) return;
         try {
             room.addBot(identity.userId, parsed.data.level ?? "mousse");
@@ -521,7 +556,7 @@ export class SkullKingManager {
         }
         const identity = await this.guard(socket, "room:remove-bot", 10, 10_000, true);
         if (!identity) return;
-        const room = this.getRoomFor(socket, identity);
+        const room = this.getRoomFor(socket, identity, true);
         if (!room) return;
         try {
             room.removeBot(identity.userId, parsed.data.botId);
@@ -536,7 +571,7 @@ export class SkullKingManager {
         if (!this.parseEmpty(socket, data)) return;
         const identity = await this.guard(socket, "room:start", 5, 10_000, true);
         if (!identity) return;
-        const room = this.getRoomFor(socket, identity);
+        const room = this.getRoomFor(socket, identity, true);
         if (!room) return;
         try {
             room.start(identity.userId);
@@ -551,7 +586,7 @@ export class SkullKingManager {
         if (!this.parseEmpty(socket, data)) return;
         const identity = await this.guard(socket, "room:rematch", 5, 10_000, true);
         if (!identity) return;
-        const room = this.getRoomFor(socket, identity);
+        const room = this.getRoomFor(socket, identity, true);
         if (!room) return;
         try {
             room.rematch(identity.userId);
@@ -570,7 +605,7 @@ export class SkullKingManager {
         }
         const identity = await this.guard(socket, "bid", 5, 5_000, true);
         if (!identity) return;
-        const room = this.getRoomFor(socket, identity);
+        const room = this.getRoomFor(socket, identity, true);
         if (!room) return;
         try {
             room.handleBid(identity.userId, parsed.data);
@@ -587,7 +622,7 @@ export class SkullKingManager {
         }
         const identity = await this.guard(socket, "play-card", 10, 5_000, true);
         if (!identity) return;
-        const room = this.getRoomFor(socket, identity);
+        const room = this.getRoomFor(socket, identity, true);
         if (!room) return;
         try {
             room.handlePlayCard(identity.userId, parsed.data);
@@ -604,7 +639,7 @@ export class SkullKingManager {
         }
         const identity = await this.guard(socket, "ability", 10, 5_000, true);
         if (!identity) return;
-        const room = this.getRoomFor(socket, identity);
+        const room = this.getRoomFor(socket, identity, true);
         if (!room) return;
         try {
             room.handleAbility(identity.userId, parsed.data as SkullKingAbilityInput);
@@ -621,7 +656,7 @@ export class SkullKingManager {
         }
         const identity = await this.guard(socket, "stance", 10, 5_000, true);
         if (!identity) return;
-        const room = this.getRoomFor(socket, identity);
+        const room = this.getRoomFor(socket, identity, true);
         if (!room) return;
         try {
             room.handleStance(identity.userId, parsed.data);
@@ -638,7 +673,7 @@ export class SkullKingManager {
         }
         const identity = await this.guard(socket, "continue-round", 5, 5_000, true);
         if (!identity) return;
-        const room = this.getRoomFor(socket, identity);
+        const room = this.getRoomFor(socket, identity, true);
         if (!room) return;
         try {
             room.handleContinueRound(identity.userId, parsed.data);
@@ -656,6 +691,31 @@ export class SkullKingManager {
         room.emitSyncTo(socket.id);
     }
 
+    private countActiveRoomsForUser(
+        guildId: string,
+        userId: string,
+        excludeSocketId?: string,
+        excludeRoomId?: string,
+    ): number {
+        let count = 0;
+        for (const [roomId, room] of this.rooms) {
+            if (roomId === excludeRoomId) continue;
+            if (room.getGuildId() !== guildId) continue;
+            if (room.hasConnectedUser(userId, excludeSocketId)) count += 1;
+        }
+        return count;
+    }
+
+    private resyncUserRoom(userId: string) {
+        for (const [roomId, room] of this.rooms) {
+            if (room.hasConnectedUser(userId)) {
+                this.userToRoom.set(userId, roomId);
+                return;
+            }
+        }
+        this.userToRoom.delete(userId);
+    }
+
     private leaveSocket(socket: Socket) {
         const roomId = this.socketToRoom.get(socket.id);
         if (!roomId) return;
@@ -663,14 +723,20 @@ export class SkullKingManager {
         const guildId = room?.getGuildId() ?? "";
         this.socketToRoom.delete(socket.id);
         const userId = typeof socket.data?.userId === "string" ? socket.data.userId : null;
-        if (userId && this.userToRoom.get(userId) === roomId) {
-            this.userToRoom.delete(userId);
-        }
         if (room) {
             room.detachSocket(socket.id);
+            if (
+                userId &&
+                this.userToRoom.get(userId) === roomId &&
+                !room.hasConnectedUser(userId)
+            ) {
+                this.resyncUserRoom(userId);
+            }
             if (!room.hasConnectedHumans()) {
                 this.scheduleCleanup(roomId, guildId);
             }
+        } else if (userId && this.userToRoom.get(userId) === roomId) {
+            this.userToRoom.delete(userId);
         }
         if (guildId) this.broadcastRoomList(guildId);
     }
@@ -681,6 +747,14 @@ export class SkullKingManager {
             this.cleanupTimers.delete(roomId);
             const current = this.rooms.get(roomId);
             if (current && !current.hasConnectedHumans()) {
+                for (const socketId of current.getAttachedSocketIds()) {
+                    if (this.socketToRoom.get(socketId) === roomId) {
+                        this.socketToRoom.delete(socketId);
+                    }
+                }
+                for (const [userId, mappedRoomId] of this.userToRoom) {
+                    if (mappedRoomId === roomId) this.userToRoom.delete(userId);
+                }
                 current.destroy();
                 this.rooms.delete(roomId);
                 logger.info("[SkullKing] Salon vide supprimé", { roomId });

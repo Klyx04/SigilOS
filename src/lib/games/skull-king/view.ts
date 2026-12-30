@@ -12,7 +12,6 @@ import type {
     AbilityPrompt,
     BonusLine,
     CopiedPower,
-    GameEvent,
     GameState,
     LootAlliance,
     ResolvedPlay,
@@ -131,7 +130,6 @@ export interface PlayerView {
     roundHistory: RoundHistoryEntry[];
     winnerSeats: number[] | null;
     winnerIds: string[] | null;
-    events: GameEvent[];
 }
 
 function clonePlay(play: TrickPlayView): TrickPlayView {
@@ -188,13 +186,6 @@ function cloneHistory(entry: RoundHistoryEntry): RoundHistoryEntry {
         cardsDealt: entry.cardsDealt,
         scores: entry.scores.map(cloneBreakdown),
     };
-}
-
-function cloneEvent(event: GameEvent): GameEvent {
-    const copy: GameEvent = { ...event };
-    if (event.winnerSeats) copy.winnerSeats = [...event.winnerSeats];
-    if (event.bids) copy.bids = event.bids.map((bid) => ({ ...bid }));
-    return copy;
 }
 
 function cloneCopied(entry: CopiedPower): CopiedPower {
@@ -348,7 +339,6 @@ export function viewFor(state: GameState, viewerId: string | null): PlayerView {
         roundHistory: state.roundHistory.map(cloneHistory),
         winnerSeats: state.winnerSeats ? [...state.winnerSeats] : null,
         winnerIds: state.winnerIds ? [...state.winnerIds] : null,
-        events: state.events.map(cloneEvent),
     };
 }
 

@@ -99,7 +99,7 @@ describe("Atelier — schéma Prisma et migration additive", () => {
 
     it("écrit une migration manuelle additive et idempotente, sans DROP", () => {
         const migration =
-            "prisma/migrations/20271230140000_add_atelier_ladder/migration.sql";
+            "prisma/migrations/20271230150000_add_atelier_ladder/migration.sql";
         const sql = read(migration);
         expect(sql).toContain('CREATE TABLE IF NOT EXISTS "AtelierRank"');
         expect(sql).toContain('CREATE TABLE IF NOT EXISTS "AtelierScore"');

@@ -16,18 +16,25 @@ import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 
-const { mockDb, mockAccess, mockGetQuestNpcs, mockLoadSnapshot } = vi.hoisted(() => ({
+const { mockDb, mockAccess, mockGetQuestNpcs, mockGetClientNpcEntry, mockMonsterCatalog, mockLoadSnapshot } = vi.hoisted(() => ({
     mockDb: {
         dofusQuestEntry: { findMany: vi.fn() },
+        gameItem: { findMany: vi.fn() },
     },
     mockAccess: vi.fn(),
     mockGetQuestNpcs: vi.fn(),
+    mockGetClientNpcEntry: vi.fn(),
+    mockMonsterCatalog: vi.fn(),
     mockLoadSnapshot: vi.fn(),
 }));
 
 vi.mock("@/lib/prisma", () => ({ db: mockDb }));
 vi.mock("@/server/guild-access", () => ({ assertGuildMemberAccess: mockAccess }));
-vi.mock("@/server/game/npc-catalog", () => ({ getClientQuestNpcs: mockGetQuestNpcs }));
+vi.mock("@/server/game/npc-catalog", () => ({
+    getClientQuestNpcs: mockGetQuestNpcs,
+    getClientNpcEntry: mockGetClientNpcEntry,
+}));
+vi.mock("@/lib/monster-catalog", () => ({ loadClientMonsterCatalog: mockMonsterCatalog }));
 vi.mock("@/server/game/quest-tile-snapshot", () => ({ loadQuestTileSnapshotIndex: mockLoadSnapshot }));
 
 import { getMapTileQuests } from "@/server/actions/map-tile-actions";
@@ -75,6 +82,9 @@ beforeEach(() => {
     vi.clearAllMocks();
     mockAccess.mockResolvedValue({ ok: true });
     mockGetQuestNpcs.mockResolvedValue([]);
+    mockGetClientNpcEntry.mockResolvedValue(null);
+    mockMonsterCatalog.mockResolvedValue([]);
+    mockDb.gameItem.findMany.mockResolvedValue([]);
     mockLoadSnapshot.mockResolvedValue(null);
 });
 
@@ -136,6 +146,39 @@ describe("getMapTileQuests — quêtes d'une tuile", () => {
         expect(serialized).not.toContain("guild-secret");
         expect(serialized).not.toContain("extraSecret");
         expect(mockAccess).not.toHaveBeenCalled();
+    });
+
+    it("résout les jetons bruts des objectifs en noms locaux (plus de {npc,…}/{item,…})", async () => {
+        mockDb.dofusQuestEntry.findMany.mockResolvedValue([
+            makeRow({
+                objectives: [
+                    { text: { fr: "Ramener à {npc,4199} : x1 {item,19396}" }, mapId: 1234 },
+                    { text: "Vaincre x1 {monster,4444}", mapId: 1234 },
+                    { text: "Aller sur {map,169083906::Installations des Steamers} et voir {subarea,10}", mapId: 1234 },
+                ],
+            }),
+        ]);
+        mockGetClientNpcEntry.mockResolvedValue({ id: 4199, name: "Gobo le forgeron" });
+        mockDb.gameItem.findMany.mockResolvedValue([{ ankamaId: 19396, name: "Nécronyx brut" }]);
+        mockMonsterCatalog.mockResolvedValue([{ monsterId: 4444, name: "Bouftou" }]);
+
+        const res = await getMapTileQuests({ mapId: 1234, isPublic: true });
+        expect(res.success).toBe(true);
+        const texts = res.data!.quests[0].objectives.map((objective) => objective.text);
+        expect(texts[0]).toBe("Ramener à Gobo le forgeron : x1 Nécronyx brut");
+        expect(texts[1]).toBe("Vaincre x1 Bouftou");
+        expect(texts[2]).toBe("Aller sur Installations des Steamers et voir Village d'Amakna");
+        expect(JSON.stringify(texts)).not.toMatch(/\{(?:npc|item|monster|map|subarea),/);
+    });
+
+    it("remplace un jeton introuvable par un libellé générique, sans identifiant brut", async () => {
+        mockDb.dofusQuestEntry.findMany.mockResolvedValue([
+            makeRow({
+                objectives: [{ text: "Parler à {npc,999999} et ramener {item,888888}", mapId: 1234 }],
+            }),
+        ]);
+        const res = await getMapTileQuests({ mapId: 1234, isPublic: true });
+        expect(res.data!.quests[0].objectives[0].text).toBe("Parler à un PNJ et ramener un objet");
     });
 
     it("borne les résultats à 30 même si la source en renvoie davantage", async () => {

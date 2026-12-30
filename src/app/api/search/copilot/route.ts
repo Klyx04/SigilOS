@@ -16,9 +16,13 @@ import {
     type CopilotErrorCode,
     type CopilotErrorResponse,
 } from "@/lib/search/contract";
+import type { SearchIntent } from "@/lib/search/contract";
 import { parseSearchIntent } from "@/lib/search/intent";
-import { getUserContext } from "@/server/actions/user-actions";
+import { getUserContext, type UserContext } from "@/server/actions/user-actions";
+import { copilotCoalescer } from "@/server/search/coalesce";
 import { executeCopilotSearch } from "@/server/search/execute";
+import { copilotMetrics } from "@/server/search/metrics";
+import { buildPublicCacheKey, publicResponseCache } from "@/server/search/public-cache";
 import { SEARCH_TOOLS } from "@/server/search/registry";
 import type { CopilotScope } from "@/server/search/tool";
 
@@ -28,6 +32,31 @@ export const dynamic = "force-dynamic";
 const COPILOT_RATE_LIMIT = 40;
 const COPILOT_RATE_WINDOW_MS = 60_000;
 const MAX_BODY_BYTES = 4_096;
+
+function privateCoalesceKey(userId: string, guildId: string, intent: SearchIntent, ctx: UserContext): string {
+    const flags = [
+        ctx.isAdmin,
+        ctx.canViewRoster,
+        ctx.canViewServices,
+        ctx.canViewQuests,
+        ctx.canViewSucces,
+        ctx.canViewCalendar,
+        ctx.canViewPolls,
+        ctx.canViewMiniGames,
+        ctx.canViewStuffGallery,
+        ctx.canViewDocs,
+        ctx.canViewAdminDocs,
+        ctx.canViewEncyclopedie,
+        ctx.canViewWorldmap,
+        ctx.canManageMembers,
+        ctx.canManageCalendar,
+        ctx.canManageMissions,
+        ctx.canManageRelance,
+    ]
+        .map((enabled) => (enabled === true ? "1" : "0"))
+        .join("");
+    return `p:${userId}:${guildId}:${intent.normalizedQuery}:${flags}`;
+}
 
 function errorResponse(error: CopilotErrorCode, status: number, headers?: HeadersInit): NextResponse {
     const body: CopilotErrorResponse = { error };
@@ -103,16 +132,37 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
             return errorResponse("FORBIDDEN", 403);
         }
 
-        const intent = parseSearchIntent(query);
+        const now = new Date();
+        const intent = parseSearchIntent(query, now);
         const scope: CopilotScope = {
             userId: session.user.id,
             guildId,
             ctx,
         };
-        const response = await executeCopilotSearch({
-            intent,
-            scope,
-            tools: SEARCH_TOOLS,
+
+        // Cache court réservé aux domaines publics (gameData / almanax).
+        const cacheKey = buildPublicCacheKey(intent, guildId, ctx, now);
+        if (cacheKey) {
+            const cached = publicResponseCache.get(cacheKey, now.getTime());
+            if (cached) return NextResponse.json(cached, { status: 200 });
+        }
+
+        // Mutualisation : requêtes identiques simultanées = un seul calcul.
+        const coalesceKey =
+            cacheKey !== null
+                ? `pub:${cacheKey}`
+                : privateCoalesceKey(session.user.id, guildId, intent, ctx);
+        const response = await copilotCoalescer.run(coalesceKey, async () => {
+            const startedAt = Date.now();
+            const result = await executeCopilotSearch({
+                intent,
+                scope,
+                tools: SEARCH_TOOLS,
+                now,
+            });
+            copilotMetrics.record({ response: result, durationMs: Date.now() - startedAt });
+            if (cacheKey !== null) publicResponseCache.set(cacheKey, result, now.getTime());
+            return result;
         });
         return NextResponse.json(response, { status: 200 });
     } catch (error) {

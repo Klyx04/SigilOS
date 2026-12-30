@@ -6,7 +6,10 @@
     "node": ">=24.22.1 <25"
   },
   "scripts": {
+    "search-index:build": "node ./node_modules/tsx/dist/cli.mjs scripts/build-search-index.ts",
+    "predev": "npm run search-index:build",
     "dev": "next dev",
+    "prebuild": "npm run search-index:build",
     "build": "next build",
     "start": "next start",
     "lint": "eslint --max-warnings=10000",

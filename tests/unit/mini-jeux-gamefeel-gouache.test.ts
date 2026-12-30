@@ -126,6 +126,23 @@ describe("mini-jeux — Bomb : game feel sobre et modales accessibles", () => {
         expect(block).toMatch(/prefers-reduced-motion[\s\S]*da-minijeux-bomb-spark/);
         expect(block).not.toContain("gradient(");
     });
+
+    it("la modale de réglages partage les planches Gouache et des contrôles peints (sliders/switches/choix)", () => {
+        const css = read(CSS);
+        const start = css.indexOf("Modale de réglages Sigil-Bomb");
+        const end = css.indexOf(".da-minijeux-tutor-grid", start);
+        const settings = css.slice(start, end);
+        expect(settings.length).toBeGreaterThan(200);
+        expect(settings).toContain(".da-minijeux-dialog-settings");
+        expect(settings).toContain(".da-minijeux-settings-panel");
+        expect(settings).toContain(".da-minijeux-settings-help");
+        expect(settings).toContain("var(--da-amber)");
+        expect(bomb).toContain("className=\"da-minijeux-dialog-settings\"");
+        expect(bomb).toContain("da-minijeux-settings-panel");
+        expect(bomb).toContain("da-minijeux-range-scale");
+        expect(bomb).toContain("aria-valuetext");
+        expect(bomb).not.toContain("handleUpdateConfig");
+    });
 });
 
 describe("mini-jeux — Arène des Sigils : registre Gouache sans dette visuelle", () => {

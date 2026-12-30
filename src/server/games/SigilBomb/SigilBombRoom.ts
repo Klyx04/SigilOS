@@ -2,6 +2,7 @@
 import { Server, Socket } from "socket.io";
 import { logger } from "@/lib/logger";
 import { db } from "@/lib/prisma";
+import { BOMB_CONFIG_BOUNDS, type BombRoomConfig } from "@/lib/bomb-config";
 import {
     ALWAYS_VALID,
     BombDictionary,
@@ -38,17 +39,7 @@ interface Player {
     isBot: boolean;
 }
 
-interface RoomConfig {
-    startingLives: number;
-    turnTime: number;
-    dictionaryMode: "dofus" | "mixed" | "fr";
-    syllableDifficulty: "easy" | "medium" | "hard";
-    minWordLength: number;
-    isSoloMode: boolean;
-    minTurnDuration: number; // Minimum time given to next player (JKLM style)
-    suddenDeathEnabled: boolean;   // Mort subite (temps réduit) activée ou non
-    suddenDeathExchanges: number;  // Nombre d'échanges avant l'activation de la mort subite
-}
+type RoomConfig = BombRoomConfig;
 
 export class SigilBombRoom {
     // ── Shared dictionary engine (static, chargé une seule fois) ──
@@ -115,6 +106,7 @@ export class SigilBombRoom {
 
     public restartByHost(socketId: string) {
         if (this.hostId !== socketId) return;
+        if (this.state !== "GAME_END") return;
         this.resetToLobby();
     }
 
@@ -288,10 +280,10 @@ export class SigilBombRoom {
     private sanitizeConfigUpdate(cfg: Partial<RoomConfig>): Partial<RoomConfig> {
         const out: Partial<RoomConfig> = {};
         if (typeof cfg.startingLives === "number" && Number.isInteger(cfg.startingLives)) {
-            out.startingLives = Math.min(9, Math.max(1, cfg.startingLives));
+            out.startingLives = Math.min(BOMB_CONFIG_BOUNDS.startingLives.max, Math.max(BOMB_CONFIG_BOUNDS.startingLives.min, cfg.startingLives));
         }
         if (typeof cfg.turnTime === "number" && Number.isInteger(cfg.turnTime)) {
-            out.turnTime = Math.min(25, Math.max(5, cfg.turnTime));
+            out.turnTime = Math.min(BOMB_CONFIG_BOUNDS.turnTime.max, Math.max(BOMB_CONFIG_BOUNDS.turnTime.min, cfg.turnTime));
         }
         if (cfg.dictionaryMode === "dofus" || cfg.dictionaryMode === "mixed" || cfg.dictionaryMode === "fr") {
             out.dictionaryMode = cfg.dictionaryMode;
@@ -300,21 +292,24 @@ export class SigilBombRoom {
             out.syllableDifficulty = cfg.syllableDifficulty;
         }
         if (typeof cfg.minWordLength === "number" && Number.isInteger(cfg.minWordLength)) {
-            out.minWordLength = Math.min(12, Math.max(1, cfg.minWordLength));
+            out.minWordLength = Math.min(BOMB_CONFIG_BOUNDS.minWordLength.max, Math.max(BOMB_CONFIG_BOUNDS.minWordLength.min, cfg.minWordLength));
         }
         if (typeof cfg.isSoloMode === "boolean") out.isSoloMode = cfg.isSoloMode;
         if (typeof cfg.minTurnDuration === "number" && Number.isInteger(cfg.minTurnDuration)) {
-            out.minTurnDuration = Math.min(10, Math.max(1, cfg.minTurnDuration));
+            out.minTurnDuration = Math.min(BOMB_CONFIG_BOUNDS.minTurnDuration.max, Math.max(BOMB_CONFIG_BOUNDS.minTurnDuration.min, cfg.minTurnDuration));
         }
         if (typeof cfg.suddenDeathEnabled === "boolean") out.suddenDeathEnabled = cfg.suddenDeathEnabled;
         if (typeof cfg.suddenDeathExchanges === "number" && Number.isInteger(cfg.suddenDeathExchanges)) {
-            out.suddenDeathExchanges = Math.min(40, Math.max(5, cfg.suddenDeathExchanges));
+            out.suddenDeathExchanges = Math.min(BOMB_CONFIG_BOUNDS.suddenDeathExchanges.max, Math.max(BOMB_CONFIG_BOUNDS.suddenDeathExchanges.min, cfg.suddenDeathExchanges));
         }
         return out;
     }
 
     public updateConfig(socketId: string, cfg: Partial<RoomConfig>) {
         if (this.hostId !== socketId) return;
+        // Les réglages ne s'appliquent qu'au salon : jamais en pleine manche
+        // (ajout/retrait de bot, changement de dictionnaire ou de mèche).
+        if (this.state !== "LOBBY") return;
         this.config = { ...this.config, ...this.sanitizeConfigUpdate(cfg) };
 
         // Handle bot
@@ -353,6 +348,7 @@ export class SigilBombRoom {
     // ── Start Game ────────────────────────────────────────────────
     public startGame(socketId: string) {
         if (this.hostId !== socketId) return;
+        if (this.state !== "LOBBY") return;
         const participants = this.players.filter((p) => !p.isSpectator);
         const humanCount = participants.filter((p) => !p.isBot).length;
 
@@ -408,6 +404,7 @@ export class SigilBombRoom {
                 this.io.to(this.id).emit("bomb:tick", { timeLeft: this.timeLeft });
             }
         }, 1000);
+        this.tickInterval.unref?.();
     }
 
     // ── Turn Logic ────────────────────────────────────────────────
@@ -452,6 +449,7 @@ export class SigilBombRoom {
             const delay = Math.min(1500 + Math.random() * 2500, maxDelay);
             if (this.botTimeout) clearTimeout(this.botTimeout);
             this.botTimeout = setTimeout(() => this.handleBotTurn(), delay);
+            this.botTimeout.unref?.();
         }
     }
 
@@ -460,6 +458,9 @@ export class SigilBombRoom {
         if (typeof text !== "string") return;
         const player = this.players.find(p => p.id === socketId);
         if (!player || player.isSpectator || player.lives <= 0) return;
+        // Seul le porteur de la bombe peut diffuser sa frappe.
+        const current = this.players[this.currentTurnIndex];
+        if (!current || current.id !== socketId) return;
 
         // Broadcast typing to everyone else
         this.io.to(this.id).emit("bomb:typing-update", {
@@ -516,6 +517,7 @@ export class SigilBombRoom {
                     currentText += wordToType[i];
                     this.handleTyping(current.id, currentText);
                 }, (i + 1) * charSpeed);
+                typingTimeout.unref?.();
                 this.botTimeouts.push(typingTimeout);
             }
 
@@ -525,6 +527,7 @@ export class SigilBombRoom {
                 if (this.state !== "PLAYING" || this.players[this.currentTurnIndex]?.id !== current.id) return;
                 this.submitWord(current.id, wordToType);
             }, submitDelay);
+            submitTimeout.unref?.();
             this.botTimeouts.push(submitTimeout);
         } else {
             // Le bot hésite, tape un début puis n'arrive pas à finir à temps (explosion)
@@ -537,6 +540,7 @@ export class SigilBombRoom {
                         currentText += partial[i];
                         this.handleTyping(current.id, currentText);
                     }, (i + 1) * 120);
+                    timeout.unref?.();
                     this.botTimeouts.push(timeout);
                 }
             }
@@ -594,6 +598,7 @@ export class SigilBombRoom {
             this.io.to(this.id).emit("bomb:tick", { timeLeft: this.timeLeft });
             if (this.timeLeft <= 0) this.handleExplosion();
         }, 1000);
+        this.tickInterval.unref?.();
     }
 
     private stopTimer() {
@@ -927,8 +932,8 @@ export class SigilBombRoom {
     }
 
     // ── State Sync ────────────────────────────────────────────────
-    public syncState() {
-        this.io.to(this.id).emit("bomb:sync", {
+    private buildStatePayload() {
+        return {
             id: this.id,
             state: this.state,
             players: this.players.map((p) => ({
@@ -958,15 +963,26 @@ export class SigilBombRoom {
             turnTimeMax: effectiveTurnTime(this.config.turnTime, this.isSuddenDeath),
             lastFoundWords: this.lastFoundWords,
             isSuddenDeath: this.isSuddenDeath,
-        });
+        };
+    }
+
+    public syncState() {
+        this.io.to(this.id).emit("bomb:sync", this.buildStatePayload());
+    }
+
+    /** Réponse ciblée à `bomb:sync:request` : pas de broadcast déclenché par un seul socket. */
+    public syncStateTo(socket: Socket) {
+        socket.emit("bomb:sync", this.buildStatePayload());
     }
 
     // ── Public Getters ────────────────────────────────────────────
     public getPublicInfo() {
-        const host = this.players.find((p) => p.id === this.hostId);
+        const connected = this.players.filter((p) => p.isConnected);
+        const host = connected.find((p) => p.id === this.hostId && !p.isBot)
+            ?? connected.find((p) => !p.isBot);
         return {
             roomId: this.id,
-            playerCount: this.players.length,
+            playerCount: connected.filter((p) => !p.isSpectator).length,
             state: this.state,
             hostName: host?.userName || "Inconnu",
         };

@@ -41,6 +41,14 @@ import { MiniGameHeader } from "@/components/games/shell/MiniGameHeader";
 import { MiniGameChip } from "@/components/games/shell/MiniGamePrimitives";
 import { MiniGameTutorial } from "@/components/games/tutorial/MiniGameTutorial";
 import { useMiniGameTutorial } from "@/components/games/tutorial/useMiniGameTutorial";
+import {
+    BOMB_CONFIG_BOUNDS,
+    bombConfigsEqual,
+    createBombConfigCoalescer,
+    mergeBombConfig,
+    type BombConfigPatch,
+    type BombRoomConfig,
+} from "@/lib/bomb-config";
 
 const DIFFICULTY_LABELS: Record<string, string> = {
     easy: "Facile",
@@ -140,10 +148,17 @@ export default function BombGame({
 
     const inputRef = useRef<HTMLInputElement>(null);
     const containerRef = useRef<HTMLDivElement>(null);
+    const socketRef = useRef<Socket | null>(null);
     const sessionRef = useRef(session);
     useEffect(() => { sessionRef.current = session; }, [session]);
     const creatingRoomRef = useRef(false);
     const createRoomTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const [roomConfig, setRoomConfig] = useState<BombRoomConfig | null>(null);
+    const roomConfigRef = useRef<BombRoomConfig | null>(null);
+    const configInteractingRef = useRef(false);
+    const configCoalescerRef = useRef<ReturnType<typeof createBombConfigCoalescer> | null>(null);
+    const typingThrottleRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const pendingTypingRef = useRef<string | null>(null);
 
     const reducedMotion = useReducedMotion();
     const reducedMotionRef = useRef(reducedMotion);
@@ -185,6 +200,28 @@ export default function BombGame({
             clearTimeout(createRoomTimeoutRef.current);
             createRoomTimeoutRef.current = null;
         }
+    }, []);
+
+    /** Resynchronise la config locale avec le serveur uniquement hors interaction. */
+    const syncLocalConfig = useCallback((next: BombRoomConfig | null) => {
+        if (bombConfigsEqual(roomConfigRef.current, next)) return;
+        roomConfigRef.current = next;
+        setRoomConfig(next);
+    }, []);
+
+    const getConfigCoalescer = useCallback(() => {
+        if (!configCoalescerRef.current) {
+            configCoalescerRef.current = createBombConfigCoalescer({
+                emit: (patch) => {
+                    socketRef.current?.emit("bomb:update-config", patch);
+                },
+            });
+        }
+        return configCoalescerRef.current;
+    }, []);
+
+    const flushConfig = useCallback(() => {
+        configCoalescerRef.current?.flush();
     }, []);
 
     const triggerShake = useCallback(() => {
@@ -248,8 +285,11 @@ export default function BombGame({
             if (stampTimeoutRef.current) clearTimeout(stampTimeoutRef.current);
             if (suddenDeathTimeoutRef.current) clearTimeout(suddenDeathTimeoutRef.current);
             if (createRoomTimeoutRef.current) clearTimeout(createRoomTimeoutRef.current);
+            if (typingThrottleRef.current) clearTimeout(typingThrottleRef.current);
             explosionTimeoutsRef.current.forEach(clearTimeout);
             explosionTimeoutsRef.current = [];
+            configCoalescerRef.current?.dispose();
+            configCoalescerRef.current = null;
         };
     }, []);
 
@@ -273,6 +313,7 @@ export default function BombGame({
             withCredentials: true,
             query: { guildId }
         });
+        socketRef.current = s;
         setSocket(s);
 
         s.on("connect", () => {
@@ -298,6 +339,15 @@ export default function BombGame({
         s.on("bomb:sync", (state) => {
             resetCreatingRoom();
             setGameState(state);
+            // Config locale : jamais écrasée pendant un glissement ou tant qu'un
+            // patch optimiste attend son envoi (sinon le slider revient en arrière).
+            if (
+                state.config &&
+                !configInteractingRef.current &&
+                !configCoalescerRef.current?.hasPending()
+            ) {
+                syncLocalConfig(state.config);
+            }
             setIsSuddenDeath(state.isSuddenDeath || false);
             // Timer logic: prioritize timeLeft from server, fallback to config if playing
             let newTime = state.timeLeft;
@@ -426,8 +476,14 @@ export default function BombGame({
             });
         });
 
-        return () => { s.disconnect(); };
-    }, [sessionStatus, session?.user?.id, initialRoomId, initialSpectate, guildId, triggerShake, haptic, resetCreatingRoom]);
+        return () => {
+            if (socketRef.current === s) socketRef.current = null;
+            configCoalescerRef.current?.dispose();
+            configCoalescerRef.current = null;
+            configInteractingRef.current = false;
+            s.disconnect();
+        };
+    }, [sessionStatus, session?.user?.id, initialRoomId, initialSpectate, guildId, triggerShake, haptic, resetCreatingRoom, syncLocalConfig]);
 
     const prevState = useRef<string | null>(null);
     useLayoutEffect(() => {
@@ -502,11 +558,50 @@ export default function BombGame({
         window.history.replaceState(null, "", `?room=${id}`);
     };
 
-    const handleStartGame = () => socket?.emit("bomb:start-game");
+    const applyConfigPatch = (patch: BombConfigPatch, mode: "drag" | "discrete" = "drag") => {
+        const base = roomConfigRef.current ?? gameState?.config ?? null;
+        const next = mergeBombConfig(base, patch);
+        if (next && !bombConfigsEqual(roomConfigRef.current, next)) {
+            roomConfigRef.current = next;
+            setRoomConfig(next);
+        }
+        const coalescer = getConfigCoalescer();
+        if (mode === "discrete") coalescer.queueDiscrete(patch);
+        else coalescer.queue(patch);
+    };
+    const startConfigInteraction = () => {
+        configInteractingRef.current = true;
+    };
+    const endConfigInteraction = () => {
+        configInteractingRef.current = false;
+        flushConfig();
+    };
+    const closeOptionsModal = () => {
+        endConfigInteraction();
+        setShowOptions(false);
+    };
+    const openOptionsModal = () => {
+        if (!configCoalescerRef.current?.hasPending() && gameState?.config) {
+            syncLocalConfig(gameState.config);
+        }
+        setShowOptions(true);
+    };
+    const configSliderInteraction = {
+        onPointerDown: startConfigInteraction,
+        onPointerUp: endConfigInteraction,
+        onPointerCancel: endConfigInteraction,
+        onKeyDown: startConfigInteraction,
+        onKeyUp: endConfigInteraction,
+        onBlur: endConfigInteraction,
+    };
+    const handleStartGame = () => {
+        flushConfig();
+        socketRef.current?.emit("bomb:start-game");
+    };
     const handleToggleReady = () => socket?.emit("bomb:toggle-ready");
-    const handleUpdateConfig = (cfg: any) => socket?.emit("bomb:update-config", cfg);
     const handleRestart = (e?: React.MouseEvent) => {
         if (e) e.preventDefault();
+        clearPendingTyping();
         setShowGameEnd(false);
         setWinnerName(null);
         setLeaderboard([]);
@@ -523,6 +618,8 @@ export default function BombGame({
         }
 
         // Force cleanup of all UI blockers
+        clearPendingTyping();
+        configCoalescerRef.current?.dispose();
         setShowGameEnd(false);
         setShowOptions(false);
         closeTutorial();
@@ -547,11 +644,32 @@ export default function BombGame({
         const doRedirect = () => { window.location.href = `/dashboard/${guildId}/mini-jeux#mini-jeux`; }; // nosemgrep
         setTimeout(doRedirect, 100);
     };
+    const emitTypingThrottled = (val: string) => {
+        pendingTypingRef.current = val;
+        if (typingThrottleRef.current) return;
+        const send = () => {
+            const pending = pendingTypingRef.current;
+            pendingTypingRef.current = null;
+            if (pending !== null) socketRef.current?.emit("bomb:typing", pending);
+        };
+        send();
+        typingThrottleRef.current = setTimeout(() => {
+            typingThrottleRef.current = null;
+            if (pendingTypingRef.current !== null) send();
+        }, 100);
+    };
+    const clearPendingTyping = () => {
+        if (typingThrottleRef.current) {
+            clearTimeout(typingThrottleRef.current);
+            typingThrottleRef.current = null;
+        }
+        pendingTypingRef.current = null;
+    };
     const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         if (initialSpectate) return;
         const val = e.target.value;
         setWordInput(val);
-        socket?.emit("bomb:typing", val);
+        emitTypingThrottled(val);
     };
 
     const handleSubmit = (e: React.FormEvent) => {
@@ -559,6 +677,7 @@ export default function BombGame({
         if (initialSpectate) return;
         const cleaned = wordInput.trim().replace(/\s\s+/g, ' ');
         if (!cleaned) return;
+        clearPendingTyping();
         socket?.emit("bomb:submit-word", cleaned);
         setWordInput("");
         setTypingMap({});
@@ -850,7 +969,8 @@ export default function BombGame({
     const spectatorsCount = gameState.players?.filter((p: any) => p.isSpectator).length || 0;
     const activePlayers = gameState.players?.filter((p: any) => !p.isSpectator) || [];
     const activePlayersCount = activePlayers.length;
-    const isSoloMode = gameState.config?.isSoloMode;
+    const activeConfig = roomConfig ?? gameState.config;
+    const isSoloMode = activeConfig?.isSoloMode;
     const hasEnoughPlayers = activePlayersCount >= 2 || (activePlayersCount === 1 && isSoloMode);
     const allReady = hasEnoughPlayers && activePlayers.every((p: any) => p.isHost || p.isReady || p.isBot);
 
@@ -944,7 +1064,7 @@ export default function BombGame({
                     {gameState.state === 'LOBBY' && isHost && (
                         <button
                             type="button"
-                            onClick={() => setShowOptions(!showOptions)}
+                            onClick={() => (showOptions ? closeOptionsModal() : openOptionsModal())}
                             className="da-minijeux-iconbtn"
                             data-tone={showOptions ? "active" : undefined}
                             title="Paramètres de la partie"
@@ -1373,7 +1493,7 @@ export default function BombGame({
                                 <div className="flex flex-wrap items-center justify-center gap-2">
                                     <button
                                         type="button"
-                                        onClick={() => setShowOptions(true)}
+                                        onClick={openOptionsModal}
                                         className="da-minijeux-iconbtn"
                                         title="Paramètres de la partie"
                                         aria-label="Paramètres de la partie"
@@ -1645,212 +1765,301 @@ export default function BombGame({
                     <MiniGameDialog
                         open
                         titleId="bomb-options-title"
-                        onClose={() => setShowOptions(false)}
+                        descriptionId="bomb-options-desc"
+                        className="da-minijeux-dialog-settings"
+                        onClose={closeOptionsModal}
                     >
-                        <div className="da-minijeux-dialog-head">
-                            <h3 id="bomb-options-title" className="da-minijeux-dialog-title">
-                                <Settings size={18} aria-hidden="true" />
-                                Configuration
-                            </h3>
-                            <button
-                                type="button"
-                                onClick={() => setShowOptions(false)}
-                                className="da-minijeux-iconbtn"
-                                aria-label="Fermer la configuration"
-                            >
-                                <XCircle size={18} aria-hidden="true" />
-                            </button>
-                        </div>
-
-                        <div className="da-minijeux-dialog-body">
-                            {/* Solo Mode Toggle */}
-                            <div className="da-minijeux-settings-row">
-                                <div className="min-w-0">
-                                    <div className="da-minijeux-title flex items-center gap-1.5 text-xs">
-                                        <Bot size={14} aria-hidden="true" />
-                                        Mode Solo (Robot Crâ-Mée)
-                                    </div>
-                                    <div className="da-minijeux-kicker mt-0.5">
-                                        Permet de jouer seul contre un bot
-                                    </div>
-                                </div>
+                        <MiniGameHeader
+                            as="h2"
+                            headingId="bomb-options-title"
+                            className="da-minijeux-dialog-head"
+                            icon={<Settings size={20} aria-hidden="true" />}
+                            kicker="Sigil-Bomb · Réglages de l'hôte"
+                            title="Configuration"
+                            actions={(
                                 <button
                                     type="button"
-                                    role="switch"
-                                    aria-checked={!!gameState.config?.isSoloMode}
-                                    aria-label="Mode Solo"
-                                    onClick={(e) => {
-                                        e.preventDefault();
-                                        e.stopPropagation();
-                                        handleUpdateConfig({ isSoloMode: !gameState.config?.isSoloMode });
-                                    }}
-                                    className="da-minijeux-switch"
+                                    onClick={closeOptionsModal}
+                                    className="da-minijeux-iconbtn"
+                                    aria-label="Fermer la configuration"
                                 >
-                                    <span />
+                                    <XCircle size={18} aria-hidden="true" />
                                 </button>
-                            </div>
+                            )}
+                        />
 
-                            {/* Lives slider */}
-                            <div className="da-minijeux-field">
-                                <div className="da-minijeux-field-head">
-                                    <label htmlFor="bomb-starting-lives" className="da-minijeux-field-label">Vies de départ</label>
-                                    <span className="da-minijeux-field-value">
-                                        {gameState.config.startingLives}
-                                        <Heart size={12} fill="currentColor" aria-hidden="true" />
-                                    </span>
+                        <div className="da-minijeux-dialog-body">
+                            <p id="bomb-options-desc" className="da-minijeux-settings-intro">
+                                Ajustez la manche avant de lancer l&apos;Épreuve. Chaque réglage est appliqué au salon et visible par tous les joueurs.
+                            </p>
+
+                            <section className="da-minijeux-settings-panel" aria-labelledby="bomb-settings-mode-title">
+                                <div className="da-minijeux-settings-head">
+                                    <h3 id="bomb-settings-mode-title" className="da-minijeux-settings-title">
+                                        <Bot size={14} aria-hidden="true" />
+                                        Mode de jeu
+                                    </h3>
                                 </div>
-                                <input
-                                    id="bomb-starting-lives"
-                                    type="range"
-                                    min="1"
-                                    max="5"
-                                    value={gameState.config.startingLives}
-                                    onChange={(e) => {
-                                        e.stopPropagation();
-                                        handleUpdateConfig({ startingLives: parseInt(e.target.value, 10) });
-                                    }}
-                                    className="da-minijeux-range"
-                                />
-                            </div>
-
-                            {/* Turn time slider */}
-                            <div className="da-minijeux-field">
-                                <div className="da-minijeux-field-head">
-                                    <label htmlFor="bomb-turn-time" className="da-minijeux-field-label">Temps par tour</label>
-                                    <span className="da-minijeux-field-value">{gameState.config.turnTime}s</span>
-                                </div>
-                                <input
-                                    id="bomb-turn-time"
-                                    type="range"
-                                    min="5"
-                                    max="25"
-                                    value={gameState.config.turnTime}
-                                    onChange={(e) => {
-                                        e.stopPropagation();
-                                        handleUpdateConfig({ turnTime: parseInt(e.target.value, 10) });
-                                    }}
-                                    className="da-minijeux-range"
-                                />
-                            </div>
-
-                            {/* Mèche minimale transmise */}
-                            <div className="da-minijeux-field">
-                                <div className="da-minijeux-field-head">
-                                    <label htmlFor="bomb-min-turn" className="da-minijeux-field-label">Mèche minimale transmise</label>
-                                    <span className="da-minijeux-field-value">{gameState.config.minTurnDuration ?? 2}s</span>
-                                </div>
-                                <input
-                                    id="bomb-min-turn"
-                                    type="range"
-                                    min="1"
-                                    max="10"
-                                    value={gameState.config.minTurnDuration ?? 2}
-                                    onChange={(e) => {
-                                        e.stopPropagation();
-                                        handleUpdateConfig({ minTurnDuration: parseInt(e.target.value, 10) });
-                                    }}
-                                    className="da-minijeux-range"
-                                />
-                            </div>
-
-                            {/* Difficulté des syllabes */}
-                            <div className="da-minijeux-field">
-                                <span className="da-minijeux-field-label">Difficulté des syllabes</span>
-                                <div className="da-minijeux-choice-row" data-inline="true">
-                                    {[
-                                        { id: 'easy', label: 'Facile' },
-                                        { id: 'medium', label: 'Normal' },
-                                        { id: 'hard', label: 'Expert' },
-                                    ].map(level => (
-                                        <button
-                                            key={level.id}
-                                            type="button"
-                                            aria-pressed={gameState.config?.syllableDifficulty === level.id}
-                                            onClick={(e) => {
-                                                e.preventDefault();
-                                                e.stopPropagation();
-                                                handleUpdateConfig({ syllableDifficulty: level.id });
-                                            }}
-                                            className="da-minijeux-choice"
-                                        >
-                                            {level.label}
-                                        </button>
-                                    ))}
-                                </div>
-                            </div>
-
-                            {/* Mort subite (temps réduit) */}
-                            <div className="flex flex-col gap-3">
                                 <div className="da-minijeux-settings-row">
-                                    <label htmlFor="bomb-sudden-death" className="da-minijeux-field-label">
-                                        Mort subite (temps réduit)
-                                    </label>
+                                    <div className="min-w-0">
+                                        <span className="da-minijeux-field-label">Mode Solo (Robot Crâ-Mée)</span>
+                                        <p id="bomb-solo-help" className="da-minijeux-settings-help">
+                                            Permet de jouer seul contre un bot. Une partie solo n&apos;est jamais classée.
+                                        </p>
+                                    </div>
                                     <button
-                                        id="bomb-sudden-death"
+                                        id="bomb-solo-mode"
                                         type="button"
                                         role="switch"
-                                        aria-checked={!!gameState.config?.suddenDeathEnabled}
-                                        aria-label="Mort subite"
+                                        aria-checked={!!activeConfig?.isSoloMode}
+                                        aria-label="Mode Solo (Robot Crâ-Mée)"
+                                        aria-describedby="bomb-solo-help"
                                         onClick={(e) => {
                                             e.preventDefault();
                                             e.stopPropagation();
-                                            handleUpdateConfig({ suddenDeathEnabled: !gameState.config?.suddenDeathEnabled });
+                                            applyConfigPatch({ isSoloMode: !activeConfig?.isSoloMode }, "discrete");
                                         }}
                                         className="da-minijeux-switch"
                                     >
                                         <span />
                                     </button>
                                 </div>
-                                {gameState.config?.suddenDeathEnabled && (
+                            </section>
+
+                            <section className="da-minijeux-settings-panel" aria-labelledby="bomb-settings-rhythm-title">
+                                <div className="da-minijeux-settings-head">
+                                    <h3 id="bomb-settings-rhythm-title" className="da-minijeux-settings-title">
+                                        <Timer size={14} aria-hidden="true" />
+                                        Rythme de la partie
+                                    </h3>
+                                </div>
+
+                                <div className="da-minijeux-field">
+                                    <div className="da-minijeux-field-head">
+                                        <label htmlFor="bomb-starting-lives" className="da-minijeux-field-label">Vies de départ</label>
+                                        <span className="da-minijeux-field-value">
+                                            {activeConfig?.startingLives ?? 3}
+                                            <Heart size={12} fill="currentColor" aria-hidden="true" />
+                                        </span>
+                                    </div>
+                                    <input
+                                        id="bomb-starting-lives"
+                                        type="range"
+                                        min={BOMB_CONFIG_BOUNDS.startingLives.min}
+                                        max={BOMB_CONFIG_BOUNDS.startingLives.max}
+                                        step="1"
+                                        value={activeConfig?.startingLives ?? 3}
+                                        aria-valuetext={`${activeConfig?.startingLives ?? 3} ${((activeConfig?.startingLives ?? 3) > 1) ? "vies" : "vie"}`}
+                                        aria-describedby="bomb-starting-lives-help"
+                                        onChange={(e) => {
+                                            e.stopPropagation();
+                                            applyConfigPatch({ startingLives: parseInt(e.target.value, 10) });
+                                        }}
+                                        {...configSliderInteraction}
+                                        className="da-minijeux-range"
+                                    />
+                                    <div className="da-minijeux-range-scale" aria-hidden="true">
+                                        <span>{BOMB_CONFIG_BOUNDS.startingLives.min}</span>
+                                        <span>{BOMB_CONFIG_BOUNDS.startingLives.max}</span>
+                                    </div>
+                                    <p id="bomb-starting-lives-help" className="da-minijeux-settings-help">
+                                        Nombre de vies avant l&apos;élimination. Chaque explosion retire une vie.
+                                    </p>
+                                </div>
+
+                                <div className="da-minijeux-field">
+                                    <div className="da-minijeux-field-head">
+                                        <label htmlFor="bomb-turn-time" className="da-minijeux-field-label">Temps par tour</label>
+                                        <span className="da-minijeux-field-value">{activeConfig?.turnTime ?? 12}s</span>
+                                    </div>
+                                    <input
+                                        id="bomb-turn-time"
+                                        type="range"
+                                        min={BOMB_CONFIG_BOUNDS.turnTime.min}
+                                        max={BOMB_CONFIG_BOUNDS.turnTime.max}
+                                        step="1"
+                                        value={activeConfig?.turnTime ?? 12}
+                                        aria-valuetext={`${activeConfig?.turnTime ?? 12} secondes`}
+                                        aria-describedby="bomb-turn-time-help"
+                                        onChange={(e) => {
+                                            e.stopPropagation();
+                                            applyConfigPatch({ turnTime: parseInt(e.target.value, 10) });
+                                        }}
+                                        {...configSliderInteraction}
+                                        className="da-minijeux-range"
+                                    />
+                                    <div className="da-minijeux-range-scale" aria-hidden="true">
+                                        <span>{BOMB_CONFIG_BOUNDS.turnTime.min} s</span>
+                                        <span>{BOMB_CONFIG_BOUNDS.turnTime.max} s</span>
+                                    </div>
+                                    <p id="bomb-turn-time-help" className="da-minijeux-settings-help">
+                                        Durée maximale de la mèche au début d&apos;un tour, avant la mort subite.
+                                    </p>
+                                </div>
+
+                                <div className="da-minijeux-field">
+                                    <div className="da-minijeux-field-head">
+                                        <label htmlFor="bomb-min-turn" className="da-minijeux-field-label">Mèche minimale transmise</label>
+                                        <span className="da-minijeux-field-value">{activeConfig?.minTurnDuration ?? 2}s</span>
+                                    </div>
+                                    <input
+                                        id="bomb-min-turn"
+                                        type="range"
+                                        min={BOMB_CONFIG_BOUNDS.minTurnDuration.min}
+                                        max={BOMB_CONFIG_BOUNDS.minTurnDuration.max}
+                                        step="1"
+                                        value={activeConfig?.minTurnDuration ?? 2}
+                                        aria-valuetext={`${activeConfig?.minTurnDuration ?? 2} secondes`}
+                                        aria-describedby="bomb-min-turn-help"
+                                        onChange={(e) => {
+                                            e.stopPropagation();
+                                            applyConfigPatch({ minTurnDuration: parseInt(e.target.value, 10) });
+                                        }}
+                                        {...configSliderInteraction}
+                                        className="da-minijeux-range"
+                                    />
+                                    <div className="da-minijeux-range-scale" aria-hidden="true">
+                                        <span>{BOMB_CONFIG_BOUNDS.minTurnDuration.min} s</span>
+                                        <span>{BOMB_CONFIG_BOUNDS.minTurnDuration.max} s</span>
+                                    </div>
+                                    <p id="bomb-min-turn-help" className="da-minijeux-settings-help">
+                                        Temps minimal conservé par le joueur suivant quand la bombe est transmise.
+                                    </p>
+                                </div>
+                            </section>
+
+                            <section className="da-minijeux-settings-panel" aria-labelledby="bomb-settings-words-title">
+                                <div className="da-minijeux-settings-head">
+                                    <h3 id="bomb-settings-words-title" className="da-minijeux-settings-title">
+                                        <Sparkles size={14} aria-hidden="true" />
+                                        Mots et difficulté
+                                    </h3>
+                                </div>
+
+                                <div className="da-minijeux-field">
+                                    <span id="bomb-syllable-label" className="da-minijeux-field-label">Difficulté des syllabes</span>
+                                    <div className="da-minijeux-choice-row" data-inline="true" role="group" aria-labelledby="bomb-syllable-label">
+                                        {([
+                                            { id: 'easy', label: 'Facile' },
+                                            { id: 'medium', label: 'Normal' },
+                                            { id: 'hard', label: 'Expert' },
+                                        ] as const).map(level => (
+                                            <button
+                                                key={level.id}
+                                                type="button"
+                                                aria-pressed={activeConfig?.syllableDifficulty === level.id}
+                                                onClick={(e) => {
+                                                    e.preventDefault();
+                                                    e.stopPropagation();
+                                                    applyConfigPatch({ syllableDifficulty: level.id }, "discrete");
+                                                }}
+                                                className="da-minijeux-choice"
+                                            >
+                                                <span>{level.label}</span>
+                                                {activeConfig?.syllableDifficulty === level.id && <Check size={13} aria-hidden="true" />}
+                                            </button>
+                                        ))}
+                                    </div>
+                                    <p className="da-minijeux-settings-help">
+                                        La difficulté des syllabes monte par paliers au fil des échanges ; « Expert » reste exigeant du début à la fin.
+                                    </p>
+                                </div>
+
+                                <div className="da-minijeux-field">
+                                    <span id="bomb-dictionary-label" className="da-minijeux-field-label">Mode Dictionnaire</span>
+                                    <div className="da-minijeux-choice-row" role="group" aria-labelledby="bomb-dictionary-label">
+                                        {([
+                                            { id: 'dofus', label: 'Strict (Dofus Items & Mobs)' },
+                                            { id: 'mixed', label: 'Mixte (Dofus + Dictionnaire FR)' },
+                                            { id: 'fr', label: 'Général (FR Uniquement)' }
+                                        ] as const).map(mode => (
+                                            <button
+                                                key={mode.id}
+                                                type="button"
+                                                aria-pressed={activeConfig?.dictionaryMode === mode.id}
+                                                onClick={(e) => {
+                                                    e.preventDefault();
+                                                    e.stopPropagation();
+                                                    applyConfigPatch({ dictionaryMode: mode.id }, "discrete");
+                                                }}
+                                                className="da-minijeux-choice"
+                                            >
+                                                <span>{mode.label}</span>
+                                                {activeConfig?.dictionaryMode === mode.id && <Check size={13} aria-hidden="true" />}
+                                            </button>
+                                        ))}
+                                    </div>
+                                    <p className="da-minijeux-settings-help">
+                                        Strict : noms Dofus uniquement. Mixte : Dofus et mots français courants. Général : français uniquement.
+                                    </p>
+                                </div>
+                            </section>
+
+                            <section className="da-minijeux-settings-panel" aria-labelledby="bomb-settings-sudden-title">
+                                <div className="da-minijeux-settings-head">
+                                    <h3 id="bomb-settings-sudden-title" className="da-minijeux-settings-title">
+                                        <Zap size={14} aria-hidden="true" />
+                                        Mort subite
+                                    </h3>
+                                </div>
+                                <div className="da-minijeux-settings-row">
+                                    <div className="min-w-0">
+                                        <span className="da-minijeux-field-label">Mort subite (temps réduit)</span>
+                                        <p id="bomb-sudden-help" className="da-minijeux-settings-help">
+                                            Quand il ne reste que deux joueurs, la mèche maximale est réduite de 30 % après le nombre d&apos;échanges choisi.
+                                        </p>
+                                    </div>
+                                    <button
+                                        id="bomb-sudden-death"
+                                        type="button"
+                                        role="switch"
+                                        aria-checked={!!activeConfig?.suddenDeathEnabled}
+                                        aria-label="Mort subite"
+                                        aria-describedby="bomb-sudden-help"
+                                        onClick={(e) => {
+                                            e.preventDefault();
+                                            e.stopPropagation();
+                                            applyConfigPatch({ suddenDeathEnabled: !activeConfig?.suddenDeathEnabled }, "discrete");
+                                        }}
+                                        className="da-minijeux-switch"
+                                    >
+                                        <span />
+                                    </button>
+                                </div>
+                                {activeConfig?.suddenDeathEnabled && (
                                     <div className="da-minijeux-field">
                                         <div className="da-minijeux-field-head">
                                             <label htmlFor="bomb-sudden-exchanges" className="da-minijeux-field-label">
                                                 Échanges avant réduction
                                             </label>
-                                            <span className="da-minijeux-field-value">{gameState.config.suddenDeathExchanges}</span>
+                                            <span className="da-minijeux-field-value">{activeConfig?.suddenDeathExchanges ?? 12}</span>
                                         </div>
                                         <input
                                             id="bomb-sudden-exchanges"
                                             type="range"
-                                            min="5"
-                                            max="40"
+                                            min={BOMB_CONFIG_BOUNDS.suddenDeathExchanges.min}
+                                            max={BOMB_CONFIG_BOUNDS.suddenDeathExchanges.max}
                                             step="1"
-                                            value={gameState.config.suddenDeathExchanges}
+                                            value={activeConfig?.suddenDeathExchanges ?? 12}
+                                            aria-valuetext={`${activeConfig?.suddenDeathExchanges ?? 12} échanges`}
+                                            aria-describedby="bomb-sudden-exchanges-help"
                                             onChange={(e) => {
                                                 e.stopPropagation();
-                                                handleUpdateConfig({ suddenDeathExchanges: parseInt(e.target.value, 10) });
+                                                applyConfigPatch({ suddenDeathExchanges: parseInt(e.target.value, 10) });
                                             }}
+                                            {...configSliderInteraction}
                                             className="da-minijeux-range"
                                         />
+                                        <div className="da-minijeux-range-scale" aria-hidden="true">
+                                            <span>{BOMB_CONFIG_BOUNDS.suddenDeathExchanges.min}</span>
+                                            <span>{BOMB_CONFIG_BOUNDS.suddenDeathExchanges.max}</span>
+                                        </div>
+                                        <p id="bomb-sudden-exchanges-help" className="da-minijeux-settings-help">
+                                            Nombre d&apos;échanges entre les deux derniers joueurs avant l&apos;activation de la mort subite.
+                                        </p>
                                     </div>
                                 )}
-                            </div>
-
-                            {/* Dictionary Mode */}
-                            <div className="da-minijeux-field">
-                                <span className="da-minijeux-field-label">Mode Dictionnaire</span>
-                                <div className="da-minijeux-choice-row">
-                                    {[
-                                        { id: 'dofus', label: 'Strict (Dofus Items & Mobs)' },
-                                        { id: 'mixed', label: 'Mixte (Dofus + Dictionnaire FR)' },
-                                        { id: 'fr', label: 'Général (FR Uniquement)' }
-                                    ].map(mode => (
-                                        <button
-                                            key={mode.id}
-                                            type="button"
-                                            aria-pressed={gameState.config?.dictionaryMode === mode.id}
-                                            onClick={(e) => {
-                                                e.preventDefault();
-                                                e.stopPropagation();
-                                                handleUpdateConfig({ dictionaryMode: mode.id });
-                                            }}
-                                            className="da-minijeux-choice"
-                                        >
-                                            {mode.label}
-                                        </button>
-                                    ))}
-                                </div>
-                            </div>
+                            </section>
                         </div>
 
                         <div className="da-minijeux-dialog-foot">
@@ -1859,7 +2068,7 @@ export default function BombGame({
                                 onClick={(e) => {
                                     e.preventDefault();
                                     e.stopPropagation();
-                                    setShowOptions(false);
+                                    closeOptionsModal();
                                     handleStartGame();
                                 }}
                                 disabled={!allReady}
@@ -1875,7 +2084,7 @@ export default function BombGame({
                                 onClick={(e) => {
                                     e.preventDefault();
                                     e.stopPropagation();
-                                    setShowOptions(false);
+                                    closeOptionsModal();
                                 }}
                                 className="da-minijeux-btn"
                                 data-variant="ghost"
@@ -1891,62 +2100,92 @@ export default function BombGame({
                     <MiniGameDialog
                         open
                         titleId="bomb-audio-title"
+                        descriptionId="bomb-audio-desc"
+                        className="da-minijeux-dialog-settings"
                         onClose={() => setShowAudioSettings(false)}
                     >
-                        <div className="da-minijeux-dialog-head">
-                            <h3 id="bomb-audio-title" className="da-minijeux-dialog-title">
-                                <Volume2 size={18} aria-hidden="true" />
-                                Audio
-                            </h3>
-                            <button
-                                type="button"
-                                onClick={() => setShowAudioSettings(false)}
-                                className="da-minijeux-iconbtn"
-                                aria-label="Fermer les paramètres audio"
-                            >
-                                <XCircle size={18} aria-hidden="true" />
-                            </button>
-                        </div>
+                        <MiniGameHeader
+                            as="h2"
+                            headingId="bomb-audio-title"
+                            className="da-minijeux-dialog-head"
+                            icon={<Volume2 size={20} aria-hidden="true" />}
+                            kicker="Sigil-Bomb · Préférences locales"
+                            title="Audio"
+                            actions={(
+                                <button
+                                    type="button"
+                                    onClick={() => setShowAudioSettings(false)}
+                                    className="da-minijeux-iconbtn"
+                                    aria-label="Fermer les paramètres audio"
+                                >
+                                    <XCircle size={18} aria-hidden="true" />
+                                </button>
+                            )}
+                        />
 
                         <div className="da-minijeux-dialog-body">
-                            {/* Master Volume */}
-                            <div className="da-minijeux-field">
-                                <div className="da-minijeux-field-head">
-                                    <label htmlFor="bomb-master-volume" className="da-minijeux-field-label">Volume Général</label>
-                                    <span className="da-minijeux-field-value">{Math.round(masterVolume * 100)}%</span>
+                            <p id="bomb-audio-desc" className="da-minijeux-settings-intro">
+                                Ces volumes restent enregistrés dans votre navigateur et ne modifient rien pour les autres joueurs.
+                            </p>
+                            <section className="da-minijeux-settings-panel" aria-labelledby="bomb-audio-levels-title">
+                                <div className="da-minijeux-settings-head">
+                                    <h3 id="bomb-audio-levels-title" className="da-minijeux-settings-title">
+                                        <Volume2 size={14} aria-hidden="true" />
+                                        Volumes
+                                    </h3>
                                 </div>
-                                <input
-                                    id="bomb-master-volume"
-                                    type="range"
-                                    min="0"
-                                    max="1"
-                                    step="0.05"
-                                    value={masterVolume}
-                                    onChange={(e) => setMasterVolume(parseFloat(e.target.value))}
-                                    className="da-minijeux-range"
-                                />
-                            </div>
+                                <div className="da-minijeux-field">
+                                    <div className="da-minijeux-field-head">
+                                        <label htmlFor="bomb-master-volume" className="da-minijeux-field-label">Volume Général</label>
+                                        <span className="da-minijeux-field-value">{Math.round(masterVolume * 100)}%</span>
+                                    </div>
+                                    <input
+                                        id="bomb-master-volume"
+                                        type="range"
+                                        min="0"
+                                        max="1"
+                                        step="0.05"
+                                        value={masterVolume}
+                                        aria-valuetext={`${Math.round(masterVolume * 100)} %`}
+                                        aria-describedby="bomb-master-volume-help"
+                                        onChange={(e) => setMasterVolume(parseFloat(e.target.value))}
+                                        className="da-minijeux-range"
+                                    />
+                                    <div className="da-minijeux-range-scale" aria-hidden="true">
+                                        <span>0 %</span>
+                                        <span>100 %</span>
+                                    </div>
+                                    <p id="bomb-master-volume-help" className="da-minijeux-settings-help">
+                                        Règle le volume global des effets sonores de Sigil-Bomb.
+                                    </p>
+                                </div>
 
-                            {/* Tick Volume specifically */}
-                            <div className="da-minijeux-field">
-                                <div className="da-minijeux-field-head">
-                                    <label htmlFor="bomb-tick-volume" className="da-minijeux-field-label">Volume du Tic-Tac</label>
-                                    <span className="da-minijeux-field-value">{Math.round(tickVolume * 100)}%</span>
+                                <div className="da-minijeux-field">
+                                    <div className="da-minijeux-field-head">
+                                        <label htmlFor="bomb-tick-volume" className="da-minijeux-field-label">Volume du Tic-Tac</label>
+                                        <span className="da-minijeux-field-value">{Math.round(tickVolume * 100)}%</span>
+                                    </div>
+                                    <input
+                                        id="bomb-tick-volume"
+                                        type="range"
+                                        min="0"
+                                        max="1"
+                                        step="0.05"
+                                        value={tickVolume}
+                                        aria-valuetext={`${Math.round(tickVolume * 100)} %`}
+                                        aria-describedby="bomb-tick-volume-help"
+                                        onChange={(e) => setTickVolume(parseFloat(e.target.value))}
+                                        className="da-minijeux-range"
+                                    />
+                                    <div className="da-minijeux-range-scale" aria-hidden="true">
+                                        <span>0 %</span>
+                                        <span>100 %</span>
+                                    </div>
+                                    <p id="bomb-tick-volume-help" className="da-minijeux-settings-help">
+                                        Ajuste spécifiquement le bruit du temps qui s&apos;écoule et le tic-tac d&apos;urgence.
+                                    </p>
                                 </div>
-                                <input
-                                    id="bomb-tick-volume"
-                                    type="range"
-                                    min="0"
-                                    max="1"
-                                    step="0.05"
-                                    value={tickVolume}
-                                    onChange={(e) => setTickVolume(parseFloat(e.target.value))}
-                                    className="da-minijeux-range"
-                                />
-                                <p className="da-minijeux-kicker">
-                                    Ajuste spécifiquement le bruit du temps qui s&apos;écoule.
-                                </p>
-                            </div>
+                            </section>
                         </div>
 
                         <div className="da-minijeux-dialog-foot">

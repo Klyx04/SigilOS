@@ -434,3 +434,131 @@ describe("Sigil-Bomb — lobby de création, préparation de salle et plateau Go
         expect(styledBlock).toContain('[data-da="wakfu"] .da-minijeux-bomb,');
     });
 });
+
+describe("Sigil-Bomb — réglages de salon et garde-fous de manche", () => {
+    function makeLobbyRoom() {
+        const { io, emit } = makeIo();
+        const room = new SigilBombRoom(io, { id: "room-lobby", guildId: "guild-test" });
+        (room as any).players = [
+            {
+                id: "s1", userId: "u1", userName: "Alice", lives: 3, isConnected: true,
+                isSpectator: false, wordsFound: 0, score: 0, combo: 0, alphabet: [],
+                isReady: true, isBot: false,
+            },
+            {
+                id: "s2", userId: "u2", userName: "Bob", lives: 3, isConnected: true,
+                isSpectator: false, wordsFound: 0, score: 0, combo: 0, alphabet: [],
+                isReady: true, isBot: false,
+            },
+        ];
+        (room as any).hostId = "s1";
+        (room as any).hostUserId = "u1";
+        return { room, emit };
+    }
+
+    it("applique tous les réglages valides (dont solo + bot) et borne les valeurs sales", () => {
+        const { room } = makeLobbyRoom();
+        try {
+            (room as any).updateConfig("s1", {
+                startingLives: 9,
+                turnTime: 25,
+                dictionaryMode: "fr",
+                syllableDifficulty: "hard",
+                minWordLength: 12,
+                isSoloMode: true,
+                minTurnDuration: 10,
+                suddenDeathEnabled: true,
+                suddenDeathExchanges: 40,
+            });
+            const cfg = (room as any).config;
+            expect(cfg).toMatchObject({
+                startingLives: 9,
+                turnTime: 25,
+                dictionaryMode: "fr",
+                syllableDifficulty: "hard",
+                minWordLength: 12,
+                isSoloMode: true,
+                minTurnDuration: 10,
+                suddenDeathEnabled: true,
+                suddenDeathExchanges: 40,
+            });
+            expect((room as any).players.some((p: any) => p.isBot)).toBe(true);
+            expect((room as any).players.every((p: any) => p.lives === 9)).toBe(true);
+
+            // Un non-hôte ne modifie rien.
+            (room as any).updateConfig("s2", { turnTime: 5 });
+            expect((room as any).config.turnTime).toBe(25);
+
+            // La salle borne elle-même défensivement (le schéma Zod le fait déjà en amont).
+            (room as any).updateConfig("s1", {
+                turnTime: 999,
+                startingLives: 0,
+                minTurnDuration: 0,
+                suddenDeathExchanges: 100,
+            });
+            expect((room as any).config).toMatchObject({
+                turnTime: 25,
+                startingLives: 1,
+                minTurnDuration: 1,
+                suddenDeathExchanges: 40,
+            });
+        } finally {
+            room.destroy();
+        }
+    });
+
+    it("refuse updateConfig, startGame et restart en pleine manche ; restart seulement sur GAME_END", () => {
+        const { room } = seedRoom();
+        try {
+            expect((room as any).state).toBe("PLAYING");
+            (room as any).updateConfig("s1", { turnTime: 25 });
+            expect((room as any).config.turnTime).toBe(12);
+
+            (room as any).startGame("s1");
+            expect((room as any).state).toBe("PLAYING");
+
+            (room as any).restartByHost("s1");
+            expect((room as any).state).toBe("PLAYING");
+
+            (room as any).state = "GAME_END";
+            (room as any).restartByHost("s1");
+            expect((room as any).state).toBe("LOBBY");
+        } finally {
+            room.destroy();
+        }
+    });
+
+    it("ne diffuse la frappe que pour le porteur de la bombe et tronque le payload", () => {
+        const { room, emit } = seedRoom();
+        try {
+            emit.mockClear();
+            (room as any).handleTyping("s2", "TRICHE");
+            expect(emit).not.toHaveBeenCalled();
+
+            (room as any).handleTyping("s1", `A\nB${"C".repeat(50)}`);
+            const typing = emit.mock.calls.find((call) => call[0] === "bomb:typing-update")?.[1];
+            expect(typing).toBeTruthy();
+            expect(typing.playerId).toBe("s1");
+            expect(typing.text.length).toBeLessThanOrEqual(30);
+            expect(typing.text).not.toContain("\n");
+        } finally {
+            room.destroy();
+        }
+    });
+
+    it("syncStateTo répond au seul demandeur sans diffuser à toute la salle", () => {
+        const { room, emit } = seedRoom();
+        try {
+            emit.mockClear();
+            const socket = { emit: vi.fn() };
+            room.syncStateTo(socket as any);
+            expect(socket.emit).toHaveBeenCalledWith(
+                "bomb:sync",
+                expect.objectContaining({ id: "room-test", state: "PLAYING" }),
+            );
+            expect(emit).not.toHaveBeenCalled();
+        } finally {
+            room.destroy();
+        }
+    });
+});

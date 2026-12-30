@@ -50,7 +50,7 @@ et rien d'autre. Si le rang et le sujet divergent, c'est le sujet qui gagne — 
 | Brique | Quand elle est chargée | Coût | À quoi elle sert ici |
 |---|---|---|---|
 | **Rules** | **Toujours**, à chaque message | Permanent | Les invariants : sécurité, conventions, hygiène |
-| **Skills** | **À la demande** (métadonnées ~1 100 tokens au démarrage pour 13 skills) | Quasi nul au repos | Les procédures répétitives (PR, migration, cron, Sentry) |
+| **Skills** | **À la demande** (métadonnées ~1 100 tokens au démarrage pour 16 skills) | Quasi nul au repos | Les procédures répétitives (PR, migration, cron, Sentry) |
 | **Garde-fous** | Sur chaque action, **sans LLM** (`opencode.json` → `permissions`) | **0 token** | Bloquer les secrets et les gestes irréversibles (bloquer, demander) |
 | **Workflows** | Dépréciés (ex-Cline) | — | **Ne pas utiliser** : migrer en Skills |
 
@@ -62,9 +62,9 @@ en archive et ne s'ouvre qu'à la demande.
 
 **Budgets gardés (16/12/2026)** : `tests/unit/harness-config.test.ts` borne `AGENTS.md` (≤ 200 lignes,
 ≤ 16 Kio), `AGENTS.md` + routeurs de zone (≤ 18 Kio), chaque règle (≤ 50 lignes), le total des règles
-(≤ 14 Kio) et les métadonnées des skills (≤ 6 000 caractères). Mesure au 20/12/2026 : `AGENTS.md`
-152 lignes / 15 003 octets ; 7 règles 178 lignes / 11 958 octets ; 13 skills 4 628 caractères de
-frontmatter (~1,1 k tokens au repos).
+(≤ 14 Kio) et les métadonnées des skills (≤ 6 000 caractères). Mesure au 30/12/2026 : `AGENTS.md`
+199 lignes / 16 114 octets ; 7 règles 187 lignes / 13 010 octets ; 16 skills 5 715 caractères de
+frontmatter (~1,4 k tokens au repos).
 
 ## 2. Baseline mesurée le 19/10/2026 (avant ce lot)
 
@@ -99,7 +99,7 @@ docs/agents/rules/
 ├── 05-runtime.md                 règles runtime Node (paths: .nvmrc, package.json, Dockerfile*, workflows)
 ├── 06-discord.md                 règles Discord (paths: src/app/api/discord/**, src/server/discord.ts, tickets…)
 └── 07-vps.md                     règles VPS (paths: scripts/agent-ro.sh, docs VPS)
-.agents/skills/                   13 skills (voir §5) — source unique versionnée
+.agents/skills/                   16 skills (voir §5) — source unique versionnée
 opencode.json                     adaptateur OpenCode : skills, permissions, watcher, worktree, MCP
 scripts/harness-links.mjs         lien local .claude/skills (portabilité)
 .opencode/commands/
@@ -144,6 +144,7 @@ test vérifie que chaque geste dangereux y est couvert.
 | `illustrations-gouache` | toute illustration / visuel d'ambiance (landing, pages publiques, modules internes) | la production d'illustrations originales (jamais d'art Ankama), les formats et tailles variés selon le support, le pipeline SVG → WebP sans métadonnées et les règles de voile lisible |
 | `responsive` | toute UI, layout, page, composant, classe Tailwind ou bug d'affichage mobile/tablette/desktop | `.agents/skills/responsive/` — les 8 règles non négociables (mobile-first, aucune largeur fixe, `svh`/`dvh`, reflow à 320 px) **et** la vérification obligatoire 390 / 768 / 1 024 / 1 440 + zoom 200 % ; cliquet `tests/unit/responsive-guard.test.ts` |
 | `metamob-api` | tout appel Metamob (routes, schémas Zod, échanges, propositions) | la vérification de la doc officielle + `scripts/check-metamob-api.mjs` |
+| `copilote-recherche` | toute évolution du copilote de recherche (Ctrl+K, `src/lib/search/**`, `src/server/search/**`, route, UI, tests) | la checklist contrat → outil → routeur → Prisma régénéré, les invariants fail-closed du module et la mesure avant correction |
 | `vps-ops` | toute action VPS (lecture bêta, deploy-beta après CI verte, dump, archive Rush, vérification) | les clés dédiées à commande forcée (`sigilos-agent-ro2`, `sigilos-agent-ops`) avec `IdentitiesOnly=yes`, le journal `agent-ops.log`, le conteneur `ops-*`, le dry-run avant `--apply`, la sauvegarde et la preuve avant/après |
 
 Emplacement : **`.agents/skills/<nom>/SKILL.md`** (versionné). Le `name` doit être **identique au nom du

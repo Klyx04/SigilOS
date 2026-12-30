@@ -244,72 +244,73 @@ export async function getDofusListWithProgress(guildId: string, characterName: s
     if (!ctx.isMember) return { success: false, error: "Accès refusé" };
 
     try {
-        // Fetch all Dofus items ordered by display order
-        const items = await db.dofusItem.findMany({
-            orderBy: { displayOrder: "asc" },
-            select: {
-                id: true,
-                slug: true,
-                name: true,
-                nameShort: true,
-                element: true,
-                rarity: true,
-                isPrimordial: true,
-                isSylvestreReq: true,
-                isMeta: true,
-                bonusSummary: true,
-                filterCategory: true,
-                filterSubCategory: true,
-                levelRecommended: true,
-                imageUrl: true,
-                color: true,
-                displayOrder: true,
-                description: true,
-                successName: true,
-                questChains: {
-                    include: {
-                        entries: {
-                            // Succès imbriqués : seules les quêtes jouables comptent
-                            // dans la progression (un succès conteneur n'est pas une étape).
-                            where: { isOptional: false, entryKind: QUEST_KIND },
-                            select: { id: true, weight: true },
+        // Trois lectures indépendantes : une seule attente.
+        const [items, questProgress, profile] = await Promise.all([
+            // Fetch all Dofus items ordered by display order
+            db.dofusItem.findMany({
+                orderBy: { displayOrder: "asc" },
+                select: {
+                    id: true,
+                    slug: true,
+                    name: true,
+                    nameShort: true,
+                    element: true,
+                    rarity: true,
+                    isPrimordial: true,
+                    isSylvestreReq: true,
+                    isMeta: true,
+                    bonusSummary: true,
+                    filterCategory: true,
+                    filterSubCategory: true,
+                    levelRecommended: true,
+                    imageUrl: true,
+                    color: true,
+                    displayOrder: true,
+                    description: true,
+                    successName: true,
+                    questChains: {
+                        include: {
+                            entries: {
+                                // Succès imbriqués : seules les quêtes jouables comptent
+                                // dans la progression (un succès conteneur n'est pas une étape).
+                                where: { isOptional: false, entryKind: QUEST_KIND },
+                                select: { id: true, weight: true },
+                            },
                         },
                     },
+                    playerProgress: ctx.profileId
+                        ? {
+                              where: { profileId: ctx.profileId, characterName },
+                              select: { isObtained: true, obtainedAt: true, completionPercent: true, notes: true },
+                              take: 1,
+                          }
+                        : false,
                 },
-                playerProgress: ctx.profileId
-                    ? {
-                          where: { profileId: ctx.profileId, characterName },
-                          select: { isObtained: true, obtainedAt: true, completionPercent: true, notes: true },
-                          take: 1,
-                      }
-                    : false,
-            },
-        });
+            }),
+            // Fetch quest progress for current user
+            ctx.profileId
+                ? db.playerDofusQuestProgress.findMany({
+                      where: {
+                          profileId: ctx.profileId,
+                          guildId,
+                          characterName,
+                      },
+                      select: { questId: true, status: true },
+                  })
+                : Promise.resolve([]),
+            // Fetch user profile for special progress (Ocre/Metamob)
+            ctx.profileId
+                ? db.userProfile.findUnique({
+                      where: { id: ctx.profileId },
+                      select: { ocreProgressSnapshot: true }
+                  })
+                : Promise.resolve(null),
+        ]);
 
-        // Fetch quest progress for current user
         const questProgressMap: Map<string, DofusQuestStatus> = new Map();
-        if (ctx.profileId) {
-            const questProgress = await db.playerDofusQuestProgress.findMany({
-                where: {
-                    profileId: ctx.profileId,
-                    guildId,
-                    characterName,
-                },
-                select: { questId: true, status: true },
-            });
-            questProgress.forEach((qp: any) => {
-                questProgressMap.set(qp.questId, qp.status);
-            });
-        }
-
-        // Fetch user profile for special progress (Ocre/Metamob)
-        let profile = null;
-        if (ctx.profileId) {
-            profile = await db.userProfile.findUnique({
-                where: { id: ctx.profileId },
-                select: { ocreProgressSnapshot: true }
-            });
-        }
+        questProgress.forEach((qp: any) => {
+            questProgressMap.set(qp.questId, qp.status);
+        });
 
         const result: DofusItemWithProgress[] = items.map((item: any) => {
             const progress = item.playerProgress?.[0];
@@ -751,19 +752,56 @@ export async function getGuildDofusStats(guildId: string): Promise<{
 
         const internalGuildId = guildConfig.id;
 
-        const memberProfiles = await db.userProfile.findMany({
-            where: { guildId: internalGuildId, status: "ACTIVE" },
-            select: {
-                id: true,
-                discordNickname: true,
-                pseudoDofus: true,
-                altPseudos: true,
-                metamobPseudo: true,
-                ocreProgressSnapshot: true,
-                user: { select: { image: true } },
-            },
-            orderBy: { discordNickname: "asc" },
-        });
+        // Quatre lectures indépendantes (une fois l'id interne résolu) : une seule attente.
+        const [memberProfiles, dofusItems, allProgress, activeQuests] = await Promise.all([
+            db.userProfile.findMany({
+                where: { guildId: internalGuildId, status: "ACTIVE" },
+                select: {
+                    id: true,
+                    discordNickname: true,
+                    pseudoDofus: true,
+                    altPseudos: true,
+                    metamobPseudo: true,
+                    ocreProgressSnapshot: true,
+                    user: { select: { image: true } },
+                },
+                orderBy: { discordNickname: "asc" },
+            }),
+            (db as any).dofusItem.findMany({
+                orderBy: { displayOrder: "asc" },
+                select: {
+                    id: true,
+                    slug: true,
+                    name: true,
+                    nameShort: true,
+                    color: true,
+                    imageUrl: true,
+                    filterCategory: true,
+                },
+            }),
+            // Tous les personnages (PRINCIPAL + mules), pas seulement le principal.
+            (db as any).playerDofusProgress.findMany({
+                where: { guildId: internalGuildId },
+                include: {
+                    profile: {
+                        select: {
+                            id: true,
+                            discordNickname: true,
+                            pseudoDofus: true,
+                            metamobPseudo: true,
+                            ocreProgressSnapshot: true,
+                            user: { select: { image: true } },
+                        },
+                    },
+                },
+            }),
+            (db as any).playerDofusQuestProgress.findMany({
+                where: { guildId: internalGuildId, status: "IN_PROGRESS" },
+                include: {
+                    quest: { select: { id: true, name: true, chain: { select: { dofusId: true } } } },
+                },
+            }),
+        ]);
         const totalMembers = memberProfiles.length;
         const profileById = new Map<string, any>(memberProfiles.map((p: any) => [p.id, p]));
 
@@ -782,43 +820,7 @@ export async function getGuildDofusStats(guildId: string): Promise<{
         const charactersByProfile = new Map<string, MemberCharacterSummary[]>();
         for (const p of memberProfiles as any[]) charactersByProfile.set(p.id, characterListFor(p));
 
-        const dofusItems = await (db as any).dofusItem.findMany({
-            orderBy: { displayOrder: "asc" },
-            select: {
-                id: true,
-                slug: true,
-                name: true,
-                nameShort: true,
-                color: true,
-                imageUrl: true,
-                filterCategory: true,
-            },
-        });
         const dofusById = new Map<string, any>(dofusItems.map((d: any) => [d.id, d]));
-
-        // Tous les personnages (PRINCIPAL + mules), pas seulement le principal.
-        const allProgress = await (db as any).playerDofusProgress.findMany({
-            where: { guildId: internalGuildId },
-            include: {
-                profile: {
-                    select: {
-                        id: true,
-                        discordNickname: true,
-                        pseudoDofus: true,
-                        metamobPseudo: true,
-                        ocreProgressSnapshot: true,
-                        user: { select: { image: true } },
-                    },
-                },
-            },
-        });
-
-        const activeQuests = await (db as any).playerDofusQuestProgress.findMany({
-            where: { guildId: internalGuildId, status: "IN_PROGRESS" },
-            include: {
-                quest: { select: { id: true, name: true, chain: { select: { dofusId: true } } } },
-            },
-        });
 
         const questsByDofusCharacter = new Map<string, string[]>();
         for (const aq of activeQuests as any[]) {

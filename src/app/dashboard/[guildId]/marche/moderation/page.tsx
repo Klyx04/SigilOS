@@ -34,9 +34,8 @@ export default async function MarketModerationPage({ params }: { params: Promise
         listMarketReports(guildId, "ALL"),
         listWithdrawnMarketListings(guildId),
     ]);
-    const reports = reportsRes.success && reportsRes.data ? JSON.parse(JSON.stringify(reportsRes.data)) : [];
-    const withdrawn =
-        withdrawnRes.success && withdrawnRes.data ? JSON.parse(JSON.stringify(withdrawnRes.data)) : [];
+    const reports = reportsRes.success && reportsRes.data ? reportsRes.data : [];
+    const withdrawn = withdrawnRes.success && withdrawnRes.data ? withdrawnRes.data : [];
 
     return (
         <div {...DA_DASHBOARD_SCOPE} className="da-portal space-y-6 pb-12">

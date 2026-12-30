@@ -16,8 +16,7 @@ interface CalendarPageProps {
 }
 
 export default async function CalendarPage({ params }: CalendarPageProps) {
-    const { guildId } = await params;
-    const session = await auth();
+    const [{ guildId }, session] = await Promise.all([params, auth()]);
 
     if (!session?.user?.id) {
         redirect("/login");
@@ -38,30 +37,31 @@ export default async function CalendarPage({ params }: CalendarPageProps) {
 
     const canManage = ctx.canManageCalendar;
 
-    // Fetch Discord Config for the guild
+    // Deux lectures indépendantes : config Discord de la guilde + personnages du membre.
     const { db } = await import("@/lib/prisma");
-    const guildConfig = await db.guildConfig.findUnique({
-        where: { discordGuildId: guildId },
-        select: {
-            calendarNotifyChannelId: true,
-            raidNotifyChannelId: true,
-            raidGigalodonNotifyChannelId: true,
-            raidSanctuaireNotifyChannelId: true,
-        }
-    });
+    const [guildConfig, myProfile] = await Promise.all([
+        db.guildConfig.findUnique({
+            where: { discordGuildId: guildId },
+            select: {
+                calendarNotifyChannelId: true,
+                raidNotifyChannelId: true,
+                raidGigalodonNotifyChannelId: true,
+                raidSanctuaireNotifyChannelId: true,
+            }
+        }),
+        // Personnages Dofus du membre (classe principale + secondaires) : alimente le
+        // raccourci « Mes personnages » des modales d'inscription — aucun autre usage.
+        db.userProfile.findFirst({
+            where: { userId: session.user.id, guild: { discordGuildId: guildId } },
+            select: { classe: true, classeSecondaires: true },
+        }),
+    ]);
     const discordChannels = {
         calendarNotifyChannelId: guildConfig?.calendarNotifyChannelId,
         raidNotifyChannelId: guildConfig?.raidNotifyChannelId,
         raidGigalodonNotifyChannelId: guildConfig?.raidGigalodonNotifyChannelId,
         raidSanctuaireNotifyChannelId: guildConfig?.raidSanctuaireNotifyChannelId,
     };
-
-    // Personnages Dofus du membre (classe principale + secondaires) : alimente le
-    // raccourci « Mes personnages » des modales d'inscription — aucun autre usage.
-    const myProfile = await db.userProfile.findFirst({
-        where: { userId: session.user.id, guild: { discordGuildId: guildId } },
-        select: { classe: true, classeSecondaires: true },
-    });
     const myCharacters = {
         main: myProfile?.classe ?? null,
         secondaries: Array.isArray(myProfile?.classeSecondaires)

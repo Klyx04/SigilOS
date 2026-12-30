@@ -19,11 +19,12 @@ export default async function ProfilePage({ params, searchParams }: {
     params: Promise<{ guildId: string }>;
     searchParams: Promise<{ tab?: string; vue?: string; search?: string }>;
 }) {
-    const session = await auth();
+    const [session, { guildId }, { tab: initialTab, vue, search: initialOcreSearch }] = await Promise.all([
+        auth(),
+        params,
+        searchParams,
+    ]);
     if (!session?.user) redirect("/");
-
-    const { guildId } = await params;
-    const { tab: initialTab, vue, search: initialOcreSearch } = await searchParams;
 
     // Fetch all data in parallel to avoid waterfalls
     const [userContext, profileResponse, statsResponse, guildConfig] = await Promise.all([
@@ -45,8 +46,12 @@ export default async function ProfilePage({ params, searchParams }: {
     // Le God plateforme garde l'accès (`bypassModules = isGod`).
     if (!userContext.isSuperAdmin) {
         const { isModuleLocked, isModuleEnabled } = await import("@/server/actions/module-actions");
-        if (await isModuleLocked(guildId, "profile")) redirect(`/dashboard/${guildId}`);
-        if (!(await isModuleEnabled(guildId, "profile"))) redirect(`/dashboard/${guildId}`);
+        const [locked, enabled] = await Promise.all([
+            isModuleLocked(guildId, "profile"),
+            isModuleEnabled(guildId, "profile"),
+        ]);
+        if (locked) redirect(`/dashboard/${guildId}`);
+        if (!enabled) redirect(`/dashboard/${guildId}`);
     }
 
     if (!profileResponse.success || !profileResponse.data) {
@@ -64,7 +69,10 @@ export default async function ProfilePage({ params, searchParams }: {
      * porte pas l'id de panoplie, et le catalogue complet n'a rien à faire côté client).
      * Sans ce contexte, `applyVariantsToBuild` refuse la variante (fail-closed, message explicite).
      */
-    const dofusBookLinks = await attachItemSetsToBuilds((profile.dofusBookLinks as any[]) || []);
+    const [dofusBookLinks, trialChecklistResult] = await Promise.all([
+        attachItemSetsToBuilds((profile.dofusBookLinks as any[]) || []),
+        vue === "essai" ? getMyTrialChecklist(guildId).catch(() => null) : Promise.resolve(null),
+    ]);
     const stats = statsResponse.success && statsResponse.data
         ? {
             ...statsResponse.data,
@@ -89,7 +97,6 @@ export default async function ProfilePage({ params, searchParams }: {
             }
         };
 
-    const trialChecklistResult = vue === "essai" ? await getMyTrialChecklist(guildId).catch(() => null) : null;
     const trialChecklist = trialChecklistResult?.success ? (trialChecklistResult.data ?? null) : null;
 
     return (

@@ -15,6 +15,36 @@ import { ModuleHelpActions } from "@/components/doc/module-help-actions";
 import { ConciergeBell } from "lucide-react";
 import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
 
+/**
+ * Nom du salon « prêts » (#71) : lu une seule fois toutes les 5 min par processus.
+ * `fetchChannel` fait un appel réseau Discord `no-store` (sécurité) ; ce cache UI
+ * court évite de le refaire à chaque rendu de la page sans changer la modale.
+ */
+const LOANS_CHANNEL_NAME_TTL_MS = 5 * 60 * 1000;
+const LOANS_CHANNEL_NAME_CACHE_MAX = 500;
+const loansChannelNameCache = new Map<string, { name: string | null; expiresAt: number }>();
+
+async function getLoansChannelNameCached(channelId: string): Promise<string | null> {
+    const now = Date.now();
+    const cached = loansChannelNameCache.get(channelId);
+    if (cached) {
+        if (cached.expiresAt > now) return cached.name;
+        loansChannelNameCache.delete(channelId);
+    }
+    try {
+        const { fetchChannel } = await import("@/server/discord");
+        const ch = await fetchChannel(channelId);
+        const name = (ch as { name?: string | null } | null)?.name || null;
+        if (loansChannelNameCache.size >= LOANS_CHANNEL_NAME_CACHE_MAX) {
+            const oldestKey = loansChannelNameCache.keys().next().value;
+            if (oldestKey) loansChannelNameCache.delete(oldestKey);
+        }
+        loansChannelNameCache.set(channelId, { name, expiresAt: Date.now() + LOANS_CHANNEL_NAME_TTL_MS });
+        return name;
+    } catch {
+        return null;
+    }
+}
 
 export default async function ServicesPage({ params }: { params: Promise<{ guildId: string }> }) {
     const { guildId } = await params;
@@ -29,23 +59,31 @@ export default async function ServicesPage({ params }: { params: Promise<{ guild
         redirect(`/dashboard/${guildId}`);
     }
 
-    // Fetch all data in parallel
-    const [listingsRes, requestsRes, loansRes, statusRes, feedbacksRes, rankingsRes, guildConfig] = await Promise.all([
+    // Fetch all data in parallel ; le nom du salon « prêts » (#71) part dès que la
+    // config est résolue, en chevauchant les autres lectures (cache court en amont).
+    const guildConfigPromise = db.guildConfig.findUnique({
+        where: { discordGuildId: guildId },
+        select: {
+            loansNotifyChannelId: true,
+            servicesNotifyChannelId: true,
+            servicesRequestsChannelId: true,
+            servicesListingsChannelId: true,
+        },
+    });
+    const loansChannelNamePromise = guildConfigPromise.then((config) =>
+        config?.loansNotifyChannelId
+            ? getLoansChannelNameCached(config.loansNotifyChannelId)
+            : null,
+    );
+    const [listingsRes, requestsRes, loansRes, statusRes, feedbacksRes, rankingsRes, guildConfig, loansChannelName] = await Promise.all([
         getServiceListings(guildId),
         getServiceRequests(guildId),
         getLoans(guildId),
         getServicesStatusPublic(guildId),
         getServiceFeedbacks(guildId),
         getProviderRankings(guildId),
-        db.guildConfig.findUnique({
-            where: { discordGuildId: guildId },
-            select: {
-                loansNotifyChannelId: true,
-                servicesNotifyChannelId: true,
-                servicesRequestsChannelId: true,
-                servicesListingsChannelId: true,
-            },
-        }),
+        guildConfigPromise,
+        loansChannelNamePromise,
     ]);
 
     // Demandes : salon dédié, sinon repli historique. Annonces : forum dédié obligatoire.
@@ -56,18 +94,6 @@ export default async function ServicesPage({ params }: { params: Promise<{ guild
     const servicesDiscordConfigured = !!requestsChannelId;
     const listingsDiscordConfigured = !!guildConfig?.servicesListingsChannelId;
     const loansDiscordConfigured = !!guildConfig?.loansNotifyChannelId;
-
-    // #71 — prévisu du salon : résout le nom du canal « prêts » pour l'afficher dans la modale.
-    let loansChannelName: string | null = null;
-    if (guildConfig?.loansNotifyChannelId) {
-        try {
-            const { fetchChannel } = await import("@/server/discord");
-            const ch = await fetchChannel(guildConfig.loansNotifyChannelId);
-            loansChannelName = (ch as any)?.name || null;
-        } catch {
-            /* non bloquant */
-        }
-    }
 
     return (
         <div {...DA_DASHBOARD_SCOPE} className="da-portal space-y-6 pb-12">
@@ -101,12 +127,12 @@ export default async function ServicesPage({ params }: { params: Promise<{ guild
                         profileId={user.profileId || undefined}
                         isAdmin={isAdmin}
                         canCreate={user.canViewServices}
-                        listings={listingsRes.success ? JSON.parse(JSON.stringify(listingsRes.data || [])) : []}
-                        requests={requestsRes.success ? JSON.parse(JSON.stringify(requestsRes.data || [])) : []}
-                        feedbacks={feedbacksRes.success ? JSON.parse(JSON.stringify(feedbacksRes.data || [])) : []}
-                        rankings={rankingsRes.success ? JSON.parse(JSON.stringify(rankingsRes.data || [])) : []}
-                        loans={loansRes.success ? JSON.parse(JSON.stringify(loansRes.data || [])) : []}
-                        maintenance={statusRes.success ? JSON.parse(JSON.stringify(statusRes.data)) : undefined}
+                        listings={listingsRes.success ? listingsRes.data ?? [] : []}
+                        requests={requestsRes.success ? requestsRes.data ?? [] : []}
+                        feedbacks={feedbacksRes.success ? feedbacksRes.data ?? [] : []}
+                        rankings={rankingsRes.success ? rankingsRes.data ?? [] : []}
+                        loans={loansRes.success ? loansRes.data ?? [] : []}
+                        maintenance={statusRes.success ? statusRes.data : undefined}
                         servicesDiscordConfigured={servicesDiscordConfigured}
                         listingsDiscordConfigured={listingsDiscordConfigured}
                         loansDiscordConfigured={loansDiscordConfigured}

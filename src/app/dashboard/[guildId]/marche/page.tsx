@@ -38,7 +38,15 @@ export default async function MarketPage({ params }: { params: Promise<{ guildId
         }),
     ]);
 
-    const listings = listingsRes.success ? JSON.parse(JSON.stringify(listingsRes.data || [])) : [];
+    // DTO déjà sérialisable : on projette seulement les dates attendues en ISO par le client.
+    const listings = listingsRes.success
+        ? (listingsRes.data ?? []).map((listing) => ({
+              ...listing,
+              publishedAt: listing.publishedAt ? listing.publishedAt.toISOString() : null,
+              expiresAt: listing.expiresAt ? listing.expiresAt.toISOString() : null,
+              reservedUntil: listing.reservedUntil ? listing.reservedUntil.toISOString() : null,
+          }))
+        : [];
     const channelConfigured = !!guildConfig?.marketNotifyChannelId;
 
     return (

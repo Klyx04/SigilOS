@@ -11,7 +11,6 @@ import { getActivePresence } from "@/server/actions/presence-actions";
 import { DofusQuestHub } from "@/components/dofus-quests/DofusQuestHub";
 import { CharacterQuestSelector } from "@/components/dofus-quests/CharacterQuestSelector";
 import { buildRushHubSummary, type RushHubMilestoneLike } from "@/lib/rush-hub-summary";
-import { db } from "@/lib/prisma";
 import { logger } from "@/lib/logger";
 import { ModuleTourReplayButton } from "@/components/tour/module-tour-replay-button";
 
@@ -50,13 +49,9 @@ export default async function QuetesDofusPage({ params, searchParams }: Props) {
     }
 
     // Fetch data in parallel — uniquement ce que le hub affiche (L2 : props mortes retirées).
-    const [dofusResult, guildStatsResult, rushGuide, rushDetail, rushGuildProgress, presenceResult] = await Promise.all([
+    const [dofusResult, guildStatsResult, rushDetail, rushGuildProgress, presenceResult] = await Promise.all([
         getDofusListWithProgress(guildId, character),
         getGuildDofusStats(guildId),
-        db.optimizedGuide.findUnique({
-            where: { slug: "rush-sylvestre" },
-            select: { isUnderConstruction: true, isActive: true },
-        }).catch(() => null),
         getOptimizedGuideDetail("rush-sylvestre", guildId, altPseudo).catch((error) => {
             logger.warn("[Quest Page] Rush detail fetch failed (non-fatal)", { error });
             return null;
@@ -67,6 +62,15 @@ export default async function QuetesDofusPage({ params, searchParams }: Props) {
 
     const dofusList = dofusResult.success ? (dofusResult.data ?? []) : [];
     const guildStats = guildStatsResult.success ? guildStatsResult.data ?? null : null;
+
+    // Le détail du guide porte déjà les scalaires du guide (include complet) :
+    // plus de seconde lecture `optimizedGuide.findUnique` sur la page.
+    const rushGuide = rushDetail?.success && rushDetail.guide
+        ? {
+            isUnderConstruction: (rushDetail.guide as { isUnderConstruction?: boolean }).isUnderConstruction ?? false,
+            isActive: (rushDetail.guide as { isActive?: boolean }).isActive ?? false,
+        }
+        : null;
 
     const rushMilestones: RushHubMilestoneLike[] =
         rushDetail?.success && rushDetail.guide

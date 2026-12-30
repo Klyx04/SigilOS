@@ -38,6 +38,12 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
 
+const DIFFICULTY_LABELS: Record<string, string> = {
+    easy: "Facile",
+    medium: "Normal",
+    hard: "Expert",
+};
+
 class BombErrorBoundary extends React.Component<{children: React.ReactNode}, {hasError: boolean, error: Error | null}> {
     constructor(props: {children: React.ReactNode}) {
         super(props);
@@ -193,7 +199,7 @@ export default function BombGame({
     const [isSuddenDeath, setIsSuddenDeath] = useState(false);
     const [showSuddenDeathFlash, setShowSuddenDeathFlash] = useState(false);
     const [myStreak, setMyStreak] = useState(0);
-    const [validatedStamp, setValidatedStamp] = useState<{ id: number; word: string } | null>(null);
+    const [validatedStamp, setValidatedStamp] = useState<{ id: number; word: string; points?: number } | null>(null);
 
     const inputRef = useRef<HTMLInputElement>(null);
     const containerRef = useRef<HTMLDivElement>(null);
@@ -255,10 +261,9 @@ export default function BombGame({
         localStorage.setItem('bomb_tick_volume', tickVolume.toString());
     }, [tickVolume]);
 
-    // Plein écran automatique pendant les parties (Sigil Bomb)
-    const [isFullscreen, setIsFullscreen] = useState(false);
+    // Plein écran automatique pendant les parties (Sigil Bomb) — l'état visuel
+    // est porté par les classes du conteneur ; une seule fermeture reste affichée.
     const applyFullscreen = (fs: boolean) => {
-        setIsFullscreen(fs);
         const el = document.getElementById('sigil-bomb-page');
         if (el) el.classList.toggle('worldmap-fullscreen', fs);
         document.body.classList.toggle('map-fullscreen', fs);
@@ -270,7 +275,6 @@ export default function BombGame({
     // Nettoyage du plein écran à la sortie (retour dashboard = normal)
     useEffect(() => {
         return () => {
-            setIsFullscreen(false);
             const el = document.getElementById('sigil-bomb-page');
             if (el) el.classList.remove('worldmap-fullscreen');
             document.body.classList.remove('map-fullscreen');
@@ -336,7 +340,7 @@ export default function BombGame({
             // Timer logic: prioritize timeLeft from server, fallback to config if playing
             let newTime = state.timeLeft;
             if ((newTime === undefined || newTime === null || newTime === 0) && state.state === 'PLAYING') {
-                newTime = state.config?.turnTime ?? 12;
+                newTime = state.turnTimeMax ?? state.config?.turnTime ?? 12;
             }
             setLocalTimeLeft(newTime ?? 0);
 
@@ -383,9 +387,13 @@ export default function BombGame({
             // Only increment streak + play sounds for our own words
             const isMe = data?.playerId === s.id;
             if (isMe) {
-                setValidatedStamp({ id: Date.now(), word: data?.word || "" });
+                setValidatedStamp({
+                    id: Date.now(),
+                    word: data?.word || "",
+                    points: typeof data?.points === "number" ? data.points : undefined,
+                });
                 if (stampTimeoutRef.current) clearTimeout(stampTimeoutRef.current);
-                stampTimeoutRef.current = setTimeout(() => setValidatedStamp(null), 900);
+                stampTimeoutRef.current = setTimeout(() => setValidatedStamp(null), 1200);
                 haptic(20);
                 setMyStreak(prev => {
                     const next = prev + 1;
@@ -795,7 +803,7 @@ export default function BombGame({
     const isPlaying = gameState.state === 'PLAYING';
     const isMatchActive = gameState.state === 'PLAYING' || gameState.state === 'STARTING';
 
-    const turnTimeMax = Math.max(1, gameState.config?.turnTime ?? 12);
+    const turnTimeMax = Math.max(1, gameState.turnTimeMax ?? gameState.config?.turnTime ?? 12);
     const timerPercent = Math.min(100, Math.max(0, (localTimeLeft / turnTimeMax) * 100));
     const showTimer = (gameState.state === 'PLAYING' || gameState.state === 'STARTING') && localTimeLeft >= 0;
     const typingPlayerId = Object.keys(typingMap).find(id => typingMap[id]?.length > 0) || (wordInput?.length > 0 ? socket?.id : null);
@@ -816,24 +824,11 @@ export default function BombGame({
             >
                 <div className="da-minijeux-scene" aria-hidden="true" />
 
-                {/* Croix de sortie du plein écran (visible pendant la partie) */}
-                {isFullscreen && (
-                    <button
-                        type="button"
-                        onClick={() => applyFullscreen(false)}
-                        className="da-minijeux-iconbtn da-minijeux-exit-fs"
-                        data-tone="danger"
-                        title="Quitter le plein écran"
-                        aria-label="Quitter le plein écran"
-                    >
-                        <XCircle size={22} aria-hidden="true" />
-                    </button>
-                )}
-
                 {/* QUIT CONFIRMATION DIALOG */}
                 <Dialog open={showQuitConfirm} onOpenChange={setShowQuitConfirm}>
                     <DialogContent
                         {...DA_DASHBOARD_SCOPE}
+                        showCloseButton={false}
                         overlayClassName="da-modal-scrim"
                         className="da-modal da-portal da-minijeux-dialog"
                     >
@@ -872,6 +867,8 @@ export default function BombGame({
                     </DialogContent>
                 </Dialog>
 
+                {/* BARRE SUPÉRIEURE : partage + spectateurs à gauche, contrôles à droite */}
+                <div className="da-minijeux-topbar">
                 {/* CONTROLS */}
                 <div className="da-minijeux-controls">
                     {gameState.state === 'LOBBY' && isHost && (
@@ -934,6 +931,7 @@ export default function BombGame({
                         </div>
                     )}
                 </div>
+                </div>
 
                 <main className="da-minijeux-main">
                     {/* Éclat d'explosion peint sec (aucun flou, one-shot) */}
@@ -964,6 +962,9 @@ export default function BombGame({
                         <div key={validatedStamp.id} className="da-minijeux-stamp" role="status" aria-live="polite">
                             VALIDÉ
                             {validatedStamp.word && <small>{validatedStamp.word}</small>}
+                            {typeof validatedStamp.points === "number" && (
+                                <strong className="da-minijeux-stamp-points">+{validatedStamp.points} pts</strong>
+                            )}
                         </div>
                     )}
 
@@ -994,6 +995,14 @@ export default function BombGame({
                                         <Zap size={10} aria-hidden="true" />
                                         Série ×{myStreak}
                                     </span>
+                                )}
+
+                                {myPlayer && !myPlayer.isSpectator && (
+                                    <div className="da-minijeux-score-chip" aria-label="Ton score">
+                                        <span>Score</span>
+                                        <strong>{myPlayer.score ?? 0}</strong>
+                                        <span>pts</span>
+                                    </div>
                                 )}
 
                                 {/* COMPOUND WORD PRE-COMPLETION HINTS */}
@@ -1035,6 +1044,8 @@ export default function BombGame({
                     {/* ─── ARÈNE ─── */}
                     <div className="da-minijeux-arena-wrap">
                         <div className="da-minijeux-arena">
+                            {/* Table de jeu peinte (cadre, cercle des sièges) */}
+                            <div className="da-minijeux-table" aria-hidden="true" />
                             {/* CENTER HUD — Lobby: player list. STARTING: countdown. PLAYING: invisible. */}
                             <div className="da-minijeux-center-hud">
                                 {gameState.state === 'LOBBY' ? (
@@ -1086,7 +1097,10 @@ export default function BombGame({
                                                         </span>
                                                         <MemberAvatar src={entry.avatar} name={entry.name} className="da-minijeux-avatar-sm" />
                                                         <span className="da-minijeux-title flex-1 truncate text-[11px]">{entry.name}</span>
-                                                        <span className="da-minijeux-kicker">{entry.wordsFound} <span>mots</span></span>
+                                                        <span className="da-minijeux-leader-score">
+                                                            <strong className="da-minijeux-acc-ink">{entry.score ?? 0}</strong> pts
+                                                            <small>{entry.wordsFound} mots</small>
+                                                        </span>
                                                         <div className="flex gap-0.5">
                                                             {[...Array(Math.max(0, entry.lives))].map((_, li) => (
                                                                 <Heart key={li} size={9} className="da-minijeux-life" fill="currentColor" aria-hidden="true" />
@@ -1180,7 +1194,7 @@ export default function BombGame({
                                                         ))}
                                                     </div>
 
-                                                    {/* PLAYER NAME */}
+                                                    {/* PLAYER NAME + SCORE */}
                                                     <div className="da-minijeux-player-label" data-position={isBottom ? "bottom" : "top"}>
                                                         <span
                                                             className="da-minijeux-player-name"
@@ -1188,6 +1202,12 @@ export default function BombGame({
                                                         >
                                                             {p.userName}
                                                         </span>
+                                                        {!p.isSpectator && (
+                                                            <span className="da-minijeux-player-score">
+                                                                {(p.score ?? 0) > 0 ? `${p.score} pts` : "—"}
+                                                                {(p.combo ?? 0) >= 2 ? ` · ×${p.combo}` : ""}
+                                                            </span>
+                                                        )}
                                                     </div>
                                                 </div>
                                             </div>
@@ -1325,9 +1345,14 @@ export default function BombGame({
                                         {winnerData?.winnerName || winnerName || "Fin de partie"}
                                     </p>
                                     <p className="da-minijeux-kicker">Épreuve Terminée</p>
+                                    <p className="da-minijeux-end-score">
+                                        <strong>{winnerData?.winnerScore ?? 0}</strong> pts
+                                        <span> · </span>
+                                        {winnerData?.wordsFound ?? 0} mots
+                                    </p>
                                 </div>
 
-                                <div className="da-minijeux-panel da-minijeux-end-card">
+                                <div className="da-minijeux-end-board">
                                     <h3 className="da-minijeux-kicker">Classement de la session</h3>
                                     <div className="da-minijeux-leaderboard da-minijeux-scroll">
                                         {leaderboard.map((entry, i) => (
@@ -1352,8 +1377,9 @@ export default function BombGame({
                                                         {entry?.name || 'Anonyme'}
                                                     </span>
                                                 </div>
-                                                <span className="da-minijeux-kicker">
-                                                    <strong className="da-minijeux-acc-ink">{entry?.wordsFound ?? 0}</strong> mots
+                                                <span className="da-minijeux-leader-score">
+                                                    <strong className="da-minijeux-acc-ink">{entry?.score ?? 0}</strong> pts
+                                                    <small>{entry?.wordsFound ?? 0} mots</small>
                                                 </span>
                                             </div>
                                         ))}
@@ -1458,8 +1484,13 @@ export default function BombGame({
                                             </span>
                                             <span className="da-minijeux-chip" data-tone="ok">Validé</span>
                                         </div>
-                                        <div className="da-minijeux-history-word">
-                                            {highlightCompoundWord(found.word, gameState.currentSyllable)}
+                                        <div className="flex items-center justify-between gap-2">
+                                            <div className="da-minijeux-history-word min-w-0">
+                                                {highlightCompoundWord(found.word, gameState.currentSyllable)}
+                                            </div>
+                                            {typeof found.points === "number" && (
+                                                <span className="da-minijeux-history-points">+{found.points}</span>
+                                            )}
                                         </div>
                                     </div>
                                 ))}
@@ -1482,6 +1513,12 @@ export default function BombGame({
                                             <AlertCircle size={12} aria-hidden="true" />
                                             Dict. {gameState.config?.dictionaryMode === 'dofus' ? 'Dofus' : gameState.config?.dictionaryMode === 'mixed' ? 'Mixte' : 'FR'}
                                         </span>
+                                        {gameState.currentSyllableDifficulty && (
+                                            <span className="da-minijeux-info-pill" data-tone="acc">
+                                                <Sparkles size={12} aria-hidden="true" />
+                                                Palier {DIFFICULTY_LABELS[gameState.currentSyllableDifficulty] ?? gameState.currentSyllableDifficulty}
+                                            </span>
+                                        )}
                                         {isSuddenDeath && (
                                             <span className="da-minijeux-chip" data-tone="warn">Mort subite</span>
                                         )}
@@ -1607,6 +1644,52 @@ export default function BombGame({
                                     }}
                                     className="da-minijeux-range"
                                 />
+                            </div>
+
+                            {/* Mèche minimale transmise */}
+                            <div className="da-minijeux-field">
+                                <div className="da-minijeux-field-head">
+                                    <label htmlFor="bomb-min-turn" className="da-minijeux-field-label">Mèche minimale transmise</label>
+                                    <span className="da-minijeux-field-value">{gameState.config.minTurnDuration ?? 2}s</span>
+                                </div>
+                                <input
+                                    id="bomb-min-turn"
+                                    type="range"
+                                    min="1"
+                                    max="10"
+                                    value={gameState.config.minTurnDuration ?? 2}
+                                    onChange={(e) => {
+                                        e.stopPropagation();
+                                        handleUpdateConfig({ minTurnDuration: parseInt(e.target.value, 10) });
+                                    }}
+                                    className="da-minijeux-range"
+                                />
+                            </div>
+
+                            {/* Difficulté des syllabes */}
+                            <div className="da-minijeux-field">
+                                <span className="da-minijeux-field-label">Difficulté des syllabes</span>
+                                <div className="da-minijeux-choice-row" data-inline="true">
+                                    {[
+                                        { id: 'easy', label: 'Facile' },
+                                        { id: 'medium', label: 'Normal' },
+                                        { id: 'hard', label: 'Expert' },
+                                    ].map(level => (
+                                        <button
+                                            key={level.id}
+                                            type="button"
+                                            aria-pressed={gameState.config?.syllableDifficulty === level.id}
+                                            onClick={(e) => {
+                                                e.preventDefault();
+                                                e.stopPropagation();
+                                                handleUpdateConfig({ syllableDifficulty: level.id });
+                                            }}
+                                            className="da-minijeux-choice"
+                                        >
+                                            {level.label}
+                                        </button>
+                                    ))}
+                                </div>
                             </div>
 
                             {/* Mort subite (temps réduit) */}
@@ -1825,8 +1908,12 @@ export default function BombGame({
                                     <p>Utilise chaque lettre de l&apos;alphabet à travers tes mots pour gagner une <strong>Vie Bonus</strong> !</p>
                                 </div>
                                 <div className="da-minijeux-tutor-card">
-                                    <h4>4. Mode Solo</h4>
-                                    <p>Active le Robot pour t&apos;entraîner. Il est intelligent mais peut être battu sur la durée.</p>
+                                    <h4>4. Score et Mèche</h4>
+                                    <p>Chaque mot rapporte des points : base, longueur, rapidité, série et bonus Dofus. La bombe se transmet avec le temps restant : réponds vite pour garder de la mèche !</p>
+                                </div>
+                                <div className="da-minijeux-tutor-card">
+                                    <h4>5. Mode Solo</h4>
+                                    <p>Active le Robot pour t&apos;entraîner. Sa réussite suit la difficulté des syllabes ; le solo n&apos;entre pas au classement.</p>
                                 </div>
                             </div>
                         </div>

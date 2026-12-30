@@ -8,6 +8,24 @@ export type DofusbookItemEffect = {
     max: number;
     /** Meilleur jet (max des bornes, comme pour les stats). */
     value: number;
+    /**
+     * Type d'effet Dofusbook : `D` = ligne de dégâts d'arme (`dn/dt/df/de/da…`),
+     * `E` = statistique. Absent des anciens payloads / fixtures.
+     */
+    type?: string;
+};
+
+/**
+ * Métadonnées d'arme du payload Dofusbook (`items[].weapon`), mesurées le 30/12/2026 :
+ * `cc_bonus` = % de CC de l'arme, `cc_hits` = bonus de dégâts en critique, `po_max` = portée.
+ */
+export type DofusbookWeapon = {
+    critChance?: number;
+    critBonus?: number;
+    rangeMin?: number;
+    rangeMax?: number;
+    apCost?: number;
+    hitsCount?: number;
 };
 
 export type DofusbookItem = {
@@ -37,6 +55,8 @@ export type DofusbookItem = {
     conditions?: unknown;
     /** Arme à deux mains (incompatible avec un bouclier). */
     twoHanded?: boolean;
+    /** Métadonnées propres à une arme (CC, portée, coût PA, coups par tour). */
+    weapon?: DofusbookWeapon;
     /** Panoplie (id DofusDB) — sert au calcul des panoplies actives. */
     itemSetId?: number | null;
     effects?: DofusbookItemEffect[];
@@ -77,8 +97,11 @@ export const DOFUSBOOK_STAT_LABELS: Record<string, string> = {
     rfp: "% Ré Feu", rep: "% Ré Eau", rap: "% Ré Air", ini: "Initiative", ii: "Initiative",
     cc: "% Critique", pp: "Prospection", invo: "Invocation", ic: "Invocation", so: "Soin",
     dnf: "Do Neutre", dtf: "Do Terre", dff: "Do Feu", def: "Do Eau",
-    daf: "Do Air", df: "Dommages", dmg: "Dommages", dc: "Do Crit.", dp: "Do Pouss.",
-    da: "% Do Armes", ds: "% Do Sorts", dm: "% Do Mêlée", di: "% Do Dist.", dd: "% Do Dist.",
+    daf: "Do Air", dmg: "Dommages", dc: "Do Crit.", dp: "Do Pouss.",
+    // Lignes de dégâts de BASE d'une arme (Dofusbook `type: "D"`), mesurées le 30/12/2026.
+    dn: "Dégâts Neutre (arme)", dt: "Dégâts Terre (arme)", df: "Dégâts Feu (arme)",
+    de: "Dégâts Eau (arme)", da: "Dégâts Air (arme)",
+    dw: "% Do Armes", ds: "% Do Sorts", dm: "% Do Mêlée", di: "% Do Dist.", dd: "% Do Dist.",
     // Résistances « fixes » (les variantes `%` sont ci-dessus)
     rn: "Ré Neutre", rt: "Ré Terre", rf: "Ré Feu", re: "Ré Eau", ra: "Ré Air",
     // Utilitaires de combat
@@ -302,9 +325,34 @@ function toDofusbookItemEffects(raw: any): DofusbookItemEffect[] | undefined {
         if (!code) continue;
         const min = Number(e?.min ?? e?.value ?? 0) || 0;
         const max = Number(e?.max ?? e?.value ?? min) || 0;
-        out.push({ code, min, max, value: dofusbookBestRoll(e) });
+        const type = typeof e?.type === "string" && e.type.length > 0 ? e.type : undefined;
+        out.push({ code, min, max, value: dofusbookBestRoll(e), ...(type ? { type } : {}) });
     }
     return out.length > 0 ? out : undefined;
+}
+
+function toDofusbookWeapon(raw: any): DofusbookWeapon | undefined {
+    if (!raw || typeof raw !== "object") return undefined;
+    const readNum = (value: unknown): number | undefined => {
+        if (value === null || value === undefined || value === "") return undefined;
+        const n = Number(value);
+        return Number.isFinite(n) ? n : undefined;
+    };
+    const critChance = readNum(raw.cc_bonus);
+    const critBonus = readNum(raw.cc_hits);
+    const rangeMin = readNum(raw.po_min);
+    const rangeMax = readNum(raw.po_max);
+    const apCost = readNum(raw.pa_cost);
+    const hitsCount = readNum(raw.hits_count);
+    const weapon: DofusbookWeapon = {
+        ...(critChance !== undefined ? { critChance } : {}),
+        ...(critBonus !== undefined ? { critBonus } : {}),
+        ...(rangeMin !== undefined ? { rangeMin } : {}),
+        ...(rangeMax !== undefined ? { rangeMax } : {}),
+        ...(apCost !== undefined ? { apCost } : {}),
+        ...(hitsCount !== undefined ? { hitsCount } : {}),
+    };
+    return Object.keys(weapon).length > 0 ? weapon : undefined;
 }
 
 function toDofusbookItem(raw: any): DofusbookItem | null {
@@ -317,6 +365,7 @@ function toDofusbookItem(raw: any): DofusbookItem | null {
             value: String(entry?.value ?? "").trim(),
         }))
         .filter((entry: { name: string }) => entry.name.length > 0);
+    const weapon = toDofusbookWeapon(raw.weapon);
 
     return {
         id: Number(raw.id),
@@ -325,6 +374,7 @@ function toDofusbookItem(raw: any): DofusbookItem | null {
         official: Number(raw.official ?? 0),
         level: Number(raw.level ?? raw.item_level ?? 0) || undefined,
         typeName: typeof raw.type === "string" ? raw.type : typeof raw.typeName === "string" ? raw.typeName : undefined,
+        ...(weapon ? { weapon } : {}),
         ...(constraints.length > 0 ? { constraints } : {}),
         effects: toDofusbookItemEffects(raw),
     };
@@ -395,6 +445,8 @@ export type DofusbookPreviewData = {
         sorts: number;
         melee: number;
         distance: number;
+        /** `% Dommages finaux` (code Dofusbook `deg`), appliqué en dernier. */
+        finaux?: number;
     };
     items?: Record<string, DofusbookItem | null>;
     cloths?: {
@@ -596,7 +648,7 @@ export function processDofusbookRawData(id: string, raw: any): DofusbookPreviewD
 
     // Damages
     let dn = 0, dt = 0, df = 0, de = 0, da = 0, dom = 0;
-    let dc = 0, dp = 0, do_armes = 0, do_sorts = 0, do_melee = 0, do_dist = 0;
+    let dc = 0, dp = 0, do_armes = 0, do_sorts = 0, do_melee = 0, do_dist = 0, do_finaux = 0;
 
     // Element stats from items only (capital/scroll added later)
     let el_fo = 0, el_in = 0, el_ch = 0, el_ag = 0, el_sa = 0, el_pu = 0;
@@ -608,6 +660,9 @@ export function processDofusbookRawData(id: string, raw: any): DofusbookPreviewD
 
     // Sums item effects into our running stats
     const sumEffect = (e: any) => {
+        // Ligne de dégâts de base d'une arme (`type: "D"`, ex. `df`/`da`) : ce n'est PAS une stat
+        // du build (mesuré le 30/12/2026 : `dw` = % Do Armes, `dmg` = Dommages, `deg` = finaux).
+        if (e?.type === "D") return;
         const name = (e.name || "").toLowerCase();
         // Dofusbook items feature both min and max property bounds.
         // Selecting the best roll means selecting Math.max(min, max).
@@ -661,11 +716,14 @@ export function processDofusbookRawData(id: string, raw: any): DofusbookPreviewD
             case 'dff': df += val; break;
             case 'def': de += val; break;
             case 'daf': da += val; break;
-            case 'df':  dom += val; break;
+            case 'df':
+            case 'dmg': dom += val; break;
             case 'dc':  dc += val; break;
             case 'dp':  dp += val; break;
-            // % Damages
-            case 'da':  do_armes += val; break;
+            // % Damages (`dw` mesuré ; `da` conservé pour les anciens payloads sans `type`)
+            case 'da':
+            case 'dw':  do_armes += val; break;
+            case 'deg': do_finaux += val; break;
             case 'ds':  do_sorts += val; break;
             case 'dm':  do_melee += val; break;
             case 'di':  do_dist += val; break;
@@ -1022,7 +1080,11 @@ export function processDofusbookRawData(id: string, raw: any): DofusbookPreviewD
         stats: { pa, pm, po, vit, ini, pp, cc, invo, so, retpa, retpm, epa, epm, tacle, fuite, pod },
         elements: { fo: el_fo, in: el_in, ch: el_ch, ag: el_ag, sa: el_sa, pu: el_pu },
         resists: { neutre: resN, terre: resT, feu: resF, eau: resE, air: resA, critique: resCrit, poussee: resPouss, melee: resMelee, distance: resDist, renvoi },
-        damages: { neutre: dn, terre: dt, feu: df, eau: de, air: da, general: dom, critique: dc, poussee: dp, armes: do_armes, sorts: do_sorts, melee: do_melee, distance: do_dist },
+        damages: {
+            neutre: dn, terre: dt, feu: df, eau: de, air: da, general: dom, critique: dc, poussee: dp,
+            armes: do_armes, sorts: do_sorts, melee: do_melee, distance: do_dist,
+            ...(do_finaux !== 0 ? { finaux: do_finaux } : {}),
+        },
         items: itemsMap,
         cloths: activeCloths,
         thumbnail,

@@ -50,7 +50,7 @@
 | 18 | `marche` (I) | Marché 3.8 : Dracorunes, potions 10/100, DA Gouache, wizard | **29/12 : 4a/4b/4d livrés ; 4c partiel** ; reste build Dofusbook | I-1 | — | — |
 | 19 | `services` (J) | Services : clôture, inactivité, feedback, images, forum ; `valider-recrue` en ticket | ouvert · **25/10 — un salon par flux** : annonces en **forum obligatoire** (tags par catégorie), demandes en forum **ou** texte ; **anti-doublon** (édition = PATCH, jamais un 2ᵉ sujet) ; statut de publication remonté à l'écran (badge + bouton Publier) · doc `services` · **29/12 : audit, workflow, embeds, icônes Dofus** · **29/12 : passe finale icônes/DA** | J-1 → J-2 | — (à créer) | — |
 | 20 | `succes` (K) | Succès / Encyclopédie / Défis | livré 27/12 ; lots A-D + retours DA | bêta | PLAN-REFONTE-SUCCES-AVIS.md | — |
-| 21 | `mini-jeux` (H) | Mini-jeux & salons : sécurisé, robuste, game feel, 3e jeu, Guesser public | **29/12 : M-0→M-5 livrés** | ladder DB Atelier, salons/ladder publics, bêta | `docs/plans/AUDIT-MODULES-2026-12-29.md` | — |
+| 21 | `mini-jeux` (H) | Mini-jeux & salons : sécurisé, robuste, game feel, 3e jeu, Guesser public | **29/12 : M-0→M-5 livrés** · **30/12 : Sigil-Bomb règles (score, mèche transmise, paliers, bot) + DA/fermeture unique** | ladder DB Atelier, saisons/thèmes/historique Bomb (DB), salons/ladder publics, bêta | `docs/plans/AUDIT-MODULES-2026-12-29.md` | — |
 | 22 | `deslop` (L) | Déslop global : dashboard, admin, modales, ressources, missions, ladder, worldmap | ouvert · **29/12 : audit 6 modules exécuté** | ladder DB, absences multiples, scène Planning | `docs/plans/AUDIT-MODULES-2026-12-29.md` | — |
 | 23 | `guildes-admin` (M) | Guildes & admin : calendrier, profil, stuff, édition staff, logs | membres (05/10), mules/pseudo/fin d'essai (25/10) ; **28/12 : accueil fiche (#1780), essais (#1782), Staff Gouache (#1786)** | M-1 reste (calendrier/profil/stuff) → M-2 → M-3 | `docs/plans/PLAN-DESLOP-ANNUAIRE.md` | — |
 | 24 | `god-refonte` (O) | Refonte God « Guildes & Users » ; tickets d'exploitation : signalements (14/11), **G4 (15/11)** | **tickets clos** · **28/12 : décors saisonniers (#1787)** | G1 → G12 | `docs/plans/PLAN-REFONTE-GOD-GUILDES.md` | — |
@@ -320,7 +320,7 @@
 
 | `harnais-discord` | Harnais — règle scopée `docs/agents/rules/06-discord.md`, skill `discord-api`, §0 de `docs/agents/discord-module.md` : « une donnée absente n'est pas une impossibilité » | 24/10/2026 |
 | `PROD-MIGRATIONS` | Prod — ordre des migrations réparé (`add_component_stats` altérait une table créée un mois plus tard) : **32 migrations** appliquées, 6 conteneurs `Healthy` en Node 24.22.1, `api/health` 200 | 22/10/2026 |
-| `OCRE-PROFIL-METAMOB` | Quête Ocre — module retiré (RBAC/nav/tour, colonne Prisma conservée), gestion + registre Metamob dans l'onglet profil `?tab=ocre`, `/quete-ocre` redirigé, API Metamob revérifiée — verrou `ocre-profil-metamob` | 30/12/2026 |
+| `OCRE-PROFIL` | Ocre retiré des modules → onglet profil `?tab=ocre` (registre Metamob, progression, échanges), API Metamob vérifiée — verrou `ocre-profil-metamob` | 30/12/2026 |
 
 
 ## 6. Archives et mémoire froide

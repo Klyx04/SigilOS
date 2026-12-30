@@ -13,6 +13,8 @@
 # Variables optionnelles :
 #   DRILL_PORT=55432   port local du conteneur jetable (127.0.0.1 uniquement)
 #   DRILL_KEEP=1       conserve le conteneur à la fin (inspection manuelle)
+#   RESTORE_DRILL_MAX_AGE_HOURS=36  refuse un dernier dump R2 plus vieux que N h
+#   RESTORE_DRILL_MAX_GAP_PCT=20    écart maximal toléré vs source vivante (%)
 # =============================================================================
 set -euo pipefail
 
@@ -113,27 +115,32 @@ send_god_notif() {
 mkdir -p "$BACKUP_DIR"
 DRILL_FILE=""
 DRILL_DEC=""
+DRILL_LOG=""
 DRILL_STARTED=0
 
 cleanup() {
     local rc=$?
 
-    if [ "$DRILL_STARTED" -eq 1 ] && [ "${DRILL_KEEP:-0}" = "1" ]; then
-        echo ""
-        echo "ℹ️  Conteneur conservé : docker exec -it $DRILL_CONTAINER psql -U drill -d $SRC_DB"
-        return
-    fi
     if [ "$DRILL_STARTED" -eq 1 ]; then
-        docker rm -f "$DRILL_CONTAINER" >/dev/null 2>&1 || true
-        echo "🧹 Conteneur jetable supprimé."
+        if [ "${DRILL_KEEP:-0}" = "1" ]; then
+            echo ""
+            echo "ℹ️  Conteneur conservé : docker exec -it $DRILL_CONTAINER psql -U drill -d $SRC_DB"
+        else
+            docker rm -f "$DRILL_CONTAINER" >/dev/null 2>&1 || true
+            echo "🧹 Conteneur jetable supprimé."
+        fi
     fi
-    # Le dump déchiffré ne doit pas traîner en clair plus longtemps que nécessaire.
+    # Le dump déchiffré ne doit jamais traîner en clair plus longtemps que
+    # nécessaire — y compris quand DRILL_KEEP=1 ou en cas d'échec.
     if [ -n "$DRILL_DEC" ] && [ -f "$DRILL_DEC" ]; then
         rm -f "$DRILL_DEC"
     fi
+    if [ -n "$DRILL_LOG" ] && [ -f "$DRILL_LOG" ]; then
+        rm -f "$DRILL_LOG"
+    fi
 
-    # Tout échec (y compris une interruption) part dans God : une répétition qui
-    # ne dit rien est une répétition qu'on croit réussie.
+    # Tout échec (y compris une interruption ou un DRILL_KEEP=1) part dans God :
+    # une répétition qui ne dit rien est une répétition qu'on croit réussie.
     if [ "$rc" -ne 0 ]; then
         send_god_notif \
             "[Backup] Répétition de restauration ÉCHOUÉE" \
@@ -141,16 +148,45 @@ cleanup() {
             "false" \
             "{ \"exit_code\": $rc, \"target\": \"$TARGET_ENV\" }"
     fi
+    return "$rc"
 }
 trap cleanup EXIT
 
+MAX_AGE_HOURS="${RESTORE_DRILL_MAX_AGE_HOURS:-36}"
+if ! [[ "$MAX_AGE_HOURS" =~ ^[0-9]+$ ]]; then
+    echo "❌ RESTORE_DRILL_MAX_AGE_HOURS invalide : $MAX_AGE_HOURS"
+    exit 1
+fi
+MAX_GAP_PCT="${RESTORE_DRILL_MAX_GAP_PCT:-20}"
+if ! [[ "$MAX_GAP_PCT" =~ ^[0-9]+$ ]]; then
+    echo "❌ RESTORE_DRILL_MAX_GAP_PCT invalide : $MAX_GAP_PCT"
+    exit 1
+fi
+
 echo "[1/5] Dernier dump $TARGET_ENV sur R2…"
-LATEST=$(aws s3 ls "s3://$R2_BUCKET_NAME/" --endpoint-url "$AWS_ENDPOINT_URL" | grep "sigilos_${TARGET_ENV}_" | sort | tail -n 1 | awk '{print $4}') || true
+LATEST_LINE=$(aws s3 ls "s3://$R2_BUCKET_NAME/" --endpoint-url "$AWS_ENDPOINT_URL" | grep "sigilos_${TARGET_ENV}_" | sort | tail -n 1) || true
+LATEST=$(printf '%s\n' "$LATEST_LINE" | awk '{print $4}')
 if [ -z "$LATEST" ]; then
     echo "❌ Aucun dump $TARGET_ENV dans le bucket."
     exit 1
 fi
-echo "      → $LATEST"
+
+# RPO réel : un dernier dump trop vieux signifie que la sauvegarde nocturne ne
+# tourne plus — la répétition doit échouer, pas prouver un dump périmé.
+LATEST_TS=$(printf '%s\n' "$LATEST_LINE" | awk '{print $1" "$2}')
+LATEST_EPOCH=$(TZ=UTC date -d "$LATEST_TS" +%s 2>/dev/null || true)
+if ! [[ "$LATEST_EPOCH" =~ ^[0-9]+$ ]]; then
+    echo "❌ Date du dernier dump illisible : '$LATEST_TS' ($LATEST)"
+    exit 1
+fi
+NOW_EPOCH=$(date -u +%s)
+AGE_HOURS=$(( (NOW_EPOCH - LATEST_EPOCH) / 3600 ))
+if [ "$AGE_HOURS" -gt "$MAX_AGE_HOURS" ]; then
+    echo "❌ Dernier dump $TARGET_ENV trop ancien : ${AGE_HOURS} h > ${MAX_AGE_HOURS} h ($LATEST)."
+    echo "   La sauvegarde nocturne ne tourne probablement plus — vérifier backup_db.sh et le crontab."
+    exit 1
+fi
+echo "      → $LATEST (âgé de ${AGE_HOURS} h, maximum ${MAX_AGE_HOURS} h)"
 
 echo "[2/5] Téléchargement…"
 DRILL_FILE="$BACKUP_DIR/$LATEST"
@@ -185,22 +221,39 @@ fi
 
 echo "[5/5] Restauration (le dump contient les bases)…"
 DRILL_LOG=$(mktemp)
-gunzip -c "$DRILL_DEC" | docker exec -i "$DRILL_CONTAINER" psql -v ON_ERROR_STOP=0 -U drill -d postgres >"$DRILL_LOG" 2>&1 || true
+set +e
+gunzip -c "$DRILL_DEC" | docker exec -i "$DRILL_CONTAINER" psql -v ON_ERROR_STOP=0 -U drill -d postgres >"$DRILL_LOG" 2>&1
+PIPE_STATUS=("${PIPESTATUS[@]}")
+set -e
+DRILL_PIPE_FAILED=0
+for status in "${PIPE_STATUS[@]}"; do
+    if [ "$status" -ne 0 ]; then
+        DRILL_PIPE_FAILED=1
+    fi
+done
 
 # Les dumps produits avant le 30/10/2026 n'ont pas `--if-exists` : leur premier
-# `DROP DATABASE <base>` échoue sur un cluster neuf (« does not exist »).
-# C'est la SEULE erreur tolérée ; toute autre erreur fait échouer la répétition.
-FATAL=$(grep '^ERROR:' "$DRILL_LOG" | grep -v 'does not exist' || true)
-if [ -n "$FATAL" ]; then
-    echo "❌ Erreurs inattendues pendant la restauration :"
-    printf '%s\n' "$FATAL" | head -20
-    rm -f "$DRILL_LOG"
+# `DROP DATABASE <base>` échoue sur un cluster neuf. C'est la SEULE erreur
+# tolérée (message exact « database "..." does not exist ») ; toute autre
+# erreur ERROR/FATAL ou tout échec du pipeline fait échouer la répétition.
+LEGACY_PATTERN='(^|: )ERROR:  database "[^"]+" does not exist$'
+ERROR_LINES=$(grep -E '(^|: )(ERROR|FATAL):' "$DRILL_LOG" || true)
+FATAL=$(printf '%s\n' "$ERROR_LINES" | grep -Ev "$LEGACY_PATTERN" || true)
+LEGACY_LINES=$(printf '%s\n' "$ERROR_LINES" | grep -E "$LEGACY_PATTERN" || true)
+LEGACY=$(printf '%s\n' "$LEGACY_LINES" | grep -c . || true)
+if [ "$DRILL_PIPE_FAILED" -ne 0 ] || [ -n "$FATAL" ]; then
+    echo "❌ Erreurs inattendues pendant la restauration (pipeline : ${PIPE_STATUS[*]}) :"
+    if [ -n "$FATAL" ]; then
+        printf '%s\n' "$FATAL" | head -20
+    else
+        tail -20 "$DRILL_LOG" || true
+    fi
     exit 1
 fi
-LEGACY=$(grep -c 'does not exist' "$DRILL_LOG" || true)
 rm -f "$DRILL_LOG"
+DRILL_LOG=""
 if [ "${LEGACY:-0}" -gt 0 ]; then
-    echo "      ⚠️  ${LEGACY} avertissement(s) « does not exist » (dump antérieur à --if-exists) — tolérés"
+    echo "      ⚠️  ${LEGACY} erreur(s) legacy « database ... does not exist » (dump antérieur à --if-exists) — tolérée(s)"
 fi
 echo "      ✅ dump rejoué"
 
@@ -250,6 +303,67 @@ printf '%s\n' "$DRILL_COUNTS" | while IFS='|' read -r table n; do
     fi
     printf '%-24s %12s %12s\n' "$table" "$n" "$src"
 done
+
+# La copie restaurée doit être cohérente sur les tables critiques : une table
+# absente/illisible, un compte à 0 alors que la source est peuplée ou un écart
+# anormal (au-delà de RESTORE_DRILL_MAX_GAP_PCT) fait ÉCHOUER la répétition.
+CRITICAL_TABLES=(
+    "User"
+    "UserProfile"
+    "GuildConfig"
+    "GameItem"
+    "DofusItem"
+    "PlayerDofusProgress"
+    "PlayerGuideProgress"
+    "DreamRun"
+    "MarketListing"
+    "SupportTicket"
+)
+REQUIRED_NON_EMPTY=("User" "UserProfile" "GuildConfig" "GameItem" "DofusItem")
+declare -A RESTORED_MAP=()
+while IFS='|' read -r table n; do
+    [ -z "$table" ] && continue
+    RESTORED_MAP["$table"]="$n"
+done <<< "$DRILL_COUNTS"
+declare -A SOURCE_MAP=()
+if [ -n "$SOURCE_COUNTS" ]; then
+    while IFS='|' read -r table n; do
+        [ -z "$table" ] && continue
+        SOURCE_MAP["$table"]="$n"
+    done <<< "$SOURCE_COUNTS"
+fi
+
+ANOMALIES=""
+for table in "${CRITICAL_TABLES[@]}"; do
+    restored="${RESTORED_MAP[$table]:-}"
+    if ! [[ "$restored" =~ ^[0-9]+$ ]]; then
+        ANOMALIES="${ANOMALIES}"$'\n'"  - $table : absente ou illisible dans la copie restaurée"
+        continue
+    fi
+    if [ "$restored" -eq 0 ]; then
+        for required in "${REQUIRED_NON_EMPTY[@]}"; do
+            if [ "$table" = "$required" ]; then
+                ANOMALIES="${ANOMALIES}"$'\n'"  - $table : 0 ligne(s) dans la copie restaurée"
+            fi
+        done
+    fi
+    if [ -n "$SOURCE_COUNTS" ]; then
+        source_count="${SOURCE_MAP[$table]:-}"
+        if [[ "$source_count" =~ ^[0-9]+$ ]] && [ "$source_count" -gt 0 ]; then
+            if [ "$restored" -eq 0 ]; then
+                ANOMALIES="${ANOMALIES}"$'\n'"  - $table : 0 restauré(s) alors que la source en a $source_count"
+            elif [ "$restored" -lt "$source_count" ] && [ $(( (source_count - restored) * 100 )) -gt $(( source_count * MAX_GAP_PCT )) ]; then
+                ANOMALIES="${ANOMALIES}"$'\n'"  - $table : $restored restauré(s) vs $source_count en source (écart > ${MAX_GAP_PCT}%)"
+            fi
+        fi
+    fi
+done
+if [ -n "$ANOMALIES" ]; then
+    echo ""
+    echo "❌ Copie restaurée incohérente sur les tables critiques :"
+    printf '%s\n' "$ANOMALIES"
+    exit 1
+fi
 
 DRILL_DURATION=$(( $(date +%s) - DRILL_START_TS ))
 SUMMARY=$(printf '%s\n' "$DRILL_COUNTS" | awk -F'|' '{printf "%s %s ; ", $1, $2}')

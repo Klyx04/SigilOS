@@ -3395,6 +3395,37 @@ model BombScore {
   @@index([guildId, score])
 }
 
+model AtelierRank {
+  id          String   @id @default(cuid())
+  guildId     String
+  userId      String
+  userName    String
+  userAvatar  String?
+  bestScore   Int      @default(0)
+  totalPoints Int      @default(0)
+  gamesPlayed Int      @default(0)
+  updatedAt   DateTime @updatedAt
+
+  @@unique([guildId, userId])
+  @@index([guildId, bestScore])
+}
+
+model AtelierScore {
+  id         String   @id @default(cuid())
+  guildId    String
+  gameId     String
+  userId     String
+  userName   String
+  userAvatar String?
+  score      Int
+  createdAt  DateTime @default(now())
+
+  @@unique([guildId, gameId, userId])
+  @@index([guildId, createdAt])
+  @@index([guildId, score])
+  @@index([guildId, userId])
+}
+
 model GeoguesserRank {
   id          String   @id @default(cuid())
   guildId     String
@@ -3423,6 +3454,36 @@ model GeoguesserScore {
 
   @@index([guildId, createdAt])
   @@index([guildId, score])
+}
+
+/// Classement public Sigil-Guesser — séparé des ladders de guilde, pseudonyme invité, sans PII.
+model PublicGuesserRank {
+  id          String   @id @default(cuid())
+  guestId     String   @unique
+  pseudo      String
+  bestScore   Int      @default(0)
+  totalPoints Int      @default(0)
+  gamesPlayed Int      @default(0)
+  avgDistance Float    @default(0)
+  updatedAt   DateTime @updatedAt
+
+  @@index([bestScore, updatedAt, guestId])
+  @@index([updatedAt])
+}
+
+/// Historique borné des parties publiques (purge après 90 jours), sans guilde ni identité réelle.
+model PublicGuesserScore {
+  id        String   @id @default(cuid())
+  guestId   String
+  pseudo    String
+  score     Int
+  distance  Float    @default(0)
+  gameMode  String   @default("NORMAL")
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([guestId, createdAt])
+  @@index([score])
 }
 
 model GeoguesserSession {

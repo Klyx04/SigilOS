@@ -8,10 +8,27 @@ import { WorldMapService } from "./WorldMapService";
 import { GeoguesserGuessSchema } from "../../websocket/schemas";
 import { db } from "@/lib/prisma";
 import { getAppBaseUrl } from "@/lib/utils";
+import { normalizeClientIp } from "@/lib/client-ip";
+import {
+    generatePublicRoomId,
+    isPublicRoomId,
+    normalizePublicRoomId,
+} from "@/lib/public-guesser-guest";
 import { resolveGameIdentity } from "../game-identity";
+import { resolvePublicGuestIdentity } from "../public-guest-identity";
 import { getMiniGameAvailability, MINI_GAME_IDS } from "../mini-games-status";
 
 const RATE_LIMIT_MESSAGE = "Trop de requêtes. Veuillez réessayer dans un instant.";
+
+const GUEST_REQUIRED_MESSAGE = "Cookie invité requis : recharge la page pour rejoindre un salon public.";
+const PUBLIC_ROOM_SWEEP_INTERVAL_MS = 60_000;
+const MAX_PUBLIC_ROOMS = 200;
+const PUBLIC_CREATE_GUEST_LIMIT = 1;
+const PUBLIC_CREATE_IP_LIMIT = 5;
+const PUBLIC_CREATE_WINDOW_MS = 60_000;
+const PUBLIC_JOIN_GUEST_LIMIT = 20;
+const PUBLIC_JOIN_IP_LIMIT = 60;
+const PUBLIC_JOIN_WINDOW_MS = 10_000;
 
 /** Simple random ID generator (or reuse DB ID) */
 function generateShortId() {
@@ -19,7 +36,7 @@ function generateShortId() {
 }
 
 const JoinRoomSchema = z.object({
-    roomId: z.string().trim().min(3).max(80).regex(/^[A-Za-z0-9_-]+$/),
+    roomId: z.string().trim().min(3).max(80).regex(/^[A-Za-z0-9_:-]+$/),
     maxRounds: z.number().int().min(1).max(20).optional(),
     timePerRound: z.number().int().min(10).max(120).optional(),
     isSpectator: z.boolean().optional(),
@@ -31,14 +48,22 @@ const SettingsSchema = z.object({
     gameMode: z.enum(["NORMAL", "SPECIAL"]).optional(),
 });
 
+const PublicCreateSchema = z.object({
+    maxRounds: z.number().int().min(1).max(20).optional(),
+    timePerRound: z.number().int().min(10).max(120).optional(),
+    gameMode: z.enum(["NORMAL", "SPECIAL"]).optional(),
+});
+
 export class GeoguesserManager {
     private rooms = new Map<string, GeoguesserRoom>();
     private syncInterval: NodeJS.Timeout | null = null;
+    private publicSweepInterval: NodeJS.Timeout | null = null;
     private cleanupTimers = new Set<NodeJS.Timeout>();
 
     constructor(private io: Server) {
-        logger.info("[GeoguesserManager] Initialisé (V1.3 - identité serveur)");
+        logger.info("[GeoguesserManager] Initialisé (V1.4 - identité serveur + salons publics)");
         this.startBlacklistSync();
+        this.startPublicRoomSweep();
     }
 
     /** Refuse l'action si le jeu est en maintenance (cache process 30 s). */
@@ -55,18 +80,30 @@ export class GeoguesserManager {
      * Rate limit par identité serveur (`socket.data.userId`), jamais par socket.id.
      * Le helper `rateLimit` est fail-closed (dépassement ou panne Redis).
      */
+    /**
+     * Acteur serveur de rate-limit : session (`socket.data.userId`) pour la guilde,
+     * sinon invité public vérifié (`socket.data.guest`). Jamais `socket.id`.
+     */
+    private resolveActor(socket: Socket): { actorId: string; isGuest: boolean } | null {
+        const userId = typeof socket.data?.userId === "string" ? socket.data.userId : null;
+        if (userId) return { actorId: userId, isGuest: false };
+        const guest = resolvePublicGuestIdentity(socket);
+        if (guest) return { actorId: guest.userId, isGuest: true };
+        return null;
+    }
+
     private async isRateLimited(
         socket: Socket,
         identifier: string,
         limit: number,
         windowMs: number,
     ): Promise<boolean> {
-        const userId = typeof socket.data?.userId === "string" ? socket.data.userId : null;
-        if (!userId) {
+        const actor = this.resolveActor(socket);
+        if (!actor) {
             socket.emit("geoguesser:error", { message: "Session invalide." });
             return true;
         }
-        const result = await rateLimit(`${identifier}:${userId}`, limit, windowMs);
+        const result = await rateLimit(`${identifier}:${actor.actorId}`, limit, windowMs);
         if (!result.success) {
             socket.emit("geoguesser:error", { message: RATE_LIMIT_MESSAGE });
             return true;
@@ -74,8 +111,36 @@ export class GeoguesserManager {
         return false;
     }
 
+    /** Rate limit multi-clés (invité + IP), fail-closed via le helper Redis. */
+    private async enforceRateLimits(
+        socket: Socket,
+        entries: Array<{ id: string; limit: number; windowMs: number }>,
+    ): Promise<boolean> {
+        for (const entry of entries) {
+            try {
+                const result = await rateLimit(entry.id, entry.limit, entry.windowMs);
+                if (!result.success) {
+                    socket.emit("geoguesser:error", { message: RATE_LIMIT_MESSAGE });
+                    return true;
+                }
+            } catch {
+                // Fail-closed : toute erreur du limiteur refuse l'action.
+                socket.emit("geoguesser:error", { message: RATE_LIMIT_MESSAGE });
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private getSocketIp(socket: Socket): string {
+        const headerIp = socket.handshake?.headers?.["x-real-ip"];
+        const raw = typeof headerIp === "string" ? headerIp : socket.handshake?.address;
+        return normalizeClientIp(typeof raw === "string" ? raw : null);
+    }
+
     public registerSocket(socket: Socket) {
         socket.on("geoguesser:room:join", (data) => this.joinRoom(socket, data));
+        socket.on("geoguesser:public:create", (data) => this.createPublicRoom(socket, data));
         socket.on("geoguesser:room:leave", () => this.leaveRoom(socket));
         socket.on("geoguesser:game:start", (data) => this.startGame(socket, data));
         socket.on("geoguesser:guess:submit", (data) => this.handleGuess(socket, data));
@@ -83,6 +148,169 @@ export class GeoguesserManager {
         socket.on("geoguesser:game:next-round", () => this.triggerNextRound(socket));
         socket.on("geoguesser:room:list", () => this.handleRoomList(socket));
         socket.on("geoguesser:map:report", (data) => this.reportMap(socket, data));
+    }
+
+    /** Création d'un salon public (code serveur `public:<CODE>`, invité signé obligatoire). */
+    private async createPublicRoom(socket: Socket, data: unknown) {
+        const guest = resolvePublicGuestIdentity(socket);
+        if (!guest) {
+            socket.emit("geoguesser:error", { message: GUEST_REQUIRED_MESSAGE });
+            return;
+        }
+        const parsed = PublicCreateSchema.safeParse(data ?? {});
+        if (!parsed.success) {
+            socket.emit("geoguesser:error", { message: "Paramètres de salon invalides." });
+            return;
+        }
+        if (await this.isUnderMaintenance(socket)) return;
+
+        const ip = this.getSocketIp(socket);
+        if (
+            await this.enforceRateLimits(socket, [
+                {
+                    id: `geo:public:create:${guest.userId}`,
+                    limit: PUBLIC_CREATE_GUEST_LIMIT,
+                    windowMs: PUBLIC_CREATE_WINDOW_MS,
+                },
+                {
+                    id: `geo:public:create:ip:${ip}`,
+                    limit: PUBLIC_CREATE_IP_LIMIT,
+                    windowMs: PUBLIC_CREATE_WINDOW_MS,
+                },
+            ])
+        ) {
+            return;
+        }
+
+        let publicRooms = 0;
+        this.rooms.forEach((room) => {
+            if (room.getScope() === "public") publicRooms++;
+        });
+        if (publicRooms >= MAX_PUBLIC_ROOMS) {
+            socket.emit("geoguesser:error", {
+                message: "Trop de salons publics ouverts. Réessaie dans un instant.",
+            });
+            return;
+        }
+
+        let roomId = generatePublicRoomId();
+        for (let attempt = 0; attempt < 5 && this.rooms.has(roomId); attempt++) {
+            roomId = generatePublicRoomId();
+        }
+        if (this.rooms.has(roomId)) {
+            socket.emit("geoguesser:error", { message: "Impossible de créer le salon. Réessaie." });
+            return;
+        }
+
+        const room = new GeoguesserRoom(this.io, {
+            id: roomId,
+            scope: "public",
+            maxRounds: parsed.data.maxRounds ?? 5,
+            timePerRound: parsed.data.timePerRound ?? 30,
+            gameMode: parsed.data.gameMode ?? "NORMAL",
+        });
+        this.rooms.set(roomId, room);
+
+        const accepted = room.addPlayer(socket, {
+            userName: guest.userName,
+            userId: guest.userId,
+            isSpectator: false,
+        });
+        if (!accepted) {
+            void room.destroy();
+            this.rooms.delete(roomId);
+            socket.emit("geoguesser:error", { message: "Impossible de rejoindre le salon public." });
+            return;
+        }
+
+        socket.join(roomId);
+        await this.setSocketRoom(socket.id, roomId);
+        room.handleLateJoin(socket);
+        socket.emit("geoguesser:room:joined", { roomId, scope: "public" });
+    }
+
+    /** Rejoindre un salon public existant par son code (`public:<CODE>`), invité signé obligatoire. */
+    private async joinPublicRoom(
+        socket: Socket,
+        data: { roomId: string; isSpectator?: boolean },
+    ) {
+        const guest = resolvePublicGuestIdentity(socket);
+        if (!guest) {
+            socket.emit("geoguesser:error", { message: GUEST_REQUIRED_MESSAGE });
+            return;
+        }
+        const roomId = normalizePublicRoomId(data.roomId);
+        if (!roomId || !isPublicRoomId(roomId)) {
+            socket.emit("geoguesser:error", { message: "Code de salon public invalide." });
+            return;
+        }
+        if (await this.isUnderMaintenance(socket)) return;
+
+        const ip = this.getSocketIp(socket);
+        if (
+            await this.enforceRateLimits(socket, [
+                {
+                    id: `geo:public:join:${guest.userId}`,
+                    limit: PUBLIC_JOIN_GUEST_LIMIT,
+                    windowMs: PUBLIC_JOIN_WINDOW_MS,
+                },
+                {
+                    id: `geo:public:join:ip:${ip}`,
+                    limit: PUBLIC_JOIN_IP_LIMIT,
+                    windowMs: PUBLIC_JOIN_WINDOW_MS,
+                },
+            ])
+        ) {
+            return;
+        }
+
+        const room = this.rooms.get(roomId);
+        if (!room || room.getScope() !== "public" || room.isExpired()) {
+            if (room && room.isExpired()) {
+                void room.destroy();
+                this.rooms.delete(roomId);
+            }
+            socket.emit("geoguesser:error", { message: "Salon public introuvable ou expiré." });
+            return;
+        }
+
+        const accepted = room.addPlayer(socket, {
+            userName: guest.userName,
+            userId: guest.userId,
+            isSpectator: !!data.isSpectator,
+        });
+        if (!accepted) {
+            socket.emit("geoguesser:error", {
+                message: "Le salon est complet (8 joueurs et 8 spectateurs max).",
+            });
+            return;
+        }
+
+        socket.join(roomId);
+        await this.setSocketRoom(socket.id, roomId);
+        room.handleLateJoin(socket);
+        socket.emit("geoguesser:room:joined", { roomId, scope: "public" });
+    }
+
+    /** Balayage périodique : salons publics vides ou expirés supprimés. */
+    private startPublicRoomSweep() {
+        this.publicSweepInterval = setInterval(() => {
+            void this.sweepPublicRooms();
+        }, PUBLIC_ROOM_SWEEP_INTERVAL_MS);
+        this.publicSweepInterval.unref?.();
+    }
+
+    public async sweepPublicRooms(now: number = Date.now()): Promise<number> {
+        let removed = 0;
+        for (const [roomId, room] of Array.from(this.rooms.entries())) {
+            if (room.getScope() !== "public") continue;
+            if (room.isEmpty() || room.isExpired(now)) {
+                await room.destroy();
+                this.rooms.delete(roomId);
+                removed++;
+            }
+        }
+        return removed;
     }
 
     private async updateSettings(socket: Socket, data: unknown) {
@@ -148,6 +376,10 @@ export class GeoguesserManager {
         const parsed = JoinRoomSchema.safeParse(data ?? {});
         if (!parsed.success) {
             socket.emit("geoguesser:error", { message: "Demande de salon invalide." });
+            return;
+        }
+        if (parsed.data.roomId.toLowerCase().startsWith("public:")) {
+            await this.joinPublicRoom(socket, parsed.data);
             return;
         }
         const identity = await resolveGameIdentity(socket, socket.handshake.query.guildId);
@@ -226,6 +458,7 @@ export class GeoguesserManager {
             return;
         }
         if (await this.isUnderMaintenance(socket)) return;
+        if (await this.isRateLimited(socket, "geo:game:start", 5, 10_000)) return;
 
         const parsed = SettingsSchema.safeParse(data ?? {});
         if (parsed.success) {
@@ -293,8 +526,8 @@ export class GeoguesserManager {
     }
 
     private async reportMap(socket: Socket, _data: unknown) {
-        const userId = typeof socket.data?.userId === "string" ? socket.data.userId : null;
-        if (!userId) return;
+        const actor = this.resolveActor(socket);
+        if (!actor) return;
 
         const roomId = await this.getSocketRoom(socket.id);
         if (!roomId) return;
@@ -308,7 +541,11 @@ export class GeoguesserManager {
         const mapId = room.getCurrentMapId();
         if (!mapId || !Number.isSafeInteger(mapId) || mapId <= 0) return;
 
-        const limiter = await rateLimit(`geo:report:${userId}`, 5, 60_000);
+        const limiter = await rateLimit(
+            `geo:report:${actor.actorId}`,
+            actor.isGuest ? 1 : 5,
+            60_000,
+        );
         if (!limiter.success) return;
 
         try {
@@ -335,7 +572,7 @@ export class GeoguesserManager {
                     message: `Une map a été signalée comme buggée ou mal placée.`,
                     type: "GEOGUESSER_REPORT",
                     success: true,
-                    metadata: { mapId, reportedBy: userId },
+                    metadata: { mapId, reportedBy: actor.actorId },
                 }).catch((e: unknown) => logger.error("[GeoguesserManager] notifyGod échoué", { error: e }));
 
                 if ((config as any).godNotifyChannelId) {
@@ -350,7 +587,7 @@ export class GeoguesserManager {
                             `Une map a été signalée comme étant buggée ou mal placée.`,
                             "",
                             `**Map ID :** \`${mapId}\``,
-                            `**Signalé par :** \`${userId}\``,
+                            `**Signalé par :** \`${actor.actorId}\``,
                             "",
                             `[Gérer les maps sur Dashboard](${appUrl}/god/mini-games?game=SigilGuesser)`,
                         ].join("\n"),
@@ -384,11 +621,15 @@ export class GeoguesserManager {
         this.syncInterval.unref?.();
     }
 
-    /** Libère l'intervalle de synchronisation et les minuteurs de nettoyage. */
+    /** Libère les intervalles (blacklist + balayage public) et les minuteurs de nettoyage. */
     public destroy() {
         if (this.syncInterval) {
             clearInterval(this.syncInterval);
             this.syncInterval = null;
+        }
+        if (this.publicSweepInterval) {
+            clearInterval(this.publicSweepInterval);
+            this.publicSweepInterval = null;
         }
         for (const timer of this.cleanupTimers) clearTimeout(timer);
         this.cleanupTimers.clear();

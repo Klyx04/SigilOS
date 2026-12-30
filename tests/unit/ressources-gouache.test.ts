@@ -214,6 +214,10 @@ describe("ressources — Gouache, recherche locale et détail objet", () => {
         expect(page).toContain("Obtention");
         expect(page).toContain("Recette");
         expect(page).toContain("Utilisation");
+        // Retour visuel immédiat au clic depuis la liste (squelette de route).
+        const loading = "src/app/dashboard/[guildId]/ressources/encyclopedie/[ankamaId]/loading.tsx";
+        expect(existsSync(loading)).toBe(true);
+        expect(codeOnly(loading)).toContain("Chargement de la fiche objet");
     });
 
     it("les six onglets et widgets gardent le contrat déslop (pas de violet/gradient/flou)", () => {

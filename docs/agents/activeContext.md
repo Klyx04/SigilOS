@@ -6,6 +6,14 @@
 > consultables via `git log -p -- docs/agents/activeContext.md` (l'historique git n'est pas concerné).
 > En fin de session : ajouter le nouveau bloc EN HAUT, et **sortir le 7ᵉ** (récupérable via `git log`).
 
+## Session 30/12/2026 — **Ressources : icônes dans les filtres Encyclopédie, objectifs de quête nettoyés, fiche objet avec squelette de chargement** — branche `fix/encyclopedie-filtres-objectifs`
+
+> **Demandes user** : captures filtres Encyclopédie (icônes des panoplies côte à côte, icônes des caractéristiques), objectif brut `{npc,4199}`/`{item,19396}` dans la carte, et lenteur au clic sur une ressource.
+> **Mesures** : `GameCharacteristic.iconKey` (`tx_*`) et `GameItemSet.itemsIds` existent en base ; 234 types d'objets mais facette plafonnée à 80 ; 6 types de jetons d'objectif dans les données (`npc` 531, `monster` 560, `item` 186, `map`, `subarea`, `alteration` 10) ; aucune route `loading.tsx` sous `ressources/encyclopedie/[ankamaId]` et caches snapshot 10 min à froid.
+> **Fait** : ① `EncyclopediaSelect` accepte `icon`/`icons` (rendu `da-encyclo-select-icons`, 6 max) ; facettes `itemSets` enrichies des icônes locales des pièces, `characteristics` mappées via `statIconForCharacteristic` (dofus-stat-icons) ; tous les types exposés (plus de `take: 80`) ; ② `src/lib/quest-objective-text.ts` résout les jetons d'objectif (noms PNJ/objet/monstre/carte/sous-zone locaux, repli générique, aucun `{...}` résiduel) branché dans `getMapTileQuests` ; ③ `loading.tsx` squelette Gouache pour la fiche objet.
+> **Preuves** : 64 tests ciblés verts (`quest-objective-text`, `worldmap-tuile-quetes`, `ressources-*`, `encyclopedia-display`), `tsc` 0, eslint ciblé 0 erreur.
+> **Reste / ops** : PR → CI → merge `dev` → `deploy-beta <sha7>` ; le filtre Type n'a pas d'icônes locales de types (à siphonner si demandé) ; contrôle bêta filtres + objectifs + ouverture fiche.
+
 ## Session 30/12/2026 — **Carte du monde : expéditions hors zones, tuile HD non zoomée, filtres des quêtes de tuile, crédits DofusDB allégés** — branche `fix/carte-monde-zones-quetes-credits`
 
 > **Demandes user** : capture Village d'Amakna (60 donjons « Expédition » + tuile HD zoomée), puis capture « Routes Rocailleuses » (30 quêtes sans filtre), puis question licence DofusDB sur la carte.
@@ -45,10 +53,3 @@
 > **Preuves** : `sylvestre-guide-slice` 8/8 verts ; `tsc` 0 ; `eslint` ciblé 0 ; Playwright (console 0 erreur, images 0 cassée, 0 débordement aux 4 largeurs, onglets/dialogue/switch Brâkmar OK) ; PR #1870 CI verte ; suite complète 1 131 fichiers / 11 272 tests verts.
 > **Reste / ops** : `deploy-beta` puis contrôle visuel bêta 390/768/1024/1440 ; migrations bêta à jour au `20271230150000` (vérifié en lecture seule le 30/12) ; prod standby.
 
-## Session 30/12/2026 — **PNJ Dofusdex : `npcId` exposé et portrait sur la carte PNJ** — branche `feat/pnj-dofusdex`
-
-> **Demande user** : « ok continuons » (suite annuaire + portraits PNJ).
-> **Mesures** : les étapes `npc` du DofusDex portent déjà `dofusdbId` (ex. Otomaï #914) mais `DofusFicheEntry` ne l'exposait pas ; la carte PNJ de `DofusFicheTrame` n'affichait qu'un picto générique.
-> **Fait** : `DofusFicheEntry.npcId` (`number | null`, rempli pour `isNpc` uniquement) ; carte PNJ de `DofusFicheTrame` → `NpcBadge` (portrait local `/api/assets-dofus/npcs/<id>`, repli nom) ; test `dofusdex-iso` verrouille `npcId = 914` et `null` hors PNJ.
-> **Preuves** : `dofusdex-iso` + `dofus-fiche` 30 tests verts ; `npx tsc --noEmit` 0 ; eslint ciblé 0 erreur ; suite complète 1 129 fichiers / 11 243 tests : 11 239 verts + 4 timeouts de scan 5 s sous charge, 4 fichiers rejoués seuls = 22/22 verts.
-> **Reste / ops** : étendre `NpcBadge` aux quêtes (`NpcName` lit encore DofusDB), Rush/Ressources et carte monde ; backfill `npcId` Rush ; dialogues `npcmessages`/`npcactions` ; pousser le pack F7 bêta.

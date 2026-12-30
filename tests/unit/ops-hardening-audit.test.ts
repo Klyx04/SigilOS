@@ -78,16 +78,17 @@ describe("maintenance.sh — hygiène, verrou et bornes réseau", () => {
 });
 
 describe("docker-compose.prod.yml — santé, dépendances et bornes", () => {
-    it("sonde Redis authentifiée sans exposer le mot de passe dans le healthcheck", () => {
+    it("sonde Redis sans exposer le mot de passe et sans relire /proc/1/cmdline", () => {
         const start = COMPOSE.indexOf("redis-healthcheck: &redis-healthcheck");
         const end = COMPOSE.indexOf("services:");
         expect(start).toBeGreaterThan(-1);
         expect(end).toBeGreaterThan(start);
         const healthcheck = COMPOSE.slice(start, end);
-        expect(healthcheck).toContain("REDISCLI_AUTH=");
-        expect(healthcheck).toContain("--no-auth-warning");
-        expect(healthcheck).toContain("ping");
+        expect(healthcheck).toContain("redis-cli --no-auth-warning ping");
+        expect(healthcheck).toContain("PONG|NOAUTH");
         expect(healthcheck).not.toMatch(/--requirepass \$\{REDIS_PASSWORD/);
+        // redis-server réécrit son argv : /proc/1/cmdline ne contient plus --requirepass.
+        expect(healthcheck).not.toContain("/proc/1/cmdline");
         expect((COMPOSE.match(/healthcheck: \*redis-healthcheck/g) ?? []).length).toBe(2);
     });
 

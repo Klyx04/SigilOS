@@ -11,6 +11,7 @@ import { getActivePresence } from "@/server/actions/presence-actions";
 import { DofusQuestHub } from "@/components/dofus-quests/DofusQuestHub";
 import { CharacterQuestSelector } from "@/components/dofus-quests/CharacterQuestSelector";
 import { buildRushHubSummary, type RushHubMilestoneLike } from "@/lib/rush-hub-summary";
+import { db } from "@/lib/prisma";
 import { logger } from "@/lib/logger";
 import { ModuleTourReplayButton } from "@/components/tour/module-tour-replay-button";
 
@@ -64,13 +65,17 @@ export default async function QuetesDofusPage({ params, searchParams }: Props) {
     const guildStats = guildStatsResult.success ? guildStatsResult.data ?? null : null;
 
     // Le détail du guide porte déjà les scalaires du guide (include complet) :
-    // plus de seconde lecture `optimizedGuide.findUnique` sur la page.
-    const rushGuide = rushDetail?.success && rushDetail.guide
-        ? {
+    // aucune seconde lecture en cas normal. Si le détail échoue (ou sans profil),
+    // on relit uniquement les deux drapeaux pour préserver le badge « en construction ».
+    let rushGuide: { isUnderConstruction: boolean; isActive: boolean } | null;
+    if (rushDetail?.success && rushDetail.guide) {
+        rushGuide = {
             isUnderConstruction: (rushDetail.guide as { isUnderConstruction?: boolean }).isUnderConstruction ?? false,
             isActive: (rushDetail.guide as { isActive?: boolean }).isActive ?? false,
-        }
-        : null;
+        };
+    } else {
+        rushGuide = await loadRushGuideFallbackFlags();
+    }
 
     const rushMilestones: RushHubMilestoneLike[] =
         rushDetail?.success && rushDetail.guide
@@ -124,6 +129,20 @@ export default async function QuetesDofusPage({ params, searchParams }: Props) {
             </div>
         </div>
     );
+}
+
+/** Repli hors chemin nominal : uniquement les drapeaux affichés par le hub Rush. */
+async function loadRushGuideFallbackFlags() {
+    const guide = await db.optimizedGuide.findUnique({
+        where: { slug: "rush-sylvestre" },
+        select: { isUnderConstruction: true, isActive: true },
+    }).catch(() => null);
+    return guide
+        ? {
+            isUnderConstruction: guide.isUnderConstruction ?? false,
+            isActive: guide.isActive ?? false,
+        }
+        : null;
 }
 
 function EmptyState({ isAdmin }: { guildId: string; isAdmin: boolean }) {

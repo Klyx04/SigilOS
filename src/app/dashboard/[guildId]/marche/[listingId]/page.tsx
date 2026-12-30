@@ -9,6 +9,7 @@ import AccessDenied from "@/components/access-denied";
 import { UnifiedModuleHeader } from "@/components/layout/unified-module-header";
 import { MarketListingClient } from "../_components/market-listing-client";
 import { Store } from "lucide-react";
+import { serializeDates } from "@/lib/serialize-dates";
 
 export const dynamic = "force-dynamic";
 
@@ -50,7 +51,7 @@ export default async function MarketListingPage({
             naturalMax: number | null;
         }[];
     };
-    const listing = {
+    const listing = serializeDates({
         ...rawListing,
         publishedAt: rawListing.publishedAt ? rawListing.publishedAt.toISOString() : null,
         expiresAt: rawListing.expiresAt ? rawListing.expiresAt.toISOString() : null,
@@ -61,7 +62,7 @@ export default async function MarketListingPage({
                 return { ...rest, stats: componentStats ?? [] };
             })
             : rawListing.components,
-    };
+    });
 
     // S2.15/S2.18 — carte d'item (métadonnées catalogue + prix moyen guilde) et
     // S3.8 — état de synchronisation Discord (bandeau « à resynchroniser »).

@@ -10,6 +10,7 @@ import { UnifiedModuleHeader } from "@/components/layout/unified-module-header";
 import { ModuleTourReplayButton } from "@/components/tour/module-tour-replay-button";
 import { MarketCatalogClient } from "./_components/market-catalog-client";
 import { Store } from "lucide-react";
+import { serializeDates } from "@/lib/serialize-dates";
 
 export const dynamic = "force-dynamic";
 
@@ -38,15 +39,18 @@ export default async function MarketPage({ params }: { params: Promise<{ guildId
         }),
     ]);
 
-    // DTO déjà sérialisable : on projette seulement les dates attendues en ISO par le client.
-    const listings = listingsRes.success
-        ? (listingsRes.data ?? []).map((listing) => ({
-              ...listing,
-              publishedAt: listing.publishedAt ? listing.publishedAt.toISOString() : null,
-              expiresAt: listing.expiresAt ? listing.expiresAt.toISOString() : null,
-              reservedUntil: listing.reservedUntil ? listing.reservedUntil.toISOString() : null,
-          }))
-        : [];
+    // DTO déjà sérialisable : toutes les dates (annonce, objets, jet, critères)
+    // partent en ISO 8601 à la frontière Server -> Client.
+    const listings = serializeDates(
+        listingsRes.success
+            ? (listingsRes.data ?? []).map((listing) => ({
+                  ...listing,
+                  publishedAt: listing.publishedAt ? listing.publishedAt.toISOString() : null,
+                  expiresAt: listing.expiresAt ? listing.expiresAt.toISOString() : null,
+                  reservedUntil: listing.reservedUntil ? listing.reservedUntil.toISOString() : null,
+              }))
+            : [],
+    );
     const channelConfigured = !!guildConfig?.marketNotifyChannelId;
 
     return (

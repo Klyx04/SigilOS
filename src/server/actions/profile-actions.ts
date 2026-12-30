@@ -1917,7 +1917,7 @@ export async function getProfileStats(guildId: string, userId?: string): Promise
         twelveWeeksAgo.setDate(twelveWeeksAgo.getDate() - 84);
 
         // Fetch weekly stats and total mission count in parallel
-        const [weeklySubmissions, totalMissionsCount, memberSubmissions, totalGuildMissions] = await Promise.all([
+        const [weeklySubmissions, totalMissionsCount, recentSubmissions, memberSubmissions, totalGuildMissions] = await Promise.all([
             db.submission.findMany({
                 where: {
                     profileId: profile.id,
@@ -1936,6 +1936,7 @@ export async function getProfileStats(guildId: string, userId?: string): Promise
                     status: "VALIDATED"
                 }
             }),
+            // Activité hebdomadaire : seulement la fenêtre de 12 semaines, select minimal.
             db.submission.findMany({
                 where: {
                     profileId: profile.id,
@@ -1944,6 +1945,14 @@ export async function getProfileStats(guildId: string, userId?: string): Promise
                 select: {
                     status: true,
                     createdAt: true,
+                },
+            }),
+            // Répartition par catégorie : contrat existant = tout l'historique.
+            // Select minimal (pas de relation complète), aucune borne de date.
+            db.submission.findMany({
+                where: { profileId: profile.id },
+                select: {
+                    status: true,
                     mission: { select: { category: true } },
                 },
             }),
@@ -1963,7 +1972,7 @@ export async function getProfileStats(guildId: string, userId?: string): Promise
             weeks[key] = { submissions: 0, validated: 0 };
         }
 
-        memberSubmissions.forEach(s => {
+        recentSubmissions.forEach(s => {
             const key = `S${getISOWeek(s.createdAt)}`;
             if (weeks[key]) {
                 weeks[key].submissions++;
@@ -1973,7 +1982,7 @@ export async function getProfileStats(guildId: string, userId?: string): Promise
 
         const weeklyActivity = Object.entries(weeks).map(([week, data]) => ({ week, ...data }));
 
-        // Category Breakdown
+        // Category Breakdown — tout l'historique comme avant l'audit perf.
         const categoryMap: Record<string, { total: number; validated: number }> = {};
         memberSubmissions.forEach(s => {
             const cat = s.mission.category;

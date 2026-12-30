@@ -7,6 +7,7 @@ import AccessDenied from "@/components/access-denied";
 import { UnifiedModuleHeader } from "@/components/layout/unified-module-header";
 import { MarketModerationClient } from "../_components/market-moderation-client";
 import { ShieldAlert } from "lucide-react";
+import { serializeDates } from "@/lib/serialize-dates";
 
 export const dynamic = "force-dynamic";
 
@@ -34,8 +35,10 @@ export default async function MarketModerationPage({ params }: { params: Promise
         listMarketReports(guildId, "ALL"),
         listWithdrawnMarketListings(guildId),
     ]);
-    const reports = reportsRes.success && reportsRes.data ? reportsRes.data : [];
-    const withdrawn = withdrawnRes.success && withdrawnRes.data ? withdrawnRes.data : [];
+    // Frontière Server -> Client : dates déjà ISO côté action, sérialisation
+    // récursive défensive pour tout champ imbriqué.
+    const reports = serializeDates(reportsRes.success && reportsRes.data ? reportsRes.data : []);
+    const withdrawn = serializeDates(withdrawnRes.success && withdrawnRes.data ? withdrawnRes.data : []);
 
     return (
         <div {...DA_DASHBOARD_SCOPE} className="da-portal space-y-6 pb-12">

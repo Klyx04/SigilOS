@@ -14,6 +14,7 @@ import { UnifiedModuleHeader } from "@/components/layout/unified-module-header";
 import { ModuleHelpActions } from "@/components/doc/module-help-actions";
 import { ConciergeBell } from "lucide-react";
 import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
+import { serializeDates } from "@/lib/serialize-dates";
 
 /**
  * Nom du salon « prêts » (#71) : lu une seule fois toutes les 5 min par processus.
@@ -95,6 +96,14 @@ export default async function ServicesPage({ params }: { params: Promise<{ guild
     const listingsDiscordConfigured = !!guildConfig?.servicesListingsChannelId;
     const loansDiscordConfigured = !!guildConfig?.loansNotifyChannelId;
 
+    // Frontière Server -> Client : toutes les dates (annonce, demande, avis, prêt,
+    // classement) partent en ISO 8601, y compris dans les objets imbriqués.
+    const listings = serializeDates(listingsRes.success ? listingsRes.data ?? [] : []);
+    const requests = serializeDates(requestsRes.success ? requestsRes.data ?? [] : []);
+    const feedbacks = serializeDates(feedbacksRes.success ? feedbacksRes.data ?? [] : []);
+    const rankings = serializeDates(rankingsRes.success ? rankingsRes.data ?? [] : []);
+    const loans = serializeDates(loansRes.success ? loansRes.data ?? [] : []);
+
     return (
         <div {...DA_DASHBOARD_SCOPE} className="da-portal space-y-6 pb-12">
             <div data-tour="services-header">
@@ -127,11 +136,11 @@ export default async function ServicesPage({ params }: { params: Promise<{ guild
                         profileId={user.profileId || undefined}
                         isAdmin={isAdmin}
                         canCreate={user.canViewServices}
-                        listings={listingsRes.success ? listingsRes.data ?? [] : []}
-                        requests={requestsRes.success ? requestsRes.data ?? [] : []}
-                        feedbacks={feedbacksRes.success ? feedbacksRes.data ?? [] : []}
-                        rankings={rankingsRes.success ? rankingsRes.data ?? [] : []}
-                        loans={loansRes.success ? loansRes.data ?? [] : []}
+                        listings={listings}
+                        requests={requests}
+                        feedbacks={feedbacks}
+                        rankings={rankings}
+                        loans={loans}
                         maintenance={statusRes.success ? statusRes.data : undefined}
                         servicesDiscordConfigured={servicesDiscordConfigured}
                         listingsDiscordConfigured={listingsDiscordConfigured}

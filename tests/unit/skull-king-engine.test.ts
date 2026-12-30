@@ -1138,6 +1138,28 @@ describe("Skull King — vue filtrée sans fuite", () => {
         expect(serializeViewFor(state, "p1")).not.toContain('"Y10"');
     });
 
+    it("n'embarque plus l'historique des événements et sa taille n'en dépend pas", () => {
+        const { state } = customGame({
+            hands: [["G05", "G06"], ["G07", "G08"], ["G09", "G10"]],
+            drawPile: ["K14", "Y14"],
+        });
+        const view = viewFor(state, "p0");
+        expect(view).not.toHaveProperty("events");
+        const baseline = serializeViewFor(state, "p0");
+        expect(baseline).not.toContain('"events"');
+        const manyEvents: GameState = {
+            ...state,
+            events: Array.from({ length: 600 }, (_, index) => ({
+                type: "CARD_PLAYED" as const,
+                seat: index % 3,
+                cardId: "G05",
+            })),
+        };
+        const withEvents = serializeViewFor(manyEvents, "p0");
+        expect(withEvents).toBe(baseline);
+        expect(withEvents.length).toBeLessThan(8_000);
+    });
+
     it("la vue est une copie détachée (mutations internes sans effet sur la vue)", () => {
         const { state } = customGame({
             hands: [["G05", "G06"], ["G07", "G08"], ["G09", "G10"]],

@@ -118,7 +118,6 @@ function sampleView(): PlayerView {
         roundHistory: [],
         winnerSeats: null,
         winnerIds: null,
-        events: [],
     };
 }
 

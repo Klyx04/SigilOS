@@ -3,7 +3,9 @@ import {
     MARKET_COSMETIC_SUPERTYPE_IDS,
     MARKET_EQUIPMENT_SUPERTYPE_IDS,
     MARKET_FAMILY_BY_SUPERTYPE_ID,
+    MARKET_FORGEMAGIE_CONSUMABLE_TYPE_IDS,
     MARKET_ITEM_FAMILY_LABELS,
+    isForgemagieConsumableItem,
     marketListingKindForFamily,
     resolveMarketItemFamily,
     resolveMarketItemPolicy,
@@ -128,6 +130,52 @@ describe("🧭 Marché — familles d'objets (BUG-11 / T10)", () => {
             expect(Number.isInteger(Number(id))).toBe(true);
             expect(Object.keys(MARKET_ITEM_FAMILY_LABELS)).toContain(family);
         }
+    });
+
+    it("vend les éclats (335), gemmes régénérantes (336) et orbes (189) bruts en Ressources / Autres", () => {
+        // Fixtures mesurées en base locale (GameItem, lecture seule le 30/12/2026).
+        const fixtures = [
+            { typeId: 335, typeName: "Éclat de forgemagie", category: "resources", name: "Éclat de Secousse" },
+            { typeId: 336, typeName: "Gemme de forgemagie", category: "resources", name: "Gemme régénérante" },
+            { typeId: 189, typeName: "Orbe de forgemagie", category: "resources", name: "Orbe régénérant" },
+            { typeId: 26, typeName: "Potion de forgemagie", category: "consumables", name: "Potion de Secousse" },
+            { typeId: 78, typeName: "Rune de forgemagie", category: "resources", name: "Rune Pod" },
+            { typeId: 211, typeName: "Rune de transcendance", category: "resources", name: "Rune Ta Age" },
+        ];
+        for (const fixture of fixtures) {
+            expect(MARKET_FORGEMAGIE_CONSUMABLE_TYPE_IDS).toContain(fixture.typeId);
+            expect(isForgemagieConsumableItem(fixture)).toBe(true);
+            expect(resolveMarketItemFamily(fixture)).toBe("RESOURCES_OTHER");
+            const policy = resolveMarketItemPolicy(fixture);
+            expect(policy).toEqual({
+                family: "RESOURCES_OTHER",
+                raw: true,
+                forgeAllowed: false,
+                statEditorAllowed: false,
+                lotAllowed: true,
+                legendaryAllowed: false,
+            });
+            expect(marketListingKindForFamily(policy.family)).toBe("RESOURCE");
+        }
+    });
+
+    it("garde les éclats/gemmes/orbes en ressources même sans typeId et avec une catégorie trompeuse", () => {
+        // Fiches historiques : typeId/superTypeId absents, category « equipment »
+        // ne doit jamais ouvrir l'éditeur de jet ni la forge.
+        for (const typeName of ["Éclat de forgemagie", "Gemme de forgemagie", "Orbe de forgemagie"]) {
+            const input = { typeId: null, superTypeId: null, typeName, category: "equipment" };
+            expect(isForgemagieConsumableItem(input)).toBe(true);
+            expect(resolveMarketItemFamily(input)).toBe("RESOURCES_OTHER");
+            const policy = resolveMarketItemPolicy(input);
+            expect(policy.raw).toBe(true);
+            expect(policy.forgeAllowed).toBe(false);
+            expect(policy.statEditorAllowed).toBe(false);
+            expect(policy.lotAllowed).toBe(true);
+        }
+        // Un typeId explicite prime sur un typeName incohérent.
+        expect(
+            resolveMarketItemFamily({ typeId: 335, superTypeId: 2, typeName: "Épée", category: "equipment" })
+        ).toBe("RESOURCES_OTHER");
     });
 
     it("expose des libellés uniques et lisibles (étape 1 de l'assistant)", () => {

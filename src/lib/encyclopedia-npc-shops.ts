@@ -50,9 +50,9 @@ function toCoordinate(value: unknown): number | null {
     return null;
 }
 
-/** Index inverse `itemId → échanges PNJ` (borné à 60 entrées par objet). */
-export function buildNpcShopIndex(rows: readonly unknown[]): Map<number, NpcShopSummary[]> {
-    const byItem = new Map<number, NpcShopSummary[]>();
+/** Normalise les lignes du dataset complémentaire `npc_shops` en résumés exploitables. */
+export function parseNpcShopRows(rows: readonly unknown[]): NpcShopSummary[] {
+    const summaries: NpcShopSummary[] = [];
     for (const raw of rows) {
         const row = toRecord(raw);
         if (!row) continue;
@@ -85,19 +85,27 @@ export function buildNpcShopIndex(rows: readonly unknown[]): Map<number, NpcShop
             const single = toPositiveInt(row.item_id ?? row.itemId);
             if (single) items.push({ ankamaId: single, quantity: 1 });
         }
-        for (const item of items) {
-            const summary: NpcShopSummary = {
-                npcId,
-                npcName,
-                mapId,
-                x,
-                y,
-                price,
-                tokenItemId,
-                tokenQuantity,
-                buyCriterion,
-                items,
-            };
+        summaries.push({
+            npcId,
+            npcName,
+            mapId,
+            x,
+            y,
+            price,
+            tokenItemId,
+            tokenQuantity,
+            buyCriterion,
+            items,
+        });
+    }
+    return summaries;
+}
+
+/** Index inverse `itemId → échanges PNJ` (borné à 60 entrées par objet). */
+export function buildNpcShopIndex(rows: readonly unknown[]): Map<number, NpcShopSummary[]> {
+    const byItem = new Map<number, NpcShopSummary[]>();
+    for (const summary of parseNpcShopRows(rows)) {
+        for (const item of summary.items) {
             const list = byItem.get(item.ankamaId) ?? [];
             if (list.length < 60) list.push(summary);
             byItem.set(item.ankamaId, list);

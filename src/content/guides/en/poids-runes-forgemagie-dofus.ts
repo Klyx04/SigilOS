@@ -410,11 +410,11 @@ export const guide = {
                             <img src="/images/guides/fm/rune_pod.png" alt="Pods rune" class="class-icon" />
                             <strong>Pods</strong>
                         </td>
-                        <td>+10 Pod (2.5)</td>
-                        <td>+30 Pod (7.5)</td>
-                        <td>+100 Pod (25)</td>
-                        <td class="font-mono">0.25</td>
-                        <td>+404 Pods (101 PWR)</td>
+                        <td>+10 Pod (1)</td>
+                        <td>+30 Pod (3)</td>
+                        <td>+100 Pod (10)</td>
+                        <td class="font-mono">0.1</td>
+                        <td>+1010 Pods (101 PWR)</td>
                     </tr>
                     <tr>
                         <td>
@@ -466,14 +466,14 @@ export const guide = {
         <div class="callout callout-important">
             <strong>Requirements for Transcendence Runes</strong>
             <p>
-                To attach a Transcendence Rune, the item <strong>must carry zero prior over and zero exotic lines</strong>. A perfect natural roll on every line is not required, but the final result on the targeted stat must stay within the allowed density cap (101 PWR of theoretical over): with heavy runes (e.g. <em>Ra Ta Vi</em>), an already near-max line can therefore block application.
+                To attach a Transcendence Rune, the item <strong>must carry zero prior over and zero exotic lines</strong>. A perfect natural roll on every line is not required, but the final result on the targeted stat must stay within the allowed density cap (101 PWR of theoretical over): with heavy runes (e.g. <em>Ra Ta Vi</em>), an already near-max line can therefore block application. A <strong>regenerating orb</strong> resets the item, Transcendence included: the rune is lost.
             </p>
         </div>
 
         <div class="callout callout-tip">
             <strong>Over Shaving Technique with Pod Runes</strong>
             <p>
-                If an item slightly overshoots its natural ceiling (for instance 203 Vitality on a 200 max item) and blocks Transcendence, use a minor <strong>Pod Rune (2.5 PWR)</strong> to intentionally trigger a failure. The resulting loss strips roughly 12 to 13 Vitality without affecting other stats, dropping the item back into range.
+                If an item slightly overshoots its natural ceiling (for instance 203 Vitality on a 200 max item) and blocks Transcendence, use a minor <strong>Pod Rune (1 PWR)</strong> to intentionally trigger a failure. The resulting loss strips roughly 5 Vitality without affecting other stats, dropping the item back into range.
             </p>
         </div>
 

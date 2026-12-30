@@ -27,6 +27,11 @@
  *     aucune modification, vente brute ;
  *   · **Ressources / Autres** = tout le reste : aucune modification, mais **lot à
  *     quantité libre** (ex. item `311` *Eau potable* × 1 … × 500).
+ *   · **Consommables de forgemagie** (potions `26`, runes `78`, orbes `189`,
+ *     runes de Transcendance `211`, **éclats `335`**, **gemmes `336`**) =
+ *     **Ressources / Autres**, vente brute en lot : jamais d'équipement, jamais
+ *     de jet ni d'over/exo (relevé base locale 3.8 : `typeName` « Éclat de
+ *     forgemagie », « Gemme de forgemagie », « Orbe de forgemagie »).
  */
 
 /** Famille d'un objet du marché. */
@@ -151,7 +156,32 @@ export const MARKET_FAMILY_BY_TYPE_ID: Record<number, MarketItemFamily> = {
     199: "COSMETIC", // Costume
     299: "COSMETIC", // Épaulière
     300: "COSMETIC", // Ailes
+    // ── RESSOURCES DE FORGEMAGIE (vente brute, jamais forgeables) ───────────
+    26: "RESOURCES_OTHER", // Potion de forgemagie
+    78: "RESOURCES_OTHER", // Rune de forgemagie
+    189: "RESOURCES_OTHER", // Orbe de forgemagie (orbe régénérant)
+    211: "RESOURCES_OTHER", // Rune de transcendance
+    335: "RESOURCES_OTHER", // Éclat de forgemagie
+    336: "RESOURCES_OTHER", // Gemme de forgemagie (gemme régénérante)
 };
+
+/**
+ * `typeId` des consommables de forgemagie vendus tels quels (jamais un
+ * équipement modifiable, jamais un support de jet / d'over / d'exo).
+ */
+export const MARKET_FORGEMAGIE_CONSUMABLE_TYPE_IDS: readonly number[] = [
+    26, 78, 189, 211, 335, 336,
+];
+
+/** Noms de type DofusDB des consommables de forgemagie (signal de repli). */
+export const MARKET_FORGEMAGIE_CONSUMABLE_TYPE_NAMES: readonly string[] = [
+    "Potion de forgemagie",
+    "Rune de forgemagie",
+    "Orbe de forgemagie",
+    "Rune de transcendance",
+    "Éclat de forgemagie",
+    "Gemme de forgemagie",
+];
 
 /** `typeId` des familles ÉQUIPEMENTS (filtre SQL `in`). */
 export const MARKET_EQUIPMENT_TYPE_IDS: number[] = Object.entries(MARKET_FAMILY_BY_TYPE_ID)
@@ -270,6 +300,29 @@ const RAW_TYPE_NAME_KEYS = new Set(
 const PERCEPTEUR_TYPE_NAME_KEYS = new Set(
     MARKET_EQUIPMENT_TYPE_NAMES.filter((name) => name.includes("Percepteur")).map(normalizeTypeName)
 );
+const FORGEMAGIE_CONSUMABLE_TYPE_IDS = new Set(MARKET_FORGEMAGIE_CONSUMABLE_TYPE_IDS);
+const FORGEMAGIE_CONSUMABLE_TYPE_NAME_KEYS = new Set(
+    MARKET_FORGEMAGIE_CONSUMABLE_TYPE_NAMES.map(normalizeTypeName)
+);
+
+/**
+ * `true` pour un consommable de forgemagie (éclat `335`, gemme `336`, orbe
+ * `189`, rune / rune de Transcendance / potion) : toujours **Ressources /
+ * Autres**, vente brute. Le `typeId` prime, le `typeName` sert de repli pour
+ * les fiches historiques sans identifiant de type.
+ */
+export function isForgemagieConsumableItem(input: {
+    typeId?: number | null;
+    typeName?: string | null;
+}): boolean {
+    if (typeof input.typeId === "number" && FORGEMAGIE_CONSUMABLE_TYPE_IDS.has(input.typeId)) {
+        return true;
+    }
+    return (
+        typeof input.typeName === "string" &&
+        FORGEMAGIE_CONSUMABLE_TYPE_NAME_KEYS.has(normalizeTypeName(input.typeName))
+    );
+}
 
 /** `true` si le nom de type désigne un familier / une monture. */
 export function familiarTypeName(typeName?: string | null): boolean {
@@ -323,6 +376,11 @@ export function resolveMarketItemFamily(input: {
     /** `GameItem.category` (`equipment` | `resources` | `consumables` | `cosmetics`). */
     category?: string | null;
 }): MarketItemFamily {
+    // Garde explicite : un consommable de forgemagie reste une ressource vendue
+    // telle quelle, même si une fiche historique porte une catégorie trompeuse
+    // (`category: "equipment"` sans `typeId`/`superTypeId`).
+    if (isForgemagieConsumableItem(input)) return "RESOURCES_OTHER";
+
     const typeId = typeof input.typeId === "number" ? input.typeId : null;
     if (typeId != null && MARKET_FAMILY_BY_TYPE_ID[typeId]) {
         return MARKET_FAMILY_BY_TYPE_ID[typeId];

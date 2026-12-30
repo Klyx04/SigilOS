@@ -142,4 +142,8 @@ export const SKULL_KING_ERROR_MESSAGES = {
     RATE_LIMITED: "Trop de requêtes. Veuillez réessayer dans un instant.",
     ROOM_NOT_FOUND: "Salon introuvable.",
     WRONG_GUILD: "Ce salon n'appartient pas à votre guilde.",
+    ROOM_LIMIT: "Trop de salons ouverts dans cette guilde.",
+    ACTIVE_ROOM_LIMIT: "Vous avez déjà un salon actif dans cette guilde.",
+    SPECTATORS_FULL: "Le nombre maximal de spectateurs est atteint.",
+    SPECTATOR_READONLY: "Seuls les joueurs inscrits peuvent agir.",
 } as const;

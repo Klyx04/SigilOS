@@ -20,6 +20,9 @@ import { groupZoneFamilies } from '@/lib/zone-families';
 import { monsterFicheHref } from '@/lib/bestiaire-fiche';
 import { slugifyBossName } from '@/lib/boss-slug';
 import { FilterDropdown } from '@/components/ui/filter-dropdown';
+import { NpcBadge } from '@/components/dofus-quests/rush/NpcBadge';
+import { SourceLinkIcon } from '@/components/ui/source-link-icon';
+import { questTypeIconPath } from '@/lib/quest-type-icon';
 
 const RushMonsterFicheModal = dynamic(
     () => import('@/components/dofus-quests/rush/RushMonsterFicheModal').then((mod) => mod.RushMonsterFicheModal),
@@ -458,6 +461,9 @@ export function ZoneDetailModal({ isOpen, onClose, zoneName, position, guildId, 
                                                     dofus?.name || null,
                                                     quest.chain?.sectionName || null,
                                                     quest.questType || null,
+                                                    quest.levelMin != null
+                                                        ? `Niv. ${quest.levelMin}${quest.levelMax != null && quest.levelMax !== quest.levelMin ? `–${quest.levelMax}` : ""}`
+                                                        : null,
                                                     quest.stepOrder > 0 ? `Étape ${quest.stepOrder}` : null,
                                                 ].filter((part): part is string => Boolean(part));
                                                 return (
@@ -467,7 +473,7 @@ export function ZoneDetailModal({ isOpen, onClose, zoneName, position, guildId, 
                                                                 {dofus?.imageUrl ? (
                                                                     <img src={dofus.imageUrl} alt="" className="h-7 w-7 object-contain" />
                                                                 ) : (
-                                                                    <img src="/assets/dofus/icons/quest.png" alt="" className="h-5 w-5 object-contain opacity-70" />
+                                                                    <img src={questTypeIconPath(quest.questTypeKey)} alt="" className="h-5 w-5 object-contain opacity-80" />
                                                                 )}
                                                             </div>
                                                             <div className="min-w-0 flex-1 space-y-1">
@@ -499,7 +505,48 @@ export function ZoneDetailModal({ isOpen, onClose, zoneName, position, guildId, 
                                                                         {metaParts.join(" · ")}
                                                                     </p>
                                                                 )}
+                                                                {quest.npcs.length > 0 && (
+                                                                    <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                                                                        {quest.npcs.map((npc, npcIndex) => (
+                                                                            <NpcBadge
+                                                                                key={`${quest.id}-npc-${npc.npcId ?? npcIndex}`}
+                                                                                npcId={npc.npcId}
+                                                                                name={npc.name}
+                                                                                showName
+                                                                                className="max-w-full"
+                                                                            />
+                                                                        ))}
+                                                                    </div>
+                                                                )}
                                                             </div>
+                                                            {(quest.noobsUrl || quest.dofusDbUrl) && (
+                                                                <div className="flex shrink-0 items-center gap-1.5">
+                                                                    {quest.noobsUrl && (
+                                                                        <a
+                                                                            href={quest.noobsUrl}
+                                                                            target="_blank"
+                                                                            rel="noopener noreferrer"
+                                                                            title="Fiche DofusPourLesNoobs"
+                                                                            aria-label={`Fiche DofusPourLesNoobs de ${quest.name}`}
+                                                                            className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-border/60 bg-background/40 transition-colors hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                                                        >
+                                                                            <SourceLinkIcon url={quest.noobsUrl} />
+                                                                        </a>
+                                                                    )}
+                                                                    {quest.dofusDbUrl && (
+                                                                        <a
+                                                                            href={quest.dofusDbUrl}
+                                                                            target="_blank"
+                                                                            rel="noopener noreferrer"
+                                                                            title="Fiche DofusDB"
+                                                                            aria-label={`Fiche DofusDB de ${quest.name}`}
+                                                                            className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-border/60 bg-background/40 transition-colors hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                                                        >
+                                                                            <SourceLinkIcon url={quest.dofusDbUrl} />
+                                                                        </a>
+                                                                    )}
+                                                                </div>
+                                                            )}
                                                         </div>
                                                         {quest.objectives.length > 0 && (
                                                             <div className="space-y-1 border-t border-border/40 pt-2">

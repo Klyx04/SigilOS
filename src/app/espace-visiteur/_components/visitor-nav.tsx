@@ -21,9 +21,9 @@ const SEGMENTS = [
     { href: "/espace-visiteur/presentation", label: "Présentation", icon: "parchment.png", tour: "visitor-nav-presentation" },
     { href: "/espace-visiteur/succes", label: "Succès", icon: "trophy-1.png", tour: "visitor-nav-succes" },
     { href: "/espace-visiteur/metiers", label: "Métiers", icon: "hammer.png", tour: "visitor-nav-metiers" },
-    // Hub « Communauté SigilOS » : la porte visible de `/visiteurs`, à côté de l'espace
-    // personnel. Le lien reste aussi dans « Explorer » pour les visiteurs connectés.
-    { href: "/visiteurs", label: "Communauté SigilOS", icon: "/assets/dofus/modules/character.png", tour: "visitor-nav-community" },
+    // Annuaire des joueurs : même vocabulaire que la barre publique (« Joueurs »),
+    // sans doublon avec l'encart Discord « Communauté ».
+    { href: "/visiteurs", label: "Joueurs", icon: "/assets/dofus/modules/character.png", tour: "visitor-nav-community" },
     { href: "/espace-visiteur/reglages", label: "Réglages", icon: "/assets/nav/cog.png", tour: "visitor-nav-settings" },
 ] as const;
 
@@ -40,8 +40,8 @@ export function VisitorNav({
     const segments = filterVisitorNav(SEGMENTS, { hasProfile });
 
     return (
-        <nav aria-label="Sections de l'espace visiteur" data-tour="visitor-nav" className="mx-auto w-full max-w-6xl overflow-x-auto px-2">
-            <ul className="flex min-w-max gap-1 pb-2">
+        <nav aria-label="Sections de l'espace visiteur" data-tour="visitor-nav" className="mx-auto w-full max-w-6xl overflow-x-auto px-4">
+            <ul className="flex min-w-max gap-1 pt-3 pb-2">
                 {segments.map((segment) => {
                     const active =
                         pathname === segment.href ||
@@ -58,11 +58,11 @@ export function VisitorNav({
                                         : undefined
                                 }
                                 className={cn(
-                                    "inline-flex h-10 items-center gap-2 rounded-lg px-3 text-sm text-muted-foreground transition-colors hover:bg-elevated hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                                    active && "bg-elevated font-medium text-foreground"
+                                    "inline-flex min-h-11 items-center gap-2 rounded-md border border-transparent px-3 text-sm text-muted-foreground transition-colors hover:bg-elevated hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                                    active && "border-border bg-surface font-semibold text-foreground"
                                 )}
                             >
-                                <GameIcon src={segment.icon} className="h-4 w-4" />
+                                <GameIcon src={segment.icon} className="size-4 shrink-0" />
                                 {segment.label}
                                 {segment.href === "/espace-visiteur/notifications" && unreadCount > 0 && (
                                     <span className="inline-flex min-w-[1.25rem] items-center justify-center rounded-full bg-primary px-1.5 text-[11px] font-medium leading-5 text-primary-foreground">

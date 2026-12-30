@@ -21,7 +21,7 @@ const SEGMENTS = [
 ] as const;
 
 describe("Onglets visibles selon l'existence du profil", () => {
-    it("sans profil : seules les portes franchissables (Général, Notifications, Communauté)", () => {
+    it("sans profil : seules les portes franchissables (Général, Notifications, Joueurs)", () => {
         expect(filterVisitorNav(SEGMENTS, { hasProfile: false }).map((segment) => segment.href)).toEqual([
             "/espace-visiteur/general",
             "/espace-visiteur/notifications",

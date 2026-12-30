@@ -38,6 +38,8 @@ export const RECENT_SYLLABLE_WINDOW = 5;
 const HARD_RARE_MAX_CANDIDATES = 50;
 /** Plafond de mots composés (déconstructibles) stockés par syllabe pour les indices. */
 const MAX_HINT_WORDS_PER_SYLLABLE = 5;
+/** Longueur maximale d'un composé collé proposé comme indice (netteté des entrées). */
+export const MAX_HINT_COMPOUND_LENGTH = 16;
 /** Probabilité (hors mode facile) de dériver les indices d'un mot composé. */
 const HINT_WORD_CHANCE = 0.35;
 
@@ -190,6 +192,7 @@ export class BombDictionary {
     private readonly dofusSet: Set<string>;
     private readonly categories: Map<string, string>;
     private readonly deconstructions: Map<string, string[]>;
+    private readonly suspiciousCompounds: Set<string>;
     private readonly indices: Record<DictionaryMode, Map<string, SyllableEntry>>;
     private readonly hintIndices: Record<DictionaryMode, Map<string, HintEntry>>;
 
@@ -231,6 +234,9 @@ export class BombDictionary {
 
         const allWords = new Set<string>([...dofusSet, ...mixedSet]);
         this.deconstructions = this.buildDeconstructions(dofusList, allWords);
+        this.suspiciousCompounds = new Set(
+            Array.from(this.deconstructions.keys()).filter((word) => word.length > 10),
+        );
 
         this.indices = {
             dofus: this.buildSyllableIndex(dofusList, dofusSet),
@@ -248,6 +254,7 @@ export class BombDictionary {
         const index = new Map<string, HintEntry>();
         for (const word of this.deconstructions.keys()) {
             if (!modeSet.has(word)) continue;
+            if (word.length > MAX_HINT_COMPOUND_LENGTH) continue;
             for (const syllable of extractSyllables(word)) {
                 let entry = index.get(syllable);
                 if (!entry) {
@@ -308,6 +315,16 @@ export class BombDictionary {
         return result;
     }
 
+    /**
+     * Entrée douteuse : composé collé long (déconstructible en plusieurs mots,
+     * > 10 lettres). Ces formes restent valides (couverture complète) mais
+     * passent après les mots naturels dans les tirages, indices et le bot.
+     */
+    public isSuspiciousCompound(word: string): boolean {
+        if (word.length <= 10) return false;
+        return this.suspiciousCompounds.has(normalizeBombWord(word));
+    }
+
     private buildSyllableIndex(
         modeWords: readonly string[],
         dofusSet: ReadonlySet<string>,
@@ -321,7 +338,8 @@ export class BombDictionary {
             const isDofus = dofusSet.has(word);
             const preferredLength = word.length >= 4 && word.length <= 10;
             let tier = 3;
-            if (isDofus && preferredLength) tier = 0;
+            if (this.isSuspiciousCompound(word)) tier = 3;
+            else if (isDofus && preferredLength) tier = 0;
             else if (preferredLength) tier = 1;
             else if (isDofus) tier = 2;
             tiers[tier].push(word);
@@ -471,9 +489,13 @@ export class BombDictionary {
         if (available.length === 0) return [];
 
         const medium = available.filter((w) => w.length >= 5 && w.length <= 10);
+        const cleanMedium = medium.filter((w) => !this.isSuspiciousCompound(w));
+        if (cleanMedium.length >= 3) return cleanMedium.slice(0, limit);
         if (medium.length >= 3) return medium.slice(0, limit);
 
         const natural = available.filter((w) => w.length >= 4 && w.length <= 12);
+        const cleanNatural = natural.filter((w) => !this.isSuspiciousCompound(w));
+        if (cleanNatural.length > 0) return cleanNatural.slice(0, limit);
         if (natural.length > 0) return natural.slice(0, limit);
 
         return available.slice(0, limit);
@@ -495,6 +517,8 @@ export class BombDictionary {
         );
         if (available.length === 0) return null;
         const preferred = available.filter((w) => w.length >= 4 && w.length <= 10);
+        const cleanPreferred = preferred.filter((w) => !this.isSuspiciousCompound(w));
+        if (cleanPreferred.length > 0) return cleanPreferred[0];
         const pool = preferred.length > 0 ? preferred : available;
         return pool[0];
     }
@@ -598,13 +622,20 @@ export class BombDictionary {
             const preferred = candidates.filter((w) => w.length >= 4 && w.length <= 10);
             if (preferred.length > 0) wordPool = preferred;
         }
+        // Qualité : hors composés collés longs quand des mots naturels existent.
+        const cleanPool = wordPool.filter((w) => !this.isSuspiciousCompound(w));
+        if (cleanPool.length > 0) wordPool = cleanPool;
         let word = pickRandom(wordPool, rng);
         // Conserver la fonction d'indices (mots composés) hors difficulté facile :
         // le mot porteur reste cohérent avec la syllabe et le dictionnaire actif.
         if (difficulty !== "easy" && rng() < HINT_WORD_CHANCE) {
             const hintEntry = this.hintIndices[mode].get(chosen.syllable);
             const hintPool = hintEntry
-                ? hintEntry.words.filter((w) => w.length >= minLength && w.includes(chosen!.syllable))
+                ? hintEntry.words.filter(
+                    (w) => w.length >= minLength
+                        && w.length <= MAX_HINT_COMPOUND_LENGTH
+                        && w.includes(chosen!.syllable),
+                )
                 : [];
             if (hintPool.length > 0) word = pickRandom(hintPool, rng);
         }

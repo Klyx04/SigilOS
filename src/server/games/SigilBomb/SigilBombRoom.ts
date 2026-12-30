@@ -8,7 +8,17 @@ import {
     RECENT_SYLLABLE_WINDOW,
     loadBombDictionaryFromFiles,
     normalizeBombWord,
+    type SyllableDifficulty,
 } from "./BombDictionary";
+import {
+    DEFAULT_SUDDEN_DEATH_EXCHANGES,
+    computeBombScore,
+    computeNextTurnTime,
+    effectiveTurnTime,
+    getBotSuccessRate,
+    isRankedBombMatch,
+    resolveSyllableDifficulty,
+} from "./BombRules";
 
 type GameState = "LOBBY" | "STARTING" | "PLAYING" | "GAME_END";
 
@@ -21,6 +31,8 @@ interface Player {
     isConnected: boolean;
     isSpectator: boolean;
     wordsFound: number;
+    score: number;
+    combo: number;
     alphabet: string[];
     isReady: boolean;
     isBot: boolean;
@@ -60,19 +72,21 @@ export class SigilBombRoom {
         isSoloMode: false,
         minTurnDuration: 2,
         suddenDeathEnabled: true,
-        suddenDeathExchanges: 20,
+        suddenDeathExchanges: DEFAULT_SUDDEN_DEATH_EXCHANGES,
     };
 
     private currentTurnIndex = 0;
     private currentSyllable = "";
     private currentSyllableCategory: string | null = null;
+    private currentSyllableDifficulty: SyllableDifficulty = "medium";
     private recentSyllables: string[] = [];
+    private exchangesPlayed = 0;
     private timeLeft = 0;
     private tickInterval: NodeJS.Timeout | null = null;
     private botTimeout: NodeJS.Timeout | null = null;
     private botTimeouts: NodeJS.Timeout[] = [];
     private usedWordsInSession = new Set<string>();
-    private lastFoundWords: { word: string; playerName: string; playerId: string; isBot?: boolean }[] = [];
+    private lastFoundWords: { word: string; playerName: string; playerId: string; isBot?: boolean; points?: number }[] = [];
     private currentSyllablePartCount = 1;
     private currentSyllableHintParts: string[] = [];
     private suddenDeathExchanges = 0;
@@ -162,6 +176,8 @@ export class SigilBombRoom {
                 isConnected: true,
                 isSpectator,
                 wordsFound: 0,
+                score: 0,
+                combo: 0,
                 alphabet: [],
                 isReady: false,
                 isBot: false,
@@ -290,6 +306,8 @@ export class SigilBombRoom {
                     isConnected: true,
                     isSpectator: false,
                     wordsFound: 0,
+                    score: 0,
+                    combo: 0,
                     alphabet: [],
                     isReady: true,
                     isBot: true,
@@ -334,9 +352,13 @@ export class SigilBombRoom {
         this.state = "STARTING";
         this.usedWordsInSession.clear();
         this.recentSyllables = [];
+        this.exchangesPlayed = 0;
+        this.currentSyllableDifficulty = this.config.syllableDifficulty;
         participants.forEach((p) => {
             p.lives = this.config.startingLives;
             p.wordsFound = 0;
+            p.score = 0;
+            p.combo = 0;
             p.alphabet = [];
         });
         this.lastFoundWords = [];
@@ -366,24 +388,31 @@ export class SigilBombRoom {
     }
 
     // ── Turn Logic ────────────────────────────────────────────────
-    private startNewTurn(isSuccess = false) {
+    /**
+     * @param carryOver true après un mot validé : la bombe se transmet avec le
+     * temps restant (borné par `minTurnDuration` et le temps max effectif).
+     * false après une explosion / le début de partie : nouvelle mèche pleine.
+     */
+    private startNewTurn(carryOver = false) {
         if (this.state !== "PLAYING") return;
 
         const { syllable, partCount, hintParts } = this.generateSyllableWithMetadata();
         this.currentSyllable = syllable;
         this.currentSyllablePartCount = partCount;
         this.currentSyllableHintParts = hintParts;
-        
-        // JKLM Logic: If it was a success, we might want to carry over time OR reset to max.
-        // For now, we reset to max, but respect the minTurnDuration "bump" if we were to implement carry-over.
-        // Standard behavior: Reset to turnTime.
-        // Sudden Death Logic: If active, reduce time by 30%
-        if (this.isSuddenDeath) {
-            this.timeLeft = Math.max(3, Math.round(this.config.turnTime * 0.7));
+
+        const maxTurnTime = effectiveTurnTime(this.config.turnTime, this.isSuddenDeath);
+        if (carryOver) {
+            this.timeLeft = computeNextTurnTime({
+                remainingTime: this.timeLeft,
+                turnTime: this.config.turnTime,
+                minTurnDuration: this.config.minTurnDuration,
+                suddenDeath: this.isSuddenDeath,
+            });
         } else {
-            this.timeLeft = this.config.turnTime;
+            this.timeLeft = maxTurnTime;
         }
-        
+
         // Clean typing for everyone on new turn
         this.io.to(this.id).emit("bomb:typing-reset");
 
@@ -396,7 +425,8 @@ export class SigilBombRoom {
         // 3. Bot logic (MUST BE AFTER startTimer to avoid immediate clearing)
         const currentPlayer = this.players[this.currentTurnIndex];
         if (currentPlayer?.isBot && currentPlayer.isConnected) {
-            const delay = 1500 + Math.random() * 2500;
+            const maxDelay = Math.max(700, this.timeLeft * 220);
+            const delay = Math.min(1500 + Math.random() * 2500, maxDelay);
             if (this.botTimeout) clearTimeout(this.botTimeout);
             this.botTimeout = setTimeout(() => this.handleBotTurn(), delay);
         }
@@ -432,8 +462,9 @@ export class SigilBombRoom {
             usedWords: this.usedWordsInSession,
         });
 
-        // 2. Probabilité de réussite humaine (88% de succès, 12% d'hésitation/échec)
-        const willSucceed = candidatePool.length > 0 && Math.random() < 0.88;
+        // 2. Probabilité de réussite cohérente avec la difficulté courante de la manche
+        const successRate = getBotSuccessRate(this.currentSyllableDifficulty);
+        const willSucceed = candidatePool.length > 0 && Math.random() < successRate;
 
         if (willSucceed) {
             // Préférer les mots du Lore Dofus ou les mots courants de taille idéale (5-9 lettres)
@@ -498,9 +529,15 @@ export class SigilBombRoom {
             return { syllable: "RA", partCount: 1, hintParts: [] };
         }
 
+        const difficulty = resolveSyllableDifficulty(
+            this.config.syllableDifficulty,
+            this.exchangesPlayed,
+        );
+        this.currentSyllableDifficulty = difficulty;
+
         const pick = engine.pickSyllable({
             mode: this.config.dictionaryMode,
-            difficulty: this.config.syllableDifficulty,
+            difficulty,
             minWordLength: this.config.minWordLength,
             recentSyllables: this.recentSyllables,
         });
@@ -568,6 +605,7 @@ export class SigilBombRoom {
 
         if (current && !current.isSpectator && current.lives > 0) {
             current.lives--;
+            current.combo = 0;
             this.io.to(this.id).emit("bomb:explosion", {
                 playerId: current.id,
                 playerName: current.userName,
@@ -576,6 +614,7 @@ export class SigilBombRoom {
                 hintWord, // Word they could have said
             });
         }
+        this.exchangesPlayed++;
 
         const participants = this.players.filter((p) => !p.isSpectator);
         const survivors = participants.filter((p) => p.lives > 0);
@@ -589,17 +628,18 @@ export class SigilBombRoom {
             logger.info(`[SigilBomb:${this.id}] Ending game (Survivors: ${survivors.length})`);
             this.endGame();
         } else {
-            this.nextTurn();
+            // Explosion = nouveau souffle : la mèche repart à plein pour le suivant.
+            this.nextTurn(false);
         }
     }
 
-    private nextTurn() {
+    private nextTurn(carryOver = false) {
         let idx = (this.currentTurnIndex + 1) % this.players.length;
         for (let i = 0; i < this.players.length; i++) {
             const p = this.players[idx];
             if (p && !p.isSpectator && p.lives > 0 && p.isConnected) {
                 this.currentTurnIndex = idx;
-                this.startNewTurn();
+                this.startNewTurn(carryOver);
                 return;
             }
             idx = (idx + 1) % this.players.length;
@@ -657,6 +697,17 @@ export class SigilBombRoom {
         this.usedWordsInSession.add(glueWord);
         current.wordsFound++;
 
+        // Score enrichi — barème serveur (longueur, rapidité, combo, mot Dofus).
+        const breakdown = computeBombScore({
+            wordLength: glueWord.length,
+            isDofusWord: engine ? engine.isDofusWord(glueWord) : false,
+            remainingTime: this.timeLeft,
+            maxTurnTime: effectiveTurnTime(this.config.turnTime, this.isSuddenDeath),
+            comboBefore: current.combo,
+        });
+        current.combo++;
+        current.score += breakdown.total;
+
         // Obtenir la version affichable avec espaces si mot composé
         const parts = engine?.getDeconstruction(glueWord);
         const displayWord = (parts && parts.length > 1) ? parts.join(" ") : (word.trim().toUpperCase() || glueWord);
@@ -666,7 +717,8 @@ export class SigilBombRoom {
             word: displayWord, 
             playerName: current.userName, 
             playerId: current.id,
-            isBot: !!current.isBot
+            isBot: !!current.isBot,
+            points: breakdown.total,
         });
         if (this.lastFoundWords.length > 5) this.lastFoundWords.pop();
 
@@ -686,7 +738,13 @@ export class SigilBombRoom {
         this.io.to(this.id).emit("bomb:word-success", {
             word: displayWord,
             playerId: current.id,
+            points: breakdown.total,
+            score: current.score,
+            combo: current.combo,
+            breakdown,
         });
+
+        this.exchangesPlayed++;
 
         // ── SUDDEN DEATH TRACKING ──
         const survivors = this.players.filter(p => !p.isSpectator && p.lives > 0);
@@ -706,16 +764,15 @@ export class SigilBombRoom {
                 this.isSuddenDeath = true;
                 this.io.to(this.id).emit("bomb:sudden-death", {
                     reductionPercent: 30,
-                    newTime: Math.max(3, Math.round(this.config.turnTime * 0.7))
+                    newTime: effectiveTurnTime(this.config.turnTime, true)
                 });
                 logger.info(`[SigilBomb:${this.id}] SUDDEN DEATH ACTIVATED`);
             }
         }
 
-        // Safety bump: If we had a carry-over system, we'd use minTurnDuration here.
-        // Since we reset to full, we just go to next turn.
+        // La bombe se transmet avec le temps restant (jamais remise à plein).
         this.stopTimer();
-        this.nextTurn();
+        this.nextTurn(true);
     }
 
     // ── End Game ─────────────────────────────────────────────────
@@ -727,21 +784,26 @@ export class SigilBombRoom {
             const participants = this.players.filter((p) => !p.isSpectator);
             const connectedSurvivors = participants.filter((p) => p.lives > 0 && p.isConnected);
             
-            // Winner is the last connected survivor, or the person with most words if everyone died/disconnected
+            // Winner is the last connected survivor, or the highest scorer if everyone died/disconnected
             const winner = connectedSurvivors[0] || [...participants].sort((a, b) => {
                 if (a.isConnected !== b.isConnected) return a.isConnected ? -1 : 1;
+                if (b.score !== a.score) return b.score - a.score;
                 return b.wordsFound - a.wordsFound;
             })[0];
 
-            // Full leaderboard sorted by rank (wordsFound desc)
+            // Full leaderboard sorted by rank (score desc, then words found)
             const leaderboard = [...participants]
-                .sort((a, b) => (b.wordsFound - a.wordsFound))
+                .sort((a, b) => {
+                    if (b.score !== a.score) return b.score - a.score;
+                    return b.wordsFound - a.wordsFound;
+                })
                 .map((p, i) => ({
                     rank: i + 1,
                     id: p.id,
                     name: p.userName,
                     avatar: p.userAvatar,
                     wordsFound: p.wordsFound,
+                    score: p.score,
                     lives: p.lives,
                     isBot: p.isBot,
                 }));
@@ -752,9 +814,9 @@ export class SigilBombRoom {
             const guildId = this.guildId;
             const humanPlayers = participants.filter(p => !p.isBot && p.userId && p.userId !== 'bot');
             // Solo contre bot exclu du classement (comme Sigil-Guesser).
-            if (!this.config.isSoloMode && humanPlayers.length > 1) {
+            if (isRankedBombMatch(this.config.isSoloMode, humanPlayers.length)) {
                 Promise.all(humanPlayers.map(async (p) => {
-                    const score = p.wordsFound;
+                    const score = p.score;
                     const userId = p.userId!;
                     try {
                         const rank = await db.bombRank.upsert({
@@ -796,6 +858,7 @@ export class SigilBombRoom {
                 winnerName: winner?.userName,
                 winnerAvatar: winner?.userAvatar,
                 wordsFound: winner?.wordsFound,
+                winnerScore: winner?.score,
                 leaderboard,
             });
 
@@ -813,7 +876,9 @@ export class SigilBombRoom {
         this.state = "LOBBY";
         this.currentSyllable = "";
         this.currentSyllableCategory = null;
+        this.currentSyllableDifficulty = this.config.syllableDifficulty;
         this.recentSyllables = [];
+        this.exchangesPlayed = 0;
         this.currentTurnIndex = 0;
         this.timeLeft = 0;
         this.usedWordsInSession.clear();
@@ -822,6 +887,8 @@ export class SigilBombRoom {
         this.players.forEach((p) => {
             p.lives = this.config.startingLives;
             p.wordsFound = 0;
+            p.score = 0;
+            p.combo = 0;
             p.isReady = p.isBot || p.id === this.hostId;
         });
         // Reassign host if needed
@@ -850,6 +917,8 @@ export class SigilBombRoom {
                 isConnected: p.isConnected,
                 isSpectator: p.isSpectator,
                 wordsFound: p.wordsFound,
+                score: p.score,
+                combo: p.combo,
                 alphabet: p.alphabet,
                 isReady: p.isReady,
                 isBot: p.isBot,
@@ -858,10 +927,12 @@ export class SigilBombRoom {
             config: this.config,
             currentSyllable: this.currentSyllable,
             currentSyllableCategory: this.currentSyllableCategory,
+            currentSyllableDifficulty: this.currentSyllableDifficulty,
             currentSyllablePartCount: this.currentSyllablePartCount,
             currentSyllableHintParts: this.currentSyllableHintParts,
             currentTurnIndex: this.currentTurnIndex,
             timeLeft: this.timeLeft,
+            turnTimeMax: effectiveTurnTime(this.config.turnTime, this.isSuddenDeath),
             lastFoundWords: this.lastFoundWords,
             isSuddenDeath: this.isSuddenDeath,
         });

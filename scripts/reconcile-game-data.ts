@@ -7,11 +7,11 @@
  *
  *   npx tsx scripts/reconcile-game-data.ts            # dry-run de toutes les passes
  *   npx tsx scripts/reconcile-game-data.ts a          # dry-run passe A
- *   npx tsx scripts/reconcile-game-data.ts --apply a  # applique A (puis b, c, d, e)
+ *   npx tsx scripts/reconcile-game-data.ts --apply a  # applique A (puis b, c, d, e, f)
  *
  * Garde-fous (dans le cœur) : dry-run par défaut, aucune suppression, journal
  * `GameDataChangeLog`, verrou fichier partagé, curation God préservée, idempotent.
- * Sur la bêta : via la passerelle ops uniquement (`game-reconcile [--apply] [a|b|c|d|e|all]`).
+ * Sur la bêta : via la passerelle ops uniquement (`game-reconcile [--apply] [a|b|c|d|e|f|all]`).
  */
 import "dotenv/config";
 import { PrismaClient } from "@prisma/client";
@@ -28,9 +28,10 @@ if (
     PASS_RAW !== "c" &&
     PASS_RAW !== "d" &&
     PASS_RAW !== "e" &&
+    PASS_RAW !== "f" &&
     PASS_RAW !== "all"
 ) {
-    throw new Error(`Passe inconnue : ${PASS_RAW} (attendu a|b|c|d|e|all)`);
+    throw new Error(`Passe inconnue : ${PASS_RAW} (attendu a|b|c|d|e|f|all)`);
 }
 const PASS: GameDataReconcilePass = PASS_RAW;
 

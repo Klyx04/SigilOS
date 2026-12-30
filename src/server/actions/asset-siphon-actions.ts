@@ -108,7 +108,11 @@ export async function getSiphonDashboardStats(): Promise<ActionResponse<SiphonDa
             db.dofensiveMap.count(),
             (async () => {
                 try {
-                    return await db.classSpellbook.findMany({ select: { classId: true, spellCount: true } });
+                    // `classId = 0` est le catalogue des sorts communs (Passe F) : hors grimoires de classes.
+                    return await db.classSpellbook.findMany({
+                        where: { classId: { gt: 0 } },
+                        select: { classId: true, spellCount: true },
+                    });
                 } catch {
                     return []; // table absente (migration non jouée) → couverture 0, pas d'erreur.
                 }

@@ -229,8 +229,9 @@ export function DofusSpellsTab({ classId, level, build }: SpellsTabProps) {
                 if (!res.success || !res.data || res.data.spells.length === 0) {
                     setError(res.error || "Aucun sort détecté pour cette classe.");
                 } else {
-                    // Combine class spells + common spells
-                    const allSpells = [...res.data.spells, ...COMMON_SPELLS];
+                    // Combine class spells + common spells (snapshot client via ClassSpellbook #0, repli statique)
+                    const commonSpells = res.data.commonSpells?.length ? res.data.commonSpells : COMMON_SPELLS;
+                    const allSpells = [...res.data.spells, ...commonSpells];
                     setSpells(allSpells);
                 }
             })
@@ -682,9 +683,16 @@ export function DofusSpellsTab({ classId, level, build }: SpellsTabProps) {
                                         </h4>
                                         <div className="flex flex-wrap items-center gap-1.5 mt-1">
                                             {sp.isCommon ? (
-                                                <span className="px-1.5 py-0.5 bg-warning/10 border border-warning/40 text-warning text-[10px] font-semibold rounded-[4px]">
-                                                    Commun
-                                                </span>
+                                                <>
+                                                    <span className="px-1.5 py-0.5 bg-warning/10 border border-warning/40 text-warning text-[10px] font-semibold rounded-[4px]">
+                                                        Commun
+                                                    </span>
+                                                    {sp.isVariant && (
+                                                        <span className="px-1.5 py-0.5 bg-info/10 border border-info/30 text-info text-[10px] font-semibold rounded-[4px]">
+                                                            Variante
+                                                        </span>
+                                                    )}
+                                                </>
                                             ) : sp.isVariant ? (
                                                 <span className="px-1.5 py-0.5 bg-info/10 border border-info/30 text-info text-[10px] font-semibold rounded-[4px]">
                                                     Variante

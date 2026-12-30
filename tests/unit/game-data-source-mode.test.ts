@@ -102,6 +102,17 @@ describe("resolveGameDataSourceOwner", () => {
             resolveGameDataSourceOwner("items", { ...BETA_ENV, GAME_DATA_SOURCE_ITEMS: "dofusdude" }),
         ).toThrow(/Valeur invalide pour GAME_DATA_SOURCE_ITEMS/);
     });
+
+    it("donne les sorts communs au client sur la bêta (famille spells), secours ailleurs", () => {
+        expect(resolveGameDataSourceOwner("spells", BETA_ENV)).toBe("client");
+        expect(resolveGameDataSourceOwner("spells", PROD_ENV)).toBe("secours");
+        expect(resolveGameDataSourceOwner("spells", { ...BETA_ENV, GAME_DATA_SOURCE_SPELLS: "secours" })).toBe(
+            "secours",
+        );
+        expect(() =>
+            resolveGameDataSourceOwner("spells", { ...BETA_ENV, GAME_DATA_SOURCE_SPELLS: "dofusdb" }),
+        ).toThrow(/Valeur invalide pour GAME_DATA_SOURCE_SPELLS/);
+    });
 });
 
 describe("veille gardée : les écrivains DofusDB d'items sont dormants quand le client possède la famille", () => {

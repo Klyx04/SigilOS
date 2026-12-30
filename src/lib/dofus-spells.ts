@@ -1021,10 +1021,12 @@ export function elementFromDofusdb(effectElement: number | null | undefined): Sp
  *   90/108 = Soins (« Rend X PV », « soins Feu »),
  *   117 = bonus de Portée (« +X PO » → devenait une fausse ligne « Neutre X–X »).
  */
-// 2822 = dommages dans le « meilleur élément » du lanceur (ex. Flamiche, sort commun) :
-// `diceNum`/`diceSide` portent bien le jet ; `effectElement` vaut -1 → convention neutre
-// existante (`elementFromDofusdb`), la description officielle rappelle « meilleur élément ».
-const DIRECT_DAMAGE_IDS = new Set([91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 112, 2822]);
+// 2822/2828 = dommages / vol du « meilleur élément » du lanceur (ex. Flamiche 350) ;
+// 2832/2890 = dommages / vol du « pire élément » (mesuré DofusDB le 30/12/2026 : Flamèche 24006
+// = effet 2832, 8-10 au grade 3) : `diceNum`/`diceSide` portent bien le jet ; `effectElement`
+// vaut -1 → convention neutre existante (`elementFromDofusdb`), la description officielle
+// rappelle « meilleur/pire élément ».
+const DIRECT_DAMAGE_IDS = new Set([91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 112, 2822, 2828, 2832, 2890]);
 const GLYPH_TRAP_EFFECT_IDS = new Set([400, 401, 402, 1017, 2796]);
 
 /**
@@ -1065,6 +1067,14 @@ export function spellDamageFromEffect(eff: any): SpellBaseDamage | null {
     const isGlyphOrTrap = GLYPH_TRAP_EFFECT_IDS.has(id);
 
     if (!isDirectDamage && !isGlyphOrTrap && !hasDamageText) return null;
+
+    // 🐞 Un glyphe/piège sans libellé `formatted` ne porte PAS de dégâts dans `diceNum` :
+    // mesuré le 30/12/2026 sur DofusDB — Cawotte Savouweuse (367) effet 401 `diceNum: 32498,
+    // diceSide: 3` et Maladresse d'Arme (24030) effet 1017 `diceNum: 24031, diceSide: 2` :
+    // `diceNum` est l'id du sort de glyphe/piège ⇒ sans texte, aucune ligne de dégâts ne peut
+    // être extraite (sinon une fausse ligne « 32498–3 »). Les glyphes avec `formatted` gardent
+    // leur extraction de texte.
+    if (isGlyphOrTrap && !hasDamageText) return null;
 
     let min = Number(eff.diceNum ?? eff.min ?? eff.value) || 0;
     let max = Number(eff.diceSide ?? eff.max ?? eff.value) || 0;

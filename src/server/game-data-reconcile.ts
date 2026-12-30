@@ -40,12 +40,19 @@ import {
 } from "../lib/game-data-reconcile";
 import { hashPayload } from "../lib/dofensive-sync";
 import { resolveGameDataSourceOwner } from "../lib/game-data-source-mode";
-import { GAME_DATA_CHANGELOG_KEEP_PER_DATASET } from "../lib/game-data-changelog";
+import { diffCollection, GAME_DATA_CHANGELOG_KEEP_PER_DATASET } from "../lib/game-data-changelog";
+import { SPELL_CHANGE_KEYS } from "../lib/dofus-spells";
+import {
+    buildCommonSpellsFromSnapshot,
+    COMMON_SPELLBOOK_CLASS_ID,
+    COMMON_SPELLBOOK_CLASS_NAME,
+    resolveCommonSpellTypeIds,
+} from "../lib/common-spells-snapshot";
 
-export type GameDataReconcilePass = "a" | "b" | "c" | "d" | "e" | "all";
+export type GameDataReconcilePass = "a" | "b" | "c" | "d" | "e" | "f" | "all";
 
 export interface GameDataReconcilePassSummary {
-    pass: "a" | "b" | "c" | "d" | "e";
+    pass: "a" | "b" | "c" | "d" | "e" | "f";
     created: number;
     updated: number;
     skipped: number;
@@ -170,7 +177,7 @@ interface JournalEntry {
     entityType: string;
     entityId: string;
     entityName: string;
-    changeType: "NEW" | "MODIFIED";
+    changeType: "NEW" | "MODIFIED" | "REMOVED";
     fields?: Record<string, { before: unknown; after: unknown }> | null;
 }
 
@@ -1407,6 +1414,126 @@ async function runPassE(
 }
 
 /**
+ * **Passe F — sorts communs (catalogue client → `ClassSpellbook` #0).**
+ *
+ * Le snapshot porte `spell_types` + `spells` + `spell_levels` : les sorts de type « Communs »
+ * et « Variantes Communs » sont normalisés (mêmes règles de dégâts que les sorts de classe)
+ * puis écrits dans la ligne réservée `classId = 0` (aucune migration : `ClassSpellbook` est
+ * déjà une table libre par `classId`). Le JSON statique du dépôt ne sert plus que de repli
+ * hors snapshot. Un seul écrivain par famille (`spells`) : la passe est ignorée en `secours`.
+ */
+async function runPassF(
+    db: PrismaClient,
+    snapshot: SnapshotRef,
+    baseDir: string,
+    runId: string,
+    apply: boolean,
+    log: (line: string) => void,
+): Promise<GameDataReconcilePassSummary> {
+    log("── Passe F — sorts communs (ClassSpellbook #0) ──");
+    if (resolveGameDataSourceOwner("spells") !== "client") {
+        log(
+            "[F] ignorée — famille spells en secours (GAME_DATA_SOURCE_SPELLS=client pour rendre le client propriétaire).",
+        );
+        return { pass: "f", created: 0, updated: 0, skipped: 0, ignoredEffects: 0 };
+    }
+
+    // 1. Types : on ne garde que les lignes « Communs » / « Variantes Communs ».
+    const spellTypes: Record<string, unknown>[] = [];
+    await readDataset(snapshot, baseDir, "spell_types", (record) => {
+        spellTypes.push(record);
+    });
+    const { baseTypeIds, variantTypeIds } = resolveCommonSpellTypeIds(spellTypes);
+    const commonTypeIds = new Set([...baseTypeIds, ...variantTypeIds]);
+
+    // 2. Sorts communs + ids de leurs niveaux (lecture en flux : on ne charge pas les 17k sorts).
+    const commonSpellsRaw: Record<string, unknown>[] = [];
+    const neededLevelIds = new Set<number>();
+    await readDataset(snapshot, baseDir, "spells", (record) => {
+        const typeId = toInt(record.type_id ?? record.typeId);
+        if (typeId === null || !commonTypeIds.has(typeId)) return;
+        commonSpellsRaw.push(record);
+        const rawLevels = record.spell_levels ?? record.spellLevels;
+        const levelIds = Array.isArray(rawLevels)
+            ? rawLevels
+            : typeof rawLevels === "string"
+              ? rawLevels.split(/\s+/)
+              : [];
+        for (const rawId of levelIds) {
+            const levelId = toInt(rawId);
+            if (levelId !== null && levelId > 0) neededLevelIds.add(levelId);
+        }
+    });
+
+    // 3. Niveaux utiles uniquement (le snapshot en porte ~35k).
+    const commonLevelsRaw: Record<string, unknown>[] = [];
+    await readDataset(snapshot, baseDir, "spell_levels", (record) => {
+        const levelId = toInt(record.id);
+        if (levelId === null || !neededLevelIds.has(levelId)) return;
+        commonLevelsRaw.push(record);
+    });
+
+    const built = buildCommonSpellsFromSnapshot({
+        spellTypes,
+        spells: commonSpellsRaw,
+        spellLevels: commonLevelsRaw,
+    });
+
+    const existing = await db.classSpellbook.findUnique({ where: { classId: COMMON_SPELLBOOK_CLASS_ID } });
+    const previousSpells = Array.isArray(existing?.spells)
+        ? (existing.spells as unknown as Record<string, unknown>[])
+        : null;
+    const changed = !existing || JSON.stringify(previousSpells) !== JSON.stringify(built);
+    if (!changed) {
+        log(`[F] ${built.length} sort(s) commun(s) inchangé(s) — aucune écriture.`);
+        return { pass: "f", created: 0, updated: 0, skipped: 1, ignoredEffects: 0 };
+    }
+
+    const diffEntries = diffCollection(previousSpells, built as unknown as Record<string, unknown>[], {
+        entityType: "spell",
+        labelPrefix: COMMON_SPELLBOOK_CLASS_NAME,
+        keys: SPELL_CHANGE_KEYS,
+    });
+    const journal: JournalEntry[] = diffEntries.map((entry) => ({
+        entityType: entry.entityType,
+        entityId: entry.entityId,
+        entityName: entry.entityName ?? `${COMMON_SPELLBOOK_CLASS_NAME} #${entry.entityId}`,
+        changeType: entry.changeType,
+        fields: (entry.fields ?? null) as JournalEntry["fields"],
+    }));
+
+    const created = existing ? 0 : 1;
+    const updated = existing ? 1 : 0;
+    log(
+        `[F] ${built.length} sort(s) commun(s) (${baseTypeIds.length} type(s) base, ${variantTypeIds.length} type(s) variante)` +
+            ` · ${diffEntries.length} entrée(s) de journal · ${existing ? "mise à jour" : "création"} du grimoire #${COMMON_SPELLBOOK_CLASS_ID}`,
+    );
+    if (!apply) {
+        log("[F] dry-run — aucune écriture.");
+        return { pass: "f", created, updated, skipped: 0, ignoredEffects: 0 };
+    }
+
+    const payload = built as unknown as Prisma.InputJsonValue;
+    await db.classSpellbook.upsert({
+        where: { classId: COMMON_SPELLBOOK_CLASS_ID },
+        create: {
+            classId: COMMON_SPELLBOOK_CLASS_ID,
+            className: COMMON_SPELLBOOK_CLASS_NAME,
+            spells: payload,
+            spellCount: built.length,
+        },
+        update: {
+            className: COMMON_SPELLBOOK_CLASS_NAME,
+            spells: payload,
+            spellCount: built.length,
+        },
+    });
+    await writeJournal(db, "CLASS_SPELLS", journal, runId);
+    log(`[F] appliqué : ${built.length} sort(s) commun(s) écrit(s) dans ClassSpellbook #${COMMON_SPELLBOOK_CLASS_ID}.`);
+    return { pass: "f", created, updated, skipped: 0, ignoredEffects: 0 };
+}
+
+/**
  * Exécute la réconciliation (une passe ou `all`) sur le snapshot stable de référence.
  * Verrou exclusif partagé par volume ; `apply=false` = dry-run strict (aucune écriture DB).
  */
@@ -1441,6 +1568,9 @@ export async function runGameDataReconciliation(
         }
         if (options.pass === "e" || options.pass === "all") {
             passes.push(await runPassE(options.db, snapshot, options.baseDir, runId, options.apply, log));
+        }
+        if (options.pass === "f" || options.pass === "all") {
+            passes.push(await runPassF(options.db, snapshot, options.baseDir, runId, options.apply, log));
         }
         const totals = passes.reduce(
             (acc, pass) => ({

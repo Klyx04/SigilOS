@@ -14,6 +14,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { WorldData, MapNode, SubArea, Dungeon } from '@/types/worldmap';
 import { getGeoguesserLadder } from '@/server/actions/geoguesser-actions';
 import { getBombLadder } from '@/server/actions/bomb-actions';
+import { getAtelierLadder } from '@/server/actions/atelier-actions';
 import { getBountiesForMap } from '@/server/actions/game-data-actions';
 import { getOcreDungeonMapIds } from '@/server/actions/ocre-map-actions';
 import {
@@ -370,7 +371,7 @@ export default function InteractiveMapV2({
     // Leaderboard States
     const [ladder, setLadder] = useState<any[]>(initialLadder || []);
     const [ladderType, setLadderType] = useState<'all_time' | 'month'>('all_time');
-    const [ladderGame, setLadderGame] = useState<'guesser' | 'bomb'>('guesser');
+    const [ladderGame, setLadderGame] = useState<'guesser' | 'bomb' | 'atelier'>('guesser');
     const [isLoadingLadder, setIsLoadingLadder] = useState(false);
     const [gamesSubTab, setGamesSubTab] = useState<'arena' | 'ladder'>('arena');
 
@@ -692,7 +693,9 @@ export default function InteractiveMapV2({
         try {
             const data = ladderGame === 'guesser'
                 ? await getGeoguesserLadder(guildId, ladderType)
-                : await getBombLadder(guildId, ladderType);
+                : ladderGame === 'bomb'
+                    ? await getBombLadder(guildId, ladderType)
+                    : await getAtelierLadder(guildId, ladderType);
             setLadder(data);
         } catch (e) {
             console.error(e);
@@ -3248,6 +3251,16 @@ export default function InteractiveMapV2({
                                                     <Bomb size={14} aria-hidden="true" />
                                                     Bomb
                                                 </button>
+                                                <button
+                                                    type="button"
+                                                    aria-pressed={ladderGame === 'atelier'}
+                                                    data-active={ladderGame === 'atelier' ? 'true' : 'false'}
+                                                    onClick={() => setLadderGame('atelier')}
+                                                    className="da-minijeux-arena-tab"
+                                                >
+                                                    <Hammer size={14} aria-hidden="true" />
+                                                    Atelier
+                                                </button>
                                             </div>
                                             <div className="da-minijeux-arena-tabs" aria-label="Période du classement">
                                                 <button
@@ -3296,7 +3309,11 @@ export default function InteractiveMapV2({
                                                         <div className="min-w-0">
                                                             <span className="da-minijeux-arena-ladder-name">{entry.userName}</span>
                                                             <span className="da-minijeux-arena-ladder-sub">
-                                                                {ladderGame === 'guesser' ? 'Explorateur' : 'Artificier'}
+                                                                {ladderGame === 'guesser'
+                                                                    ? 'Explorateur'
+                                                                    : ladderGame === 'bomb'
+                                                                        ? 'Artificier'
+                                                                        : 'Artisan'}
                                                             </span>
                                                         </div>
                                                     </div>
@@ -3308,7 +3325,11 @@ export default function InteractiveMapV2({
                                         ) : (
                                             <div className="da-minijeux-arena-ladder-empty">
                                                 <Trophy size={36} aria-hidden="true" />
-                                                <p className="da-minijeux-arena-kicker">Le Panthéon est encore vide...</p>
+                                                <p className="da-minijeux-arena-kicker">
+                                                    {ladderGame === 'atelier'
+                                                        ? "L'Atelier attend sa première partie classée (2 joueurs ou plus)..."
+                                                        : 'Le Panthéon est encore vide...'}
+                                                </p>
                                             </div>
                                         )}
                                     </div>

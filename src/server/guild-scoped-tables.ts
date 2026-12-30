@@ -91,6 +91,18 @@ export const GUILD_SCOPED_TABLES: GuildScopedTableSpec[] = [
         deleteOrphans: async (knownIds) => (await db.bombScore.deleteMany({ where: orphanWhere(knownIds) })).count,
     },
     {
+        name: "AtelierRank",
+        deleteForGuildIds: (ids) => db.atelierRank.deleteMany({ where: guildIdsWhere(ids) }),
+        countOrphans: (knownIds) => db.atelierRank.count({ where: orphanWhere(knownIds) }),
+        deleteOrphans: async (knownIds) => (await db.atelierRank.deleteMany({ where: orphanWhere(knownIds) })).count,
+    },
+    {
+        name: "AtelierScore",
+        deleteForGuildIds: (ids) => db.atelierScore.deleteMany({ where: guildIdsWhere(ids) }),
+        countOrphans: (knownIds) => db.atelierScore.count({ where: orphanWhere(knownIds) }),
+        deleteOrphans: async (knownIds) => (await db.atelierScore.deleteMany({ where: orphanWhere(knownIds) })).count,
+    },
+    {
         name: "GeoguesserRank",
         deleteForGuildIds: (ids) => db.geoguesserRank.deleteMany({ where: guildIdsWhere(ids) }),
         countOrphans: (knownIds) => db.geoguesserRank.count({ where: orphanWhere(knownIds) }),

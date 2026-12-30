@@ -3370,6 +3370,37 @@ model BombScore {
   @@index([guildId, score])
 }
 
+model AtelierRank {
+  id          String   @id @default(cuid())
+  guildId     String
+  userId      String
+  userName    String
+  userAvatar  String?
+  bestScore   Int      @default(0)
+  totalPoints Int      @default(0)
+  gamesPlayed Int      @default(0)
+  updatedAt   DateTime @updatedAt
+
+  @@unique([guildId, userId])
+  @@index([guildId, bestScore])
+}
+
+model AtelierScore {
+  id         String   @id @default(cuid())
+  guildId    String
+  gameId     String
+  userId     String
+  userName   String
+  userAvatar String?
+  score      Int
+  createdAt  DateTime @default(now())
+
+  @@unique([guildId, gameId, userId])
+  @@index([guildId, createdAt])
+  @@index([guildId, score])
+  @@index([guildId, userId])
+}
+
 model GeoguesserRank {
   id          String   @id @default(cuid())
   guildId     String

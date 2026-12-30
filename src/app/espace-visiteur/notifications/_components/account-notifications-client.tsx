@@ -142,7 +142,7 @@ export function AccountNotificationsClient({
 
     if (items.length === 0) {
         return (
-            <div {...DA_DASHBOARD_SCOPE} className="da-portal da-notif-empty rounded-xl border border-border bg-surface p-6 text-center">
+            <div {...DA_DASHBOARD_SCOPE} className="da-portal da-notif-empty rounded-lg border border-border bg-surface p-6 text-center">
                 <GameIcon
                     src="/assets/dofus/game-icons/bell-off.png"
                     className="mx-auto h-10 w-10 opacity-80"
@@ -223,7 +223,7 @@ export function AccountNotificationsClient({
             </div>
 
             {visibleItems.length === 0 ? (
-                <div className="da-notif-empty rounded-xl border border-border bg-surface p-6 text-center">
+                <div className="da-notif-empty rounded-lg border border-border bg-surface p-6 text-center">
                     <p className="text-sm text-muted-foreground">
                         Aucune notification non lue.
                     </p>
@@ -239,7 +239,7 @@ export function AccountNotificationsClient({
                                 key={notification.id}
                                 id={`notification-${notification.id}`}
                                 className={cn(
-                                    "da-notif-item rounded-xl p-4",
+                                    "da-notif-item rounded-lg p-4",
                                     notification.read ? "border-border" : "border-primary/40",
                                     isFocused && "ring-2 ring-primary ring-offset-2 ring-offset-background"
                                 )}

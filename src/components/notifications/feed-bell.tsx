@@ -77,13 +77,13 @@ export function FeedBell({ guildId, className }: { guildId: string, className?: 
             </PopoverTrigger>
             <PopoverContent
                 {...DA_DASHBOARD_SCOPE}
-                className="da-portal w-[min(calc(100vw-2rem),21rem)] max-h-[calc(100dvh-2rem)] overflow-hidden rounded-xl border border-border bg-popover p-0 shadow-none"
+                className="da-portal flex w-[min(calc(100vw-2rem),21rem)] max-h-[calc(100dvh-2rem)] flex-col overflow-hidden rounded-xl border border-border bg-popover p-0 shadow-none"
                 align="end"
                 sideOffset={8}
                 collisionPadding={16}
                 avoidCollisions
             >
-                <div className="flex items-center justify-between border-b border-border bg-surface px-4 py-3">
+                <div className="flex shrink-0 items-center justify-between border-b border-border bg-surface px-4 py-3">
                     <div className="flex items-center gap-2">
                         <Rss className="h-4 w-4 text-success" aria-hidden="true" />
                         <h4 className="text-xs font-semibold uppercase tracking-wide text-foreground">Créateurs & Dofus</h4>
@@ -107,7 +107,7 @@ export function FeedBell({ guildId, className }: { guildId: string, className?: 
                     </Button>
                 </div>
 
-                <ScrollArea className="max-h-[min(350px,65dvh)]">
+                <ScrollArea className="min-h-0 flex-1 max-h-[min(350px,65dvh)]">
                     {isLoading && feed.length === 0 ? (
                         <div className="flex flex-col items-center gap-4 p-12 text-center text-xs text-muted-foreground">
                             <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -160,7 +160,7 @@ export function FeedBell({ guildId, className }: { guildId: string, className?: 
                         </div>
                     )}
                 </ScrollArea>
-                <div className="border-t border-border bg-surface p-2">
+                <div className="shrink-0 border-t border-border bg-surface p-2">
                     <Button variant="ghost" size="sm" className="min-h-11 w-full text-caption font-semibold transition-colors hover:bg-elevated hover:text-foreground" asChild>
                         <Link href={`/dashboard/${guildId}/ressources`}>
                             Ouvrir le module Ressources

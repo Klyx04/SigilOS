@@ -26,7 +26,7 @@ export function ChangelogContent({ content, className }: ChangelogContentProps) 
     return (
         <div
             className={cn(
-                "prose max-w-none min-w-0 break-words",
+                "da-changelog-content prose max-w-none min-w-0 break-words",
                 // Headings
                 "prose-headings:mb-3 prose-headings:mt-6 prose-headings:font-bold prose-headings:tracking-tight",
                 "prose-h1:mb-4 prose-h1:text-xl prose-h1:text-foreground",

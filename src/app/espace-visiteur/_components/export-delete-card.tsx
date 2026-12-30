@@ -79,7 +79,7 @@ export function ExportDeleteCard() {
                     </Button>
                 </div>
 
-                <div className="space-y-2 rounded-xl border border-danger/40 bg-danger/5 p-4">
+                <div className="space-y-2 rounded-lg border border-danger/40 bg-danger/5 p-4">
                     <Label htmlFor="delete-confirmation">
                         Supprimer — écris « {DELETE_CONFIRMATION_WORD} » pour confirmer
                     </Label>

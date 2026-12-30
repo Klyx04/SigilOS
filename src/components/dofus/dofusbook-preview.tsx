@@ -338,6 +338,7 @@ export const DofusbookPreview = memo(function DofusbookPreview({ url, title, cla
     const cardContent = (
         <PreviewCard
             title={title}
+            url={url}
             className={className}
             tags={tags}
             data={data}

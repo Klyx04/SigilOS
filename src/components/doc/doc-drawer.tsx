@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { getDocMeta } from "@/lib/doc-meta";
+import { DocMetaIcon } from "./doc-meta-icon";
 import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
 
 interface DocDrawerProps {
@@ -139,10 +140,7 @@ export function DocDrawer({ guildId }: DocDrawerProps) {
                         <div className="da-docs-drawer-head flex shrink-0 items-center justify-between gap-3 p-4 sm:p-5">
                             <div className="flex min-w-0 items-center gap-3">
                                 <div className="da-docs-icon-tile da-docs-icon-tile-sm" aria-hidden="true">
-                                    {(() => {
-                                        const DocIcon = getDocMeta(currentSlug ?? "").icon;
-                                        return <DocIcon className="h-4 w-4" />;
-                                    })()}
+                                    <DocMetaIcon meta={getDocMeta(currentSlug ?? "")} className="h-4 w-4" />
                                 </div>
                                 <div className="min-w-0">
                                     <div className="flex flex-wrap items-center gap-2">

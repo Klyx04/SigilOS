@@ -13,17 +13,25 @@ import {
     type DashboardMonthlyGrowth,
     type DashboardWeeklyActivity,
 } from "@/lib/dashboard-kpi";
+import { applyGodLocks, normalizeGodLocks } from "@/lib/module-lock";
+import { DEFAULT_MODULES, type ModuleKey } from "@/lib/module-types";
+import { getPlatformModuleState } from "@/server/platform-module-state";
 
 export type DashboardKpis = {
     generatedAt: string;
     vitrineMode: boolean;
+    missionsEnabled: boolean;
+    questsEnabled: boolean;
+    successesEnabled: boolean;
+    pollsEnabled: boolean;
+    calendarEnabled: boolean;
     members: {
         active: number;
         joinsMonth: number;
         leavesMonth: number;
         retentionRate: number;
         onVacation: number;
-        vacations: { name: string; start: string; end: string | null; image: string | null }[];
+        vacations: { name: string; start: string; end: string | null; image: string | null; reason?: string | null }[];
         trialsRunning: number;
         trialsExpired: number;
         growth: DashboardMonthlyGrowth[];
@@ -93,12 +101,26 @@ export async function getDashboardKpis(guildId: string): Promise<{
     try {
         const guildConfig = await db.guildConfig.findUnique({
             where: { discordGuildId: guildId },
-            select: { id: true, discordGuildId: true, missionVitrineMode: true },
+            select: { id: true, discordGuildId: true, missionVitrineMode: true, modules: true },
         });
         if (!guildConfig) return { success: false, error: "Guilde introuvable" };
 
         const internalGuildId = guildConfig.id;
         const vitrineMode = Boolean(guildConfig.missionVitrineMode);
+        const platformState = await getPlatformModuleState().catch(() => ({ locks: [] as ModuleKey[], notices: {} }));
+        const rawModules = guildConfig.modules === undefined
+            ? { ...DEFAULT_MODULES, missions: true, quests: true, succes: true, polls: true, calendar: true }
+            : guildConfig.modules;
+        const effectiveModules = applyGodLocks(
+            { ...DEFAULT_MODULES, ...(rawModules ?? {}) },
+            [...normalizeGodLocks((rawModules as { disabledByGod?: unknown } | null)?.disabledByGod), ...platformState.locks],
+        );
+        const moduleOn = (key: ModuleKey) => effectiveModules[key] !== false;
+        const missionsEnabled = moduleOn("missions");
+        const questsEnabled = moduleOn("quests");
+        const successesEnabled = moduleOn("succes");
+        const pollsEnabled = moduleOn("polls");
+        const calendarEnabled = moduleOn("calendar");
         const now = new Date();
         const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
         const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
@@ -106,8 +128,7 @@ export async function getDashboardKpis(guildId: string): Promise<{
         const [
             profiles,
             topXpMember,
-            oldestMember,
-            recentMembers,
+            discordActivityRows,
             dofusTop,
             successesMonth,
             upcomingEvents,
@@ -123,17 +144,36 @@ export async function getDashboardKpis(guildId: string): Promise<{
             db.userProfile.findMany({
                 where: { guildId: internalGuildId },
                 select: {
+                    id: true,
                     createdAt: true,
+                    guildJoinedAt: true,
+                    discordJoinedAt: true,
                     archivedAt: true,
+                    archiveReason: true,
                     status: true,
                     classe: true,
                     pseudoDofus: true,
                     discordNickname: true,
-                    user: { select: { name: true, image: true } },
+                    user: {
+                        select: {
+                            name: true,
+                            image: true,
+                            accounts: { where: { provider: "discord" }, select: { providerAccountId: true } },
+                        },
+                    },
                     trialValidated: true,
                     trialEndsAt: true,
                     vacationStart: true,
                     vacationEnd: true,
+                    vacationReason: true,
+                    absences: {
+                        where: {
+                            startDate: { lte: now },
+                            OR: [{ endDate: null }, { endDate: { gte: now } }],
+                        },
+                        orderBy: { startDate: "asc" },
+                        select: { id: true, startDate: true, endDate: true, reason: true, visibility: true },
+                    },
                 },
             }),
             vitrineMode
@@ -148,33 +188,14 @@ export async function getDashboardKpis(guildId: string): Promise<{
                           user: { select: { name: true } },
                       },
                   }),
-            db.userProfile.findFirst({
-                where: { guildId: internalGuildId, status: "ACTIVE", discordJoinedAt: { not: null } },
-                orderBy: { discordJoinedAt: "asc" },
-                select: {
-                    pseudoDofus: true,
-                    discordNickname: true,
-                    discordJoinedAt: true,
-                    user: { select: { name: true } },
-                },
-            }),
-            db.userProfile.findMany({
-                where: { guildId: internalGuildId, status: "ACTIVE" },
-                orderBy: { createdAt: "desc" },
-                take: 4,
-                select: {
-                    createdAt: true,
-                    pseudoDofus: true,
-                    discordNickname: true,
-                    user: { select: { name: true, image: true } },
-                },
+            db.discordMemberActivity.findMany({
+                where: { guildId: internalGuildId },
+                select: { discordId: true, leftDiscordAt: true },
             }),
             db.playerDofusProgress.groupBy({
                 by: ["profileId"],
                 where: { guildId: internalGuildId },
                 _avg: { completionPercent: true },
-                orderBy: { _avg: { completionPercent: "desc" } },
-                take: 10,
             }),
             db.achievementSubmission.count({
                 where: {
@@ -219,20 +240,21 @@ export async function getDashboardKpis(guildId: string): Promise<{
             }),
             db.poll.count({ where: { guildId: internalGuildId, status: "ACTIVE" } }),
             db.discordMemberActivity.aggregate({
-                where: { guildId: internalGuildId },
+                where: { guildId: internalGuildId, leftDiscordAt: null },
                 _sum: { messagesTotal: true, voiceSecondsTotal: true },
             }),
             db.discordMemberActivity.count({
                 where: {
                     guildId: internalGuildId,
+                    leftDiscordAt: null,
                     OR: [{ lastMessageAt: { gte: weekAgo } }, { lastVoiceAt: { gte: weekAgo } }],
                 },
             }),
             db.discordMemberActivity.count({
-                where: { guildId: internalGuildId, lastMessageAt: { gte: weekAgo } },
+                where: { guildId: internalGuildId, leftDiscordAt: null, lastMessageAt: { gte: weekAgo } },
             }),
             db.discordMemberActivity.count({
-                where: { guildId: internalGuildId, lastVoiceAt: { gte: weekAgo } },
+                where: { guildId: internalGuildId, leftDiscordAt: null, lastVoiceAt: { gte: weekAgo } },
             }),
             db.guildActivity.findMany({
                 where: { guildId: internalGuildId, createdAt: { gte: weekAgo } },
@@ -241,36 +263,76 @@ export async function getDashboardKpis(guildId: string): Promise<{
         ]);
 
         const activeProfiles = profiles.filter((p) => p.status === "ACTIVE");
-        const growth = buildMonthlyGrowth(profiles, now, 6);
+        const arrivalDate = (p: {
+            guildJoinedAt?: Date | string | null;
+            discordJoinedAt?: Date | string | null;
+            createdAt: Date | string;
+        }) => p.guildJoinedAt ?? p.discordJoinedAt ?? p.createdAt;
+        const discordLeaves = discordActivityRows
+            .map((row) => row.leftDiscordAt)
+            .filter((value): value is Date => value instanceof Date && !Number.isNaN(value.getTime()));
+        const activityLeftDiscordIds = new Set(
+            discordActivityRows.filter((row) => row.leftDiscordAt).map((row) => row.discordId),
+        );
+        const growth = buildMonthlyGrowth(
+            profiles.map((p) => {
+                const discordId = p.user?.accounts?.[0]?.providerAccountId;
+                const alreadyTrackedAsDiscordLeave = !!discordId && activityLeftDiscordIds.has(discordId);
+                // Un archivage volontaire (« mise en sommeil ») n'est pas un départ de guilde.
+                const fallbackLeave =
+                    !alreadyTrackedAsDiscordLeave && p.status !== "ACTIVE" && p.archiveReason !== "USER_LEAVE"
+                        ? p.archivedAt
+                        : null;
+                return { joinedAt: arrivalDate(p), createdAt: p.createdAt, archivedAt: fallbackLeave };
+            }),
+            now,
+            6,
+            { extraLeaves: discordLeaves },
+        );
         const currentMonth = growth[growth.length - 1];
         const archivedCount = profiles.filter((p) => Boolean(p.archivedAt)).length;
         const trialRunning = activeProfiles.filter((p) => !p.trialValidated).length;
         const trialExpired = activeProfiles.filter(
             (p) => !p.trialValidated && p.trialEndsAt !== null && new Date(p.trialEndsAt) < now,
         ).length;
+        const isActivePeriod = (startValue: Date | string, endValue: Date | string | null | undefined) => {
+            const start = new Date(startValue);
+            if (Number.isNaN(start.getTime()) || start > now) return false;
+            if (!endValue) return true;
+            const end = new Date(endValue);
+            return !Number.isNaN(end.getTime()) && end >= now;
+        };
         const vacations = activeProfiles
-            .filter((p) => {
-                if (!p.vacationStart) return false;
-                const start = new Date(p.vacationStart);
-                if (Number.isNaN(start.getTime()) || start > now) return false;
-                if (!p.vacationEnd) return true;
-                const end = new Date(p.vacationEnd);
-                return !Number.isNaN(end.getTime()) && end >= now;
+            .flatMap((p) => {
+                const absences = p.absences ?? [];
+                if (absences.length > 0) {
+                    return absences
+                        .filter((absence) => isActivePeriod(absence.startDate, absence.endDate))
+                        .map((absence) => ({
+                            name: displayName(p),
+                            start: new Date(absence.startDate).toISOString(),
+                            end: absence.endDate ? new Date(absence.endDate).toISOString() : null,
+                            image: p.user?.image ?? null,
+                            reason: absence.visibility === "PRIVATE" ? null : (absence.reason ?? null),
+                        }));
+                }
+                if (!p.vacationStart || !isActivePeriod(p.vacationStart, p.vacationEnd)) return [];
+                return [{
+                    name: displayName(p),
+                    start: new Date(p.vacationStart).toISOString(),
+                    end: p.vacationEnd ? new Date(p.vacationEnd).toISOString() : null,
+                    image: p.user?.image ?? null,
+                    reason: p.vacationReason ?? null,
+                }];
             })
-            .map((p) => ({
-                name: displayName(p),
-                start: new Date(p.vacationStart as Date).toISOString(),
-                end: p.vacationEnd ? new Date(p.vacationEnd).toISOString() : null,
-                image: p.user?.image ?? null,
-            }))
             .sort((a, b) => a.start.localeCompare(b.start));
         const onVacation = vacations.length;
 
         const nowMs = now.getTime();
         const DAY_MS = 86_400_000;
         const seniorityDays = activeProfiles.map((p) => {
-            const created = new Date(p.createdAt).getTime();
-            return Number.isFinite(created) ? Math.max(0, Math.floor((nowMs - created) / DAY_MS)) : 0;
+            const joined = new Date(arrivalDate(p)).getTime();
+            return Number.isFinite(joined) ? Math.max(0, Math.floor((nowMs - joined) / DAY_MS)) : 0;
         });
         const avgSeniorityDays =
             seniorityDays.length > 0
@@ -283,10 +345,14 @@ export async function getDashboardKpis(guildId: string): Promise<{
         const leaves6m = growth.reduce((sum, month) => sum + month.leaves, 0);
         const net6m = joins6m - leaves6m;
 
+        const activeIds = new Set(activeProfiles.map((p) => p.id).filter(Boolean));
+        const progressRows = activeIds.size > 0
+            ? dofusTop.filter((row) => activeIds.has(row.profileId))
+            : dofusTop;
         const dofusCompletionRate =
-            dofusTop.length > 0
+            progressRows.length > 0
                 ? Math.round(
-                      dofusTop.reduce((sum, row) => sum + (row._avg.completionPercent ?? 0), 0) / dofusTop.length,
+                      progressRows.reduce((sum, row) => sum + (row._avg.completionPercent ?? 0), 0) / progressRows.length,
                   )
                 : 0;
 
@@ -315,16 +381,32 @@ export async function getDashboardKpis(guildId: string): Promise<{
               }
             : null;
 
-        const oldestDays =
-            oldestMember?.discordJoinedAt
-                ? Math.max(0, Math.floor((now.getTime() - new Date(oldestMember.discordJoinedAt).getTime()) / 86_400_000))
-                : null;
+        const oldestProfile = activeProfiles.reduce<(typeof activeProfiles)[number] | null>((oldest, profile) => {
+            if (!oldest) return profile;
+            return new Date(arrivalDate(profile)).getTime() < new Date(arrivalDate(oldest)).getTime() ? profile : oldest;
+        }, null);
+        const oldestDays = oldestProfile
+            ? Math.max(0, Math.floor((now.getTime() - new Date(arrivalDate(oldestProfile)).getTime()) / 86_400_000))
+            : null;
+        const recentMembers = [...activeProfiles]
+            .sort((a, b) => new Date(arrivalDate(b)).getTime() - new Date(arrivalDate(a)).getTime())
+            .slice(0, 4)
+            .map((member) => ({
+                name: displayName(member),
+                joinedAt: new Date(arrivalDate(member)).toISOString(),
+                image: member.user?.image ?? null,
+            }));
 
         return {
             success: true,
             data: {
                 generatedAt: now.toISOString(),
                 vitrineMode,
+                missionsEnabled,
+                questsEnabled,
+                successesEnabled,
+                pollsEnabled,
+                calendarEnabled,
                 members: {
                     active: activeProfiles.length,
                     joinsMonth: currentMonth?.joins ?? 0,
@@ -372,18 +454,14 @@ export async function getDashboardKpis(guildId: string): Promise<{
                 },
                 records: {
                     topXp:
-                        topXpMember && !vitrineMode
+                        topXpMember && !vitrineMode && missionsEnabled
                             ? { name: displayName(topXpMember), value: topXpMember.xp ?? 0 }
                             : null,
                     oldest:
-                        oldestMember && oldestDays !== null
-                            ? { name: displayName(oldestMember), days: oldestDays }
+                        oldestProfile && oldestDays !== null
+                            ? { name: displayName(oldestProfile), days: oldestDays }
                             : null,
-                    recentMembers: recentMembers.map((member) => ({
-                        name: displayName(member),
-                        joinedAt: new Date(member.createdAt).toISOString(),
-                        image: member.user?.image ?? null,
-                    })),
+                    recentMembers,
                 },
             },
         };

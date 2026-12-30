@@ -8,7 +8,8 @@ import {
     DialogDescription,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Loader2, Send, Share2, Bell, BellOff, AtSign, Check, Users } from "lucide-react";
+import { Loader2, Send, Bell, BellOff, AtSign, Check, Users } from "lucide-react";
+import { DiscordIcon } from "@/components/shared/icons";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
@@ -85,7 +86,7 @@ export function CalendarDiscordDialog({
                             "rounded-lg border border-border p-1.5",
                             isReminder ? "bg-warning/20 text-warning" : "bg-info/20 text-info"
                         )}>
-                            {isReminder ? <Bell className="w-4 h-4" /> : <Share2 className="w-4 h-4" />}
+                            {isReminder ? <Bell className="w-4 h-4" /> : <DiscordIcon className="w-4 h-4" />}
                         </div>
                         {isReminder ? "Envoyer un rappel" : "Partager sur Discord"}
                     </DialogTitle>

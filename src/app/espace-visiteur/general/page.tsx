@@ -2,6 +2,7 @@ import Link from "next/link";
 import { CalendarDays, Eye, EyeOff, Users } from "lucide-react";
 import { GameIcon } from "@/components/shared/game-icon";
 import { getClass } from "@/lib/dofus-assets";
+import { visitorProfileHref } from "@/lib/public-directory";
 import { ALL_DOFUS_SERVER_ENTRIES, resolveDofusServerName } from "@/lib/presentation-constants";
 import { VISITOR_ONBOARDING_TOUR_STORAGE_KEY } from "@/lib/public-tour";
 import { db } from "@/lib/prisma";
@@ -70,13 +71,15 @@ export default async function GeneralPage() {
     const stats = [
         { label: "Succès cochés", value: achievementsDone },
         { label: "Avis faits", value: bountiesDone },
+        { label: "Métiers", value: professionCount },
+        { label: "Mules", value: profile.altPseudos.length },
     ];
 
     const visibility = [
         {
             label: "Annuaire",
             visible: profile.showOnDirectory,
-            description: "Ton profil apparaît dans la communauté SigilOS.",
+            description: "Ton profil apparaît dans l'annuaire des joueurs.",
         },
         {
             label: "Présence en ligne",
@@ -96,11 +99,11 @@ export default async function GeneralPage() {
                 depuis Réglages. Aucun rendu, aucun déplacement de bloc. */}
             <VisitorTourLauncher />
 
-            {/* Hero personnel : identité + chiffres réels, sans donnée inventée. */}
-            <header className="overflow-hidden rounded-xl border border-border bg-surface">
-                <div className="flex flex-col gap-5 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
-                    <div className="flex min-w-0 items-center gap-4">
-                        <span className="grid size-16 shrink-0 place-items-center rounded-xl border border-border bg-background p-2">
+            {/* Hero personnel : identité + quatre compteurs déclarés, sans doublon. */}
+            <header className="overflow-hidden rounded-lg border border-border bg-surface">
+                <div className="flex flex-col gap-5 p-5 sm:flex-row sm:items-start sm:justify-between sm:p-6">
+                    <div className="flex min-w-0 items-start gap-4">
+                        <span className="grid size-16 shrink-0 place-items-center rounded-lg border border-border bg-background p-2">
                             {classe?.icon ? (
                                 <GameIcon src={classe.icon} className="size-12" />
                             ) : (
@@ -108,12 +111,19 @@ export default async function GeneralPage() {
                             )}
                         </span>
                         <div className="min-w-0">
-                            <p className="reg-eyebrow">Espace perso</p>
-                            <h1 className="mt-1 truncate text-2xl font-semibold text-foreground">
+                            <p className="reg-eyebrow">Profil public</p>
+                            <h1 className="mt-1 truncate text-[clamp(1.5rem,3vw,2rem)] font-semibold tracking-tight text-foreground">
                                 {profile.pseudoDofus ?? "Pseudo non renseigné"}
                             </h1>
-                            <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
-                                <span>{className}</span>
+                            <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm text-muted-foreground">
+                                {classe?.icon ? (
+                                    <span className="inline-flex items-center gap-1.5">
+                                        <GameIcon src={classe.icon} className="size-4" />
+                                        {className}
+                                    </span>
+                                ) : (
+                                    <span>{className}</span>
+                                )}
                                 {server ? (
                                     <span className="inline-flex items-center gap-1.5">
                                         <GameIcon src={server.icon} className="size-4" />
@@ -123,29 +133,37 @@ export default async function GeneralPage() {
                                     <span>{serverName}</span>
                                 )}
                                 {profile.declaredGuildName ? (
-                                    <span>Guilde déclarée · {profile.declaredGuildName}</span>
+                                    <span className="inline-flex items-center gap-1.5">
+                                        <GameIcon src="/assets/dofus/modules/guild.png" className="size-4" />
+                                        Guilde déclarée · {profile.declaredGuildName}
+                                    </span>
                                 ) : null}
                             </p>
                         </div>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-2">
-                        <Link href="/espace-visiteur/succes" className="reg-btn reg-btn-secondary">
+                    <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+                        {profile.showOnDirectory ? (
+                            <Link
+                                href={visitorProfileHref({ id: profile.id, pseudo: profile.pseudoDofus })}
+                                className="reg-btn reg-btn-secondary"
+                            >
+                                Voir ma fiche publique
+                            </Link>
+                        ) : null}
+                        <Link href="/espace-visiteur/succes" className="reg-btn reg-btn-primary">
                             Succès & avis
                         </Link>
-                        <Link href="/espace-visiteur/reglages" className="reg-link text-sm">
-                            Réglages
+                        <Link href="/visiteurs" className="reg-link inline-flex min-h-11 items-center px-1 text-sm">
+                            Voir les joueurs
                         </Link>
                     </div>
                 </div>
 
-                <dl className="grid grid-cols-2 gap-3 border-t border-border p-5 sm:p-6">
+                <dl className="grid grid-cols-2 gap-px border-t border-border bg-border sm:grid-cols-4">
                     {stats.map((stat) => (
-                        <div
-                            key={stat.label}
-                            className="rounded-lg border border-border bg-background/60 px-3 py-2.5"
-                        >
-                            <dt className="text-[11px] leading-tight text-muted-foreground">
+                        <div key={stat.label} className="min-w-0 bg-surface px-4 py-3 sm:px-5">
+                            <dt className="reg-mono text-[11px] uppercase tracking-[0.04em] text-muted-foreground">
                                 {stat.label}
                             </dt>
                             <dd className="reg-mono mt-1 text-xl font-semibold text-foreground">
@@ -156,81 +174,57 @@ export default async function GeneralPage() {
                 </dl>
             </header>
 
-            <div className="grid gap-4 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
-                <VisitorSection
-                    title="Ma progression"
-                    description="Le résumé de ce que tu as déclaré dans ton espace visiteur."
-                >
-                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                        <div className="rounded-lg border border-border bg-background/60 px-3 py-2.5">
-                            <p className="text-[11px] text-muted-foreground">Métiers déclarés</p>
-                            <p className="reg-mono mt-1 text-lg font-semibold text-foreground">
-                                {professionCount}
-                            </p>
-                        </div>
-                        <div className="rounded-lg border border-border bg-background/60 px-3 py-2.5">
-                            <p className="text-[11px] text-muted-foreground">Mules déclarées</p>
-                            <p className="reg-mono mt-1 text-lg font-semibold text-foreground">
-                                {profile.altPseudos.length}
-                            </p>
-                        </div>
-                        <div className="rounded-lg border border-border bg-background/60 px-3 py-2.5">
-                            <p className="text-[11px] text-muted-foreground">Avis faits</p>
-                            <p className="reg-mono mt-1 text-lg font-semibold text-foreground">
-                                {bountiesDone}
-                            </p>
-                        </div>
-                    </div>
-
-                    <div className="mt-4 flex flex-wrap gap-2">
-                        <Link href="/espace-visiteur/succes" className="reg-link text-sm">
-                            Cocher mes succès et mes avis
-                        </Link>
-                        <Link href="/espace-visiteur/metiers" className="reg-link text-sm">
-                            Gérer mes métiers
-                        </Link>
-                        <Link href="/visiteurs" className="reg-link text-sm">
-                            Voir la communauté SigilOS
-                        </Link>
-                    </div>
-                </VisitorSection>
+            <div className="grid gap-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,0.85fr)] lg:items-start">
+                <div data-tour="visitor-identity">
+                    <IdentityForm
+                        serverId={profile.dofusServerId}
+                        pseudoDofus={profile.pseudoDofus}
+                        classe={profile.classe}
+                        declaredGuildName={profile.declaredGuildName}
+                    />
+                </div>
 
                 <VisitorSection
                     title="Ma visibilité"
-                    description="Trois consentements distincts, réglables à tout moment."
+                    description="Trois consentements distincts, modifiables à tout moment."
                 >
-                    <ul className="space-y-2.5">
+                    <ul className="space-y-3">
                         {visibility.map((entry) => (
-                            <li key={entry.label} className="flex items-start gap-2.5">
-                                {entry.visible ? (
-                                    <Eye className="mt-0.5 size-4 shrink-0 text-foreground" aria-hidden="true" />
-                                ) : (
-                                    <EyeOff className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-                                )}
-                                <div className="min-w-0">
-                                    <p className="text-sm font-medium text-foreground">
-                                        {entry.label} · {entry.visible ? "visible" : "masqué"}
-                                    </p>
-                                    <p className="text-xs leading-relaxed text-muted-foreground">
-                                        {entry.description}
-                                    </p>
+                            <li
+                                key={entry.label}
+                                className="flex items-start justify-between gap-3 border-b border-border pb-3 last:border-0 last:pb-0"
+                            >
+                                <div className="flex min-w-0 items-start gap-2.5">
+                                    {entry.visible ? (
+                                        <Eye className="mt-0.5 size-4 shrink-0 text-foreground" aria-hidden="true" />
+                                    ) : (
+                                        <EyeOff
+                                            className="mt-0.5 size-4 shrink-0 text-muted-foreground"
+                                            aria-hidden="true"
+                                        />
+                                    )}
+                                    <div className="min-w-0">
+                                        <p className="text-sm font-medium text-foreground">{entry.label}</p>
+                                        <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
+                                            {entry.description}
+                                        </p>
+                                    </div>
                                 </div>
+                                <span
+                                    className={`reg-tag shrink-0 ${entry.visible ? "reg-tag-accent" : ""}`}
+                                >
+                                    {entry.visible ? "Visible" : "Masqué"}
+                                </span>
                             </li>
                         ))}
                     </ul>
-                    <Link href="/espace-visiteur/reglages" className="reg-link mt-3 inline-block text-sm">
-                        Modifier mes réglages
+                    <Link
+                        href="/espace-visiteur/reglages"
+                        className="reg-btn reg-btn-secondary mt-4 w-full"
+                    >
+                        Gérer mes réglages
                     </Link>
                 </VisitorSection>
-            </div>
-
-            <div data-tour="visitor-identity">
-                <IdentityForm
-                    serverId={profile.dofusServerId}
-                    pseudoDofus={profile.pseudoDofus}
-                    classe={profile.classe}
-                    declaredGuildName={profile.declaredGuildName}
-                />
             </div>
 
             {profile.hasMetamobApiKey ? (

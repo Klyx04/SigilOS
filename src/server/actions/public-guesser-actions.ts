@@ -20,7 +20,16 @@ import { rateLimit } from "@/lib/ratelimit";
 import { openRoundMapId, sealRoundMapId } from "@/lib/geoguesser-round-token";
 import { WorldMapService } from "@/server/games/SigilGuesser/WorldMapService";
 
+export type PublicGuesserMode = "NORMAL" | "SPECIAL";
+
+const modeSchema = z.enum(["NORMAL", "SPECIAL"]);
 const ROUND_TOKEN_TTL_MS = 5 * 60 * 1000;
+/** Marge après la fin du round — même règle que `GeoguesserRoom` (durée + 60 s). */
+const ROUND_GRACE_MS = 60 * 1000;
+const ROUND_DURATION_MS: Record<PublicGuesserMode, number> = {
+    NORMAL: 30_000,
+    SPECIAL: 10_000,
+};
 const START_RATE_LIMIT = 30;
 const START_RATE_WINDOW_MS = 60_000;
 const GUESS_RATE_LIMIT = 120;
@@ -77,7 +86,9 @@ function errorMessage(error: unknown): string {
     return error instanceof Error ? error.message : String(error);
 }
 
-export async function startPublicGuesserRound(): Promise<PublicGuesserStartResponse> {
+export async function startPublicGuesserRound(
+    mode: PublicGuesserMode = "NORMAL",
+): Promise<PublicGuesserStartResponse> {
     try {
         const ip = await resolveClientIp();
         const limiter = await rateLimit(
@@ -89,17 +100,23 @@ export async function startPublicGuesserRound(): Promise<PublicGuesserStartRespo
             return { error: "Trop de parties lancées. Réessaie dans quelques instants." };
         }
 
+        const parsedMode = modeSchema.safeParse(mode);
+        if (!parsedMode.success) {
+            return { error: "Mode de jeu invalide." };
+        }
+
         const service = WorldMapService.getInstance();
         service.loadData();
-        const mapIds = service.getRandomMaps(1, "NORMAL");
+        const mapIds = service.getRandomMaps(1, parsedMode.data);
         const mapId = Array.isArray(mapIds) ? mapIds[0] : undefined;
         if (typeof mapId !== "number" || !Number.isSafeInteger(mapId) || mapId <= 0) {
             return { error: "Aucune carte disponible pour le moment." };
         }
 
         const now = Date.now();
-        const token = sealRoundMapId(mapId, ROUND_TOKEN_TTL_MS, now);
-        return { token, expiresAt: now + ROUND_TOKEN_TTL_MS };
+        const ttlMs = Math.min(ROUND_TOKEN_TTL_MS, ROUND_DURATION_MS[parsedMode.data] + ROUND_GRACE_MS);
+        const token = sealRoundMapId(mapId, ttlMs, now);
+        return { token, expiresAt: now + ttlMs };
     } catch (error) {
         logger.error("[SigilGuesser] démarrage d'un round public impossible", {
             error: errorMessage(error),

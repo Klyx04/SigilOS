@@ -262,6 +262,10 @@ export function WorldmapLandingPublicClient({
                 <ExternalLink className="h-4 w-4" aria-hidden="true" />
                 {t.worldmapPage.openOverlay}
               </button>
+              <Link href="/sigil-guesser" className="da-map-cta">
+                <Gamepad2 className="h-4 w-4" aria-hidden="true" />
+                {locale === "en" ? "Play Sigil-Guesser" : "Jouer au Sigil-Guesser"}
+              </Link>
             </div>
           </div>
         </div>

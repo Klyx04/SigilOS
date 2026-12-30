@@ -14,6 +14,14 @@ const guildIdSchema = z.string().trim().min(1).max(80);
  * Aucun champ lourd du profil (legendaryCrafts, XP, skins…), dates en ISO
  * pour rester sérialisable RSC sans `JSON.parse(JSON.stringify(...))`.
  */
+export type PlanningAbsenceDTO = {
+    id: string;
+    startDate: string;
+    endDate: string | null;
+    reason: string | null;
+    visibility: string;
+};
+
 export type PlanningMember = PlanningMemberLike & {
     id: string;
     pseudoDofus: string | null;
@@ -24,6 +32,7 @@ export type PlanningMember = PlanningMemberLike & {
     vacationStart: string | null;
     vacationEnd: string | null;
     vacationReason: string | null;
+    absences: PlanningAbsenceDTO[];
     user: {
         name: string | null;
         image: string | null;
@@ -78,6 +87,16 @@ export async function getPlanningMembers(
                 vacationStart: true,
                 vacationEnd: true,
                 vacationReason: true,
+                absences: {
+                    orderBy: { startDate: "asc" },
+                    select: {
+                        id: true,
+                        startDate: true,
+                        endDate: true,
+                        reason: true,
+                        visibility: true,
+                    },
+                },
                 user: {
                     select: {
                         name: true,
@@ -97,6 +116,13 @@ export async function getPlanningMembers(
             vacationStart: profile.vacationStart ? profile.vacationStart.toISOString() : null,
             vacationEnd: profile.vacationEnd ? profile.vacationEnd.toISOString() : null,
             vacationReason: profile.vacationReason ?? null,
+            absences: profile.absences.map((absence) => ({
+                id: absence.id,
+                startDate: absence.startDate.toISOString(),
+                endDate: absence.endDate ? absence.endDate.toISOString() : null,
+                reason: absence.visibility === "PRIVATE" ? null : (absence.reason ?? null),
+                visibility: absence.visibility,
+            })),
             user: {
                 name: profile.user?.name ?? null,
                 image: profile.user?.image ?? null,

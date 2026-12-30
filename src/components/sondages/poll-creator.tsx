@@ -6,7 +6,6 @@ import { cn } from "@/lib/utils";
 import {
     Plus,
     Sparkles,
-    Lock,
     Trash2,
     GripVertical,
     ChevronsUpDown,
@@ -31,11 +30,8 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
     createPoll,
-    acquirePollCreatorRole,
-    getMicroStatus,
     getPollPublicConfig,
     getPollSettings,
-    releasePollCreatorRole,
 } from "@/server/actions/poll-actions";
 import { getDiscordRolesAction } from "@/server/actions/user-actions";
 import { getDiscordChannelInfo } from "@/server/actions/discord-actions";
@@ -66,13 +62,8 @@ interface PollCreatorProps {
     // Props conservées pour compatibilité d'appel, ignorées.
     discordChannels?: { id: string; name: string }[];
     discordRoles?: { id: string; name: string; color: number }[];
-    initialMicroStatus: {
-        holder: { id: string; name: string; image?: string } | null;
-        expiresAt?: string;
-        isMicroHolder: boolean;
-        isAdmin: boolean;
-        isSuperAdmin: boolean;
-    } | null;
+    /** Admin de guilde : seul à pouvoir recevoir la config Discord complète en repli. */
+    isAdmin?: boolean;
     /** Config Discord publique (membre) ou complète (admin), lue côté serveur. */
     initialPollSettings?: {
         pollsNotifyChannelId: string | null;
@@ -93,7 +84,7 @@ export function PollCreator({
     guildId,
     discordChannels = [],
     discordRoles = [],
-    initialMicroStatus,
+    isAdmin = false,
     initialPollSettings,
     editPoll,
     trigger,
@@ -107,10 +98,6 @@ export function PollCreator({
 
     // Steps (modèle DJ/songes : formulaire → configuration Discord)
     const [step, setStep] = useState(1);
-
-    // Micro / Droit de Parole State
-    const [microStatus, setMicroStatus] = useState<{ holder: any; isMicroHolder: boolean; isAdmin?: boolean; isSuperAdmin?: boolean } | null>(initialMicroStatus || null);
-    const [isAcquiring, setIsAcquiring] = useState(false);
 
     // Form state
     const [title, setTitle] = useState("");
@@ -181,9 +168,8 @@ export function PollCreator({
             return;
         }
         let cancelled = false;
-        const isAdminUser = Boolean(initialMicroStatus?.isAdmin || initialMicroStatus?.isSuperAdmin);
         const load = async () => {
-            const res = isAdminUser
+            const res = isAdmin
                 ? await getPollSettings(guildId)
                 : await getPollPublicConfig(guildId);
             if (!cancelled && res.success && res.data) applyPollSettings(res.data);
@@ -192,55 +178,11 @@ export function PollCreator({
         return () => {
             cancelled = true;
         };
-    }, [guildId, initialPollSettings]);
+    }, [guildId, initialPollSettings, isAdmin]);
 
-    // Pas d'intervalle ici : `PollList` est le seul composant à poller le micro.
-    // La modale se rafraîchit à l'ouverture et après chaque action micro.
     useEffect(() => {
-        if (open) {
-            setStep(1);
-            refreshMicroStatus();
-        }
+        if (open) setStep(1);
     }, [open]);
-
-    const refreshMicroStatus = async () => {
-        const microRes = await getMicroStatus(guildId);
-        if (microRes.success && microRes.data) {
-            setMicroStatus(microRes.data);
-        }
-    };
-
-    const handleAcquireMicroStatus = async () => {
-        setIsAcquiring(true);
-        try {
-            const res = await acquirePollCreatorRole(guildId);
-            if (res.success) {
-                toast.success("Droit de parole déverrouillé ! Vous avez 1 heure.");
-                refreshMicroStatus();
-                router.refresh();
-            } else {
-                toast.error(res.error || "Erreur d'acquisition");
-            }
-        } finally {
-            setIsAcquiring(false);
-        }
-    };
-
-    const handleReleaseMicro = async () => {
-        setIsAcquiring(true);
-        try {
-            const res = await releasePollCreatorRole(guildId);
-            if (res.success) {
-                toast.success("Micro relâché !");
-                refreshMicroStatus();
-                router.refresh();
-            } else {
-                toast.error(res.error || "Erreur lors de la libération");
-            }
-        } finally {
-            setIsAcquiring(false);
-        }
-    };
 
     const addOption = () => {
         if (options.length >= 10) return;
@@ -368,29 +310,17 @@ export function PollCreator({
                 <DialogTrigger asChild>
                     {trigger || (
                         <Button
-                            disabled={microStatus?.holder && !microStatus?.isMicroHolder}
                             className={cn(
                                 // MÊME hauteur / padding / graisse que « Documentation » et
                                 // « Tutoriel » du même en-tête : trois boutons de tailles
                                 // différentes, c'est le défaut le plus visible. L'accent
                                 // (`info`) reste réservé à cette action.
                                 "gap-2 h-9 px-3.5 rounded-lg text-xs font-semibold transition-colors",
-                                microStatus?.holder && !microStatus?.isMicroHolder
-                                    ? "bg-surface/40 text-muted-foreground border border-border cursor-not-allowed"
-                                    : "bg-info hover:bg-info/90 text-info-foreground border border-info"
+                                "bg-info hover:bg-info/90 text-info-foreground border border-info"
                             )}
                         >
-                            {microStatus?.holder && !microStatus?.isMicroHolder ? (
-                                <>
-                                    <Lock className="w-3.5 h-3.5" />
-                                    Micro occupé
-                                </>
-                            ) : (
-                                <>
-                                    <Plus className="w-3.5 h-3.5" />
-                                    Nouveau sondage
-                                </>
-                            )}
+                            <Plus className="w-3.5 h-3.5" />
+                            Nouveau sondage
                         </Button>
                     )}
                 </DialogTrigger>
@@ -418,65 +348,6 @@ export function PollCreator({
 
                     {/* Content Area */}
                     <div className="da-modal-body p-6 min-w-0">
-                        {!microStatus?.isMicroHolder && !microStatus?.isSuperAdmin && (
-                            <div className="da-sondages-panel mb-6 rounded-lg bg-surface border border-info/10 p-5 space-y-4">
-                                <div className="flex items-start gap-4">
-                                    <span className="da-sondages-icon p-3 rounded-lg shrink-0">
-                                        <Lock className="w-5 h-5" />
-                                    </span>
-                                    <div className="flex-1 min-w-0">
-                                        <h4 className="text-sm font-semibold text-foreground tracking-tight">Droit de Parole requis</h4>
-                                        <p className="text-caption text-muted-foreground leading-relaxed mt-0.5">
-                                            {microStatus?.holder
-                                                ? <><span className="text-info font-semibold">{microStatus.holder.name}</span> a actuellement le micro. Attendez qu'il se libère !</>
-                                                : <>Un membre à la fois gère l'attention de la guilde. Prenez le micro pour lancer une consultation.</>}
-                                        </p>
-                                    </div>
-                                </div>
-
-                                {microStatus?.holder && (
-                                    <div className="p-4 rounded-lg bg-surface border border-border space-y-4">
-                                        <div className="flex items-center gap-3">
-                                            {microStatus.holder.image ? (
-                                                <img src={microStatus.holder.image} className="w-10 h-10 rounded-full border border-info/30 p-0.5" alt="" />
-                                            ) : (
-                                                <div className="w-10 h-10 rounded-full bg-elevated border border-info/30 flex items-center justify-center text-info font-semibold text-xs">
-                                                    {microStatus.holder.name[0]}
-                                                </div>
-                                            )}
-                                            <div className="min-w-0">
-                                                <p className="text-caption font-semibold uppercase tracking-tight text-muted-foreground mb-0.5">Occupé par</p>
-                                                <p className="text-sm font-semibold text-foreground truncate">{microStatus.holder.name}</p>
-                                            </div>
-                                        </div>
-                                        {microStatus.isMicroHolder && (
-                                            <Button
-                                                onClick={handleReleaseMicro}
-                                                variant="ghost"
-                                                size="sm"
-                                                className="da-sondages-btn h-8 w-full rounded-lg bg-surface hover:bg-danger/10 text-muted-foreground hover:text-danger text-caption font-semibold uppercase transition-colors"
-                                            >
-                                                Relâcher le micro
-                                            </Button>
-                                        )}
-                                    </div>
-                                )}
-
-                                {(!microStatus?.holder || microStatus?.isSuperAdmin) && !microStatus?.isMicroHolder && (
-                                    <Button
-                                        onClick={handleAcquireMicroStatus}
-                                        disabled={isAcquiring || (!!microStatus?.holder && !microStatus?.isSuperAdmin)}
-                                        className="da-sondages-btn-main w-full h-11 rounded-lg font-semibold uppercase tracking-wide text-caption bg-info hover:bg-info text-info-foreground disabled:opacity-50"
-                                    >
-                                        {microStatus?.holder && !microStatus?.isSuperAdmin ? "Micro occupé" : "Prendre le Micro"}
-                                    </Button>
-                                )}
-                                <p className="text-caption text-center text-muted-foreground font-semibold uppercase tracking-tight">
-                                    Libre après 1h ou publication.
-                                </p>
-                            </div>
-                        )}
-
                         <AnimatePresence mode="wait">
                             {step === 1 && (
                                 <motion.div key="step1" initial={{ opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.98 }} className="space-y-6">

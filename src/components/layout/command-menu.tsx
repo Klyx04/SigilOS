@@ -13,6 +13,8 @@ import { requestCopilot } from "@/lib/search/copilot-client";
 import { copilotErrorMessage, isInternalHref } from "@/components/search/copilot-format";
 import { buildLocalSuggestions, filterLocalSuggestions } from "@/components/search/copilot-local-suggestions";
 import { CopilotLocalList } from "@/components/search/copilot-local-list";
+import { searchStaticIndex, type StaticIndexEntry } from "@/lib/search/static-index";
+import { loadStaticIndex, staticFlagsFromContext } from "@/lib/search/static-index-client";
 import { CopilotThread, type CopilotExchange } from "@/components/search/copilot-thread";
 import styles from "@/components/search/copilot.module.css";
 
@@ -28,6 +30,7 @@ export function CommandMenu({ guildId, user }: CommandMenuProps) {
     const [query, setQuery] = React.useState("");
     const [messages, setMessages] = React.useState<CopilotExchange[]>([]);
     const [pending, setPending] = React.useState(false);
+    const [staticEntries, setStaticEntries] = React.useState<StaticIndexEntry[]>([]);
     const abortRef = React.useRef<AbortController | null>(null);
     const requestIdRef = React.useRef(0);
     const exchangeCounterRef = React.useRef(0);
@@ -69,10 +72,23 @@ export function CommandMenu({ guildId, user }: CommandMenuProps) {
         };
     }, []);
 
+    // Index statique (vague 3) : chargé une fois à l'ouverture, sans appel serveur privé.
+    React.useEffect(() => {
+        if (!open || staticEntries.length > 0) return;
+        let cancelled = false;
+        void loadStaticIndex().then((data) => {
+            if (!cancelled && data) setStaticEntries(data.entries);
+        });
+        return () => {
+            cancelled = true;
+        };
+    }, [open, staticEntries.length]);
+
     const localSuggestions = React.useMemo(
         () => buildLocalSuggestions(guildId, user),
         [guildId, user],
     );
+    const staticFlags = React.useMemo(() => staticFlagsFromContext(user), [user]);
 
     const trimmedQuery = query.trim();
     const hasConversation = messages.length > 0;
@@ -84,6 +100,13 @@ export function CommandMenu({ guildId, user }: CommandMenuProps) {
     const filteredLocalSuggestions = React.useMemo(
         () => filterLocalSuggestions(localSuggestions, query),
         [localSuggestions, query],
+    );
+    const staticSuggestions = React.useMemo(
+        () =>
+            trimmedQuery.length >= 2 && staticEntries.length > 0
+                ? searchStaticIndex(staticEntries, query, { guildId, flags: staticFlags, limit: 8 })
+                : [],
+        [staticEntries, query, trimmedQuery, guildId, staticFlags],
     );
 
     React.useEffect(() => {
@@ -294,19 +317,34 @@ export function CommandMenu({ guildId, user }: CommandMenuProps) {
                                         items={filteredLocalSuggestions}
                                         onSelect={runLocalCommand}
                                     />
+                                    <CopilotLocalList
+                                        id="copilot-fallback-static-heading"
+                                        title="Résultats instantanés"
+                                        items={staticSuggestions}
+                                        onSelect={runLocalCommand}
+                                    />
                                 </div>
                             )}
                         </>
                     ) : (
                         <>
-                            {filteredLocalSuggestions.length > 0 ? (
+                            {filteredLocalSuggestions.length > 0 && (
                                 <CopilotLocalList
                                     id="copilot-suggestions-heading"
                                     title={trimmedQuery.length > 0 ? "Pages correspondantes" : "Suggestions"}
                                     items={filteredLocalSuggestions}
                                     onSelect={runLocalCommand}
                                 />
-                            ) : (
+                            )}
+                            {staticSuggestions.length > 0 && (
+                                <CopilotLocalList
+                                    id="copilot-static-heading"
+                                    title="Résultats instantanés"
+                                    items={staticSuggestions}
+                                    onSelect={runLocalCommand}
+                                />
+                            )}
+                            {filteredLocalSuggestions.length === 0 && staticSuggestions.length === 0 && (
                                 <div className={styles.empty}>
                                     Aucune page pour « {trimmedQuery} ». Appuie sur Entrée pour demander au copilote.
                                 </div>

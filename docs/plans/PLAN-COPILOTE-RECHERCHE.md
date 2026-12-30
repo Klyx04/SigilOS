@@ -1,6 +1,7 @@
 # Plan — Copilote de recherche Sigil (Ctrl+K conversationnel)
 
-> Statut : **en cours** — vague 0 (contrat) et vagues 1 à 2c livrées, vague 3 planifiée.
+> Statut : **en cours** — vagues 0 à 4 livrées (contrat, socle + UI, 22 outils, correctif bêta, index
+> statique navigateur, charge/durcissement) ; reste le contrôle bêta et la vague 5 optionnelle.
 > Périmètre : dashboard de la guilde courante + données de jeu partagées.
 > Exclus structurellement : God, VPS, secrets, logs internes, autres guildes.
 
@@ -69,9 +70,18 @@ Un « RAG d'outils » local et déterministe, sans LLM libre et sans nouvelle in
 - **Vague 2b — builds structurés** : filtres élément / classe / niveau / auteur sur `GalleryBuild`,
   tolérance aux fautes sur les noms de classes et d'éléments, réponse « N builds trouvés ».
 - **Vague 2c — jeu & contenus** : `gameData`, `docs`, `resources`, `commands`, `almanax`.
-- **Vague 3 — index statique client (planifiée)** : MiniSearch shardé (pages, docs, données de jeu) généré au build,
+- **Vague 3 — index statique client (livrée)** : shards JSON versionnés (`public/search-index/`, générés par
+  `scripts/build-search-index.ts` en `predev`/`prebuild`, gitignorés) — commandes non staff, donjons, zones,
+  Dofus, familles/monstres, défis, 1 976 quêtes, guides `PUBLIC` uniquement ; chargement navigateur
+  (Cache Storage), recherche locale instantanée filtrée par flags `canView*`, `href` internes `{guildId}` ;
+  les guides `MEMBER`/`ADMIN` et toutes les données de guilde restent côté serveur (RBAC).
+  (Détail initial conservé ci-dessous.) MiniSearch shardé (pages, docs, données de jeu) généré au build,
   cache navigateur versionné, latence quasi nulle et VPS épargné.
-- **Vague 4 — durcissement & charge** : quotas, coalescing, tests adversariaux, budget de requêtes, observabilité
+- **Vague 4 — durcissement & charge (livrée)** : mutualisation des recherches identiques simultanées
+  (`coalesce.ts`, clé publique ou `userId+guildId+requête+flags`), cache mémoire court limité à `gameData`
+  et `almanax` (`public-cache.ts`, clé requête normalisée + guilde + permissions + date, jamais de réponse
+  dégradée), métriques anonymes par domaine (`metrics.ts`, jamais de texte de requête ni d'identifiant),
+  tests de concurrence/budget (`search-wave4.test.ts`). (Détail initial conservé ci-dessous.) quotas, coalescing, tests adversariaux, budget de requêtes, observabilité
   anonyme par domaine.
 - **Vague 5 (option, sur mesure)** : embeddings on-device (Transformers.js WebGPU/WASM), opt-in, docs + jeu
   uniquement, repli lexical automatique.

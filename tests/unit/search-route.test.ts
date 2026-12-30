@@ -37,6 +37,8 @@ vi.mock("@/server/search/registry", () => ({
 }));
 
 import { POST } from "@/app/api/search/copilot/route";
+import { copilotMetrics } from "@/server/search/metrics";
+import { publicResponseCache } from "@/server/search/public-cache";
 
 const GUILD_ID = "123456789012345678";
 const OTHER_GUILD_ID = "999999999999999999";
@@ -81,6 +83,8 @@ async function post(body: unknown, headers: Record<string, string> = {}) {
 
 beforeEach(() => {
     vi.clearAllMocks();
+    publicResponseCache.clear();
+    copilotMetrics.reset();
     mockAuth.mockResolvedValue({ user: { id: "user-1" } });
     mockGetUserContext.mockResolvedValue(MEMBER_CTX);
     mockRateLimit.mockResolvedValue({ success: true, remaining: 39, reset: Date.now() + 60_000 });
@@ -235,6 +239,27 @@ describe("POST /api/search/copilot — quota et exécution", () => {
         expect(call.tools).toBe(mockTools);
         expect(mockToolRun).not.toHaveBeenCalled();
         expect(mockLogger.error).not.toHaveBeenCalled();
+    });
+
+    it("met en cache une réponse strictement publique et jamais une requête privée", async () => {
+        const gameResponse: CopilotResponse = {
+            ...OK_RESPONSE,
+            query: "c'est quoi cet item",
+            sources: [{ domain: "gameData", status: "ok", count: 1 }],
+        };
+        mockExecute.mockResolvedValue(gameResponse);
+        const first = await post({ query: "c'est quoi cet item", guildId: GUILD_ID });
+        const second = await post({ query: "c'est quoi cet item", guildId: GUILD_ID });
+        expect(first.status).toBe(200);
+        expect(second.status).toBe(200);
+        expect(await second.json()).toEqual(gameResponse);
+        expect(mockExecute).toHaveBeenCalledTimes(1);
+
+        mockExecute.mockClear();
+        mockExecute.mockResolvedValue(OK_RESPONSE);
+        await post({ query: QUERY, guildId: GUILD_ID });
+        await post({ query: QUERY, guildId: GUILD_ID });
+        expect(mockExecute).toHaveBeenCalledTimes(2);
     });
 
     it("renvoie 500 INTERNAL générique sans journaliser le texte de la requête", async () => {

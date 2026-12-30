@@ -8,6 +8,7 @@ import { validateChannelBelongsToGuild, fetchAllGuildMembers } from "@/server/di
 import { postServiceMessage } from "@/server/discord-services";
 import { getAppBaseUrl } from "@/lib/utils";
 import {
+    buildStaffMentionsPing,
     buildTrialEndNotice,
     buildTrialEndingSoonNotice,
     isTrialEnded,
@@ -17,7 +18,6 @@ import {
     trialEndLockKey,
     trialEndNoticeKey,
     trialEndingSoonNoticeKey,
-    resolveStaffMentions,
 } from "@/lib/trial-end";
 import { DEFAULT_TRIAL_DURATION_DAYS } from "@/lib/member-roster";
 import { z } from "zod";
@@ -188,8 +188,10 @@ async function notifyTrialsForGuild(
     if (!guild?.trialEndNotifyChannelId) return result;
 
     // Ping des **rôles staff autorisés** (permission « Gérer les membres ») : l'oubli de
-    // validation tombe sur les bonnes personnes, sans nommer de rôle en dur.
-    const staffMentions = resolveStaffMentions(guild.rolesMapping);
+    // validation tombe sur les bonnes personnes, sans nommer de rôle en dur. Les mentions
+    // vont dans le **contenu** du message (seul endroit qui notifie sur Discord), pas dans
+    // la description de l'embed. `allowed_mentions` n'autorise que ces rôles.
+    const staffPing = buildStaffMentionsPing(guild.rolesMapping);
 
     const now = new Date();
     const appUrl = getAppBaseUrl();
@@ -288,6 +290,7 @@ async function notifyTrialsForGuild(
             const sent = await postServiceMessage(
                 guild.trialEndNotifyChannelId,
                 {
+                    ...staffPing,
                     embeds: [{
                         ...(mode === "ended"
                             ? buildTrialEndNotice({
@@ -295,14 +298,12 @@ async function notifyTrialsForGuild(
                                 endsAtLabel: candidate.endsAt.toLocaleDateString("fr-FR"),
                                 hasDashboardProfile: candidate.hasDashboardProfile,
                                 scope: candidate.scope,
-                                staffMentions,
                             })
                             : buildTrialEndingSoonNotice({
                                 displayName: candidate.displayName,
                                 endsAtLabel: candidate.endsAt.toLocaleDateString("fr-FR"),
                                 hasDashboardProfile: candidate.hasDashboardProfile,
                                 scope: candidate.scope,
-                                staffMentions,
                                 daysRemaining,
                             })),
                         timestamp: now.toISOString(),

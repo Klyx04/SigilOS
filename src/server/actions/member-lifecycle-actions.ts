@@ -12,7 +12,12 @@ import { revalidatePath } from "next/cache";
 import { postServiceMessage } from "@/server/discord-services";
 import { getAppBaseUrl } from "@/lib/utils";
 import { getDisplayName } from "@/lib/display-name";
-import { buildTrialExtendedNotice, isTrialExtension, resolveStaffMentions } from "@/lib/trial-end";
+import {
+    buildStaffMentionsPing,
+    buildTrialExtendedNotice,
+    isTrialExtension,
+    resolveTrialStateWrite,
+} from "@/lib/trial-end";
 import {
     ANKAMA_ID_PATTERN,
     MAX_REGISTRY_COMMENTS,
@@ -133,15 +138,21 @@ const updateConfigSchema = z.object({
     recruitmentWelcomeTemplate: z.string().max(2000).nullable().optional(),
 });
 
-const trialStateSchema = z.object({
-    validated: z.boolean(),
-    trialEndsAt: z.string().datetime().nullable().optional(),
-    /** V2 : le staff a confirmé les cases (obligatoire quand le réglage l'exige). */
-    rolesConfirmed: z.boolean().optional(),
-    /** V2 : cases de la fenêtre de confirmation — `false` = ne pas appliquer ce geste. */
-    applyConfirmedRole: z.boolean().optional(),
-    removeTrialRole: z.boolean().optional(),
-});
+const trialStateSchema = z
+    .object({
+        validated: z.boolean(),
+        trialEndsAt: z.string().datetime().nullable().optional(),
+        /** Annulation d'essai (membre en stand-by non recruté) : efface l'échéance. */
+        cancel: z.boolean().optional(),
+        /** V2 : le staff a confirmé les cases (obligatoire quand le réglage l'exige). */
+        rolesConfirmed: z.boolean().optional(),
+        /** V2 : cases de la fenêtre de confirmation — `false` = ne pas appliquer ce geste. */
+        applyConfirmedRole: z.boolean().optional(),
+        removeTrialRole: z.boolean().optional(),
+    })
+    .refine((data) => !(data.cancel === true && data.validated === true), {
+        message: "Un essai validé ne peut pas être annulé",
+    });
 
 const departureSchema = z.object({
     profileId: z.string().min(1),
@@ -744,6 +755,8 @@ export async function setMemberTrialState(
     input: {
         validated: boolean;
         trialEndsAt?: string | null;
+        /** Annulation d'essai (membre en stand-by non recruté) : efface l'échéance. */
+        cancel?: boolean;
         /** V2 : le staff a confirmé la fenêtre (obligatoire si le réglage l'exige). */
         rolesConfirmed?: boolean;
         /** V2 : cases de la fenêtre — `false` = ne pas appliquer ce geste. */
@@ -795,13 +808,14 @@ export async function setMemberTrialState(
             return { success: false, error: "Confirmation des rôles requise avant de valider l'essai." };
         }
 
+        const cancelled = validated.data.cancel === true;
         const target = resolveRegistryTarget(subject);
-        const trialEndsAt = validated.data.validated
-            ? null
-            : validated.data.trialEndsAt
-              ? new Date(validated.data.trialEndsAt)
-              : null;
-        const data = { trialValidated: validated.data.validated, trialEndsAt };
+        const data = resolveTrialStateWrite({
+            validated: validated.data.validated,
+            trialEndsAt: validated.data.trialEndsAt,
+            cancel: cancelled,
+        });
+        const trialEndsAt = data.trialEndsAt;
 
         // Snowflake Discord de la cible : seule valeur utilisable pour un geste de rôle.
         let targetDiscordId: string | null = null;
@@ -848,6 +862,7 @@ export async function setMemberTrialState(
                 metadata: {
                     memberName: profile.pseudoDofus || profile.discordNickname || "Membre",
                     source: "registre",
+                    ...(cancelled ? { cancelled: true } : {}),
                 },
             });
         } else {
@@ -874,7 +889,12 @@ export async function setMemberTrialState(
                 targetId: entry.id,
                 oldValue: {},
                 newValue: data,
-                metadata: { memberName: entry.pseudoDofus || target.discordId, source: "registre", scope: "DISCORD_ONLY" },
+                metadata: {
+                    memberName: entry.pseudoDofus || target.discordId,
+                    source: "registre",
+                    scope: "DISCORD_ONLY",
+                    ...(cancelled ? { cancelled: true } : {}),
+                },
             });
         }
 
@@ -885,7 +905,11 @@ export async function setMemberTrialState(
         const roleOutcomes: string[] = [];
         if (targetDiscordId) {
             const { addGuildMemberRole, removeGuildMemberRole } = await import("@/server/discord");
-            const roleReason = validated.data.validated ? "SigilOS — essai validé" : "SigilOS — essai démarré";
+            const roleReason = cancelled
+                ? "SigilOS — essai annulé"
+                : validated.data.validated
+                  ? "SigilOS — essai validé"
+                  : "SigilOS — essai démarré";
             if (validated.data.validated) {
                 // Cases de la fenêtre de confirmation : `false` = le staff a décoché ce geste.
                 if (guild.confirmedRoleId && validated.data.applyConfirmedRole !== false) {
@@ -896,6 +920,10 @@ export async function setMemberTrialState(
                     const removed = await removeGuildMemberRole(guildId, targetDiscordId, guild.trialRoleId, roleReason);
                     roleOutcomes.push(removed.success ? "− rôle d'essai" : `⚠️ rôle d'essai non retiré : ${removed.error}`);
                 }
+            } else if (cancelled && guild.trialRoleId) {
+                // Annulation : on retire le rôle d'essai (le membre n'est plus en essai).
+                const removed = await removeGuildMemberRole(guildId, targetDiscordId, guild.trialRoleId, roleReason);
+                roleOutcomes.push(removed.success ? "− rôle d'essai" : `⚠️ rôle d'essai non retiré : ${removed.error}`);
             } else if (guild.trialRoleId) {
                 const applied = await addGuildMemberRole(guildId, targetDiscordId, guild.trialRoleId, roleReason);
                 roleOutcomes.push(applied.success ? "+ rôle d'essai" : `⚠️ rôle d'essai non ajouté : ${applied.error}`);
@@ -916,19 +944,20 @@ export async function setMemberTrialState(
             && isTrialExtension({
                 previousEndsAt: previousDate,
                 nextEndsAt: nextDate,
-                validated: validated.data.validated,
+                validated: validated.data.validated || cancelled,
             })
         ) {
+            const staffPing = buildStaffMentionsPing(guild.rolesMapping);
             const sent = await postServiceMessage(
                 guild.trialEndNotifyChannelId,
                 {
+                    ...staffPing,
                     embeds: [{
                         ...buildTrialExtendedNotice({
                             displayName,
                             previousEndsAtLabel: previousDate.toLocaleDateString("fr-FR"),
                             endsAtLabel: nextDate.toLocaleDateString("fr-FR"),
                             hasDashboardProfile: target.kind === "profile",
-                            staffMentions: resolveStaffMentions(guild.rolesMapping),
                         }),
                         timestamp: new Date().toISOString(),
                         footer: { text: `SigilOS • ${guild.name}` },
@@ -952,7 +981,7 @@ export async function setMemberTrialState(
         // reprogrammation, même après `router.refresh()` (mesuré le 29/10/2026).
         revalidatePath(`/dashboard/${guildId}/admin/members`);
 
-        const baseMessage = validated.data.validated ? "Essai validé" : "Essai mis à jour";
+        const baseMessage = cancelled ? "Essai annulé" : validated.data.validated ? "Essai validé" : "Essai mis à jour";
         const outcomes = [...roleOutcomes, ...(extensionOutcome ? [extensionOutcome] : [])];
         return {
             success: true,
@@ -971,6 +1000,15 @@ export async function setMemberTrialState(
  */
 export async function validateMemberTrial(guildId: string, subject: RegistrySubject): Promise<ActionResponse<{ message: string }>> {
     return setMemberTrialState(guildId, subject, { validated: true });
+}
+
+/**
+ * Annule l'essai d'un membre (cas d'un membre en stand-by, non recruté) : l'échéance est
+ * effacée — plus d'alerte J-3 ni de fin d'essai — et le rôle d'essai Discord est retiré.
+ * À la différence de « Reprogrammer », aucune nouvelle date n'est posée.
+ */
+export async function cancelMemberTrial(guildId: string, subject: RegistrySubject): Promise<ActionResponse<{ message: string }>> {
+    return setMemberTrialState(guildId, subject, { validated: false, trialEndsAt: null, cancel: true });
 }
 
 /**

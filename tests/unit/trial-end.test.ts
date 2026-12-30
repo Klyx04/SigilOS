@@ -9,6 +9,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import {
+    buildStaffMentionsPing,
     buildTrialEndNotice,
     buildTrialEndingSoonNotice,
     buildTrialExtendedNotice,
@@ -61,11 +62,30 @@ describe("clé d'idempotence de l'embed", () => {
     });
 });
 describe("notification fin d'essai — format staff uniquement", () => {
-    it("n'envoie aucun message de ping personnel (message staff par embed pur)", () => {
+    it("n'envoie aucun message de ping personnel : seul le ping staff passe dans le contenu", () => {
         const actionsSource = readFileSync("src/server/actions/trial-end-actions.ts", "utf8");
         expect(actionsSource).not.toContain("ton essai est arrivé à échéance");
-        expect(actionsSource).not.toContain("content:");
+        expect(actionsSource).toContain("...staffPing,");
         expect(actionsSource).toContain("embeds: [{");
+    });
+
+    it("les mentions staff sont envoyées dans le contenu du message (vraie notification), jamais dans l'embed", () => {
+        // Discord ne notifie que les mentions du `content` (Allowed Mentions Object :
+        // « message content, or the content of components »). Une mention `<@&id>` dans
+        // l'embed s'affiche mais ne ping personne.
+        const ping = buildStaffMentionsPing({ r1: ["staff:member_mgmt"], r2: ["other"] });
+        expect(ping).toEqual({
+            content: "<@&r1>",
+            allowed_mentions: { parse: [], roles: ["r1"] },
+        });
+        expect(buildStaffMentionsPing(null)).toEqual({});
+        expect(buildStaffMentionsPing({})).toEqual({});
+    });
+
+    it("la prolongation passe par le même ping contenu + allowed_mentions", () => {
+        const lifecycleSource = readFileSync("src/server/actions/member-lifecycle-actions.ts", "utf8");
+        expect(lifecycleSource).toContain("...staffPing,");
+        expect(lifecycleSource).toContain("buildStaffMentionsPing(guild.rolesMapping)");
     });
 });
 
@@ -86,17 +106,16 @@ describe("contenu de l'embed — le staff voit si le membre est sur le dashboard
         expect(notice.description).toContain("**Dashboard :** 🔴 Pas de compte dashboard");
     });
 
-    it("garde les faits utiles : membre, échéance, source, ping staff, aucune validation auto", () => {
+    it("garde les faits utiles : membre, échéance, source, aucune validation auto — sans mention dans l'embed", () => {
         const notice = buildTrialEndNotice({
             ...base,
             hasDashboardProfile: true,
-            staffMentions: "<@&123>",
         });
         expect(notice.title).toBe("⏳ Fin d'essai");
         expect(notice.description).toContain("**Membre :** Nami-Kho");
         expect(notice.description).toContain("**Échéance :** 16/11/2026");
         expect(notice.description).toContain("**Source :** Registre staff");
-        expect(notice.description).toContain("<@&123>");
+        expect(notice.description).not.toContain("<@&");
         expect(notice.description).toContain("L'essai n'est **pas** validé automatiquement");
         expect(notice.color).toBe(0xf59e0b);
     });
@@ -104,6 +123,7 @@ describe("contenu de l'embed — le staff voit si le membre est sur le dashboard
     it("n'invente pas de ping quand aucun rôle staff n'est configuré", () => {
         const notice = buildTrialEndNotice({ ...base, hasDashboardProfile: false });
         expect(notice.description).not.toContain("<@&");
+        expect(buildStaffMentionsPing({})).toEqual({});
     });
 });
 
@@ -126,18 +146,17 @@ describe("alerte J-3 — l'échéance approche", () => {
         );
     });
 
-    it("l'embed dit l'échéance, le nombre de jours et le ping staff", () => {
+    it("l'embed dit l'échéance et le nombre de jours, le ping staff reste dans le contenu", () => {
         const notice = buildTrialEndingSoonNotice({
             displayName: "Nami-Kho",
             endsAtLabel: "27/10/2026",
             hasDashboardProfile: true,
             scope: "Profil dashboard",
-            staffMentions: "<@&123>",
             daysRemaining: 2,
         });
         expect(notice.title).toContain("Essai");
         expect(notice.description).toContain("**Échéance :** 27/10/2026 (dans 2 j)");
-        expect(notice.description).toContain("<@&123>");
+        expect(notice.description).not.toContain("<@&");
     });
 });
 
@@ -171,12 +190,11 @@ describe("prolongation — message staff", () => {
             previousEndsAtLabel: "20/11/2026",
             endsAtLabel: "27/11/2026",
             hasDashboardProfile: false,
-            staffMentions: "<@&456>",
         });
         expect(notice.title).toBe("🔄 Essai prolongé");
         expect(notice.description).toContain("**Ancienne échéance :** 20/11/2026");
         expect(notice.description).toContain("**Nouvelle échéance :** 27/11/2026");
-        expect(notice.description).toContain("<@&456>");
+        expect(notice.description).not.toContain("<@&");
     });
 
     it("ne ping que les rôles staff « Gérer les membres »", () => {

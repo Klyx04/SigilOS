@@ -6,6 +6,14 @@
 > consultables via `git log -p -- docs/agents/activeContext.md` (l'historique git n'est pas concerné).
 > En fin de session : ajouter le nouveau bloc EN HAUT, et **sortir le 7ᵉ** (récupérable via `git log`).
 
+## Session 30/12/2026 — **Essai : vraie mention staff hors embed + annulation d'essai (stand-by)** — branche `fix/essai-annulation-mentions`
+
+> **Demandes user** : capture « Essai — échéance proche » où les rôles staff apparaissent dans l'embed sans vraie mention ; un membre passé à l'essai côté dashboard était en réalité en stand-by non recruté et impossible à sortir d'essai autrement qu'en reprogrammant.
+> **Mesures** : la règle Discord *Allowed Mentions Object* ne notifie que les mentions du `content` (ou des composants), jamais celles d'un embed ; la fiche n'offrait que « Valider » ou « Reprogrammer » et `setMemberTrialState` ne savait pas effacer une échéance en retirant le rôle d'essai.
+> **Fait** : `buildStaffMentionsPing` (`src/lib/trial-end.ts`) place `<@&id>` des rôles `staff:member_mgmt` dans le `content` avec `allowed_mentions: { parse: [], roles }` — J-3, fin d'essai et prolongation ; plus aucune mention dans les descriptions d'embed ; `resolveTrialStateWrite` + `cancelMemberTrial` (`cancel: true`, échéance effacée, rôle d'essai retiré, audit, revalidation) et boutons « Annuler l'essai » avec confirmation dans la fiche (onglet Fiche) et l'onglet Essai ; textes d'embed « valider, reprogrammer ou annuler ».
+> **Preuves** : tests ciblés 7 fichiers / 86 verts (dont `essai-annulation` 8) ; `npx tsc --noEmit` 0 ; eslint ciblé 0 erreur ; suite complète 1 139 fichiers / 11 289 tests : 3 échecs + 6 fichiers non chargés = `sharp` win32 absent du `node_modules` partagé (environnement, hors lot).
+> **Reste / ops** : PR → CI → merge `dev` → `deploy-beta <sha7>` ; contrôle bêta d'une alerte J-3 (ping réel) puis « Annuler l'essai » sur un membre en stand-by.
+
 ## Session 30/12/2026 — **Carte du monde : expéditions hors zones, tuile HD non zoomée, filtres des quêtes de tuile, crédits DofusDB allégés** — branche `fix/carte-monde-zones-quetes-credits`
 
 > **Demandes user** : capture Village d'Amakna (60 donjons « Expédition » + tuile HD zoomée), puis capture « Routes Rocailleuses » (30 quêtes sans filtre), puis question licence DofusDB sur la carte.
@@ -44,11 +52,3 @@
 > **Fait** : `src/lib/sylvestre-guide.ts` réécrit (28 étapes en langage joueur avec pourquoi/débloque/prépare/piège + `iconSrc`/`imageSrc` officiels sur chaque étape, galerie 14 Dofus dont Source, 3 niveaux, alignement Bonta/Brâkmar + 6 Ordres + 4 temps) ; page RSC sur mesure (hero Gouache, sommaire 6 parties, galerie, comprendre, alignement, timeline 28 étapes + dialogue avec visuel du boss, CTA bonus Rush) ; composants `SylvestreExplainer`, `SylvestreDofusGallery`, `SylvestreAlignment`, `SylvestreTimeline` ; CSS `sylvestre-guide.css` / `sylvestre-explainer.css` ; `SylvestreChecklist` supprimé ; test `sylvestre-guide-slice` (8 tests) ; étape 28 « Après le Sylvestre : le Dofus de la Source ».
 > **Preuves** : `sylvestre-guide-slice` 8/8 verts ; `tsc` 0 ; `eslint` ciblé 0 ; Playwright (console 0 erreur, images 0 cassée, 0 débordement aux 4 largeurs, onglets/dialogue/switch Brâkmar OK) ; PR #1870 CI verte ; suite complète 1 131 fichiers / 11 272 tests verts.
 > **Reste / ops** : `deploy-beta` puis contrôle visuel bêta 390/768/1024/1440 ; migrations bêta à jour au `20271230150000` (vérifié en lecture seule le 30/12) ; prod standby.
-
-## Session 30/12/2026 — **PNJ Dofusdex : `npcId` exposé et portrait sur la carte PNJ** — branche `feat/pnj-dofusdex`
-
-> **Demande user** : « ok continuons » (suite annuaire + portraits PNJ).
-> **Mesures** : les étapes `npc` du DofusDex portent déjà `dofusdbId` (ex. Otomaï #914) mais `DofusFicheEntry` ne l'exposait pas ; la carte PNJ de `DofusFicheTrame` n'affichait qu'un picto générique.
-> **Fait** : `DofusFicheEntry.npcId` (`number | null`, rempli pour `isNpc` uniquement) ; carte PNJ de `DofusFicheTrame` → `NpcBadge` (portrait local `/api/assets-dofus/npcs/<id>`, repli nom) ; test `dofusdex-iso` verrouille `npcId = 914` et `null` hors PNJ.
-> **Preuves** : `dofusdex-iso` + `dofus-fiche` 30 tests verts ; `npx tsc --noEmit` 0 ; eslint ciblé 0 erreur ; suite complète 1 129 fichiers / 11 243 tests : 11 239 verts + 4 timeouts de scan 5 s sous charge, 4 fichiers rejoués seuls = 22/22 verts.
-> **Reste / ops** : étendre `NpcBadge` aux quêtes (`NpcName` lit encore DofusDB), Rush/Ressources et carte monde ; backfill `npcId` Rush ; dialogues `npcmessages`/`npcactions` ; pousser le pack F7 bêta.

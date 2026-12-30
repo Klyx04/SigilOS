@@ -41,7 +41,7 @@ export async function getDashboardFocus(
         // 1. Check Ocre Progress (Use prefetched data if available to save DB connections)
         // `null` = déjà tenté par l'appelant et indisponible : on ne relance pas
         // l'action (qui consomme un rate-limit) ; `undefined` = non préchargé.
-        if (user.canViewOcre && prefetchedOcre !== null) {
+        if (user.canViewProfile && prefetchedOcre !== null) {
             let ocreData = prefetchedOcre;
             
             if (!ocreData) {
@@ -57,7 +57,7 @@ export async function getDashboardFocus(
                         title: "Quête Ocre : Prochaine étape",
                         description: `Vous avez complété ${stats.progressPercent}% de la quête. Plus que ${stats.manquants} monstres pour valider l'étape.`,
                         actionLabel: "Voir les monstres",
-                        actionHref: `/dashboard/${guildId}/archimonstres`,
+                        actionHref: `/dashboard/${guildId}/profile?tab=ocre`,
                         priority: stats.progressPercent,
                         asset: "/assets/dofus/modules/dofus_ocre.png"
                     });

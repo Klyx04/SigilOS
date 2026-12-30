@@ -27,7 +27,6 @@ const KEY_TO_CATEGORY: Record<string, string> = {
     services: "sorties",
     songes: "sorties",
     quests: "quetes",
-    ocre: "quetes",
     succes: "quetes",
     worldmap: "quetes",
     marche: "economie",
@@ -55,10 +54,6 @@ const MODULE_HIGHLIGHTS_FR: Partial<Record<ModuleKey, { badge: string; highlight
     songes: {
         badge: "Tactique & Bonus",
         highlight: "Suivi des étages, équipes fixes et fiches de boss intégrées.",
-    },
-    ocre: {
-        badge: "Metamob compatible",
-        highlight: "Bourse d'échange interne pour trouver qui a vos archimonstres manquants.",
     },
     quests: {
         badge: "HUD Overlay",
@@ -90,10 +85,6 @@ const MODULE_HIGHLIGHTS_EN: Partial<Record<ModuleKey, { badge: string; highlight
     songes: {
         badge: "Tactics & Bonus",
         highlight: "Floor tracking, fixed parties, and integrated boss strategy sheets.",
-    },
-    ocre: {
-        badge: "Metamob compatible",
-        highlight: "Internal trade board to find which guildmate has your missing archmonsters.",
     },
     quests: {
         badge: "HUD Overlay",
@@ -145,10 +136,6 @@ const MODULE_I18N_EN: Partial<Record<ModuleKey, { label: string; description: st
     songes: {
         label: "Infinite Dreams",
         description: "Dreams expedition coordination with team builders, signups, and Discord embeds.",
-    },
-    ocre: {
-        label: "Eternal Harvest (Ochre)",
-        description: "Metamob-powered quest tracking. Automatic duplicate matching and trade partner finder.",
     },
     ladder: {
         label: "Leaderboards",

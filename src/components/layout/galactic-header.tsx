@@ -89,7 +89,6 @@ export function GalacticHeader({
     const NAV_GROUP_FEATURES = [
         { name: "Missions", href: `/dashboard/${guildId}/missions`, icon: ScrollText, color: "text-success", shadow: "shadow-emerald-500/50", visible: user.canViewMissions },
         { name: "Songes", href: `/dashboard/${guildId}/songes`, icon: Sparkles, color: "text-fuchsia-400", shadow: "shadow-fuchsia-500/50", visible: user.canViewSonges },
-        { name: "Quête Ocre", href: `/dashboard/${guildId}/quete-ocre`, icon: Crown, color: "text-warning", shadow: "shadow-amber-500/50", visible: user.canViewOcre },
         { name: "Ladder", href: `/dashboard/${guildId}/ladder`, icon: Trophy, color: "text-yellow-400", shadow: "shadow-yellow-500/50", visible: user.canViewLadder },
     ];
 

@@ -30,7 +30,6 @@ const MODULE_ROUTES: Partial<Record<ModuleKey, { label: string; href: string }[]
         { label: "Gestion Missions", href: "/dashboard/{guildId}/missions/manage" },
     ],
     songes: [{ label: "Songes", href: "/dashboard/{guildId}/songes" }],
-    ocre: [{ label: "Quête Ocre", href: "/dashboard/{guildId}/quete-ocre" }],
     ladder: [{ label: "Classement", href: "/dashboard/{guildId}/ladder" }],
     succes: [{ label: "Succès & Avis", href: "/dashboard/{guildId}/succes" }],
     encyclopedie: [{ label: "Encyclopédie", href: "/dashboard/{guildId}/encyclopedie" }],

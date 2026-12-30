@@ -4532,7 +4532,7 @@ export async function POST(request: NextRequest) {
                             color: 0x9B59B6,
                             thumbnail: archi.imageUrl ? { url: archi.imageUrl } : undefined,
                             fields,
-                            url: guild_id ? `${appBaseUrl}/dashboard/${guild_id}/quete-ocre` : `${appBaseUrl}`,
+                            url: guild_id ? `${appBaseUrl}/dashboard/${guild_id}/profile?tab=ocre` : `${appBaseUrl}`,
                             footer: { text: "SigilOS • Quête Ocre" },
                             timestamp: new Date().toISOString()
                         }],

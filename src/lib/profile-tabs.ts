@@ -1,6 +1,6 @@
 /**
- * Onglets du profil dashboard — **huit groupes** pour les sections de l'écran (lot P3 de
- * `docs/plans/PLAN-REFONTE-PROFIL-DASHBOARD.md`).
+ * Onglets du profil dashboard — **neuf groupes** pour les sections de l'écran (lot P3 de
+ * `docs/plans/PLAN-REFONTE-PROFIL-DASHBOARD.md` + onglet Quête Ocre / registre Metamob).
  *
  * Pourquoi une règle pure : les clés d'origine vivent à trois endroits qui cassent ensemble si la
  * fusion les oublie —
@@ -18,6 +18,7 @@ export const PROFILE_TABS = [
     { id: "equipement", label: "Équipement", members: ["combat"] },
     { id: "skins", label: "Skins", members: ["skins"] },
     { id: "dofusdex", label: "Dofusdex", members: ["dofus"] },
+    { id: "ocre", label: "Quête Ocre", members: ["metamob"] },
     { id: "personnages", label: "Mules et métiers", members: ["mules", "metiers", "artisanat"] },
     { id: "planning", label: "Planning & services", members: ["planning", "services"] },
     { id: "reglages", label: "Réglages", members: ["settings"] },
@@ -28,7 +29,10 @@ export const PROFILE_TABS = [
  * `?tab=activity` (le panneau « Activité & Présence » a été remplacé par « Points de Succès »
  * dans Synthèse) atterrit donc sur Synthèse au lieu d'un onglet inexistant.
  */
-export const RETIRED_SECTIONS: Readonly<Record<string, ProfileTabId>> = { activity: "synthese" };
+export const RETIRED_SECTIONS: Readonly<Record<string, ProfileTabId>> = {
+    activity: "synthese",
+    "quete-ocre": "ocre",
+};
 
 export type ProfileTabDef = (typeof PROFILE_TABS)[number];
 export type ProfileTabId = ProfileTabDef["id"];

@@ -76,7 +76,6 @@ describe("getMemberActivityReport — sécurité et agrégation", () => {
                 songes: true,
                 polls: true,
                 services: true,
-                ocre: true,
                 marche: true,
             },
         });
@@ -164,10 +163,10 @@ describe("getMemberActivityReport — sécurité et agrégation", () => {
                 songes: false,
                 polls: false,
                 services: false,
-                ocre: false,
                 marche: false,
             },
         });
+        // Les échanges Ocre sont personnels : plus gatés par un module de guilde.
         const res = await getMemberActivityReport("123456789012345678", { profileId: "prof-1" }, "30d");
         expect(res.success).toBe(true);
         expect(res.data?.counters?.xp).toBeNull();
@@ -179,7 +178,8 @@ describe("getMemberActivityReport — sécurité et agrégation", () => {
         expect(res.data?.polls).toBeNull();
         expect(res.data?.loans).toBeNull();
         expect(res.data?.services).toBeNull();
-        expect(res.data?.ocreTrades).toBeNull();
+        expect(res.data?.ocreTrades).toEqual({ sent: 2, received: 4 });
+        expect(mockDb.ocreTradeRequest.count).toHaveBeenCalledTimes(2);
         expect(res.data?.marketListings).toBeNull();
         expect(res.data?.events).toEqual({ created: 1, joined: 6 });
         expect(mockDb.kamaDonation.aggregate).not.toHaveBeenCalled();

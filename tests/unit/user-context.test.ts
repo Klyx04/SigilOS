@@ -959,7 +959,7 @@ describe("getUserContext — onboarding incomplete", () => {
 
         // Standard modules are restricted to false
         expect(ctx.canViewMissions).toBe(false);
-        expect(ctx.canViewOcre).toBe(false);
+        expect(ctx.canViewProfile).toBe(false);
         expect(ctx.canViewSonges).toBe(false);
         expect(ctx.canManageSonges).toBe(false);
         expect(ctx.canManageFinder).toBe(false);

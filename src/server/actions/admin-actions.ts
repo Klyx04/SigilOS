@@ -851,7 +851,7 @@ export async function updateOcreChannel(
             metadata: { operation: "UPDATE_OCRE_CHANNEL" }
         });
 
-        revalidatePath(`/dashboard/${guildId}/admin/quete-ocre`);
+        revalidatePath(`/dashboard/${guildId}/admin/settings`);
         return { success: true };
     } catch (error) {
         logger.error("Update Ocre Channel Error:", error);

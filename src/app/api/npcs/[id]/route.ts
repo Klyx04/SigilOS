@@ -17,6 +17,9 @@ export async function GET(
     context: { params: Promise<{ id: string }> },
 ) {
     const { id: rawId } = await context.params;
+    if (!/^\d{1,10}$/.test(rawId)) {
+        return NextResponse.json({ error: "PNJ invalide" }, { status: 400 });
+    }
     const id = Number(rawId);
     if (!Number.isSafeInteger(id) || id <= 0 || id > MAX_NPC_ID) {
         return NextResponse.json({ error: "PNJ invalide" }, { status: 400 });
@@ -26,12 +29,12 @@ export async function GET(
         if (!npc) {
             return NextResponse.json(
                 { error: "PNJ introuvable" },
-                { status: 404, headers: { "Cache-Control": "public, max-age=300" } },
+                { status: 404, headers: { "Cache-Control": "private, max-age=300" } },
             );
         }
         return NextResponse.json(
             { id: npc.id, name: npc.name, look: npc.look, gender: npc.gender },
-            { headers: { "Cache-Control": "public, max-age=3600" } },
+            { headers: { "Cache-Control": "private, max-age=3600" } },
         );
     } catch (error) {
         logger.warn("[npcs] résolution locale indisponible", { error: String(error) });

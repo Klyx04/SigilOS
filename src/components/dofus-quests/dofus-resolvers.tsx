@@ -59,12 +59,20 @@ export function NpcName({ npcId, fallback }: { npcId?: string; fallback?: string
             return;
         }
         let cancelled = false;
+        setName(null);
         fetch(`/api/npcs/${encodeURIComponent(npcId)}`, { cache: "force-cache" })
-            .then(async (res) => (res.ok ? ((await res.json()) as { name?: unknown }).name : null))
-            .then((rawName) => {
-                const clean = typeof rawName === "string" && rawName.trim() ? rawName.trim() : null;
-                npcNameCache.set(npcId, clean);
-                if (!cancelled) setName(clean);
+            .then(async (res) => {
+                if (res.ok) {
+                    const rawName = ((await res.json()) as { name?: unknown }).name;
+                    const clean = typeof rawName === "string" && rawName.trim() ? rawName.trim() : null;
+                    return { cacheable: true, name: clean };
+                }
+                // Seul un 404 est définitif ; 401/429/500 restent hors cache pour être retentis.
+                return { cacheable: res.status === 404, name: null };
+            })
+            .then((result) => {
+                if (result.cacheable) npcNameCache.set(npcId, result.name);
+                if (!cancelled) setName(result.name);
             })
             .catch(() => {
                 if (!cancelled) setName(null);

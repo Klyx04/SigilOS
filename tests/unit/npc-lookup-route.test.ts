@@ -40,12 +40,12 @@ describe("GET /api/npcs/[id] — résolution locale", () => {
             look: "{2501|||80}",
             gender: 1,
         });
-        expect(res.headers.get("cache-control")).toContain("public");
+        expect(res.headers.get("cache-control")).toContain("private");
         expect(mockGetClientNpcEntry).toHaveBeenCalledWith(2205);
     });
 
     it("refuse les ids non numériques ou hors bornes → 400 sans lecture", async () => {
-        for (const id of ["abc", "0", "-5", "2205.5", "99999999999"]) {
+        for (const id of ["abc", "0", "-5", "2205.5", "99999999999", " 2205", "0x10", "1e3"]) {
             const res = await GET(req(), ctx(id));
             expect(res.status, id).toBe(400);
         }

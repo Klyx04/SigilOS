@@ -4,8 +4,10 @@
  * Sigil-Guesser public — actions serveur du mode solo sans compte.
  *
  * Anti-triche :
- *  - le serveur tire la carte (WorldMapService) et ne renvoie qu'un jeton scellé
- *    AES-256-GCM (`token`), jamais le mapId, les coordonnées, le monde ou la zone ;
+ *  - le serveur tire la carte (WorldMapService) et renvoie un jeton scellé
+ *    AES-256-GCM (`token`) + le monde de la carte cible (`worldId`, révélé
+ *    volontairement pour que le joueur cible la tuile sans chercher le monde,
+ *    surtout en mode Spécial), jamais le mapId, les coordonnées ni la zone ;
  *  - la tuile HD est servie par `/api/games/geoguesser/round/[token]` ;
  *  - le score et la distance sont recalculés côté serveur après la réponse ;
  *  - aucune écriture en base, aucune authentification requise ;
@@ -66,7 +68,7 @@ export interface PublicGuesserTarget {
 }
 
 export type PublicGuesserStartResponse =
-    | { token: string; expiresAt: number }
+    | { token: string; expiresAt: number; worldId: number }
     | { error: string };
 
 export type PublicGuesserGuessResponse =
@@ -113,10 +115,17 @@ export async function startPublicGuesserRound(
             return { error: "Aucune carte disponible pour le moment." };
         }
 
+        // Fail-closed : sans monde cible valide, pas de round (pas de repli silencieux).
+        const targetMap = service.getMap(mapId);
+        const worldId = targetMap?.worldMap;
+        if (typeof worldId !== "number" || !Number.isSafeInteger(worldId) || worldId <= 0) {
+            return { error: "Carte introuvable." };
+        }
+
         const now = Date.now();
         const ttlMs = Math.min(ROUND_TOKEN_TTL_MS, ROUND_DURATION_MS[parsedMode.data] + ROUND_GRACE_MS);
         const token = sealRoundMapId(mapId, ttlMs, now);
-        return { token, expiresAt: now + ttlMs };
+        return { token, expiresAt: now + ttlMs, worldId };
     } catch (error) {
         logger.error("[SigilGuesser] démarrage d'un round public impossible", {
             error: errorMessage(error),

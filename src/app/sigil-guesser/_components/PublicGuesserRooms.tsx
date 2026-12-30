@@ -86,6 +86,8 @@ interface PublicRoomState {
     gameMode: GameMode;
     currentMapId?: number;
     currentMapToken?: string;
+    /** Monde de la carte cible, exposé uniquement en mode SPECIAL (jamais le mapId). */
+    currentWorldId?: number;
     participants: RoomParticipant[];
 }
 
@@ -343,13 +345,21 @@ export function PublicGuesserRooms({ onGameFinished }: { onGameFinished?: () => 
     }, [allMaps, worlds]);
 
     const gameMode = roomState?.gameMode ?? "NORMAL";
-    const guessWorlds = useMemo(
-        () =>
-            gameMode === "NORMAL"
-                ? worlds.filter((world) => world.id === NORMAL_WORLD_ID)
-                : specialWorlds,
-        [gameMode, specialWorlds, worlds],
-    );
+
+    // En Spécial, le serveur révèle le monde de la carte cible (jamais le mapId).
+    const specialServerWorldId = (() => {
+        if (!roomState || roomState.gameMode !== "SPECIAL") return null;
+        if (roomState.state !== "IN_PROGRESS" && roomState.state !== "RESULT") return null;
+        const worldId = Number(roomState.currentWorldId);
+        return Number.isSafeInteger(worldId) && worldId > 0 ? worldId : null;
+    })();
+
+    // On le sélectionne directement au début de chaque manche et on remet le guess à zéro.
+    useEffect(() => {
+        if (specialServerWorldId === null) return;
+        setSelectedWorldId(specialServerWorldId);
+        setSelectedGuess(null);
+    }, [specialServerWorldId, roomState?.currentRound, roomState?.currentMapToken]);
 
     useEffect(() => {
         if (gameMode === "NORMAL") {
@@ -368,6 +378,10 @@ export function PublicGuesserRooms({ onGameFinished }: { onGameFinished?: () => 
         () => worlds.find((world) => world.id === selectedWorldId) ?? null,
         [selectedWorldId, worlds],
     );
+    const selectedWorldLabel = useMemo(() => {
+        const world = worlds.find((item) => item.id === selectedWorldId);
+        return localizedName(world?.name) ?? `Monde ${selectedWorldId}`;
+    }, [selectedWorldId, worlds]);
 
     const activeMaps = useMemo(() => {
         const dungeonMapIds = new Set<number>();
@@ -446,6 +460,9 @@ export function PublicGuesserRooms({ onGameFinished }: { onGameFinished?: () => 
         socketRef.current?.emit("geoguesser:room:leave");
         setRoomState(null);
         setSelectedGuess(null);
+        setSelectedWorldId(NORMAL_WORLD_ID);
+        setTileStatus("idle");
+        setTileAttempt(0);
         setBusy(false);
         setError(null);
         setNotice("Tu as quitté le salon public.");
@@ -694,7 +711,7 @@ export function PublicGuesserRooms({ onGameFinished }: { onGameFinished?: () => 
 
             {phase !== "idle" && roomState && (
                 <div className="da-guesser-room-active">
-                    <div className="da-guesser-room-bar">
+                    <div className="da-guesser-room-bar da-guesser-room-bar-sticky">
                         <span className="da-guesser-room-code" aria-label="Code du salon public">
                             {roomState.id}
                         </span>
@@ -718,9 +735,14 @@ export function PublicGuesserRooms({ onGameFinished }: { onGameFinished?: () => 
                                 </button>
                             </div>
                         )}
-                        <button type="button" className="da-map-cta" onClick={handleLeave}>
+                        <button
+                            type="button"
+                            className="da-map-cta da-guesser-quit"
+                            onClick={handleLeave}
+                            title="Quitter la partie et revenir aux salons publics"
+                        >
                             <LogOut className="h-4 w-4" aria-hidden="true" />
-                            Quitter
+                            Quitter la partie
                         </button>
                     </div>
 
@@ -1040,38 +1062,24 @@ export function PublicGuesserRooms({ onGameFinished }: { onGameFinished?: () => 
                             </div>
 
                             <div className="da-guesser-panel da-guesser-map-panel">
-                                {gameMode === "SPECIAL" && phase === "IN_PROGRESS" && (
-                                    <label className="da-guesser-world-picker">
-                                        <span className="da-worldmap-kicker">
-                                            <Globe2 className="h-4 w-4" aria-hidden="true" />
-                                            Monde de la carte
-                                        </span>
-                                        <select
-                                            className="da-guesser-world-select"
-                                            value={selectedWorldId}
-                                            onChange={(event) => {
-                                                const nextWorldId = Number(event.target.value);
-                                                if (
-                                                    !Number.isSafeInteger(nextWorldId) ||
-                                                    nextWorldId <= 0
-                                                ) {
-                                                    return;
-                                                }
-                                                setSelectedWorldId(nextWorldId);
-                                                setSelectedGuess(null);
-                                            }}
-                                            disabled={hasGuessed || isSpectator}
-                                            aria-label="Choisir le monde à explorer pour ta réponse"
+                                {gameMode === "SPECIAL" &&
+                                    (phase === "IN_PROGRESS" || phase === "RESULT") && (
+                                        <div
+                                            className="da-guesser-world-picker da-guesser-world-readonly"
+                                            role="status"
+                                            aria-label={`Monde de la carte : ${selectedWorldLabel}`}
                                         >
-                                            {guessWorlds.map((world) => (
-                                                <option key={world.id} value={world.id}>
-                                                    {localizedName(world.name) ??
-                                                        `Monde ${world.id}`}
-                                                </option>
-                                            ))}
-                                        </select>
-                                    </label>
-                                )}
+                                            <span className="da-worldmap-kicker">
+                                                <Globe2 className="h-4 w-4" aria-hidden="true" />
+                                                {phase === "RESULT"
+                                                    ? "Monde de la solution"
+                                                    : "Monde fourni automatiquement"}
+                                            </span>
+                                            <strong className="da-guesser-world-readonly-name">
+                                                Monde de la carte : {selectedWorldLabel}
+                                            </strong>
+                                        </div>
+                                    )}
                                 <div className="da-guesser-map">
                                     <LeafletMapCore
                                         key={`${roomState.currentRound}-${phase}-${selectedWorldId}`}
@@ -1101,9 +1109,10 @@ export function PublicGuesserRooms({ onGameFinished }: { onGameFinished?: () => 
                                         isMiniMap={true}
                                         hideUI={false}
                                         interactive={
-                                            phase === "IN_PROGRESS" &&
-                                            !isSpectator &&
-                                            !hasGuessed
+                                            phase === "RESULT" ||
+                                            (phase === "IN_PROGRESS" &&
+                                                !isSpectator &&
+                                                !hasGuessed)
                                         }
                                         isSpectator={phase !== "IN_PROGRESS" || isSpectator}
                                         participants={undefined}

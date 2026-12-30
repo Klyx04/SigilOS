@@ -408,6 +408,51 @@ describe("liens de partage et spectateur", () => {
     });
 });
 
+describe("Sigil-Guesser interne — quitter à tout moment et monde Spécial automatique", () => {
+    it("rend Quitter la partie visible en jeu, en résultat et au countdown, même hors plein écran", () => {
+        const map = codeOnly(read("src/components/worldmap/interactive-map-v2.tsx"));
+        expect(map).toContain("handleLeaveSession");
+        expect(map).toContain("Quitter la partie");
+        const occurrences = map.match(/Quitter la partie/g)?.length ?? 0;
+        expect(occurrences).toBeGreaterThanOrEqual(5);
+
+        // Repli hors portail header (mode non plein écran / mobile).
+        expect(map).toContain("sigil-geoguesser-header-actions");
+        expect(map).toMatch(/absolute top-4 left-4[\s\S]{0,900}Quitter la partie/);
+        // Overlay de résultat et overlay de countdown.
+        const resultIndex = map.indexOf("gamePhase === 'result' && activeSession");
+        const summaryIndex = map.indexOf("gamePhase === 'summary' && activeSession");
+        expect(resultIndex).toBeGreaterThan(-1);
+        expect(summaryIndex).toBeGreaterThan(resultIndex);
+        expect(map.slice(resultIndex, summaryIndex)).toContain("Quitter la partie");
+        const countdownIndex = map.indexOf("gamePhase === 'countdown' && (");
+        expect(countdownIndex).toBeGreaterThan(-1);
+        expect(map.slice(countdownIndex, countdownIndex + 2500)).toContain("Quitter la partie");
+
+        // L'abandon nettoie la partie (solo interne inclus).
+        const leaveStart = map.indexOf("const handleLeaveSession");
+        expect(leaveStart).toBeGreaterThan(-1);
+        const leaveFn = map.slice(leaveStart, map.indexOf("const handleReportMap", leaveStart));
+        expect(leaveFn).toContain('setGamePhase(\'idle\')');
+        expect(leaveFn).toContain("setActiveSession(null)");
+        expect(leaveFn).toContain("setGuessResult(null)");
+        expect(leaveFn).toContain("setSelectedPosition(null)");
+        expect(leaveFn).toContain("leaveGeoguesserSession(roomId)");
+    });
+
+    it("en Spécial, cale selectedWorldId sur currentWorldId du serveur et affiche le monde courant", () => {
+        const map = codeOnly(read("src/components/worldmap/interactive-map-v2.tsx"));
+        expect(map).toContain("state.currentWorldId !== stateRef.currentWorldId");
+        expect(map).toContain("activeSession.gameMode !== 'SPECIAL'");
+        expect(map).toContain("Number(activeSession.currentWorldId)");
+        expect(map).toContain("setSelectedWorldId(worldId)");
+        expect(map).toContain("setSelectedPosition(null)");
+        expect(map).toContain("if (isNewRound) setSelectedPosition(null)");
+        expect(map).toContain("Monde : {activeWorld?.name?.fr");
+        expect(map).toContain("Monde de la carte cible (fourni automatiquement)");
+    });
+});
+
 describe("classements et finitions serveur", () => {
     it("trie les ex æquo de façon déterministe", () => {
         const sorted = sortLadderEntries(

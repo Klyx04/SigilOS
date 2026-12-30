@@ -11,7 +11,7 @@ import { existsSync, readFileSync, statSync } from "node:fs";
 const { mockDb, mockGetUserContext } = vi.hoisted(() => ({
     mockDb: {
         guildConfig: { findUnique: vi.fn() },
-        gameItem: { findMany: vi.fn(), findUnique: vi.fn(), groupBy: vi.fn() },
+        gameItem: { findMany: vi.fn(), findUnique: vi.fn(), groupBy: vi.fn(), count: vi.fn() },
         gameItemSet: { findMany: vi.fn(), findUnique: vi.fn() },
         gameCharacteristic: { findMany: vi.fn() },
         monsterStat: { findMany: vi.fn() },
@@ -55,6 +55,7 @@ beforeEach(() => {
     vi.clearAllMocks();
     mockGetUserContext.mockResolvedValue(MEMBER);
     mockDb.gameItem.findMany.mockResolvedValue([]);
+    mockDb.gameItem.count.mockResolvedValue(0);
     mockDb.gameItem.groupBy.mockResolvedValue([]);
     mockDb.gameCharacteristic.findMany.mockResolvedValue([]);
     mockDb.gameItemSet.findMany.mockResolvedValue([]);

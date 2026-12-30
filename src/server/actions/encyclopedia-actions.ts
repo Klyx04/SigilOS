@@ -12,6 +12,7 @@ import { loadMarketReferential, toMarketStatReferentialInput } from "@/lib/marke
 import {
     normalizeEncyclopediaFilters,
     paginateEncyclopediaItems,
+    sortEncyclopediaItems,
     type EncyclopediaFilters,
 } from "@/lib/ressources/encyclopedia-search";
 import { FALLBACK_ITEM_ICON_URL, resolveLocalItemIconUrl } from "@/lib/ressources/item-icon-url";
@@ -277,6 +278,12 @@ async function buildFacets(): Promise<EncyclopediaFacets> {
 let characteristicIndexCache: { map: Map<number, Set<number>>; expiresAt: number } | null = null;
 let characteristicIndexInFlight: Promise<Map<number, Set<number>>> | null = null;
 
+// Mesure locale (2026-12) : 21 886 objets actifs, caractéristique la plus commune
+// (id 11) = 2 612 objets. Sous ce seuil on garde un seul `IN` ; au-delà on découpe en
+// lots bornés pour ne jamais approcher la limite de paramètres PostgreSQL (~32k).
+const CHARACTERISTIC_ID_CHUNK_SIZE = 2000;
+const CHARACTERISTIC_ID_IN_LIMIT = 5000;
+
 async function getCharacteristicItemIndex(): Promise<Map<number, Set<number>>> {
     if (characteristicIndexCache && characteristicIndexCache.expiresAt > Date.now()) {
         return characteristicIndexCache.map;
@@ -323,7 +330,10 @@ async function buildCharacteristicItemIndex(): Promise<Map<number, Set<number>>>
             }
         }
     } catch (error) {
+        // Échec transitoire : ne jamais mettre en cache une Map vide 10 min.
+        // Le single-flight est libéré par `finally`, la requête suivante retente.
         logger.warn("[encyclopedia] index caractéristiques indisponible", { error: String(error) });
+        return map;
     }
     characteristicIndexCache = { map, expiresAt: Date.now() + FACETS_TTL_MS };
     return map;
@@ -456,11 +466,12 @@ export async function searchEncyclopediaItems(
         let pageSize = filters.pageSize;
         let totalPages = 1;
 
+        let matchingIds: number[] | null = null;
         if (filters.characteristicId !== null) {
             // Filtre par caractéristique : l'index inverse donne les ankamaIds concernés,
             // puis Prisma compte/trie/pagine la requête combinée aux autres filtres.
             const index = await getCharacteristicItemIndex();
-            const matchingIds = [...(index.get(filters.characteristicId) ?? [])];
+            matchingIds = [...(index.get(filters.characteristicId) ?? [])];
             if (matchingIds.length === 0) {
                 const emptyPaged = paginateEncyclopediaItems([], filters.page, filters.pageSize);
                 page = emptyPaged.page;
@@ -474,26 +485,64 @@ export async function searchEncyclopediaItems(
                     data: { items, total, page, pageSize, totalPages, facets },
                 };
             }
-            where.ankamaId = { in: matchingIds };
+            if (matchingIds.length <= CHARACTERISTIC_ID_IN_LIMIT) {
+                where.ankamaId = { in: matchingIds };
+            }
         }
 
-        const count = await db.gameItem.count({ where: where as never });
-        const pagedCount = paginateEncyclopediaItems(new Array(count).fill(0), filters.page, filters.pageSize);
-        page = pagedCount.page;
-        pageSize = pagedCount.pageSize;
-        totalPages = pagedCount.totalPages;
-        total = count;
-        const skip = (page - 1) * pageSize;
-        const rows = count > 0
-            ? await db.gameItem.findMany({
-                  where: where as never,
-                  select,
-                  orderBy: orderBy as never,
-                  skip,
-                  take: pageSize,
-              })
-            : [];
-        items = rows.map(mapSummary);
+        if (matchingIds !== null && matchingIds.length > CHARACTERISTIC_ID_IN_LIMIT) {
+            // Caractéristique très commune : lots bornés (count + findMany ordonné par lot),
+            // fusion puis pagination de la page demandée — jamais d'IN géant.
+            const chunks: number[][] = [];
+            for (let i = 0; i < matchingIds.length; i += CHARACTERISTIC_ID_CHUNK_SIZE) {
+                chunks.push(matchingIds.slice(i, i + CHARACTERISTIC_ID_CHUNK_SIZE));
+            }
+            const counts = await Promise.all(
+                chunks.map((chunk) =>
+                    db.gameItem.count({ where: { ...where, ankamaId: { in: chunk } } as never }),
+                ),
+            );
+            const count = counts.reduce((sum, value) => sum + value, 0);
+            const pagedCount = paginateEncyclopediaItems(new Array(count).fill(0), filters.page, filters.pageSize);
+            page = pagedCount.page;
+            pageSize = pagedCount.pageSize;
+            totalPages = pagedCount.totalPages;
+            total = count;
+            const skip = (page - 1) * pageSize;
+            const rows = count > 0
+                ? await Promise.all(
+                      chunks.map((chunk) =>
+                          db.gameItem.findMany({
+                              where: { ...where, ankamaId: { in: chunk } } as never,
+                              select,
+                              orderBy: orderBy as never,
+                              take: skip + pageSize,
+                          }),
+                      ),
+                  ).then((perChunk) =>
+                      sortEncyclopediaItems(perChunk.flat(), filters.sort).slice(skip, skip + pageSize),
+                  )
+                : [];
+            items = rows.map(mapSummary);
+        } else {
+            const count = await db.gameItem.count({ where: where as never });
+            const pagedCount = paginateEncyclopediaItems(new Array(count).fill(0), filters.page, filters.pageSize);
+            page = pagedCount.page;
+            pageSize = pagedCount.pageSize;
+            totalPages = pagedCount.totalPages;
+            total = count;
+            const skip = (page - 1) * pageSize;
+            const rows = count > 0
+                ? await db.gameItem.findMany({
+                      where: where as never,
+                      select,
+                      orderBy: orderBy as never,
+                      skip,
+                      take: pageSize,
+                  })
+                : [];
+            items = rows.map(mapSummary);
+        }
 
         const facets = await loadFacets();
         return {
@@ -707,40 +756,34 @@ export async function getEncyclopediaItemDetail(
     const ankamaId = parsed.data;
 
     try {
-        const [item, marketReferential] = await Promise.all([
-            db.gameItem.findUnique({
-                where: { ankamaId },
-                select: {
-                    ankamaId: true,
-                    name: true,
-                    level: true,
-                    typeName: true,
-                    category: true,
-                    description: true,
-                    iconUrl: true,
-                    effects: true,
-                    nativeEffects: true,
-                    recipe: true,
-                    hasRecipe: true,
-                    realWeight: true,
-                    priceNpc: true,
-                    itemSetId: true,
-                    itemSetName: true,
-                    isLegendary: true,
-                    isSaleable: true,
-                    twoHanded: true,
-                    criterions: true,
-                    conditions: true,
-                    updatedAt: true,
-                    isDeprecated: true,
-                },
-            }),
-            loadMarketReferential(),
-        ]);
+        const item = await db.gameItem.findUnique({
+            where: { ankamaId },
+            select: {
+                ankamaId: true,
+                name: true,
+                level: true,
+                typeName: true,
+                category: true,
+                description: true,
+                iconUrl: true,
+                effects: true,
+                nativeEffects: true,
+                recipe: true,
+                hasRecipe: true,
+                realWeight: true,
+                priceNpc: true,
+                itemSetId: true,
+                itemSetName: true,
+                isLegendary: true,
+                isSaleable: true,
+                twoHanded: true,
+                criterions: true,
+                conditions: true,
+                updatedAt: true,
+                isDeprecated: true,
+            },
+        });
         if (!item || item.isDeprecated) return { success: true, data: null };
-
-        const referential = toMarketStatReferentialInput(marketReferential);
-        const natives = enrichNativeEffects(resolveNativeEffects(item as never) ?? [], referential);
 
         const loadItemSet = async (): Promise<EncyclopediaItemDetail["itemSet"]> => {
             if (item.itemSetId === null || item.itemSetId === undefined || item.itemSetId <= 0) return null;
@@ -775,6 +818,7 @@ export async function getEncyclopediaItemDetail(
         };
 
         const [
+            marketReferential,
             usageIndex,
             dropIndex,
             achievementSummaries,
@@ -783,6 +827,7 @@ export async function getEncyclopediaItemDetail(
             npcShopSummaries,
             itemSet,
         ] = await Promise.all([
+            loadMarketReferential(),
             getItemUsageIndex(),
             getItemDropIndex(),
             getItemAchievementRewards(ankamaId),
@@ -791,6 +836,8 @@ export async function getEncyclopediaItemDetail(
             getItemNpcShops(ankamaId),
             loadItemSet(),
         ]);
+        const referential = toMarketStatReferentialInput(marketReferential);
+        const natives = enrichNativeEffects(resolveNativeEffects(item as never) ?? [], referential);
 
         // Recette : snapshot client prioritaire (métier/compétence), repli fiche locale.
         const rawRecipe = item.recipe as

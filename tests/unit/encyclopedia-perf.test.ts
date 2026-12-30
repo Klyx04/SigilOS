@@ -12,6 +12,8 @@ const {
     mockGetUserContext,
     mockResolveLocalItemIconUrl,
     mockListGuildArtisansForMetier,
+    mockLoadMarketReferential,
+    mockToMarketStatReferentialInput,
 } = vi.hoisted(() => ({
     mockDb: {
         guildConfig: { findUnique: vi.fn() },
@@ -23,14 +25,16 @@ const {
     mockGetUserContext: vi.fn(),
     mockResolveLocalItemIconUrl: vi.fn(),
     mockListGuildArtisansForMetier: vi.fn(),
+    mockLoadMarketReferential: vi.fn(),
+    mockToMarketStatReferentialInput: vi.fn(),
 }));
 
 vi.mock("@/lib/prisma", () => ({ db: mockDb }));
 vi.mock("@/server/actions/user-actions", () => ({ getUserContext: mockGetUserContext }));
 vi.mock("@/server/actions/module-actions", () => ({ isModuleEnabled: vi.fn().mockResolvedValue(true) }));
 vi.mock("@/lib/market/referential", () => ({
-    loadMarketReferential: vi.fn().mockResolvedValue(new Map()),
-    toMarketStatReferentialInput: vi.fn().mockReturnValue({}),
+    loadMarketReferential: mockLoadMarketReferential,
+    toMarketStatReferentialInput: mockToMarketStatReferentialInput,
 }));
 vi.mock("@/lib/ressources/item-icon-url", () => ({
     FALLBACK_ITEM_ICON_URL: "/fallback.png",
@@ -67,6 +71,8 @@ beforeEach(() => {
             `/uploads/assets-dofus/items/${ankamaId}.webp${updatedAt ? "?v=1" : ""}`,
     );
     mockListGuildArtisansForMetier.mockResolvedValue([]);
+    mockLoadMarketReferential.mockResolvedValue(new Map());
+    mockToMarketStatReferentialInput.mockReturnValue({});
     mockDb.gameItem.findMany.mockResolvedValue([]);
     mockDb.gameItem.count.mockResolvedValue(0);
     mockDb.gameItem.groupBy.mockResolvedValue([]);
@@ -212,6 +218,94 @@ describe("encyclopédie — index inverse caractéristique", () => {
         expect(mockDb.gameCharacteristic.findMany).toHaveBeenCalledTimes(1);
         expect(mockDb.gameItemSet.findMany).toHaveBeenCalledTimes(1);
     });
+
+    it("échec DB de l'index : pas de cache vide, la requête suivante retente (single-flight libéré)", async () => {
+        let indexCalls = 0;
+        mockDb.gameItem.findMany.mockImplementation((args: { select?: Record<string, unknown> }) => {
+            if (args.select?.nativeEffects) {
+                indexCalls += 1;
+                if (indexCalls === 1) return Promise.reject(new Error("DB down"));
+                return Promise.resolve([{ ankamaId: 101, nativeEffects: [{ characteristic: 7 }] }]);
+            }
+            return Promise.resolve([]);
+        });
+        mockDb.gameItem.count.mockResolvedValue(1);
+        const { searchEncyclopediaItems } = await loadActions();
+
+        const failed = await searchEncyclopediaItems("123456789012345678", { characteristicId: 7 });
+        expect(failed.success).toBe(true);
+        expect(failed.data).toMatchObject({ total: 0, items: [] });
+        expect((failed.data as { error?: string }).error).toBeUndefined();
+        expect(mockDb.gameItem.count).not.toHaveBeenCalled();
+
+        const retried = await searchEncyclopediaItems("123456789012345678", { characteristicId: 7 });
+        expect(retried.success).toBe(true);
+        expect(indexCalls).toBe(2);
+        expect(mockDb.gameItem.count).toHaveBeenCalledWith({
+            where: { isDeprecated: false, ankamaId: { in: [101] } },
+        });
+    });
+
+    it("caractéristique très commune (> 5000 ids) : lots bornés de 2000, tri/pagination conservés", async () => {
+        const rows = Array.from({ length: 5001 }, (_, index) => ({
+            ankamaId: index + 1,
+            nativeEffects: [{ characteristic: 9 }],
+        }));
+        mockDb.gameItem.findMany.mockImplementation((args: { select?: Record<string, unknown>; where?: Record<string, unknown> }) => {
+            if (args.select?.nativeEffects) return Promise.resolve(rows);
+            if (args.select?.name) {
+                const ids = (args.where as { ankamaId?: { in?: number[] } } | undefined)?.ankamaId?.in ?? [];
+                return Promise.resolve(
+                    ids.map((id) => ({
+                        ankamaId: id,
+                        name: `Objet ${String(id).padStart(5, "0")}`,
+                        level: 1,
+                        typeName: "Épée",
+                        category: "equipment",
+                        iconUrl: null,
+                        itemSetId: null,
+                        itemSetName: null,
+                        realWeight: null,
+                        priceNpc: null,
+                        hasRecipe: false,
+                        updatedAt: null,
+                    })),
+                );
+            }
+            return Promise.resolve([]);
+        });
+        mockDb.gameItem.count.mockImplementation((args: { where?: { ankamaId?: { in?: number[] } } }) =>
+            Promise.resolve(args.where?.ankamaId?.in?.length ?? 0),
+        );
+        const { searchEncyclopediaItems } = await loadActions();
+
+        const res = await searchEncyclopediaItems("123456789012345678", {
+            characteristicId: 9,
+            sort: "name-asc",
+            page: 2,
+            pageSize: 12,
+        });
+
+        expect(res.success).toBe(true);
+        expect(res.data).toMatchObject({ total: 5001, page: 2, pageSize: 12, totalPages: 417 });
+        expect(res.data!.items.map((item) => item.ankamaId)).toEqual(
+            Array.from({ length: 12 }, (_, index) => index + 13),
+        );
+        const countCalls = mockDb.gameItem.count.mock.calls;
+        expect(countCalls).toHaveLength(3);
+        for (const call of countCalls) {
+            expect(call[0].where.ankamaId.in.length).toBeLessThanOrEqual(2000);
+        }
+        const searchCalls = mockDb.gameItem.findMany.mock.calls.filter(
+            (call) => call[0]?.select?.name === true,
+        );
+        expect(searchCalls).toHaveLength(3);
+        for (const call of searchCalls) {
+            expect(call[0].where.ankamaId.in.length).toBeLessThanOrEqual(2000);
+            expect(call[0].orderBy).toEqual([{ name: "asc" }]);
+            expect(call[0].take).toBe(24);
+        }
+    });
 });
 
 describe("encyclopédie — facettes et icônes de panoplie", () => {
@@ -307,6 +401,7 @@ describe("encyclopédie — fiche objet", () => {
         const res = await getEncyclopediaItemDetail("123456789012345678", 999);
         expect(res.success).toBe(true);
         expect(res.data).toMatchObject({ ankamaId: 999, name: "Épée test", recipe: null });
+        expect(mockLoadMarketReferential).toHaveBeenCalledTimes(1);
         expect(res.data!.itemSet).toMatchObject({
             id: 50,
             name: "Panoplie test",
@@ -316,6 +411,23 @@ describe("encyclopédie — fiche objet", () => {
                 { ankamaId: 1000, name: "Bouclier test", typeName: "Bouclier" },
             ],
         });
+    });
+
+    it("objet absent ou déprécié : data null sans charger le référentiel (même s'il échoue)", async () => {
+        mockLoadMarketReferential.mockRejectedValue(new Error("référentiel indisponible"));
+        mockDb.gameItem.findUnique.mockResolvedValueOnce(null);
+        const { getEncyclopediaItemDetail } = await loadActions();
+        const missing = await getEncyclopediaItemDetail("123456789012345678", 999);
+        expect(missing).toEqual({ success: true, data: null });
+        expect(mockLoadMarketReferential).not.toHaveBeenCalled();
+
+        mockDb.gameItem.findUnique.mockResolvedValueOnce({
+            ankamaId: 999,
+            isDeprecated: true,
+        });
+        const deprecated = await getEncyclopediaItemDetail("123456789012345678", 999);
+        expect(deprecated).toEqual({ success: true, data: null });
+        expect(mockLoadMarketReferential).not.toHaveBeenCalled();
     });
 
     it("refuse toujours un membre sans canViewResources avant toute lecture", async () => {

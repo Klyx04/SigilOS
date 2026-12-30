@@ -76,14 +76,10 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         }
 
         const { query, guildId } = parsed.data;
-        const ctx = await getUserContext(guildId);
-        if (!ctx.isAuthenticated) {
-            return errorResponse("UNAUTHENTICATED", 401);
-        }
-        if (!ctx.isMember || ctx.isTimedOut === true) {
-            return errorResponse("FORBIDDEN", 403);
-        }
 
+        // Quota consommé AVANT `getUserContext` (qui interroge Discord/DB) : un
+        // utilisateur authentifié ne peut pas marteler des guildId dont il n'est
+        // pas membre pour épuiser le serveur sans jamais être limité.
         const limited = await rateLimit(
             `copilot:${session.user.id}:${guildId}`,
             COPILOT_RATE_LIMIT,
@@ -97,6 +93,14 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
                 headers["Retry-After"] = String(retryAfter);
             }
             return errorResponse("RATE_LIMITED", 429, headers);
+        }
+
+        const ctx = await getUserContext(guildId);
+        if (!ctx.isAuthenticated) {
+            return errorResponse("UNAUTHENTICATED", 401);
+        }
+        if (!ctx.isMember || ctx.isTimedOut === true) {
+            return errorResponse("FORBIDDEN", 403);
         }
 
         const intent = parseSearchIntent(query);

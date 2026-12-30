@@ -209,7 +209,8 @@ describe("outil members — garde et isolation", () => {
             expect(selectKeys).not.toContain(forbidden);
         }
         expect(JSON.stringify(args.select)).not.toContain("email");
-        expect(args.select.roleGrants.select.role.select).toEqual({ label: true, permissions: true });
+        // Un membre sans droit staff : aucun rôle/permission n'est même lu.
+        expect(args.select.roleGrants).toBeUndefined();
 
         expect(output.cards).toHaveLength(1);
         expect(output.cards[0].href).toBe(
@@ -241,7 +242,7 @@ describe("outil members — filtres staff, doyen, classe", () => {
 
         const output = await membersTool.run({
             intent: parseSearchIntent("les membres du staff"),
-            scope: makeScope(makeCtx({ canViewRoster: true })),
+            scope: makeScope(makeCtx({ canViewRoster: true, canManageMembers: true })),
             limit: 8,
         });
 
@@ -252,6 +253,7 @@ describe("outil members — filtres staff, doyen, classe", () => {
         const args = mockDb.userProfile.findMany.mock.calls[0][0];
         expect(args.take).toBeLessThanOrEqual(MEMBERS_SCAN_TAKE);
         expect(args.where.guild).toEqual({ discordGuildId: GUILD_ID });
+        expect(args.select.roleGrants.select.role.select).toEqual({ label: true, permissions: true });
 
         expect(output.cards.map((card) => card.id)).toEqual(["member:p-owner", "member:p-staff"]);
         expect(output.cards[0].facts).toEqual(
@@ -267,6 +269,23 @@ describe("outil members — filtres staff, doyen, classe", () => {
             expect(JSON.stringify(card)).not.toMatch(/email|@/i);
         }
         expect(output.answer).toContain("staff");
+    });
+
+    it("refuse la recherche staff à un simple membre (aucune requête, aucun rôle lu)", async () => {
+        mockDb.userProfile.findMany.mockResolvedValue([
+            makeRow({
+                id: "p-staff",
+                roleGrants: [{ role: { label: "Officier", permissions: ["staff:member_mgmt"] } }],
+            }),
+        ]);
+        const output = await membersTool.run({
+            intent: parseSearchIntent("les membres du staff"),
+            scope: makeScope(makeCtx({ canViewRoster: true })),
+            limit: 8,
+        });
+        expect(output.cards).toEqual([]);
+        expect(mockDb.userProfile.findMany).not.toHaveBeenCalled();
+        expect(mockDb.guildConfig.findUnique).not.toHaveBeenCalled();
     });
 
     it("trie par date d'entrée réelle pour « qui est le doyen » (guildJoinedAt → discordJoinedAt → createdAt)", async () => {

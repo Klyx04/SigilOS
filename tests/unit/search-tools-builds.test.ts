@@ -7,10 +7,13 @@ import type { DofusbookPreviewData } from "@/lib/dofusbook-utils";
 import type { SearchFilters, SearchIntent } from "@/lib/search/contract";
 import type { UserContext } from "@/server/actions/user-actions";
 
-const { findMany } = vi.hoisted(() => ({ findMany: vi.fn() }));
+const { findMany, findGuildConfig } = vi.hoisted(() => ({ findMany: vi.fn(), findGuildConfig: vi.fn() }));
 
 vi.mock("@/lib/prisma", () => ({
-    db: { galleryBuild: { findMany } },
+    db: {
+        galleryBuild: { findMany },
+        guildConfig: { findFirst: findGuildConfig, findUnique: findGuildConfig },
+    },
 }));
 
 import { BUILD_SCAN_LIMIT, buildsTool } from "@/server/search/tools/builds";
@@ -27,6 +30,8 @@ const DENIED_CTX = {
 
 const GUILD_ID = "111111111111111111";
 const OTHER_GUILD_ID = "222222222222222222";
+const INTERNAL_GUILD_ID = "guild-interne-1";
+const OTHER_INTERNAL_GUILD_ID = "guild-interne-2";
 
 type PreviewOverrides = {
     level?: number;
@@ -89,6 +94,7 @@ function makePreview(overrides: PreviewOverrides = {}): DofusbookPreviewData {
 type Row = {
     id: string;
     guildId: string;
+    discordGuildId: string;
     name: string;
     tags: string[];
     classId: string | null;
@@ -104,6 +110,7 @@ function makeRow(
     id: string,
     options: {
         guildId?: string;
+        discordGuildId?: string;
         name?: string;
         tags?: string[];
         classId?: string | null;
@@ -121,7 +128,8 @@ function makeRow(
             : makePreview(options.preview ?? {});
     return {
         id,
-        guildId: options.guildId ?? GUILD_ID,
+        guildId: options.guildId ?? INTERNAL_GUILD_ID,
+        discordGuildId: options.discordGuildId ?? GUILD_ID,
         name: options.name ?? `Build ${id}`,
         tags: options.tags ?? [],
         classId: options.classId === undefined ? "8" : options.classId,
@@ -160,14 +168,15 @@ function makeInput(
     };
 }
 
-/** Simule le filtrage SQL minimal (guilde du profil + statut) pour prouver l'isolation. */
+/** Simule le filtrage SQL minimal (GuildConfig.id + guilde du profil) pour prouver l'isolation. */
 function mockRows(rows: Row[]): void {
     findMany.mockImplementation(async (args: {
         where?: { guildId?: string; profile?: { is?: { guild?: { discordGuildId?: string } } } };
     }) => {
+        const internalGuildId = args?.where?.guildId;
         const discordGuildId = args?.where?.profile?.is?.guild?.discordGuildId;
         return rows
-            .filter((row) => row.guildId === discordGuildId)
+            .filter((row) => row.guildId === internalGuildId && row.discordGuildId === discordGuildId)
             .map((row) => ({
                 id: row.id,
                 name: row.name,
@@ -182,6 +191,8 @@ function mockRows(rows: Row[]): void {
 
 beforeEach(() => {
     findMany.mockReset();
+    findGuildConfig.mockReset();
+    findGuildConfig.mockResolvedValue({ id: INTERNAL_GUILD_ID });
 });
 
 describe("garde et métadonnées de l'outil builds", () => {
@@ -195,14 +206,15 @@ describe("garde et métadonnées de l'outil builds", () => {
 });
 
 describe("requête Prisma et isolation de guilde", () => {
-    it("filtre par guilde du profil (discordGuildId du scope), profil ACTIF, select minimal et take borné", async () => {
+    it("filtre par GuildConfig.id ET guilde du profil, profil ACTIF, select minimal et take borné", async () => {
         mockRows([makeRow("b1", { preview: { ch: 800 } })]);
         const result = await buildsTool.run(makeInput(makeIntent("stuff eau", { elements: ["eau"] })));
 
+        expect(findGuildConfig).toHaveBeenCalledTimes(1);
         expect(findMany).toHaveBeenCalledTimes(1);
         const args = findMany.mock.calls[0][0];
+        expect(args.where.guildId).toBe(INTERNAL_GUILD_ID);
         expect(args.where.profile.is.guild.discordGuildId).toBe(GUILD_ID);
-        expect(args.where.guildId).toBeUndefined();
         expect(args.where.profile.is.status).toBe("ACTIVE");
         expect(args.take).toBe(BUILD_SCAN_LIMIT);
         expect(BUILD_SCAN_LIMIT).toBeLessThanOrEqual(200);
@@ -219,7 +231,11 @@ describe("requête Prisma et isolation de guilde", () => {
     it("un build d'une autre guilde n'apparaît jamais dans les résultats", async () => {
         mockRows([
             makeRow("b-own", { preview: { ch: 800 } }),
-            makeRow("b-other", { guildId: OTHER_GUILD_ID, preview: { ch: 900 } }),
+            makeRow("b-other", {
+                guildId: OTHER_INTERNAL_GUILD_ID,
+                discordGuildId: OTHER_GUILD_ID,
+                preview: { ch: 900 },
+            }),
         ]);
         const result = await buildsTool.run(makeInput(
             makeIntent("stuff eau", { elements: ["eau"] }),
@@ -227,6 +243,25 @@ describe("requête Prisma et isolation de guilde", () => {
         ));
         expect(result.cards.map((card) => card.id)).toEqual(["builds:b-own"]);
         expect(findMany.mock.calls[0][0].where.profile.is.guild.discordGuildId).toBe(GUILD_ID);
+        expect(findMany.mock.calls[0][0].where.guildId).toBe(INTERNAL_GUILD_ID);
+    });
+
+    it("exclut un build incohérent dont le GuildConfig.id ne correspond pas à la guilde du profil", async () => {
+        mockRows([
+            makeRow("b-own", { preview: { ch: 800 } }),
+            makeRow("b-incoherent", { guildId: OTHER_INTERNAL_GUILD_ID, preview: { ch: 900 } }),
+        ]);
+        const result = await buildsTool.run(makeInput(makeIntent("stuff eau", { elements: ["eau"] })));
+        expect(result.cards.map((card) => card.id)).toEqual(["builds:b-own"]);
+        expect(findMany.mock.calls[0][0].where.guildId).toBe(INTERNAL_GUILD_ID);
+    });
+
+    it("renvoie vide sans requête de builds si la guilde n'a pas de GuildConfig", async () => {
+        findGuildConfig.mockResolvedValueOnce(null);
+        mockRows([makeRow("b-own", { preview: { ch: 800 } })]);
+        const result = await buildsTool.run(makeInput(makeIntent("stuff eau", { elements: ["eau"] })));
+        expect(result.cards).toEqual([]);
+        expect(findMany).not.toHaveBeenCalled();
     });
 
     it("pousse la classe et l'auteur dans le where Prisma quand ils sont résolus", async () => {
@@ -238,6 +273,7 @@ describe("requête Prisma et isolation de guilde", () => {
 
         const where = findMany.mock.calls[0][0].where;
         expect(where.classId).toBe("8");
+        expect(where.guildId).toBe(INTERNAL_GUILD_ID);
         expect(where.profile.is.guild.discordGuildId).toBe(GUILD_ID);
         expect(where.profile.is.OR).toEqual([
             { pseudoDofus: { contains: "Wylan", mode: "insensitive" } },

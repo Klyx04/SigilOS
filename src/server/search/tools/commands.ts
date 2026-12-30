@@ -4,8 +4,10 @@
  * les permissions de guilde (`GuildSlashCommandPermission`).
  *
  * Fail-closed : `canRun` exige `canViewCommands`. Les commandes `staffOnly`
- * ne sont proposées qu'aux profils habilités, les commandes désactivées ou
- * réservées à un rôle que le membre ne possède pas sont masquées.
+ * restent hors du copilote (comme sur la page membre `/commandes`), et les
+ * commandes désactivées ou réservées à un rôle que le membre ne possède pas
+ * sont masquées. Aucun contournement « super admin » n'est câblé ici : seuls
+ * les flags serveur du contexte guilde décident.
  */
 import type { CopilotCard, CopilotFact } from "@/lib/search/contract";
 import { SLASH_COMMANDS_CATALOG, type SlashCommandDefinition } from "@/lib/slash-commands-catalog";
@@ -40,10 +42,6 @@ function cleanCommandTerm(raw: string): string {
     return term;
 }
 
-function canSeeStaffCommands(ctx: UserContext): boolean {
-    return Boolean(ctx.isAdmin || ctx.isSuperAdmin || ctx.canManageMembers);
-}
-
 export const commandsTool: CopilotTool = {
     id: "commands",
     label: "Commandes Discord",
@@ -73,7 +71,7 @@ export const commandsTool: CopilotTool = {
             take: 200,
         });
         const permissionByCommand = new Map(permissions.map((row) => [row.commandName, row]));
-        const isAdmin = ctx.isAdmin === true || ctx.isSuperAdmin === true;
+        const isAdmin = ctx.isAdmin === true;
         const userRoles = new Set(ctx.roles ?? []);
 
         const maxCards = clampLimit(limit);
@@ -81,7 +79,8 @@ export const commandsTool: CopilotTool = {
         const scored: Array<{ card: CopilotCard; score: number }> = [];
 
         for (const command of SLASH_COMMANDS_CATALOG) {
-            if (command.staffOnly === true && !canSeeStaffCommands(ctx)) continue;
+            // Même périmètre que la page membre : les commandes staffOnly ne sont jamais exposées ici.
+            if (command.staffOnly === true) continue;
 
             const permission = permissionByCommand.get(command.name);
             if (permission) {

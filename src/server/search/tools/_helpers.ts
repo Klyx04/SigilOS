@@ -147,9 +147,12 @@ export function candidateTake(limit: number): number {
     return Math.min(Math.max(safe * 3, 12), 30);
 }
 
-/** Chemin interne uniquement (jamais d'URL externe, de protocole ou de `//`). */
+/** Chemin interne uniquement (jamais d'URL externe, de protocole, de `//`, d'espace ou de contrôle). */
 export function isInternalHref(href: string): boolean {
-    return typeof href === "string" && href.startsWith("/") && !href.startsWith("//") && !href.includes("\\");
+    if (typeof href !== "string" || href.length === 0 || href.length > 512) return false;
+    if (!href.startsWith("/") || href.startsWith("//") || href.startsWith("/\\")) return false;
+    if (href.includes("\\") || href.includes("://")) return false;
+    return !/[\s\u0000-\u001f\u007f]/.test(href);
 }
 
 /** Résout l'identifiant interne `GuildConfig.id` depuis un id interne ou un snowflake Discord. */

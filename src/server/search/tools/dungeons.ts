@@ -216,6 +216,7 @@ export const dungeonsTool: CopilotTool = {
                 ? {
                       profile: {
                           guild: { discordGuildId: guildId },
+                          status: "ACTIVE",
                           OR: [
                               { pseudoDofus: { contains: author, mode: "insensitive" } },
                               { discordNickname: { contains: author, mode: "insensitive" } },
@@ -269,6 +270,7 @@ export const dungeonsTool: CopilotTool = {
         if (remainingAfterDj > 0 && !isSignalAborted(input.signal)) {
             const profileWhere: Prisma.UserProfileWhereInput = {
                 guild: { discordGuildId: guildId },
+                status: "ACTIVE",
                 ...(author
                     ? {
                           OR: [
@@ -322,6 +324,7 @@ export const dungeonsTool: CopilotTool = {
         if (remainingAfterQuest > 0 && !isSignalAborted(input.signal)) {
             const profileWhere: Prisma.UserProfileWhereInput = {
                 guild: { discordGuildId: guildId },
+                status: "ACTIVE",
                 ...(author
                     ? {
                           OR: [

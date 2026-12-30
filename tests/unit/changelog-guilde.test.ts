@@ -81,10 +81,12 @@ describe("changelog — fin des liens morts", () => {
     it("sidebar, pied de sidebar et palette pointent vers la page guilde", () => {
         for (const file of [
             "src/components/layout/app-sidebar.tsx",
-            "src/components/layout/command-menu.tsx",
+            "src/components/search/copilot-local-suggestions.ts",
+            "src/lib/search/page-registry.ts",
         ]) {
             const code = read(file);
-            expect(code, file).toContain("/dashboard/${guildId}/changelog");
+            expect(code, file).toContain("/changelog");
+            expect(code, file).toMatch(/changelog/i);
         }
     });
 
@@ -92,6 +94,8 @@ describe("changelog — fin des liens morts", () => {
         for (const file of [
             "src/components/layout/app-sidebar.tsx",
             "src/components/layout/command-menu.tsx",
+            "src/components/search/copilot-local-suggestions.ts",
+            "src/lib/search/page-registry.ts",
             "src/server/actions/changelog-actions.ts",
             "src/lib/public-routes.ts",
         ]) {

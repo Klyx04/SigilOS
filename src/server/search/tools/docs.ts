@@ -72,24 +72,34 @@ export const docsTool: CopilotTool = {
             ctx.canViewAdminDocs === true ? ["PUBLIC", "MEMBER", "ADMIN"] : ["PUBLIC", "MEMBER"];
         const guildScope = { OR: [{ guildId: null }, { guildId: scope.guildId }] };
 
-        const [dbRows, allScopedSlugs] = await Promise.all([
+        const visibleWhere = {
+            ...guildScope,
+            isPublished: true,
+            accessLevel: { in: allowedLevels },
+        };
+        // Contenu jamais chargé en masse (jusqu'à 5 Mo par fiche) : on ne lit que les
+        // métadonnées, puis au plus 5 contenus correspondant au terme via SQL borné.
+        const [dbMetaRows, contentRows, allScopedSlugs] = await Promise.all([
             db.docPage.findMany({
-                where: {
-                    ...guildScope,
-                    isPublished: true,
-                    accessLevel: { in: allowedLevels },
-                },
+                where: visibleWhere,
                 select: {
                     slug: true,
                     title: true,
                     category: true,
                     accessLevel: true,
                     isPublished: true,
-                    content: true,
                     order: true,
                 },
                 orderBy: [{ category: "asc" }, { order: "asc" }],
                 take: 500,
+            }),
+            db.docPage.findMany({
+                where: {
+                    ...visibleWhere,
+                    content: { contains: term, mode: "insensitive" },
+                },
+                select: { slug: true, content: true },
+                take: 5,
             }),
             db.docPage.findMany({
                 where: guildScope,
@@ -98,15 +108,16 @@ export const docsTool: CopilotTool = {
             }),
         ]);
 
+        const contentBySlug = new Map(contentRows.map((row) => [row.slug, row.content]));
         const dbSlugs = new Set(allScopedSlugs.map((row) => row.slug));
-        const dbCandidates: DocCandidate[] = dbRows
+        const dbCandidates: DocCandidate[] = dbMetaRows
             .filter((row) => row.isPublished === true && isDocAccess(row.accessLevel) && allowedLevels.includes(row.accessLevel))
             .map((row) => ({
                 slug: row.slug,
                 title: row.title,
                 category: row.category,
                 accessLevel: row.accessLevel as DocAccess,
-                content: row.content,
+                content: contentBySlug.get(row.slug) ?? "",
                 order: row.order,
             }));
 

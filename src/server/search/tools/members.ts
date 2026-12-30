@@ -36,7 +36,8 @@ type MemberRow = {
     guildJoinedAt: Date | null;
     discordJoinedAt: Date | null;
     createdAt: Date;
-    roleGrants: MemberRoleGrant[];
+    /** Chargé uniquement pour une recherche staff par un profil habilité. */
+    roleGrants?: MemberRoleGrant[];
 };
 
 type EnrichedMember = {
@@ -96,6 +97,16 @@ const MEMBER_NAME_EXCLUDED: ReadonlySet<string> = new Set(
 
 function canRun(ctx: UserContext): boolean {
     return ctx.isAuthenticated === true && ctx.isMember === true && ctx.canViewRoster === true;
+}
+
+/**
+ * Les rôles staff (droits persistés, propriétaire) ne sont cherchables que par
+ * un profil déjà habilité à gérer les membres ou le RBAC : un simple membre ne
+ * peut pas énumérer le staff via le copilote.
+ */
+function canSeeStaffRoles(ctx: UserContext): boolean {
+    if (!canRun(ctx)) return false;
+    return ctx.isAdmin === true || ctx.canManageMembers === true || ctx.canManageRBAC === true;
 }
 
 function safeLimit(limit: number): number {
@@ -201,7 +212,9 @@ export const membersTool: CopilotTool = {
         const maxCards = safeLimit(limit);
         if (maxCards === 0) return { cards: [] };
 
-        const staffQuery = isStaffQuery(intent);
+        const wantsStaff = isStaffQuery(intent);
+        if (wantsStaff && !canSeeStaffRoles(scope.ctx)) return { cards: [] };
+        const staffQuery = wantsStaff;
         const doyenQuery = isDoyenQuery(intent);
         const className = intent.filters.className;
         const needsInMemory = staffQuery || doyenQuery || Boolean(className);
@@ -248,20 +261,24 @@ export const membersTool: CopilotTool = {
                 guildJoinedAt: true,
                 discordJoinedAt: true,
                 createdAt: true,
-                roleGrants: {
-                    where: {
-                        revokedAt: null,
-                        OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
-                    },
-                    select: {
-                        role: {
-                            select: {
-                                label: true,
-                                permissions: true,
-                            },
-                        },
-                    },
-                },
+                ...(staffQuery
+                    ? {
+                          roleGrants: {
+                              where: {
+                                  revokedAt: null,
+                                  OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
+                              },
+                              select: {
+                                  role: {
+                                      select: {
+                                          label: true,
+                                          permissions: true,
+                                      },
+                                  },
+                              },
+                          },
+                      }
+                    : {}),
             },
             take: needsInMemory ? MEMBERS_SCAN_TAKE : maxCards,
             orderBy: needsInMemory ? { createdAt: "asc" } : { discordNickname: "asc" },

@@ -2,7 +2,7 @@
  * Outil `builds` du copilote de recherche — builds de la galerie de stuff.
  *
  * Source : table `GalleryBuild` (double écrite depuis `UserProfile.dofusBookLinks`),
- * filtrée **côté serveur** par guilde du profil (`guild.discordGuildId` = `scope.guildId`) et profil ACTIF. Les filtres
+ * filtrée **côté serveur** par `GuildConfig.id` ET par guilde du profil (`guild.discordGuildId` = `scope.guildId`), profil ACTIF. Les filtres
  * élément / niveau / stats / auteur sont résolus par la logique pure
  * `src/lib/search/build-filters.ts`. Aucune URL externe (Dofusbook) n'est exposée
  * dans les cartes : le lien pointe uniquement vers la galerie interne.
@@ -30,6 +30,7 @@ import {
 } from "@/lib/search/build-filters";
 import { db } from "@/lib/prisma";
 import type { CopilotTool, CopilotToolInput, CopilotToolOutput } from "@/server/search/tool";
+import { resolveGuildConfigId } from "./_helpers";
 
 /** Nombre maximal de builds analysés en mémoire par requête (requête Prisma bornée). */
 export const BUILD_SCAN_LIMIT = 200;
@@ -147,9 +148,14 @@ function buildEmptySuggestions(criteria: BuildSearchCriteria): string[] {
     return [...suggestions].slice(0, COPILOT_LIMITS.suggestionsMax);
 }
 
-function buildWhere(input: CopilotToolInput, criteria: BuildSearchCriteria): Prisma.GalleryBuildWhereInput {
-    // `GalleryBuild.guildId` stocke l'identifiant interne `GuildConfig.id`, jamais le
-    // snowflake Discord : le cloisonnement passe par la relation profile → guild.
+function buildWhere(
+    input: CopilotToolInput,
+    criteria: BuildSearchCriteria,
+    internalGuildId: string,
+): Prisma.GalleryBuildWhereInput {
+    // Double verrou : `GalleryBuild.guildId` ET la guilde du profil doivent tous deux
+    // désigner la guilde de la session. `GalleryBuild.guildId` stocke `GuildConfig.id`,
+    // jamais le snowflake Discord.
     const profileWhere: Prisma.UserProfileWhereInput = {
         status: "ACTIVE",
         guild: { discordGuildId: input.scope.guildId },
@@ -162,6 +168,7 @@ function buildWhere(input: CopilotToolInput, criteria: BuildSearchCriteria): Pri
         ];
     }
     const where: Prisma.GalleryBuildWhereInput = {
+        guildId: internalGuildId,
         profile: { is: profileWhere },
     };
     if (criteria.classId) where.classId = criteria.classId;
@@ -178,7 +185,9 @@ async function runBuildsTool(input: CopilotToolInput): Promise<CopilotToolOutput
 
     const criteria = extractBuildCriteria(input.intent);
     const limit = resolveLimit(input.limit);
-    const where = buildWhere(input, criteria);
+    const internalGuildId = await resolveGuildConfigId(input.scope.guildId);
+    if (!internalGuildId || input.signal?.aborted) return { cards: [] };
+    const where = buildWhere(input, criteria, internalGuildId);
 
     const rows = await db.galleryBuild.findMany({
         where,

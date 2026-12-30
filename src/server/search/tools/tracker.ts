@@ -80,9 +80,13 @@ export const trackerTool: CopilotTool = {
         });
         if (!guildConfig || isSignalAborted(input.signal)) return EMPTY_OUTPUT;
 
+        // Toujours exiger une référence publique : un ticket sans `publicRef`
+        // (création interrompue, legacy) reste hors du tracker membre même si sa
+        // description correspond à la recherche.
         const where: Prisma.SupportTicketWhereInput = {
             guildId: guildConfig.id,
             origin: "FEEDBACK",
+            publicRef: { not: null },
             ...(target
                 ? {
                       OR: [
@@ -90,7 +94,7 @@ export const trackerTool: CopilotTool = {
                           { description: { contains: target, mode: "insensitive" } },
                       ],
                   }
-                : { publicRef: { not: null } }),
+                : {}),
         };
 
         const rows: TrackerRow[] = await db.supportTicket.findMany({

@@ -138,7 +138,12 @@ describe("petits bugs UI — recherche, changelog et KPI", () => {
         expect(menu).toContain("DA_DASHBOARD_SCOPE");
         expect(menu).toContain("da-modal da-portal");
         expect(menu).not.toContain("console.error");
-        expect(menu).toContain("DOC");
+        expect(menu).toContain("requestCopilot");
+        const suggestions = codeOnly("src/components/search/copilot-local-suggestions.ts");
+        expect(suggestions).toContain('href: "/docs"');
+        const docsTool = read("src/server/search/tools/docs.ts");
+        expect(docsTool).toContain("OFFICIAL_DOCS");
+        expect(docsTool).toContain('domain: "docs"');
         const actions = read("src/server/actions/search-actions.ts");
         expect(actions).toContain("GlobalSearchSchema");
         expect(actions).toContain("OFFICIAL_DOCS");

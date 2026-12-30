@@ -38,8 +38,14 @@ function makeIntent(target: string): SearchIntent {
 }
 
 function mockDocs(visibleRows: unknown[], allSlugs: string[]) {
+    const rows = visibleRows as Array<Record<string, unknown>>;
+    const metaRows = rows.map(({ content: _content, ...meta }) => meta);
+    const contentRows = rows
+        .filter((row) => typeof row.content === "string" && row.slug)
+        .map((row) => ({ slug: row.slug as string, content: row.content as string }));
     mockDb.docPage.findMany
-        .mockResolvedValueOnce(visibleRows)
+        .mockResolvedValueOnce(metaRows)
+        .mockResolvedValueOnce(contentRows)
         .mockResolvedValueOnce(allSlugs.map((slug) => ({ slug })));
 }
 
@@ -91,6 +97,13 @@ describe("outil copilote docs", () => {
         expect(firstArgs.where.isPublished).toBe(true);
         expect(firstArgs.where.accessLevel.in).toEqual(["PUBLIC", "MEMBER"]);
         expect(firstArgs.where.OR).toEqual([{ guildId: null }, { guildId: "discord-1" }]);
+        // Métadonnées seulement : le contenu n'est jamais chargé pour 500 fiches.
+        expect(firstArgs.select.content).toBeUndefined();
+        const contentArgs = mockDb.docPage.findMany.mock.calls[1][0];
+        expect(contentArgs.where.isPublished).toBe(true);
+        expect(contentArgs.where.accessLevel.in).toEqual(["PUBLIC", "MEMBER"]);
+        expect(contentArgs.take).toBeLessThanOrEqual(5);
+        expect(contentArgs.select).toEqual({ slug: true, content: true });
 
         expect(result.cards).toHaveLength(1);
         const card = result.cards[0];

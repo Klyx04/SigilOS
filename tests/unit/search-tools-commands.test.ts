@@ -116,7 +116,7 @@ describe("outil copilote commands", () => {
         expect(adminBossResult.cards.map((card) => card.title)).toContain("/boss");
     });
 
-    it("masque les commandes staffOnly aux membres non habilités", async () => {
+    it("ne propose jamais les commandes staffOnly, même à un profil admin ou super admin", async () => {
         const memberResult = await commandsTool.run({
             intent: makeIntent("recrue"),
             scope: makeScope(makeCtx()),
@@ -126,10 +126,10 @@ describe("outil copilote commands", () => {
 
         const adminResult = await commandsTool.run({
             intent: makeIntent("recrue"),
-            scope: makeScope(makeCtx({ canManageMembers: true })),
+            scope: makeScope(makeCtx({ canManageMembers: true, isAdmin: true, isSuperAdmin: true })),
             limit: 8,
         });
-        expect(adminResult.cards.map((card) => card.title)).toContain("/valider-recrue");
+        expect(adminResult.cards).toEqual([]);
     });
 
     it("retourne un résultat vide sans correspondance", async () => {

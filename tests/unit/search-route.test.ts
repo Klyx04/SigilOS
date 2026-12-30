@@ -117,7 +117,7 @@ describe("POST /api/search/copilot — authentification et autorisation", () => 
         expect(res.status).toBe(403);
         expect(await res.json()).toEqual({ error: "FORBIDDEN" });
         expect(mockGetUserContext).toHaveBeenCalledWith(OTHER_GUILD_ID);
-        expect(mockRateLimit).not.toHaveBeenCalled();
+        expect(mockRateLimit).toHaveBeenCalledTimes(1);
         expect(mockExecute).not.toHaveBeenCalled();
         expect(mockToolRun).not.toHaveBeenCalled();
     });
@@ -199,6 +199,8 @@ describe("POST /api/search/copilot — quota et exécution", () => {
         expect(await res.json()).toEqual({ error: "RATE_LIMITED" });
         expect(Number(res.headers.get("Retry-After"))).toBeGreaterThanOrEqual(1);
         expect(mockRateLimit).toHaveBeenCalledWith(`copilot:user-1:${GUILD_ID}`, 40, 60_000, 1);
+        // Le quota est consommé AVANT getUserContext : aucun appel Discord/DB au-delà du quota.
+        expect(mockGetUserContext).not.toHaveBeenCalled();
         expect(mockExecute).not.toHaveBeenCalled();
         expect(mockToolRun).not.toHaveBeenCalled();
     });

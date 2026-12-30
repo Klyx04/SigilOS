@@ -143,6 +143,7 @@ export const dofusProgressTool: CopilotTool = {
 
         const profileWhere: Prisma.UserProfileWhereInput = {
             guild: { discordGuildId: guildId },
+            status: "ACTIVE",
             ...(author
                 ? {
                       OR: [
@@ -177,7 +178,7 @@ export const dofusProgressTool: CopilotTool = {
         if (rows.length === 0 && (target || author) && !isSignalAborted(input.signal)) {
             // Repli borné : tolère les accents et fautes simples sur le Dofus ou le pseudo.
             const fallback: ProgressRow[] = await db.playerDofusProgress.findMany({
-                where: { profile: { guild: { discordGuildId: guildId } } },
+                where: { profile: { guild: { discordGuildId: guildId }, status: "ACTIVE" } },
                 select: PROGRESS_SELECT,
                 orderBy: [{ isObtained: "desc" }, { updatedAt: "desc" }],
                 take: limit,

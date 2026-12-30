@@ -50,6 +50,19 @@ describe("frontière du socle serveur du copilote", () => {
             expect(lower, relative).not.toContain("platform-config");
             expect(lower, relative).not.toContain("http");
 
+            // Aucun contournement « super admin » : seuls les flags `can*` du contexte guilde décident.
+            expect(lower, relative).not.toContain("issuperadmin");
+            expect(lower, relative).not.toContain("isgod");
+            expect(lower, relative).not.toContain("super-admin-actions");
+
+            // Pas d'injection SQL / code / SSRF / XSS.
+            expect(lower, relative).not.toContain("$queryraw");
+            expect(lower, relative).not.toContain("$executeraw");
+            expect(lower, relative).not.toMatch(/\beval\s*\(/);
+            expect(lower, relative).not.toContain("new function");
+            expect(lower, relative).not.toMatch(/\bfetch\s*\(/);
+            expect(lower, relative).not.toContain("dangerouslysetinnerhtml");
+
             expect(content, relative).not.toMatch(/href\s*:\s*["'`]\s*(?:https?:)?\/\//i);
             expect(content, relative).not.toMatch(/["'`]https?:\/\//i);
         }
@@ -71,5 +84,49 @@ describe("frontière du socle serveur du copilote", () => {
             ).toBe(true);
         }
         expect(new Set(PAGE_REGISTRY.map((page) => page.href("guild-1"))).size).toBe(PAGE_REGISTRY.length);
+    });
+
+    it("aucune page d'administration n'est visible pour un membre standard ni pour un simple drapeau super admin", () => {
+        const flags = [
+            "canViewDashboard",
+            "canViewPresentation",
+            "canViewDocs",
+            "canViewResources",
+            "canViewCommands",
+            "canViewProfile",
+            "canViewMissions",
+            "canViewRoster",
+            "canViewAvailability",
+            "canViewSonges",
+            "canViewLadder",
+            "canViewQuests",
+            "canViewWorldmap",
+            "canViewSucces",
+            "canViewEncyclopedie",
+            "canViewDefis",
+            "canViewServices",
+            "canViewMarket",
+            "canViewStuffGallery",
+            "canViewMiniGames",
+            "canViewPolls",
+            "canViewCalendar",
+        ] as const;
+        const regularMember = Object.fromEntries(flags.map((flag) => [flag, true]));
+        const standardVisible = PAGE_REGISTRY.filter((page) => page.visible(regularMember as never));
+        const standardHrefs = standardVisible.map((page) => page.href("guild-1"));
+        for (const href of standardHrefs) {
+            expect(href, href).not.toContain("/admin/");
+            expect(href).not.toContain("/missions/manage");
+        }
+        expect(standardHrefs).toContain("/dashboard/guild-1/members");
+        expect(standardHrefs).not.toContain("/dashboard/guild-1/admin/permissions");
+        expect(standardVisible.some((page) => page.category === "Administration")).toBe(false);
+
+        // Un drapeau super admin isolé (sans les flags can* calculés par getUserContext) n'ouvre rien.
+        const superAdminOnly = { isAuthenticated: true, isMember: true, isSuperAdmin: true } as never;
+        const superAdminHrefs = PAGE_REGISTRY.filter((page) => page.visible(superAdminOnly)).map((page) =>
+            page.href("guild-1"),
+        );
+        expect(superAdminHrefs.some((href) => href.includes("/admin/") || href.includes("/missions/manage"))).toBe(false);
     });
 });

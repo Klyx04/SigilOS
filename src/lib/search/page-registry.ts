@@ -350,7 +350,7 @@ export const PAGE_REGISTRY: readonly DashboardPageDefinition[] = [
         category: "Administration",
         icon: "/assets/dofus/modules/social.png",
         keywords: ["admin", "membre", "membres", "recrutement", "staff", "essai", "blacklist", "relance"],
-        visible: (ctx) => flag(ctx.canManageMembers) || flag(ctx.canManageRelance),
+        visible: (ctx) => flag(ctx.isAdmin) || flag(ctx.canManageMembers) || flag(ctx.canManageRelance),
     },
     {
         id: "admin-validation",
@@ -359,7 +359,7 @@ export const PAGE_REGISTRY: readonly DashboardPageDefinition[] = [
         category: "Administration",
         icon: "/assets/dofus/modules/success.png",
         keywords: ["valider", "validation", "admin", "mission", "missions"],
-        visible: (ctx) => flag(ctx.canValidateMissions),
+        visible: (ctx) => flag(ctx.canValidateMissions) || flag(ctx.isAdmin),
     },
     {
         id: "admin-settings",
@@ -404,12 +404,13 @@ export const PAGE_REGISTRY: readonly DashboardPageDefinition[] = [
         category: "Administration",
         icon: "/assets/dofus/modules/calendar.png",
         keywords: ["admin", "absence", "absences", "vacances", "planning"],
-        visible: (ctx) => flag(ctx.canManageMembers) || flag(ctx.canViewAvailability),
+        // Même garde que la page réelle : `canManageRelance` uniquement.
+        visible: (ctx) => flag(ctx.canManageRelance),
     },
     {
         id: "admin-modules",
         title: "Modules de la guilde",
-        href: dashboardHref("/admin/modules"),
+        href: dashboardHref("/admin/pilotage?tab=modules"),
         category: "Administration",
         icon: "/assets/nav/cog.png",
         keywords: ["module", "modules", "activation", "admin", "toggle"],

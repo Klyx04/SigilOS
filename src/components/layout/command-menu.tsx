@@ -77,7 +77,9 @@ export function CommandMenu({ guildId, user }: CommandMenuProps) {
     const trimmedQuery = query.trim();
     const hasConversation = messages.length > 0;
     const lastMessage = messages[messages.length - 1];
-    const degraded = lastMessage?.status === "error";
+    const degraded =
+        lastMessage?.status === "error" ||
+        (lastMessage?.status === "answered" && lastMessage.response?.degraded === true);
 
     const filteredLocalSuggestions = React.useMemo(
         () => filterLocalSuggestions(localSuggestions, query),

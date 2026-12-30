@@ -192,6 +192,7 @@ describe("outil tracker", () => {
         const ticketCall = mockDb.supportTicket.findMany.mock.calls[0][0];
         expect(ticketCall.where.guildId).toBe("guild-interne");
         expect(ticketCall.where.origin).toBe("FEEDBACK");
+        expect(ticketCall.where.publicRef).toEqual({ not: null });
         expect(ticketCall.take).toBeLessThanOrEqual(8);
         expect(output.cards).toHaveLength(1);
         expect(output.cards[0].kind).toBe("tracker");
@@ -206,5 +207,14 @@ describe("outil tracker", () => {
         await trackerTool.run(makeInput(trackerTool, { signal: abortedSignal() }));
         expect(mockDb.guildConfig.findUnique).not.toHaveBeenCalled();
         expect(mockDb.supportTicket.findMany).not.toHaveBeenCalled();
+    });
+
+    it("exige toujours une référence publique même avec une recherche par mot-clé", async () => {
+        mockDb.guildConfig.findUnique.mockResolvedValue({ id: "guild-interne" });
+        mockDb.supportTicket.findMany.mockResolvedValue([]);
+        await trackerTool.run(makeInput(trackerTool, { filters: { target: "bouton" } }));
+        const ticketCall = mockDb.supportTicket.findMany.mock.calls[0][0];
+        expect(ticketCall.where.publicRef).toEqual({ not: null });
+        expect(ticketCall.where.OR).toBeDefined();
     });
 });

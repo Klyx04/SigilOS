@@ -141,6 +141,7 @@ export const rushProgressTool: CopilotTool = {
 
         const profileWhere: Prisma.UserProfileWhereInput = {
             guild: { discordGuildId: guildId },
+            status: "ACTIVE",
             ...(memberQuery
                 ? {
                       OR: [
@@ -166,7 +167,7 @@ export const rushProgressTool: CopilotTool = {
         if (rows.length === 0 && memberQuery && !isSignalAborted(input.signal)) {
             const fallback: GuideProgressRow[] = await db.playerGuideProgress.findMany({
                 where: {
-                    profile: { guild: { discordGuildId: guildId } },
+                    profile: { guild: { discordGuildId: guildId }, status: "ACTIVE" },
                     milestone: { guide: { slug: RUSH_GUIDE_SLUG } },
                 },
                 select: PROGRESS_SELECT,

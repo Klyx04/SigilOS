@@ -516,6 +516,7 @@ model GuildConfig {
   serviceRequests                  ServiceRequest[]
   sigilRoles                       SigilRole[]
   profiles                         UserProfile[]
+  profileAbsences                  ProfileAbsence[]
   memberRegistryEntries            MemberRegistryEntry[]
   trialChecklistTemplates          TrialChecklistTemplate[]
   memberTrialChecklists            MemberTrialChecklist[]
@@ -934,10 +935,34 @@ model UserProfile {
   helpedSubmissions          Submission[]               @relation("SubmissionHelpers")
   /** Registre : commentaires du staff (10 max, horodatés et signés). */
   registryComments           MemberRegistryComment[]
+  /** Absences multiples (lot P-2) — `vacationStart/End/Reason` restent synchronisés pour compat. */
+  absences                   ProfileAbsence[]
 
   @@unique([userId, guildId])
   @@index([guildId])
   @@index([userId])
+}
+
+/// Période d'absence d'un profil (congés, examens…). `endDate` null = absence ouverte.
+/// Migration additive du lot P-2 : les colonnes historiques `UserProfile.vacation*`
+/// restent la source de compatibilité des lectures existantes (Rush, agenda, accueil).
+model ProfileAbsence {
+  id         String      @id @default(cuid())
+  profileId  String
+  guildId    String
+  startDate  DateTime
+  endDate    DateTime?
+  reason     String?
+  /// `GUILD` = motif visible par la guilde ; `PRIVATE` = seul « Absent » est affiché.
+  visibility String      @default("GUILD")
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+  profile    UserProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  guild      GuildConfig @relation(fields: [guildId], references: [id], onDelete: Cascade)
+
+  @@index([profileId, startDate])
+  @@index([guildId, startDate, endDate])
+  @@index([profileId, endDate])
 }
 
 /// Espace visiteur (rang 57) — profil public d'un compte Discord **sans guilde gérée**.

@@ -55,6 +55,7 @@ export default async function PlanningPage({ params }: Props) {
     const myVacationEnd = myProfile?.vacationEnd ? new Date(myProfile.vacationEnd) : null;
     const myVacationNotify = myProfile?.vacationNotify ?? false;
     const myVacationReason = myProfile?.vacationReason ?? null;
+    const myAbsences = Array.isArray(myProfile?.absences) ? myProfile.absences : [];
     const myProfileId = myProfile?.id ?? user.profileId ?? "";
     const myPseudo = myProfile?.pseudoDofus || user.name || "Membre";
 
@@ -80,6 +81,7 @@ export default async function PlanningPage({ params }: Props) {
                     vacationEnd={myVacationEnd}
                     vacationNotify={myVacationNotify}
                     vacationReason={myVacationReason}
+                    absences={myAbsences}
                     pseudo={myPseudo}
                     profileId={myProfileId}
                     hasAbsenceChannel={!!guildConfig?.absenceChannelId}

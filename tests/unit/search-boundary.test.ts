@@ -50,6 +50,14 @@ describe("frontière du socle serveur du copilote", () => {
             expect(lower, relative).not.toContain("platform-config");
             expect(lower, relative).not.toContain("http");
 
+            // Aucune table de profils publics / espace visiteur : un membre hors guilde
+            // (même avec profil public) n'est jamais trouvable par le copilote.
+            expect(lower, relative).not.toContain("publicprofile");
+            expect(lower, relative).not.toContain("publicrushprogress");
+            expect(lower, relative).not.toContain("publicprofession");
+            expect(lower, relative).not.toContain("publicdungeonachievement");
+            expect(lower, relative).not.toContain("publicbountycompletion");
+
             // Aucun contournement « super admin » : seuls les flags `can*` du contexte guilde décident.
             expect(lower, relative).not.toContain("issuperadmin");
             expect(lower, relative).not.toContain("isgod");

@@ -219,6 +219,40 @@ describe("outil members — garde et isolation", () => {
         expect(output.cards[0].href.startsWith("/dashboard/guild-A/")).toBe(true);
         expect(output.cards[0].href).not.toContain("guild-1");
     });
+
+    it("ne change jamais de guilde quand un guildId ou un pseudo d'ailleurs est tapé dans la requête", async () => {
+        mockDb.userProfile.findMany.mockResolvedValue([]);
+        const output = await membersTool.run({
+            intent: parseSearchIntent("membre 999999999999999999 autre-guilde"),
+            scope: makeScope(makeCtx({ canViewRoster: true }), "guild-A"),
+            limit: 8,
+        });
+        const args = mockDb.userProfile.findMany.mock.calls[0][0];
+        // La guilde vient uniquement du scope serveur, jamais des nombres du texte.
+        expect(args.where.guild).toEqual({ discordGuildId: "guild-A" });
+        expect(args.where.guild).not.toEqual({ discordGuildId: "999999999999999999" });
+        for (const clause of args.where.OR ?? []) {
+            expect(JSON.stringify(clause)).not.toContain("discordGuildId");
+        }
+        // Réponse vide uniforme : rien ne distingue un pseudo inconnu d'un membre d'ailleurs.
+        expect(output).toEqual({ cards: [] });
+    });
+
+    it("renvoie exactement la même réponse vide pour un membre d'une autre guilde et un pseudo inexistant", async () => {
+        mockDb.userProfile.findMany.mockResolvedValue([]);
+        const autreGuilde = await membersTool.run({
+            intent: parseSearchIntent("membre Ailleurs"),
+            scope: makeScope(makeCtx({ canViewRoster: true }), "guild-A"),
+            limit: 8,
+        });
+        const inexistant = await membersTool.run({
+            intent: parseSearchIntent("membre ZzzzIntrouvable"),
+            scope: makeScope(makeCtx({ canViewRoster: true }), "guild-A"),
+            limit: 8,
+        });
+        expect(autreGuilde).toEqual(inexistant);
+        expect(autreGuilde).toEqual({ cards: [] });
+    });
 });
 
 describe("outil members — filtres staff, doyen, classe", () => {

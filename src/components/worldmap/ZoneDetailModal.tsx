@@ -61,6 +61,7 @@ export function ZoneDetailModal({ isOpen, onClose, zoneName, position, guildId, 
     const [dungeons, setDungeons] = useState<any[]>([]);
     const [quests, setQuests] = useState<MapTileQuest[]>([]);
     const [questsLoading, setQuestsLoading] = useState(false);
+    const [questsError, setQuestsError] = useState<string | null>(null);
     const [trades, setTrades] = useState<any[]>([]);
     const [tradesLoading, setTradesLoading] = useState(false);
     /** Fiche monstre interne ouverte depuis la carte (onglet Familles / Archimonstres). */
@@ -106,6 +107,7 @@ export function ZoneDetailModal({ isOpen, onClose, zoneName, position, guildId, 
             setLoading(true);
             setTradesLoading(true);
             setQuestsLoading(true);
+            setQuestsError(null);
             setQuests([]);
             let cancelled = false;
 
@@ -115,17 +117,25 @@ export function ZoneDetailModal({ isOpen, onClose, zoneName, position, guildId, 
                 subAreaId,
                 posX: tileX,
                 posY: tileY,
+                worldId,
                 guildId: isGuildMode ? guildId : undefined,
                 isPublic: !isGuildMode,
             })
                 .then((qRes) => {
                     if (cancelled) return;
-                    setQuests(qRes.success && qRes.data ? qRes.data.quests : []);
+                    if (qRes.success && qRes.data) {
+                        setQuests(qRes.data.quests);
+                        setQuestsError(null);
+                    } else {
+                        setQuests([]);
+                        setQuestsError(qRes.error || "Erreur lors du chargement des quêtes");
+                    }
                     setQuestsLoading(false);
                 })
                 .catch(() => {
                     if (cancelled) return;
                     setQuests([]);
+                    setQuestsError("Erreur de connexion");
                     setQuestsLoading(false);
                 });
 
@@ -182,7 +192,7 @@ export function ZoneDetailModal({ isOpen, onClose, zoneName, position, guildId, 
 
             return () => { cancelled = true; };
         }
-    }, [isOpen, zoneName, guildId, isGuildMode, subAreaId, resolvedMapId, tileX, tileY]);
+    }, [isOpen, zoneName, guildId, isGuildMode, subAreaId, resolvedMapId, worldId, tileX, tileY]);
 
     // Fiche de l'avis sélectionné dans l'onglet « Avis de recherche » (lecture locale
     // du siphon, aucun appel sortant) — rendue ensuite par `BountyFicheView`.
@@ -416,6 +426,14 @@ export function ZoneDetailModal({ isOpen, onClose, zoneName, position, guildId, 
                                         <div className="flex items-center justify-center gap-2 py-12 text-xs text-muted-foreground">
                                             <Loader2 size={16} className="animate-spin" /> Chargement des quêtes…
                                         </div>
+                                    ) : questsError ? (
+                                        <div className="flex flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-border py-14 text-center">
+                                            <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-border bg-surface">
+                                                <img src="/assets/dofus/icons/quest.png" alt="" className="h-6 w-6 object-contain opacity-60" />
+                                            </div>
+                                            <p className="text-sm font-semibold text-foreground">Quêtes indisponibles pour cette tuile</p>
+                                            <p className="max-w-md text-xs text-muted-foreground">{questsError}</p>
+                                        </div>
                                     ) : quests.length === 0 ? (
                                         <div className="flex flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-border py-14 text-center">
                                             <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-border bg-surface">
@@ -424,6 +442,9 @@ export function ZoneDetailModal({ isOpen, onClose, zoneName, position, guildId, 
                                             <p className="text-sm font-semibold text-foreground">Aucune quête référencée sur cette tuile</p>
                                             <p className="max-w-md text-xs text-muted-foreground">
                                                 Les quêtes dont le départ ou un objectif est localisé sur cette tuile apparaîtront ici.
+                                            </p>
+                                            <p className="max-w-md text-[11px] text-muted-foreground/80">
+                                                Toutes les quêtes du référentiel local ne sont pas encore localisées sur la carte : certaines tuiles peuvent rester vides.
                                             </p>
                                         </div>
                                     ) : (
@@ -481,7 +502,11 @@ export function ZoneDetailModal({ isOpen, onClose, zoneName, position, guildId, 
                                                             </div>
                                                         </div>
                                                         {quest.objectives.length > 0 && (
-                                                            <ul className="space-y-1 border-t border-border/40 pt-2">
+                                                            <div className="space-y-1 border-t border-border/40 pt-2">
+                                                                <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+                                                                    Objectifs liés à la tuile
+                                                                </p>
+                                                                <ul className="space-y-1">
                                                                 {quest.objectives.map((objective, index) => (
                                                                     <li key={`${quest.id}-obj-${index}`} className="flex items-start gap-1.5 text-[11px] text-muted-foreground">
                                                                         <span className="mt-[5px] h-1 w-1 shrink-0 rounded-full bg-muted-foreground/60" />
@@ -490,7 +515,8 @@ export function ZoneDetailModal({ isOpen, onClose, zoneName, position, guildId, 
                                                                         </span>
                                                                     </li>
                                                                 ))}
-                                                            </ul>
+                                                                </ul>
+                                                            </div>
                                                         )}
                                                     </article>
                                                 );

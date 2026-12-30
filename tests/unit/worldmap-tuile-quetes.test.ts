@@ -215,6 +215,122 @@ describe("getMapTileQuests — quêtes d'une tuile", () => {
         expect(res.success).toBe(true);
         expect(mockAccess).not.toHaveBeenCalled();
     });
+
+    it("avec worldId : interroge en une requête bornée tuile, carte, coords et mapId", async () => {
+        mockDb.dofusQuestEntry.findMany.mockResolvedValue([
+            makeRow({ id: "q-1", name: "Six pieds sous terre", mapId: 191105026, posX: 5, posY: -18 }),
+            makeRow({ id: "q-2", name: "Perdu dans le temps", mapId: 191105026, posX: 5, posY: -18 }),
+        ]);
+
+        const res = await getMapTileQuests({
+            mapId: 191105026,
+            posX: 5,
+            posY: -18,
+            worldId: 1,
+            isPublic: true,
+        });
+        expect(res.success).toBe(true);
+        expect(res.data?.quests).toHaveLength(2);
+        expect(mockDb.dofusQuestEntry.findMany).toHaveBeenCalledTimes(1);
+
+        const call = mockDb.dofusQuestEntry.findMany.mock.calls[0][0];
+        expect(call.take).toBe(60);
+        expect(Object.keys(call.select).sort()).toEqual([
+            "chain",
+            "id",
+            "isDungeon",
+            "isOptional",
+            "mapId",
+            "name",
+            "npcSubArea",
+            "objectives",
+            "posX",
+            "posY",
+            "questType",
+            "stepOrder",
+            "zone",
+        ]);
+        const or = call.where.OR as Array<Record<string, unknown>>;
+        expect(or).toEqual(
+            expect.arrayContaining([
+                { tileKeys: { has: "1:5:-18" } },
+                { tileKeys: { has: "map:191105026" } },
+                { mapId: 191105026 },
+                { coords: { equals: { x: 5, y: -18, worldId: 1 } } },
+                { coords: { equals: { x: 5, y: -18 } } },
+                { mapId: { in: [191105026] } },
+            ]),
+        );
+        // Aucune donnée de guilde ni champ interne dans le DTO.
+        expect(JSON.stringify(res.data)).not.toContain("guild-secret");
+    });
+
+    it("avec worldId : déduplique les quêtes répétées et garde les objectifs locaux de la tuile", async () => {
+        mockDb.dofusQuestEntry.findMany.mockResolvedValue([
+            makeRow({
+                id: "q-1",
+                name: "Même quête",
+                mapId: 191105026,
+                objectives: [
+                    { text: { fr: "Objectif local" }, mapId: 191105026 },
+                    { text: { fr: "Objectif voisin" }, mapId: 999_999 },
+                    "Objectif texte",
+                    { text: "Quatrième ignoré", mapId: 191105026 },
+                ],
+            }),
+            makeRow({ id: "q-2", name: "meme quete" }),
+            makeRow({ id: "q-3", name: "Même quête" }),
+            makeRow({ id: "q-4", name: "Autre quête" }),
+        ]);
+
+        const res = await getMapTileQuests({
+            mapId: 191105026,
+            posX: 5,
+            posY: -18,
+            worldId: 1,
+            isPublic: true,
+        });
+        expect(res.success).toBe(true);
+        expect(res.data?.quests.map((quest) => quest.name)).toEqual(["Même quête", "Autre quête"]);
+        expect(res.data?.quests[0]?.objectives.map((objective) => objective.text)).toEqual([
+            "Objectif local",
+            "Objectif texte",
+            "Quatrième ignoré",
+        ]);
+    });
+
+    it("avec worldId : sans mapId, la tuile seule suffit à retrouver des quêtes", async () => {
+        mockDb.dofusQuestEntry.findMany.mockResolvedValue([
+            makeRow({ id: "q-1", mapId: 191105026, posX: 5, posY: -18 }),
+        ]);
+        const res = await getMapTileQuests({ posX: 5, posY: -18, worldId: 1, isPublic: true });
+        expect(res.success).toBe(true);
+        expect(res.data?.total).toBe(1);
+        const call = mockDb.dofusQuestEntry.findMany.mock.calls[0][0];
+        const or = call.where.OR as Array<Record<string, unknown>>;
+        expect(or).toEqual(
+            expect.arrayContaining([
+                { tileKeys: { has: "1:5:-18" } },
+                { coords: { equals: { x: 5, y: -18, worldId: 1 } } },
+                { mapId: { in: [191105026] } },
+            ]),
+        );
+        expect(or.some((clause) => "mapId" in clause && clause.mapId === 191105026)).toBe(false);
+    });
+
+    it("borne aussi le worldId dans Zod", async () => {
+        for (const worldId of [0, -1, 1_000, 12.5]) {
+            const res = await getMapTileQuests({ mapId: 1234, worldId, isPublic: true } as any);
+            expect(res.success).toBe(false);
+        }
+        expect(mockDb.dofusQuestEntry.findMany).not.toHaveBeenCalled();
+    });
+
+    it("refuse le (0,0) nu du monde 1 sans interroger la base", async () => {
+        const res = await getMapTileQuests({ posX: 0, posY: 0, worldId: 1, isPublic: true });
+        expect(res).toEqual({ success: true, data: { quests: [], total: 0 } });
+        expect(mockDb.dofusQuestEntry.findMany).not.toHaveBeenCalled();
+    });
 });
 
 describe("gardes de source — W-3", () => {
@@ -232,6 +348,10 @@ describe("gardes de source — W-3", () => {
         expect(modal).toMatch(/useEffect\(\(\) => \{[\s\S]*?\},\s*\[[^\]]*subAreaId[^\]]*resolvedMapId[^\]]*\]\);/);
         // Mode public : le lien interne est conditionné par isGuildMode.
         expect(modal).toMatch(/isGuildMode && guildId/);
+        // La tuile transmet le monde (désambiguïsation des coordonnées) et gère l'erreur.
+        expect(modal).toMatch(/getMapTileQuests\(\{[\s\S]*?worldId,/);
+        expect(modal).toContain("Quêtes indisponibles pour cette tuile");
+        expect(modal).toContain("certaines tuiles peuvent rester vides");
     });
 
     it("searchArchimonstresForMap limite les anonymes par IP et n'upsert plus sans session", () => {

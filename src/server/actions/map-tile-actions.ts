@@ -12,13 +12,24 @@
 import { z } from "zod";
 import { db } from "@/lib/prisma";
 import { logger } from "@/lib/logger";
+import {
+    buildQuestTileIndex,
+    buildQuestTileLookupKeys,
+    isValidTileCoordinate,
+    resolveTileMapIds,
+    type QuestTileIndex,
+} from "@/lib/quest-tile-location";
+import { getWorldmapData } from "@/server/game/worldmap-data";
 import { assertGuildMemberAccess } from "@/server/guild-access";
 
 const MAX_QUESTS = 30;
+/** Marge de lecture pour dédupliquer les quêtes répétées dans plusieurs chaînes. */
+const QUERY_LIMIT = MAX_QUESTS * 2;
 const MAX_OBJECTIVES = 3;
 const OBJECTIVE_TEXT_MAX = 300;
 const MAX_MAP_ID = 2_000_000_000;
 const MAX_POS = 10_000;
+const MAX_WORLD = 999;
 
 const inputSchema = z.object({
     mapId: z.coerce.number().int().positive().max(MAX_MAP_ID).optional(),
@@ -26,9 +37,24 @@ const inputSchema = z.object({
     subAreaId: z.coerce.number().int().positive().max(MAX_MAP_ID).optional(),
     posX: z.coerce.number().int().min(-MAX_POS).max(MAX_POS).optional(),
     posY: z.coerce.number().int().min(-MAX_POS).max(MAX_POS).optional(),
+    worldId: z.coerce.number().int().min(1).max(MAX_WORLD).optional(),
     guildId: z.string().trim().min(1).max(80).optional(),
     isPublic: z.boolean().optional(),
 });
+
+/** Index worldmap mémoïsé par objet (getWorldmapData recharge déjà au changement de mtime). */
+const tileIndexCache = new WeakMap<object, QuestTileIndex>();
+
+function getWorldmapTileIndex(): QuestTileIndex | null {
+    const data = getWorldmapData();
+    if (!data || !Array.isArray(data.maps)) return null;
+    let index = tileIndexCache.get(data);
+    if (!index) {
+        index = buildQuestTileIndex(data.maps as unknown[]);
+        tileIndexCache.set(data, index);
+    }
+    return index;
+}
 
 export interface MapTileQuestObjective {
     title: string | null;
@@ -133,8 +159,18 @@ function parseObjectives(raw: unknown): unknown[] {
  * objectifs locaux : lorsqu'un objectif déclare un `mapId`, il doit correspondre à
  * la tuile demandée. Borne le nombre (3) et la longueur des textes (300).
  */
-function normalizeObjectives(raw: unknown, requestedMapId?: number): MapTileQuestObjective[] {
+function normalizeObjectives(
+    raw: unknown,
+    requestedMapId?: number,
+    allowedMapIds?: ReadonlySet<number>,
+): MapTileQuestObjective[] {
     const out: MapTileQuestObjective[] = [];
+    const allowed =
+        allowedMapIds && allowedMapIds.size > 0
+            ? allowedMapIds
+            : requestedMapId
+                ? new Set([requestedMapId])
+                : null;
     for (const candidate of parseObjectives(raw)) {
         if (out.length >= MAX_OBJECTIVES) break;
         if (candidate == null) continue;
@@ -152,7 +188,7 @@ function normalizeObjectives(raw: unknown, requestedMapId?: number): MapTileQues
             : null;
         const rawMapId = Number(record.mapId ?? parameters?.mapId);
         const objectiveMapId = Number.isInteger(rawMapId) && rawMapId > 0 ? rawMapId : null;
-        if (requestedMapId && objectiveMapId && objectiveMapId !== requestedMapId) continue;
+        if (allowed && objectiveMapId && !allowed.has(objectiveMapId)) continue;
 
         const title = truncateText(localized(record.title));
         const textSource = record.text ?? record.description ?? record.label ?? (title ? undefined : record.name);
@@ -165,7 +201,11 @@ function normalizeObjectives(raw: unknown, requestedMapId?: number): MapTileQues
     return out;
 }
 
-function toQuestDto(row: any, requestedMapId?: number): MapTileQuest {
+function toQuestDto(
+    row: any,
+    requestedMapId?: number,
+    allowedMapIds?: ReadonlySet<number>,
+): MapTileQuest {
     const chain = row?.chain && typeof row.chain === "object" ? row.chain : null;
     const dofus = chain?.dofus && typeof chain.dofus === "object" ? chain.dofus : null;
     const stepOrder = Number(row?.stepOrder);
@@ -182,7 +222,7 @@ function toQuestDto(row: any, requestedMapId?: number): MapTileQuest {
         posY: Number.isFinite(Number(row?.posY)) ? Math.trunc(Number(row.posY)) : 0,
         isDungeon: row?.isDungeon === true,
         isOptional: row?.isOptional === true,
-        objectives: normalizeObjectives(row?.objectives, requestedMapId),
+        objectives: normalizeObjectives(row?.objectives, requestedMapId, allowedMapIds),
         chain: chain
             ? {
                 sectionName: typeof chain.sectionName === "string" ? chain.sectionName : null,
@@ -201,18 +241,46 @@ function toQuestDto(row: any, requestedMapId?: number): MapTileQuest {
     };
 }
 
+function normalizeQuestName(value: unknown): string {
+    return String(value ?? "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .replace(/\s+/g, " ")
+        .trim();
+}
+
+/** Déduplique une même quête répétée dans plusieurs chaînes (id ou nom normalisé). */
+function dedupeQuestRows(rows: any[]): any[] {
+    const seenIds = new Set<string>();
+    const seenNames = new Set<string>();
+    const out: any[] = [];
+    for (const row of rows) {
+        if (out.length >= MAX_QUESTS) break;
+        const id = String(row?.id ?? "");
+        const name = normalizeQuestName(row?.name);
+        if (id && seenIds.has(id)) continue;
+        if (name && seenNames.has(name)) continue;
+        if (id) seenIds.add(id);
+        if (name) seenNames.add(name);
+        out.push(row);
+    }
+    return out;
+}
+
 export async function getMapTileQuests(input: {
     mapId?: number;
     subAreaId?: number;
     posX?: number;
     posY?: number;
+    worldId?: number;
     guildId?: string;
     isPublic?: boolean;
 }): Promise<ActionResponse<MapTileQuestsPayload>> {
     const parsed = inputSchema.safeParse(input);
     if (!parsed.success) return { success: false, error: "Tuile invalide" };
 
-    const { mapId, posX, posY, guildId, isPublic = false } = parsed.data;
+    const { mapId, posX, posY, worldId, guildId, isPublic = false } = parsed.data;
 
     // Les données de jeu sont publiques ; un `guildId` n'est vérifié que hors mode
     // public (même modèle fail-closed que `getWorldmapDungeonFiche`). Aucune donnée
@@ -234,15 +302,50 @@ export async function getMapTileQuests(input: {
     try {
         const orderBy = [{ stepOrder: "asc" as const }, { name: "asc" as const }];
         let rows: any[] = [];
+        const allowedMapIds = new Set<number>();
 
-        if (mapId !== undefined) {
+        if (worldId !== undefined) {
+            // Chemin carte du monde : on rassemble en une requête bornée les clés de
+            // tuile/carte backfillées, les coordonnées `coords` (avant backfill) et
+            // les mapIds cliquables résolus depuis `worldmap.json`.
+            const or: any[] = [];
+            for (const key of buildQuestTileLookupKeys({ worldId, x: posX, y: posY, mapId })) {
+                or.push({ tileKeys: { has: key } });
+            }
+            if (mapId !== undefined) {
+                or.push({ mapId });
+                allowedMapIds.add(mapId);
+            }
+            if (posX !== undefined && posY !== undefined && isValidTileCoordinate(worldId, posX, posY)) {
+                or.push({ coords: { equals: { x: posX, y: posY, worldId } } });
+                // Quelques entrées historiques n'ont pas de `worldId` dans `coords`
+                // (toutes dans le monde 1 — mesuré le 30/12/2026 : 5 entrées).
+                if (worldId === 1) {
+                    or.push({ coords: { equals: { x: posX, y: posY } } });
+                }
+                const tileMapIds = resolveTileMapIds(getWorldmapTileIndex(), worldId, posX, posY);
+                if (tileMapIds.length > 0) {
+                    or.push({ mapId: { in: tileMapIds } });
+                    for (const id of tileMapIds) allowedMapIds.add(id);
+                }
+            }
+            if (or.length > 0) {
+                rows = await db.dofusQuestEntry.findMany({
+                    where: { OR: or },
+                    select: questSelect,
+                    take: QUERY_LIMIT,
+                    orderBy,
+                });
+            }
+        } else if (mapId !== undefined) {
+            // Appels historiques sans `worldId` : comportement conservé (mapId exact,
+            // repli `posX/posY` seulement si vide).
             rows = await db.dofusQuestEntry.findMany({
                 where: { mapId },
                 select: questSelect,
                 take: MAX_QUESTS,
                 orderBy,
             });
-            // Repli sur les coordonnées de la tuile uniquement si le mapId n'a rien donné.
             if (rows.length === 0 && posX !== undefined && posY !== undefined) {
                 rows = await db.dofusQuestEntry.findMany({
                     where: { posX, posY },
@@ -260,7 +363,9 @@ export async function getMapTileQuests(input: {
             });
         }
 
-        const quests = rows.slice(0, MAX_QUESTS).map((row) => toQuestDto(row, mapId));
+        const uniqueRows = dedupeQuestRows(rows);
+        const allowed = allowedMapIds.size > 0 ? allowedMapIds : undefined;
+        const quests = uniqueRows.map((row) => toQuestDto(row, mapId, allowed));
         return { success: true, data: { quests, total: quests.length } };
     } catch (error) {
         logger.error("[getMapTileQuests] Error:", { error });

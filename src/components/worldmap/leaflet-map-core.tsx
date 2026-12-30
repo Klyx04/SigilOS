@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useMemo, useRef, useCallback } from 'react';
+import React, { useEffect, useMemo, useRef, useCallback, useState } from 'react';
 import { MapContainer, Rectangle, Marker, Tooltip, useMap, useMapEvents, Polyline } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
@@ -10,6 +10,13 @@ import { mergeCellEdges } from '@/lib/map-utils';
 import { resolveTileBank, findNearestMap, MAP_OCEAN_TONE, WORLDMAP_TILE_SIZE } from '@/lib/worldmap-tiles';
 import { findNearestZaap, type ZaapEntry } from '@/lib/nearest-zaap';
 import { resolveZoneLabelFrame, zoneNameKey } from '@/lib/zone-label';
+import {
+    clampBadgeRect,
+    computeEdgeIndicator,
+    placeBadgeAvoiding,
+    type OverlayPoint,
+    type OverlayRect,
+} from '@/lib/guess-map-overlay';
 import { HarvestRouteOverlay } from './harvest-route-overlay';
 import { SecretPassagesOverlay } from './secret-passages-overlay';
 import { cn } from '@/lib/utils';
@@ -587,40 +594,102 @@ function MapGridOverlay({ activeWorld, mapsByCoords, mapsBySubAreaId, subAreasBy
             const targetTL = toCP(t.x, t.y);
             const targetBR = toCP(t.x + 1, t.y + 1);
             const p1 = { x: (targetTL.x + targetBR.x) / 2, y: (targetTL.y + targetBR.y) / 2 };
+            const viewport = { width: size.x, height: size.y };
 
-            const markerSize = isMiniMap ? 12 : 2;
-            ctx.shadowBlur = 15;
-            ctx.shadowColor = withAlpha(tokens.warn, 0.9);
-            ctx.strokeStyle = tokens.warn;
-            ctx.lineWidth = isMiniMap ? 4 : 2;
-
-            if (isMiniMap) {
-                const pulse = (Math.sin(Date.now() / 200) + 1) / 2;
-                const sz = markerSize + (pulse * 4);
+            // Fallback explicite : si un point sort malgré le cadrage (dézoom minimal
+            // atteint), une flèche en bord de carte indique où il se trouve.
+            const drawEdgeIndicator = (point: OverlayPoint, color: string) => {
+                const indicator = computeEdgeIndicator(point, viewport, 22);
+                if (!indicator) return;
+                ctx.save();
+                ctx.translate(indicator.x, indicator.y);
                 ctx.beginPath();
-                ctx.moveTo(p1.x - sz, p1.y); ctx.lineTo(p1.x + sz, p1.y);
-                ctx.moveTo(p1.x, p1.y - sz); ctx.lineTo(p1.x, p1.y + sz);
+                ctx.arc(0, 0, 12, 0, Math.PI * 2);
+                ctx.fillStyle = withAlpha(tokens.panel, 0.96);
+                ctx.fill();
+                ctx.strokeStyle = color;
+                ctx.lineWidth = 3;
                 ctx.stroke();
-                ctx.lineWidth = 2;
-                ctx.beginPath(); ctx.arc(p1.x, p1.y, sz * 0.7, 0, Math.PI * 2); ctx.stroke();
+                ctx.rotate(indicator.angle);
+                ctx.beginPath();
+                ctx.moveTo(7, 0);
+                ctx.lineTo(-5, -5);
+                ctx.lineTo(-5, 5);
+                ctx.closePath();
+                ctx.fillStyle = color;
+                ctx.fill();
+                ctx.restore();
+            };
+
+            // Marqueurs à taille écran FIXE (jamais réduits par le dézoom) et halo sombre
+            // pour rester lisibles sur les tuiles claires comme sur l'océan.
+            const targetRadius = isMiniMap ? 18 : 4;
+            ctx.save();
+            ctx.shadowBlur = 16;
+            ctx.shadowColor = withAlpha(tokens.warn, 0.95);
+            const drawTargetMarker = (color: string, lineWidth: number, radius: number) => {
+                ctx.strokeStyle = color;
+                ctx.lineWidth = lineWidth;
+                ctx.beginPath();
+                ctx.moveTo(p1.x - radius, p1.y); ctx.lineTo(p1.x + radius, p1.y);
+                ctx.moveTo(p1.x, p1.y - radius); ctx.lineTo(p1.x, p1.y + radius);
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.arc(p1.x, p1.y, radius * 0.72, 0, Math.PI * 2);
+                ctx.stroke();
+            };
+            if (isMiniMap) {
+                drawTargetMarker(withAlpha(tokens.outline, 0.95), 9, targetRadius);
+                drawTargetMarker(tokens.warn, 5, targetRadius);
             } else {
                 ctx.strokeRect(Math.round(targetTL.x), Math.round(targetTL.y), Math.round(targetBR.x - targetTL.x), Math.round(targetBR.y - targetTL.y));
                 ctx.fillStyle = withAlpha(tokens.warn, 0.2);
                 ctx.fillRect(Math.round(targetTL.x), Math.round(targetTL.y), Math.round(targetBR.x - targetTL.x), Math.round(targetBR.y - targetTL.y));
             }
+            ctx.restore();
+            drawEdgeIndicator(p1, tokens.warn);
 
-            ctx.font = 'bold 10px Inter, sans-serif';
-            const tLabel = `(${t.x}, ${t.y})`;
-            const tTw = ctx.measureText(tLabel).width;
-            ctx.shadowBlur = 5; ctx.shadowColor = tokens.outline;
-            ctx.fillStyle = withAlpha(tokens.panel, 0.9);
-            const tMargin = isMiniMap ? 14 : Math.round((targetBR.y - targetTL.y) / 2) + 4;
-            const tDrawBelow = (p1.y + tMargin + 18) <= size.y - 10;
-            const tRectY = tDrawBelow ? p1.y + tMargin : p1.y - tMargin - 18;
-            ctx.beginPath(); ctx.roundRect(p1.x - tTw / 2 - 6, tRectY, tTw + 12, 18, 4); ctx.fill();
-            ctx.strokeStyle = tokens.warn; ctx.lineWidth = 1; ctx.stroke();
-            ctx.fillStyle = tokens.warn; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-            ctx.fillText(tLabel, p1.x, tRectY + 9);
+            const obstacles: OverlayRect[] = [
+                { x: p1.x - targetRadius, y: p1.y - targetRadius, width: targetRadius * 2, height: targetRadius * 2 },
+            ];
+
+            const drawCoordinateLabel = (
+                anchor: OverlayPoint,
+                text: string,
+                color: string,
+                below: boolean,
+            ): OverlayRect => {
+                ctx.font = 'bold 11px Inter, sans-serif';
+                const tw = ctx.measureText(text).width;
+                const labelW = tw + 16;
+                const labelH = 22;
+                const offsetY = (isMiniMap ? 30 : 14) * (below ? 1 : -1);
+                const clamped = clampBadgeRect(
+                    { x: anchor.x, y: anchor.y + offsetY },
+                    labelW,
+                    labelH,
+                    viewport,
+                    6,
+                );
+                ctx.save();
+                ctx.shadowBlur = 6;
+                ctx.shadowColor = tokens.outline;
+                ctx.fillStyle = withAlpha(tokens.panel, 0.96);
+                ctx.beginPath(); ctx.roundRect(clamped.x, clamped.y, labelW, labelH, 5); ctx.fill();
+                ctx.strokeStyle = color; ctx.lineWidth = 1.5; ctx.stroke();
+                ctx.fillStyle = color; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                ctx.fillText(text, clamped.x + labelW / 2, clamped.y + labelH / 2 + 1);
+                ctx.restore();
+                return clamped;
+            };
+
+            const targetLabelRect = drawCoordinateLabel(
+                p1,
+                `(${t.x}, ${t.y})`,
+                tokens.warn,
+                p1.y <= viewport.height / 2,
+            );
+            obstacles.push(targetLabelRect);
 
             const drawGuessLine = (g: any, isMe: boolean, playerName?: string) => {
                 const guessWorldId = g.worldId || g.worldMap;
@@ -631,69 +700,102 @@ function MapGridOverlay({ activeWorld, mapsByCoords, mapsBySubAreaId, subAreasBy
                 const p2 = { x: (guessTL.x + guessBR.x) / 2, y: (guessTL.y + guessBR.y) / 2 };
 
                 if (isMe) {
-                    // Ligne dorée et badge de distance uniquement pour le joueur local (évite la toile d'araignée)
+                    // Ligne dorée (halo sombre + tiret) et badge de distance pour le joueur local.
                     ctx.save();
-                    ctx.shadowBlur = 20;
-                    ctx.shadowColor = withAlpha(tokens.amber, 0.9);
+                    ctx.lineCap = 'round';
                     ctx.beginPath();
-                    ctx.setLineDash([6, 4]);
+                    ctx.strokeStyle = withAlpha(tokens.outline, 0.85);
+                    ctx.lineWidth = 10;
+                    ctx.moveTo(p1.x, p1.y);
+                    ctx.lineTo(p2.x, p2.y);
+                    ctx.stroke();
+                    ctx.beginPath();
+                    ctx.setLineDash([10, 7]);
                     ctx.strokeStyle = tokens.amber;
-                    ctx.lineWidth = 4;
+                    ctx.lineWidth = 5;
                     ctx.moveTo(p1.x, p1.y);
                     ctx.lineTo(p2.x, p2.y);
                     ctx.stroke();
                     ctx.restore();
 
-                    // Point central & marqueur
-                    ctx.fillStyle = tokens.ok;
-                    ctx.beginPath(); ctx.arc(p2.x, p2.y, 6, 0, Math.PI * 2); ctx.fill();
-                    ctx.strokeStyle = tokens.ink; ctx.lineWidth = 2; ctx.stroke();
+                    // Point central & marqueur à taille écran fixe, halo sombre + anneau clair
+                    const guessRadius = isMiniMap ? 11 : 4;
+                    ctx.save();
+                    ctx.shadowBlur = 12;
+                    ctx.shadowColor = tokens.outline;
+                    ctx.beginPath(); ctx.arc(p2.x, p2.y, guessRadius, 0, Math.PI * 2);
+                    ctx.fillStyle = tokens.ok; ctx.fill();
+                    ctx.strokeStyle = tokens.outline; ctx.lineWidth = 4; ctx.stroke();
+                    ctx.beginPath(); ctx.arc(p2.x, p2.y, guessRadius * 0.38, 0, Math.PI * 2);
+                    ctx.fillStyle = tokens.ink; ctx.fill();
+                    ctx.restore();
+                    drawEdgeIndicator(p2, tokens.ok);
 
-                    // Badge de distance au milieu de la ligne
+                    obstacles.push({
+                        x: p2.x - guessRadius,
+                        y: p2.y - guessRadius,
+                        width: guessRadius * 2,
+                        height: guessRadius * 2,
+                    });
+
+                    const guessLabelRect = drawCoordinateLabel(
+                        p2,
+                        `(${g.x}, ${g.y})`,
+                        tokens.ok,
+                        p2.y <= viewport.height / 2,
+                    );
+                    obstacles.push(guessLabelRect);
+
+                    // Badge de distance : centré sur la ligne, mais borné au cadre et décalé
+                    // s'il chevauche un marqueur ou un libellé de coordonnées.
                     const dist = Math.round(g.distance || 0);
                     const label = `${dist} maps`;
-                    ctx.font = 'bold 12px Inter, sans-serif';
+                    ctx.font = 'bold 13px Inter, sans-serif';
                     const tw = ctx.measureText(label).width;
-                    const mx = (p1.x + p2.x) / 2;
-                    const my = (p1.y + p2.y) / 2;
+                    const badgeW = tw + 20;
+                    const badgeH = 28;
+                    const badge = placeBadgeAvoiding(
+                        { x: (p1.x + p2.x) / 2, y: (p1.y + p2.y) / 2 },
+                        badgeW,
+                        badgeH,
+                        viewport,
+                        obstacles,
+                        8,
+                    );
+                    ctx.save();
                     ctx.shadowBlur = 10; ctx.shadowColor = tokens.outline;
-                    ctx.fillStyle = withAlpha(tokens.panel, 0.95);
-                    ctx.beginPath(); ctx.roundRect(mx - tw / 2 - 8, my - 12, tw + 16, 24, 6); ctx.fill();
-                    ctx.strokeStyle = tokens.amber; ctx.lineWidth = 1.5; ctx.stroke();
+                    ctx.fillStyle = withAlpha(tokens.panel, 0.97);
+                    ctx.beginPath(); ctx.roundRect(badge.x, badge.y, badgeW, badgeH, 7); ctx.fill();
+                    ctx.strokeStyle = tokens.amber; ctx.lineWidth = 2; ctx.stroke();
                     ctx.fillStyle = tokens.amber; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-                    ctx.fillText(label, mx, my + 1);
-
-                    // Coordonnées du choix
-                    ctx.font = 'bold 10px Inter, sans-serif';
-                    const gLabel = `(${g.x}, ${g.y})`;
-                    const gTw = ctx.measureText(gLabel).width;
-                    const gMargin = isMiniMap ? 14 : Math.round((guessBR.y - guessTL.y) / 2) + 4;
-                    const gDrawBelow = (p2.y + gMargin + 18) <= size.y - 10;
-                    const gRectY = gDrawBelow ? p2.y + gMargin : p2.y - gMargin - 18;
-                    ctx.fillStyle = withAlpha(tokens.panel, 0.95);
-                    ctx.beginPath(); ctx.roundRect(p2.x - gTw / 2 - 6, gRectY, gTw + 12, 18, 4); ctx.fill();
-                    ctx.strokeStyle = tokens.ok; ctx.lineWidth = 1; ctx.stroke();
-                    ctx.fillStyle = tokens.ok; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-                    ctx.fillText(gLabel, p2.x, gRectY + 9);
+                    ctx.fillText(label, badge.x + badgeW / 2, badge.y + badgeH / 2 + 1);
+                    ctx.restore();
                 } else {
                     // Autres joueurs : pastille élégante avec nom sans tracer de ligne traversante
                     ctx.save();
-                    ctx.fillStyle = withAlpha(tokens.acc2, 0.9);
+                    ctx.fillStyle = withAlpha(tokens.acc2, 0.95);
                     ctx.shadowBlur = 8;
                     ctx.shadowColor = withAlpha(tokens.acc2, 0.6);
-                    ctx.beginPath(); ctx.arc(p2.x, p2.y, 5, 0, Math.PI * 2); ctx.fill();
-                    ctx.strokeStyle = tokens.ink; ctx.lineWidth = 1.5; ctx.stroke();
+                    ctx.beginPath(); ctx.arc(p2.x, p2.y, 6, 0, Math.PI * 2); ctx.fill();
+                    ctx.strokeStyle = tokens.outline; ctx.lineWidth = 2; ctx.stroke();
                     ctx.restore();
 
                     const otherLabel = playerName ? `${playerName} (${g.x}, ${g.y})` : `(${g.x}, ${g.y})`;
-                    ctx.font = 'bold 9px Inter, sans-serif';
+                    ctx.font = 'bold 10px Inter, sans-serif';
                     const oTw = ctx.measureText(otherLabel).width;
-                    const oRectY = p2.y - 20;
-                    ctx.fillStyle = withAlpha(tokens.panel, 0.9);
-                    ctx.beginPath(); ctx.roundRect(p2.x - oTw / 2 - 5, oRectY, oTw + 10, 16, 4); ctx.fill();
-                    ctx.strokeStyle = withAlpha(tokens.acc2, 0.6); ctx.lineWidth = 1; ctx.stroke();
+                    const labelRect = clampBadgeRect(
+                        { x: p2.x, y: p2.y - 22 },
+                        oTw + 12,
+                        20,
+                        viewport,
+                        6,
+                    );
+                    ctx.fillStyle = withAlpha(tokens.panel, 0.92);
+                    ctx.beginPath(); ctx.roundRect(labelRect.x, labelRect.y, labelRect.width, labelRect.height, 5); ctx.fill();
+                    ctx.strokeStyle = withAlpha(tokens.acc2, 0.7); ctx.lineWidth = 1; ctx.stroke();
                     ctx.fillStyle = tokens.acc2; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-                    ctx.fillText(otherLabel, p2.x, oRectY + 8);
+                    ctx.fillText(otherLabel, labelRect.x + labelRect.width / 2, labelRect.y + labelRect.height / 2 + 1);
+                    drawEdgeIndicator(p2, tokens.acc2);
                 }
             };
 
@@ -1072,7 +1174,7 @@ function MapNarrativeGPS({ activeWorld, triggerCoords, triggerWorldId, currentWo
  */
 const ZONE_FOCUS_ZOOM = -1;
 
-function MapViewHandler({ isMiniMap, guessResult, activeWorld, minimapZoomLevel, minimapRecenterTrigger, participants, triggerCenterPosition }: any) {
+function MapViewHandler({ isMiniMap, guessResult, activeWorld, minimapZoomLevel, minimapRecenterTrigger, resultRecenterTrigger, participants, triggerCenterPosition }: any) {
     const map = useMap();
 
     const lastFittedKeyRef = useRef<string>("");
@@ -1156,8 +1258,15 @@ function MapViewHandler({ isMiniMap, guessResult, activeWorld, minimapZoomLevel,
         const target = guessResult?.target;
         if (!target) return;
 
-        // Clé unique pour n'ajuster la vue qu'une seule fois par round (évite le clignotement noir répétitif)
-        const fitKey = `${target.worldMap || world.id}_${target.x}_${target.y}_${participants?.length || 0}`;
+        // Clé unique pour n'ajuster la vue qu'une seule fois par round (évite le clignotement noir répétitif).
+        // `resultRecenterTrigger` force un nouveau cadrage quand le joueur clique « Recentrer ».
+        const guessKey = guessResult?.guess
+            ? `${guessResult.guess.x},${guessResult.guess.y},${Math.round(Number(guessResult.guess.distance) || 0)}`
+            : 'none';
+        const participantsKey = (participants || [])
+            .map((p: any) => (p.lastGuess && !p.lastGuess.hidden ? `${p.lastGuess.x},${p.lastGuess.y}` : '-'))
+            .join('|');
+        const fitKey = `${target.worldMap || world.id}_${target.x}_${target.y}_${guessKey}_${participantsKey}_${resultRecenterTrigger || 0}`;
         if (lastFittedKeyRef.current === fitKey) return;
         lastFittedKeyRef.current = fitKey;
 
@@ -1183,10 +1292,18 @@ function MapViewHandler({ isMiniMap, guessResult, activeWorld, minimapZoomLevel,
             map.setView(targetLatLng, -2, { animate: false });
             setTimeout(() => {
                 if (isMiniMap) {
-                    // minZoom=-4 : évite le dézoom excessif sur grande distance
-                    map.fitBounds(bounds, { padding: [40, 40], maxZoom: -1, animate: false });
-                    const curZoom = map.getZoom();
-                    if (curZoom < -4) map.setZoom(-4);
+                    // Cadrage réel des DEUX points : on calcule le zoom nécessaire et on
+                    // le borne au [minZoom, maxZoom] de la carte, sans jamais forcer un
+                    // zoom plancher arbitraire qui coupait un des points (ex. 79 maps).
+                    // Si même `minZoom` ne suffit pas, le canvas dessine une flèche en
+                    // bord de carte vers le point sorti du cadre.
+                    const size = map.getSize();
+                    const pad = Math.max(24, Math.min(52, Math.floor(Math.min(size.x, size.y) * 0.14)));
+                    const desiredZoom = map.getBoundsZoom(bounds, false, L.point(pad, pad));
+                    const minZoom = map.getMinZoom();
+                    const maxZoom = Math.min(map.getMaxZoom(), -1);
+                    const zoom = Math.min(maxZoom, Math.max(minZoom, desiredZoom));
+                    map.setView(bounds.getCenter(), zoom, { animate: false });
                 } else {
                     map.flyToBounds(bounds, { padding: [100, 100], duration: 1.2, easeLinearity: 0.25, maxZoom: -1 });
                 }
@@ -1197,7 +1314,7 @@ function MapViewHandler({ isMiniMap, guessResult, activeWorld, minimapZoomLevel,
                 map.setView(points[0], -2, { animate: false });
             }, 50);
         }
-    }, [guessResult, isMiniMap, map, activeWorld, participants]);
+    }, [guessResult, isMiniMap, map, activeWorld, participants, resultRecenterTrigger]);
 
     return null;
 }
@@ -1497,6 +1614,8 @@ export default function LeafletMapCore(props: LeafletMapCoreProps) {
         showPassages = false, onOpenZoneDetails, isOverlay = false, hiddenZoneLabels = []
     } = props;
 
+    const [resultRecenterTrigger, setResultRecenterTrigger] = useState(0);
+
     if (!activeWorld) return null;
 
     // Coordonnées du monde **telles quelles** : le fond de carte est pavé de tuiles
@@ -1780,6 +1899,7 @@ export default function LeafletMapCore(props: LeafletMapCoreProps) {
                     activeWorld={activeWorld}
                     minimapZoomLevel={minimapZoomLevel}
                     minimapRecenterTrigger={minimapRecenterTrigger}
+                    resultRecenterTrigger={resultRecenterTrigger}
                     participants={participants}
                     triggerCenterPosition={triggerCenterPosition}
                 />
@@ -1915,6 +2035,22 @@ export default function LeafletMapCore(props: LeafletMapCoreProps) {
                 {/* 7. Contrôles de zoom premium — masqués en overlay */}
                 {interactive && !isMiniMap && !isOverlay && <ZoomControls />}
             </MapContainer>
+
+            {/* Écran de résultat explorable : bouton « Recentrer » au-dessus de la carte.
+                Affiché uniquement quand la carte de résultat est interactive (pan/zoom).
+                Ne concerne jamais la mini-carte de jeu en cours. */}
+            {isMiniMap && interactive && showGameOverlays && guessResult?.target && (
+                <button
+                    type="button"
+                    onClick={() => setResultRecenterTrigger((value) => value + 1)}
+                    className="da-map-cta absolute right-3 top-3 z-[1000] min-h-[44px]"
+                    title="Recentrer la carte sur la solution et ton choix"
+                    aria-label="Recentrer la carte sur la solution et le choix"
+                >
+                    <Compass size={14} aria-hidden="true" />
+                    Recentrer
+                </button>
+            )}
         </div>
     );
 }

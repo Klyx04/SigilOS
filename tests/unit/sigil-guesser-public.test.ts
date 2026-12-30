@@ -94,20 +94,20 @@ beforeEach(() => {
 });
 
 describe("startPublicGuesserRound — jeton scellé, aucune fuite", () => {
-    it("ne renvoie que token + expiresAt et scelle le mapId (jamais en clair)", async () => {
+    it("ne renvoie que token + expiresAt + worldId et scelle le mapId (jamais en clair)", async () => {
         const response = await startPublicGuesserRound();
 
         expect(response).toEqual({
             token: expect.any(String),
             expiresAt: expect.any(Number),
+            worldId: 1,
         });
         const serialized = JSON.stringify(response);
         expect(serialized).not.toContain(String(MAP_ID));
-        expect(Object.keys(response).sort()).toEqual(["expiresAt", "token"]);
+        expect(Object.keys(response).sort()).toEqual(["expiresAt", "token", "worldId"]);
         expect(response).not.toHaveProperty("mapId");
         expect(response).not.toHaveProperty("x");
         expect(response).not.toHaveProperty("y");
-        expect(response).not.toHaveProperty("worldId");
         expect(response).not.toHaveProperty("subAreaName");
 
         if ("token" in response) {
@@ -125,6 +125,7 @@ describe("startPublicGuesserRound — jeton scellé, aucune fuite", () => {
         expect(response).toEqual({
             token: expect.any(String),
             expiresAt: expect.any(Number),
+            worldId: 1,
         });
         expect(worldMapMock.getRandomMaps).toHaveBeenCalledWith(1, "SPECIAL");
         if ("token" in response && "expiresAt" in response) {
@@ -142,6 +143,31 @@ describe("startPublicGuesserRound — jeton scellé, aucune fuite", () => {
         );
         expect(invalid).toEqual({ error: expect.any(String) });
         expect(worldMapMock.getRandomMaps).not.toHaveBeenCalled();
+    });
+
+    it("renvoie le monde réel de la carte cible en Spécial sans fuiter le mapId", async () => {
+        worldMapMock.getMap.mockImplementation((id: number) =>
+            id === MAP_ID ? { ...TARGET_MAP, worldMap: 43 } : undefined,
+        );
+        const response = await startPublicGuesserRound("SPECIAL");
+        expect(response).toEqual({
+            token: expect.any(String),
+            expiresAt: expect.any(Number),
+            worldId: 43,
+        });
+        expect(JSON.stringify(response)).not.toContain(String(MAP_ID));
+        expect(response).not.toHaveProperty("mapId");
+        expect(response).not.toHaveProperty("x");
+        expect(response).not.toHaveProperty("y");
+        expect(response).not.toHaveProperty("subAreaName");
+    });
+
+    it("échoue fermé si le monde de la carte cible est introuvable", async () => {
+        worldMapMock.getMap.mockReturnValueOnce(undefined);
+        const response = await startPublicGuesserRound("SPECIAL");
+        expect(response).toEqual({ error: "Carte introuvable." });
+        expect(response).not.toHaveProperty("token");
+        expect(response).not.toHaveProperty("worldId");
     });
 
     it("limite par IP (x-real-ip) sans jamais journaliser l'IP", async () => {
@@ -352,8 +378,64 @@ describe("client public — anti-triche, accessibilité, style", () => {
         expect(code).toContain("da-guesser-tile-fallback");
         expect(code).toContain("Réessayer la tuile");
         expect(code).toContain("Nouvelle carte");
-        expect(code).toContain("da-guesser-world-select");
+        // En Spécial, le monde est fourni automatiquement (lecture seule) : plus de dropdown.
+        expect(code).toContain("da-guesser-world-readonly");
+        expect(code).toContain("Monde de la carte");
+        expect(code).toContain("Monde fourni automatiquement");
+        expect(code).not.toContain("<select");
         expect(code).not.toContain("hd_maps/");
+    });
+
+    it("propose Quitter la partie pendant loading/playing/result et ignore les réponses tardives", () => {
+        const code = codeOf(CLIENT);
+        expect(code).toContain("handleQuitGame");
+        expect(code).toContain("Quitter la partie");
+        expect(code).toContain("LogOut");
+        expect(code).toContain('phase === "loading" || phase === "playing" || phase === "result"');
+        expect(code).toContain("onClick={handleQuitGame}");
+        expect(code).toContain("roundGenerationRef");
+        expect(code).toContain("Partie abandonnée");
+
+        // Le handler d'abandon efface tout l'état de partie et invalide la génération.
+        const start = code.indexOf("const handleQuitGame");
+        expect(start).toBeGreaterThan(-1);
+        const handler = code.slice(start, code.indexOf("const mapGuessResult", start));
+        expect(handler).toContain("roundGenerationRef.current += 1");
+        expect(handler).toContain('phaseRef.current = "ready"');
+        expect(handler).toContain('setPhase("ready")');
+        expect(handler).toContain("setToken(null)");
+        expect(handler).toContain("tokenRef.current = null");
+        expect(handler).toContain("setGuess(null)");
+        expect(handler).toContain("guessRef.current = null");
+        expect(handler).toContain("setDeadline(null)");
+        expect(handler).toContain("setResult(null)");
+        expect(handler).toContain("setHistory([])");
+        expect(handler).toContain("setError(null)");
+        expect(handler).toContain("submittingRef.current = false");
+        expect(handler).toContain("timeoutFiredRef.current = false");
+
+        // Les réponses async de startRound / submitGuess vérifient la génération après await.
+        expect(code).toMatch(
+            /const response = await startPublicGuesserRound\(mode\);[\s\S]{0,180}if \(generation !== roundGenerationRef\.current\) return;/,
+        );
+        expect(code).toMatch(
+            /const response = await submitPublicGuesserGuess\(\{[\s\S]{0,500}if \(generation !== roundGenerationRef\.current\) return;/,
+        );
+        // Le minuteur dépend de `phase`/`deadline` : revenir à ready l'arrête (cleanup).
+        expect(code).toContain('if (phase !== "playing" || deadline === null) return;');
+        expect(code).toContain("window.clearInterval(intervalId)");
+    });
+
+    it("en Spécial, sélectionne automatiquement le monde renvoyé par le serveur", () => {
+        const code = codeOf(CLIENT);
+        const start = code.indexOf("const startRound");
+        expect(start).toBeGreaterThan(-1);
+        const roundFn = code.slice(start, code.indexOf("const startGame", start));
+        expect(roundFn).toContain("setSelectedWorldId(nextWorldId)");
+        expect(roundFn).toContain("Number(response.worldId)");
+        // Plus de reset vers le premier monde Spécial avant la réponse serveur.
+        expect(roundFn).not.toContain("specialWorlds[0]");
+        expect(roundFn).not.toContain("defaultWorldId");
     });
 
     it("respecte la DA Gouache et les motifs interdits sur la page + le client", () => {

@@ -102,6 +102,11 @@ import { GeoguesserRoom } from "@/server/games/SigilGuesser/GeoguesserRoom";
 import { invalidateMiniGamesStatusCache } from "@/server/games/mini-games-status";
 import { ensurePublicGuesserGuest } from "@/server/actions/public-guesser-guest-actions";
 import { getPublicGuesserLadder } from "@/server/actions/public-guesser-ladder-actions";
+import {
+    clampBadgeRect,
+    computeEdgeIndicator,
+    placeBadgeAvoiding,
+} from "@/lib/guess-map-overlay";
 
 const read = (path: string) => readFileSync(resolve(process.cwd(), path), "utf8");
 const codeOf = (path: string) =>
@@ -738,6 +743,68 @@ describe("salon public — anti-triche, persistance séparée", () => {
         expect(JSON.stringify(payload)).not.toContain("241970192");
         expect(payload.youUserId).toBe(GUEST_USER_ID);
         expect(payload.hostId).toBe(GUEST_USER_ID);
+        expect(payload.currentWorldId).toBeUndefined();
+        void room.destroy();
+    });
+
+    it("expose currentWorldId uniquement en SPECIAL (jamais mapId/coordonnées avant révélation)", () => {
+        m.worldMapMock.getMap.mockImplementation((id: number) =>
+            id === 241970192
+                ? { id, x: 31, y: 65, worldMap: 43, outdoor: true, subAreaId: 1 }
+                : undefined,
+        );
+        const emit = vi.fn();
+        const io = { to: () => ({ emit }) } as any;
+        const room = new GeoguesserRoom(io, {
+            id: "public:SP12CD",
+            scope: "public",
+            maxRounds: 5,
+            timePerRound: 30,
+        });
+        (room as any).players = [
+            {
+                id: "socket-guest",
+                userId: GUEST_USER_ID,
+                userName: "Explorateur",
+                score: 0,
+                hasGuessed: false,
+                isConnected: true,
+                isSpectator: false,
+                totalDistance: 0,
+                guessesCount: 0,
+                lastGuess: null,
+            },
+        ];
+        (room as any).targetMapIds = [241970192];
+        (room as any).currentRound = 1;
+        (room as any).currentMapToken = "jeton-opaque";
+        (room as any).state = "IN_PROGRESS";
+
+        emit.mockClear();
+        room.syncState();
+        const normalPayload = emit.mock.calls.at(-1)![1];
+        expect(normalPayload.currentWorldId).toBeUndefined();
+        expect(JSON.stringify(normalPayload)).not.toContain("241970192");
+
+        (room as any).gameMode = "SPECIAL";
+        emit.mockClear();
+        room.syncState();
+        const specialPayload = emit.mock.calls.at(-1)![1];
+        expect(specialPayload.currentWorldId).toBe(43);
+        expect(specialPayload.currentMapId).toBeUndefined();
+        expect(specialPayload.currentMapToken).toBe("jeton-opaque");
+        expect(specialPayload.targetMapIds).toBeUndefined();
+        expect(JSON.stringify(specialPayload)).not.toContain("241970192");
+        expect(JSON.stringify(specialPayload)).not.toContain('"x"');
+        expect(JSON.stringify(specialPayload)).not.toContain('"y"');
+
+        (room as any).state = "RESULT";
+        emit.mockClear();
+        room.syncState();
+        const resultPayload = emit.mock.calls.at(-1)![1];
+        expect(resultPayload.currentWorldId).toBe(43);
+        expect(resultPayload.currentMapId).toBe(241970192);
+        expect(resultPayload.currentMapToken).toBeUndefined();
         void room.destroy();
     });
 
@@ -990,6 +1057,75 @@ describe("UI publique — salons, classement, DA Gouache et SEO/RGPD", () => {
         expect(rooms).toContain("/api/games/geoguesser/round/");
         expect(rooms).toContain('serverState !== "RESULT"');
         expect(rooms).not.toContain("targetMapId");
+    });
+
+    it("salons publics — Quitter la partie toujours visible et monde Spécial automatique", () => {
+        const rooms = codeOf("src/app/sigil-guesser/_components/PublicGuesserRooms.tsx");
+        expect(rooms).toContain('socketRef.current?.emit("geoguesser:room:leave")');
+        expect(rooms).toContain("Quitter la partie");
+        expect(rooms).toContain("da-guesser-room-bar-sticky");
+        expect(rooms).toContain("const handleLeave");
+        expect(rooms).toContain("setRoomState(null)");
+        expect(rooms).toContain("setSelectedGuess(null)");
+
+        // Monde Spécial : lecture seule, sélectionné depuis currentWorldId du serveur.
+        expect(rooms).toContain("currentWorldId?: number");
+        expect(rooms).toContain("roomState.currentWorldId");
+        expect(rooms).toContain('roomState.gameMode !== "SPECIAL"');
+        expect(rooms).toContain("setSelectedWorldId(specialServerWorldId)");
+        expect(rooms).toContain("da-guesser-world-readonly");
+        expect(rooms).toContain("Monde fourni automatiquement");
+        expect(rooms).toContain("Monde de la carte :");
+        expect(rooms).not.toContain("Choisir le monde à explorer");
+
+        // Carte de résultat explorable (pan/zoom + recentrer) sans sélection de tuile.
+        expect(rooms).toContain('phase === "RESULT" ||');
+    });
+
+    it("écran de résultat — badge borné, indicateur de bord et cadrage sans zoom plancher", () => {
+        const viewport = { width: 420, height: 320 };
+        const clamped = clampBadgeRect({ x: -500, y: 900 }, 90, 28, viewport, 8);
+        expect(clamped.x).toBeGreaterThanOrEqual(8);
+        expect(clamped.y).toBeGreaterThanOrEqual(8);
+        expect(clamped.x + clamped.width).toBeLessThanOrEqual(viewport.width - 8);
+        expect(clamped.y + clamped.height).toBeLessThanOrEqual(viewport.height - 8);
+
+        const marker = { x: 200, y: 150, width: 40, height: 40 };
+        const placed = placeBadgeAvoiding(
+            { x: 200, y: 150 },
+            90,
+            28,
+            viewport,
+            [marker],
+            8,
+        );
+        expect(placed.x + placed.width <= marker.x || placed.x >= marker.x + marker.width || placed.y + placed.height <= marker.y || placed.y >= marker.y + marker.height).toBe(true);
+        expect(placed.x).toBeGreaterThanOrEqual(8);
+        expect(placed.y).toBeGreaterThanOrEqual(8);
+
+        expect(computeEdgeIndicator({ x: 200, y: 150 }, viewport)).toBeNull();
+        const edge = computeEdgeIndicator({ x: 900, y: 150 }, viewport);
+        expect(edge).not.toBeNull();
+        expect(edge!.x).toBe(viewport.width - 22);
+        expect(edge!.y).toBe(150);
+        expect(edge!.angle).toBeCloseTo(0, 5);
+        const edgeTop = computeEdgeIndicator({ x: 200, y: -200 }, viewport);
+        expect(edgeTop).not.toBeNull();
+        expect(edgeTop!.y).toBe(22);
+
+        const core = codeOf("src/components/worldmap/leaflet-map-core.tsx");
+        expect(core).not.toContain("map.setZoom(-4)");
+        expect(core).not.toContain("if (curZoom < -4)");
+        expect(core).toContain("map.getBoundsZoom(bounds");
+        expect(core).toContain("placeBadgeAvoiding");
+        expect(core).toContain("computeEdgeIndicator");
+        expect(core).toContain("resultRecenterTrigger");
+        expect(core).toContain("Recentrer");
+        expect(core).toContain("isMiniMap && interactive && showGameOverlays");
+        expect(core).not.toContain("console.log");
+
+        const mapV2 = codeOf("src/components/worldmap/interactive-map-v2.tsx");
+        expect(mapV2).toMatch(/isSpectator=\{true\}[\s\S]{0,400}interactive=\{true\}/);
     });
 
     it("ajoute les styles --da-* des salons/classement sans hex ni rayon hors DA", () => {

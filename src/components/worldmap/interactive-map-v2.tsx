@@ -953,6 +953,7 @@ export default function InteractiveMapV2({
                 state.state !== stateRef.state || 
                 state.currentRound !== stateRef.currentRound || 
                 state.currentMapToken !== stateRef.currentMapToken ||
+                state.currentWorldId !== stateRef.currentWorldId ||
                 state.hostId !== stateRef.hostId ||
                 JSON.stringify(state.participants?.map((p: any) => ({ userId: p.userId, hasGuessed: p.hasGuessed, score: p.score }))) !== 
                 JSON.stringify(stateRef.participants?.map((p: any) => ({ userId: p.userId, hasGuessed: p.hasGuessed, score: p.score })));
@@ -980,6 +981,7 @@ export default function InteractiveMapV2({
                 // OR if we haven't guessed yet (and aren't already in playing state)
                 if (isNewRound || (prevPhase !== 'playing' && prevPhase !== 'result' && !hasGuessedOnServer)) {
                     setGuessResult(null);
+                    if (isNewRound) setSelectedPosition(null);
                     setActiveTab('games');
                     setGamePhase('playing');
                 }
@@ -1215,6 +1217,8 @@ export default function InteractiveMapV2({
         setActiveSession(null);
         setIsSoloMode(false);
         setGamePhase('idle');
+        setGuessResult(null);
+        setSelectedPosition(null);
         await leaveGeoguesserSession(roomId);
         fetchLobbies();
 
@@ -1314,6 +1318,26 @@ export default function InteractiveMapV2({
             setShowHDMap(true);
         }
     }, [currentMapToken]);
+
+    // Mode Spécial (interne) : le serveur expose le monde de la carte cible pendant la
+    // manche. On cale automatiquement selectedWorldId dessus et on efface la position
+    // au changement de manche/monde — le joueur n'a pas à chercher le monde.
+    useEffect(() => {
+        if (activeTab !== 'games' || !activeSession) return;
+        if (activeSession.gameMode !== 'SPECIAL') return;
+        if (gamePhase !== 'playing' && gamePhase !== 'result' && gamePhase !== 'countdown') return;
+        const worldId = Number(activeSession.currentWorldId);
+        if (!Number.isSafeInteger(worldId) || worldId <= 0) return;
+        setSelectedWorldId(worldId);
+        setSelectedPosition(null);
+    }, [
+        activeTab,
+        activeSession?.gameMode,
+        activeSession?.currentWorldId,
+        activeSession?.currentRound,
+        activeSession?.currentMapToken,
+        gamePhase,
+    ]);
 
     const handleAdvanceRound = async () => {
         if (!activeSession || !socket) return;
@@ -1577,9 +1601,10 @@ export default function InteractiveMapV2({
                             onClick={handleLeaveSession}
                             className="fixed top-4 right-4 z-[10001] px-4 py-2.5 rounded-full bg-danger/90 border border-danger text-danger-foreground font-bold uppercase text-xs  flex items-center gap-2  hover:bg-danger transition-colors cursor-pointer"
                             title="Quitter la partie"
+                            aria-label="Quitter la partie"
                         >
                             <LogOut size={16} />
-                            Quitter
+                            Quitter la partie
                         </button>
                     </>
                 )}
@@ -1739,6 +1764,14 @@ export default function InteractiveMapV2({
                                     </div>
                                     <div className="hidden md:block w-2 h-2 rounded-full bg-success " />
                                     <h3 className="hidden sm:block text-foreground font-bold text-caption uppercase tracking-wide ">Carte Tactique</h3>
+                                    {activeSession?.gameMode === 'SPECIAL' && (
+                                        <span
+                                            className="px-2 py-1 rounded-md bg-info/10 border border-info/30 text-info font-bold text-caption uppercase tracking-wide"
+                                            title="Monde de la carte cible (fourni automatiquement)"
+                                        >
+                                            Monde : {activeWorld?.name?.fr ?? `Monde ${selectedWorldId}`}
+                                        </span>
+                                    )}
                                 </div>
                                 <div className="flex items-center gap-2">
                                     <div className="flex items-center gap-1 mr-2 border-r border-border pr-3">
@@ -2484,6 +2517,16 @@ export default function InteractiveMapV2({
                                                 <span>En attente de l'hôte...</span>
                                             </div>
                                         )}
+                                        <button
+                                            type="button"
+                                            onClick={handleLeaveSession}
+                                            className="px-6 py-4 rounded-lg bg-danger hover:bg-danger/90 text-danger-foreground font-bold uppercase text-xs transition-all flex items-center gap-2 active:scale-95"
+                                            title="Quitter la partie"
+                                            aria-label="Quitter la partie"
+                                        >
+                                            <LogOut size={16} />
+                                            <span>Quitter la partie</span>
+                                        </button>
                                     </div>
                                 </div>
 
@@ -2716,7 +2759,7 @@ export default function InteractiveMapV2({
                                                             currentUserId={currentUserId}
                                                             isSpectator={true}
                                                             hideUI={true}
-                                                            interactive={false}
+                                                            interactive={true}
                                                         />
                                                     )}
                                                     
@@ -3671,6 +3714,16 @@ export default function InteractiveMapV2({
                                 <span className="text-muted-foreground font-bold uppercase tracking-wide text-xl mt-4 ">
                                     Préparez-vous
                                 </span>
+                                <button
+                                    type="button"
+                                    onClick={handleLeaveSession}
+                                    className="mt-8 px-6 py-3 rounded-lg bg-danger hover:bg-danger/90 text-danger-foreground font-bold uppercase text-caption transition-all flex items-center gap-2 active:scale-95"
+                                    title="Quitter la partie"
+                                    aria-label="Quitter la partie"
+                                >
+                                    <LogOut size={16} />
+                                    <span>Quitter la partie</span>
+                                </button>
                             </motion.div>
                         </motion.div>
                     )}

@@ -124,6 +124,21 @@ export class GeoguesserRoom {
         return null;
     }
 
+    /**
+     * Monde de la carte cible du round courant. En mode SPECIAL, le monde est
+     * volontairement révélé (comme en solo public) pour que le joueur n'ait pas
+     * à chercher le bon monde : la carte elle-même (mapId/coordonnées) reste
+     * scellée jusqu'à RESULT/FINISHED.
+     */
+    private resolveCurrentWorldId(): number | undefined {
+        const mapId = this.getCurrentMapId();
+        if (!mapId) return undefined;
+        const worldId = WorldMapService.getInstance().getMap(mapId)?.worldMap;
+        return typeof worldId === 'number' && Number.isSafeInteger(worldId) && worldId > 0
+            ? worldId
+            : undefined;
+    }
+
 
     public setMaxRounds(rounds: number) {
         if (!Number.isInteger(rounds) || rounds < 1 || rounds > 20) return;
@@ -237,6 +252,16 @@ export class GeoguesserRoom {
 
     public syncState() {
         const revealed = this.state === "RESULT" || this.state === "FINISHED";
+        // SECURITY: en mode SPECIAL (et seulement là), le MONDE de la carte cible est
+        // exposé pendant la manche pour que le joueur n'ait pas à chercher le bon monde.
+        // Le mapId, les coordonnées et le jeton restent scellés jusqu'à la révélation.
+        const currentWorldId =
+            this.gameMode === "SPECIAL" &&
+            this.state !== "LOBBY" &&
+            this.state !== "COUNTDOWN" &&
+            this.currentRound > 0
+                ? this.resolveCurrentWorldId()
+                : undefined;
         const basePayload = {
             id: this.id,
             scope: this.scope,
@@ -252,6 +277,7 @@ export class GeoguesserRoom {
             // En IN_PROGRESS, seule une URL opaque (jeton scellé) est exposée.
             currentMapId: revealed ? this.targetMapIds[this.currentRound - 1] : undefined,
             currentMapToken: this.state === "IN_PROGRESS" ? (this.currentMapToken ?? undefined) : undefined,
+            ...(currentWorldId ? { currentWorldId } : {}),
             gameMode: this.gameMode
         };
 

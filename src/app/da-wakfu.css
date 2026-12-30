@@ -17543,11 +17543,24 @@ html.light [data-da="wakfu"] .da-profil-hero::before {
   }
 }
 
+.da-guesser-head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
 .da-guesser-status {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.4rem;
+}
+
+.da-guesser-quit {
+  border-color: var(--da-warn);
+  color: var(--da-warn);
 }
 
 .da-guesser-chip {
@@ -17770,6 +17783,21 @@ html.light [data-da="wakfu"] .da-profil-hero::before {
 .da-guesser-world-select:focus-visible {
   outline: 2px solid var(--da-acc);
   outline-offset: 2px;
+}
+
+.da-guesser-world-readonly {
+  min-height: 44px;
+  padding: 0.4rem 0.6rem;
+  border: 1.5px solid var(--da-ln);
+  border-radius: 4px 10px 4px 10px;
+  background: var(--da-field);
+  color: var(--da-ink);
+}
+
+.da-guesser-world-readonly-name {
+  color: var(--da-ink);
+  font: 700 13px/1.35 var(--da-font-text);
+  overflow-wrap: anywhere;
 }
 
 .da-guesser-timerbar {
@@ -18465,6 +18493,15 @@ body:has([data-pwa-install]) .support-orb {
     align-items: center;
     justify-content: space-between;
   }
+}
+
+/* La barre du salon reste collée en haut pendant IN_PROGRESS/RESULT :
+   « Quitter la partie » reste visible même quand la carte ou la tuile défile. */
+.da-guesser-room-bar-sticky {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--da-outline) 28%, transparent);
 }
 
 .da-guesser-room-code {

@@ -22,6 +22,7 @@ vi.mock("@/server/actions/user-actions", () => ({ getUserContext: getUserContext
 import { openRoundMapId, sealRoundMapId } from "@/lib/geoguesser-round-token";
 import { resolveGameIdentity } from "@/server/games/game-identity";
 import { GeoguesserRoom } from "@/server/games/SigilGuesser/GeoguesserRoom";
+import { WorldMapService } from "@/server/games/SigilGuesser/WorldMapService";
 import { getGeoguesserLadder } from "@/server/actions/geoguesser-actions";
 import { getBombLadder } from "@/server/actions/bomb-actions";
 
@@ -120,6 +121,56 @@ describe("GeoguesserRoom — aucune fuite de la carte cible pendant le tour", ()
         expect(code).toContain("sealRoundMapId");
         expect(code).toContain("currentMapToken");
         expect(code).toContain("Math.max(60_000");
+        expect(code).toContain("currentWorldId");
+    });
+
+    it("en SPECIAL, expose le monde de la cible sans jamais fuiter mapId ni coordonnées pendant la manche", () => {
+        WorldMapService.getInstance().loadData();
+        const emit = vi.fn();
+        const io = { to: () => ({ emit }) } as any;
+        const room = new GeoguesserRoom(io, {
+            id: "room-special",
+            guildId: "guild-1",
+            maxRounds: 5,
+            timePerRound: 30,
+            gameMode: "SPECIAL",
+        });
+        (room as any).players = [{
+            id: "socket-special-1", userId: "user-1", userName: "Joueur", score: 0,
+            hasGuessed: false, isConnected: true, isSpectator: false, lastGuess: null,
+        }];
+        (room as any).targetMapIds = [241970192];
+        (room as any).currentRound = 1;
+        (room as any).currentMapToken = "jeton-opaque";
+        (room as any).state = "IN_PROGRESS";
+
+        emit.mockClear();
+        room.syncState();
+        const inProgress = emit.mock.calls.at(-1)![1];
+        expect(inProgress.gameMode).toBe("SPECIAL");
+        expect(inProgress.currentWorldId).toBe(1);
+        expect(inProgress.currentMapId).toBeUndefined();
+        expect(inProgress.currentMapToken).toBe("jeton-opaque");
+        expect(inProgress.targetMapIds).toBeUndefined();
+        expect(JSON.stringify(inProgress)).not.toContain("241970192");
+        expect(inProgress.participants?.[0]?.x).toBeUndefined();
+
+        (room as any).gameMode = "NORMAL";
+        emit.mockClear();
+        room.syncState();
+        const normal = emit.mock.calls.at(-1)![1];
+        expect(normal.currentWorldId).toBeUndefined();
+        expect(normal.currentMapId).toBeUndefined();
+
+        (room as any).gameMode = "SPECIAL";
+        (room as any).state = "RESULT";
+        emit.mockClear();
+        room.syncState();
+        const result = emit.mock.calls.at(-1)![1];
+        expect(result.currentWorldId).toBe(1);
+        expect(result.currentMapId).toBe(241970192);
+        expect(result.currentMapToken).toBeUndefined();
+        void room.destroy();
     });
 });
 

@@ -6,6 +6,14 @@
 > consultables via `git log -p -- docs/agents/activeContext.md` (l'historique git n'est pas concerné).
 > En fin de session : ajouter le nouveau bloc EN HAUT, et **sortir le 7ᵉ** (récupérable via `git log`).
 
+## Session 30/12/2026 — **Fiche objet Encyclopédie : « Prix de base » (plus de faux prix PNJ) + onglets dynamiques Recette/Utilisation** — branche `fix/encyclopedie-prix-recettes`
+
+> **Demandes user** : captures « Ailes du Chaos » (PRIX PNJ 20 000 kamas sur un équipement) et « Aile de Larve de Koutoulou » (onglet Recette vide alors que la ressource entre dans 30 recettes) — « ça n'a pas de sens ».
+> **Mesures** : `GameItem.priceNpc` vient de `items.price` du client (valeur de base : 20 000 pour Ailes du Chaos, 1 pour Aile de Larve) et non d'un prix de vente PNJ (les vrais prix PNJ sont dans `npcShops`/l'onglet Achat-Échange PNJ) ; les 4 onglets étaient fixes (`DETAIL_TABS`) ⇒ onglets vides « Recette »/« Achat PNJ » ; `detail.category` brut affichait `equipment`.
+> **Fait** : helper pur `encyclopedia-detail-tabs.ts` (`buildEncyclopediaDetailTabs`) — onglets dynamiques : `Obtention`, `Fabrication` (si recette), `Utilisée dans (N)` (si ingrédient), `Achat / Échange PNJ` (si PNJ) ; fiche : « Prix de base » + explication au survol, catégorie traduite (`Équipements`…), lien direct « N recettes » vers l'onglet, suppression de l'onglet Recette vide ; `ItemSearchPanel`/`GameDataChangeLogModal`/`game-data-changelog-discord` alignés sur « Prix de base » ; page sans `DETAIL_TABS`.
+> **Preuves** : 5 fichiers / 61 tests ciblés verts (`encyclopedia-detail-tabs`, `encyclopedia-obtention`, `ressources-retours-public`, `ressources-gouache`, `game-data-changelog-discord`), `tsc` 0, eslint ciblé 0 erreur.
+> **Reste / ops** : PR → CI → merge `dev` → `deploy-beta <sha7>` ; contrôle visuel bêta des deux fiches ; si le produit préfère masquer complètement la valeur de base, décision à prendre (le champ reste disponible en base).
+
 ## Session 30/12/2026 — **Audit VPS/charge + 5 lots parallèles (sauvegardes, compose/ops, perf publique, Encyclopédie, dashboard) + F2 Almanax client cadré** — branches `fix/ops-backups-restore`, `fix/ops-compose-hardening`, `fix/perf-public-loaders`, `fix/perf-encyclopedie`, `fix/perf-dashboard`, `hotfix/redis-healthcheck`
 
 > **Demandes user** : « audit, cutting edge pour que notre VPS soit en meilleur forme possible tout le temps, long terme » ; « parallélise le travail pour pas casser les autres travaux en cours » ; puis « Almanax : sortir DofusDude avec le client ».

@@ -31,7 +31,10 @@ export type DashboardMonthlyGrowth = {
 };
 
 export type DashboardProfileStamp = {
+    /** Date de création du profil, repli si `joinedAt` n'est pas fourni. */
     createdAt: Date | string;
+    /** Date d'arrivée réelle en guilde (saisie manuelle, Discord, sinon création). */
+    joinedAt?: Date | string | null;
     archivedAt?: Date | string | null;
 };
 
@@ -50,13 +53,15 @@ function dayKeyUTC(date: Date): string {
 
 /**
  * Croissance mensuelle sur `months` mois (mois courant inclus, en UTC) :
- * arrivées = `createdAt`, départs = `archivedAt`. Un profil sans date valide
- * est ignoré (jamais compté dans un mois inventé).
+ * arrivées = `joinedAt ?? createdAt`, départs = `archivedAt` + `extraLeaves`
+ * (départs Discord suivis par le bot). Un profil sans date valide est ignoré
+ * (jamais compté dans un mois inventé).
  */
 export function buildMonthlyGrowth(
     stamps: readonly DashboardProfileStamp[],
     now: Date = new Date(),
     months = 6,
+    options?: { extraLeaves?: readonly (Date | string | null | undefined)[] },
 ): DashboardMonthlyGrowth[] {
     const safeMonths = Math.max(1, Math.min(24, Math.floor(months)));
     const year = now.getUTCFullYear();
@@ -76,9 +81,9 @@ export function buildMonthlyGrowth(
 
     const byKey = new Map(buckets.map((bucket) => [bucket.key, bucket]));
     for (const stamp of stamps) {
-        const created = toDate(stamp.createdAt);
-        if (created) {
-            const bucket = byKey.get(monthKeyUTC(created));
+        const joined = toDate(stamp.joinedAt ?? stamp.createdAt);
+        if (joined) {
+            const bucket = byKey.get(monthKeyUTC(joined));
             if (bucket) bucket.joins += 1;
         }
         if (stamp.archivedAt) {
@@ -88,6 +93,13 @@ export function buildMonthlyGrowth(
                 if (bucket) bucket.leaves += 1;
             }
         }
+    }
+    for (const value of options?.extraLeaves ?? []) {
+        if (!value) continue;
+        const left = toDate(value);
+        if (!left) continue;
+        const bucket = byKey.get(monthKeyUTC(left));
+        if (bucket) bucket.leaves += 1;
     }
 
     for (const bucket of buckets) bucket.delta = bucket.joins - bucket.leaves;

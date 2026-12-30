@@ -25,7 +25,7 @@ const {
         djSearchPost: { findMany: vi.fn() },
         dreamRun: { count: vi.fn() },
         poll: { count: vi.fn() },
-        discordMemberActivity: { aggregate: vi.fn(), count: vi.fn() },
+        discordMemberActivity: { aggregate: vi.fn(), count: vi.fn(), findMany: vi.fn() },
         guildActivity: { findMany: vi.fn() },
     },
     mockGetUserContext: vi.fn(),
@@ -86,12 +86,14 @@ beforeEach(() => {
             ];
         }
         return [
-            { id: "p1", createdAt: new Date("2026-12-10T10:00:00.000Z"), archivedAt: null, status: "ACTIVE", classe: "Iop", trialValidated: false, trialEndsAt: new Date("2026-12-20T00:00:00.000Z"), vacationStart: null, vacationEnd: null },
-            { id: "p2", createdAt: new Date("2026-07-05T10:00:00.000Z"), archivedAt: null, status: "ACTIVE", classe: "Eniripsa", pseudoDofus: "Wylàn", discordNickname: null, user: { name: "Wylàn", image: "https://cdn/x.png" }, trialValidated: true, trialEndsAt: null, vacationStart: new Date("2026-12-01T00:00:00.000Z"), vacationEnd: new Date("2026-12-31T00:00:00.000Z") },
-            { id: "p3", createdAt: new Date("2026-06-01T10:00:00.000Z"), archivedAt: new Date("2026-12-02T10:00:00.000Z"), status: "ARCHIVED", classe: "Iop", trialValidated: true, trialEndsAt: null, vacationStart: null, vacationEnd: null },
+            { id: "p1", createdAt: new Date("2026-12-10T10:00:00.000Z"), guildJoinedAt: null, discordJoinedAt: new Date("2026-12-10T10:00:00.000Z"), archivedAt: null, archiveReason: null, status: "ACTIVE", classe: "Iop", trialValidated: false, trialEndsAt: new Date("2026-12-20T00:00:00.000Z"), vacationStart: null, vacationEnd: null },
+            // Arrivée Discord ancienne (391 jours) ≠ createdAt (profil créé en juillet) : l'ancienneté doit utiliser discordJoinedAt.
+            { id: "p2", createdAt: new Date("2026-07-05T10:00:00.000Z"), guildJoinedAt: null, discordJoinedAt: new Date("2025-12-01T10:00:00.000Z"), archivedAt: null, archiveReason: null, status: "ACTIVE", classe: "Eniripsa", pseudoDofus: "Wylàn", discordNickname: null, user: { name: "Wylàn", image: "https://cdn/x.png" }, trialValidated: true, trialEndsAt: null, vacationStart: new Date("2026-12-01T00:00:00.000Z"), vacationEnd: new Date("2026-12-31T00:00:00.000Z") },
+            { id: "p3", createdAt: new Date("2026-06-01T10:00:00.000Z"), guildJoinedAt: null, discordJoinedAt: null, archivedAt: new Date("2026-12-02T10:00:00.000Z"), archiveReason: "LEFT", status: "ARCHIVED", classe: "Iop", trialValidated: true, trialEndsAt: null, vacationStart: null, vacationEnd: null },
         ];
     });
     mockDb.userProfile.findFirst.mockResolvedValue({ pseudoDofus: "Wylan", discordNickname: null, xp: 123456, discordJoinedAt: new Date("2020-01-01T00:00:00.000Z"), user: { name: "Wylan" } });
+    mockDb.discordMemberActivity.findMany.mockResolvedValue([]);
     mockDb.playerDofusProgress.groupBy.mockResolvedValue([
         { profileId: "p1", _avg: { completionPercent: 80 } },
         { profileId: "p2", _avg: { completionPercent: 40 } },
@@ -243,7 +245,8 @@ describe("dashboard — KPI staff", () => {
         expect(res.data?.members.vacations[0].start).toBe("2026-12-01T00:00:00.000Z");
         expect(res.data?.members.vacations[0].end).toBe("2026-12-31T00:00:00.000Z");
         expect(res.data?.members.avgSeniorityDays).toBeGreaterThan(0);
-        expect(res.data?.members.membersOverYearShare).toBe(0);
+        // p2 est arrivé sur Discord il y a plus d'un an (discordJoinedAt), même si son profil est plus récent.
+        expect(res.data?.members.membersOverYearShare).toBe(50);
         expect(res.data?.members.net6m).toBe(res.data!.members.joins6m - res.data!.members.leaves6m);
         // Moyenne des seuls profils ACTIFS (p1 = 80, p2 = 40) : le profil archivé p3 (100) est exclu.
         expect(res.data?.progression.dofusCompletionRate).toBe(60);
@@ -366,6 +369,37 @@ describe("dashboard — KPI staff", () => {
         expect(verrouille.data?.missionsEnabled).toBe(false);
         expect(verrouille.data?.records.topXp).toBeNull();
         expect(verrouille.data?.calendarEnabled).toBe(true);
+    });
+
+    it("compte les départs Discord suivis (leftDiscordAt) sans double compter un profil archivé déjà suivi", async () => {
+        mockDb.discordMemberActivity.findMany.mockResolvedValueOnce([
+            { discordId: "999", leftDiscordAt: new Date("2026-12-15T10:00:00.000Z") },
+        ]);
+        mockDb.userProfile.findMany.mockImplementationOnce(async () => [
+            {
+                id: "p1",
+                createdAt: new Date("2026-12-10T10:00:00.000Z"),
+                guildJoinedAt: null,
+                discordJoinedAt: new Date("2026-12-10T10:00:00.000Z"),
+                archivedAt: new Date("2026-12-15T10:00:00.000Z"),
+                archiveReason: "LEFT",
+                status: "ARCHIVED",
+                classe: "Iop",
+                pseudoDofus: "Parti",
+                discordNickname: null,
+                trialValidated: true,
+                trialEndsAt: null,
+                vacationStart: null,
+                vacationEnd: null,
+                vacationReason: null,
+                user: { name: "Parti", image: null, accounts: [{ providerAccountId: "999" }] },
+                absences: [],
+            },
+        ]);
+        const res = await getDashboardKpis("123456789012345678");
+        expect(res.success).toBe(true);
+        expect(res.data?.members.leavesMonth).toBe(1);
+        expect(res.data?.members.active).toBe(0);
     });
 });
 

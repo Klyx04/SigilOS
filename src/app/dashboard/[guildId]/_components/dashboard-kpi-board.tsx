@@ -226,7 +226,7 @@ export function DashboardKpiBoard({ guildId, data }: { guildId: string; data: Da
                         <KpiStat
                             label="Ce mois"
                             value={`${monthDelta >= 0 ? "+" : ""}${monthDelta}`}
-                            hint={`${members.joinsMonth} arrivée(s) · ${members.leavesMonth} départ(s)`}
+                            hint={`${members.joinsMonth} arrivée(s) · ${members.leavesMonth} départ(s) enregistré(s)`}
                         />
                         <KpiStat label="En vacances" value={formatInt(members.onVacation)} />
                         <KpiStat
@@ -254,7 +254,7 @@ export function DashboardKpiBoard({ guildId, data }: { guildId: string; data: Da
                     </header>
                     <dl className="da-dash-stats">
                         {data.questsEnabled && (
-                            <KpiStat label="Avancement Dofus" value={`${progression.dofusCompletionRate} %`} hint="moyenne des membres actifs" />
+                            <KpiStat label="Avancement Dofus" value={`${progression.dofusCompletionRate} %`} hint="moyenne des membres suivis" />
                         )}
                         {data.successesEnabled && (
                             <KpiStat label="Succès validés ce mois" value={formatInt(progression.successesMonth)} />
@@ -447,7 +447,7 @@ export function DashboardKpiBoard({ guildId, data }: { guildId: string; data: Da
                         <KpiStat
                             label="Solde 6 mois"
                             value={`${members.net6m >= 0 ? "+" : ""}${members.net6m}`}
-                            hint={`${formatInt(members.joins6m)} arrivée(s) · ${formatInt(members.leaves6m)} départ(s)`}
+                            hint={`${formatInt(members.joins6m)} arrivée(s) · ${formatInt(members.leaves6m)} départ(s) enregistré(s)`}
                         />
                     </dl>
                     <div className="mt-3">

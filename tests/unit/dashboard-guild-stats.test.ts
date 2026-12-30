@@ -15,8 +15,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const { mockDb, mockRedis, mockGetUserContext } = vi.hoisted(() => ({
     mockDb: {
         guildConfig: { findUnique: vi.fn() },
-        userProfile: { count: vi.fn(), findFirst: vi.fn() },
+        userProfile: { count: vi.fn(), findFirst: vi.fn(), findMany: vi.fn() },
         playerDofusProgress: { groupBy: vi.fn() },
+        platformConfig: { findUnique: vi.fn() },
+        discordMemberActivity: { findMany: vi.fn() },
     },
     mockRedis: { get: vi.fn(), set: vi.fn() },
     mockGetUserContext: vi.fn(),
@@ -38,13 +40,51 @@ beforeEach(() => {
     mockGetUserContext.mockResolvedValue({ isAuthenticated: true, isMember: true });
     mockRedis.get.mockResolvedValue(null);
     mockRedis.set.mockResolvedValue("OK");
-    mockDb.guildConfig.findUnique.mockResolvedValue({ id: "guild-internal", missionVitrineMode: false });
-    mockDb.userProfile.count.mockImplementation(async ({ where }: { where?: Record<string, unknown> }) => {
-        if (where?.status === "ACTIVE") return 12;
-        if (where?.createdAt) return 4;
-        if (where?.archivedAt) return 1;
-        return 0;
+    mockDb.guildConfig.findUnique.mockResolvedValue({
+        id: "guild-internal",
+        missionVitrineMode: false,
+        modules: { missions: true, quests: true, succes: true, polls: true, calendar: true, disabledByGod: [] },
     });
+    mockDb.platformConfig.findUnique.mockResolvedValue(null);
+    mockDb.discordMemberActivity.findMany.mockResolvedValue([]);
+    mockDb.userProfile.findMany.mockResolvedValue([
+        {
+            id: "p1",
+            status: "ACTIVE",
+            createdAt: new Date("2026-12-10T10:00:00.000Z"),
+            guildJoinedAt: null,
+            discordJoinedAt: new Date("2026-12-10T10:00:00.000Z"),
+            archivedAt: null,
+            archiveReason: null,
+            discordNickname: "Wylan",
+            pseudoDofus: null,
+            user: { name: null, accounts: [] },
+        },
+        {
+            id: "p2",
+            status: "ACTIVE",
+            createdAt: new Date("2026-07-05T10:00:00.000Z"),
+            guildJoinedAt: null,
+            discordJoinedAt: new Date("2025-12-01T10:00:00.000Z"),
+            archivedAt: null,
+            archiveReason: null,
+            discordNickname: "Zachte",
+            pseudoDofus: null,
+            user: { name: null, accounts: [] },
+        },
+        {
+            id: "p3",
+            status: "ARCHIVED",
+            createdAt: new Date("2026-06-01T10:00:00.000Z"),
+            guildJoinedAt: null,
+            discordJoinedAt: null,
+            archivedAt: new Date("2026-12-02T10:00:00.000Z"),
+            archiveReason: "LEFT",
+            discordNickname: "Parti",
+            pseudoDofus: null,
+            user: { name: null, accounts: [] },
+        },
+    ]);
     mockDb.userProfile.findFirst.mockImplementation(async ({ orderBy }: { orderBy?: Record<string, unknown> }) => {
         if (orderBy?.xp) {
             return {
@@ -54,34 +94,28 @@ beforeEach(() => {
                 user: { name: null },
             };
         }
-        if (orderBy?.discordJoinedAt) {
-            return {
-                discordNickname: "Zachte",
-                pseudoDofus: null,
-                discordJoinedAt: new Date("2020-01-01T00:00:00.000Z"),
-                user: { name: null },
-            };
-        }
         return null;
     });
     mockDb.playerDofusProgress.groupBy.mockResolvedValue([
         { profileId: "p1", _avg: { completionPercent: 80 } },
         { profileId: "p2", _avg: { completionPercent: 40 } },
+        { profileId: "p3", _avg: { completionPercent: 100 } },
     ]);
 });
 
 describe("getGuildStats — synthèse d'accueil", () => {
-    it("calcule l'évolution réelle du mois et la moyenne Dofus du top 10", async () => {
+    it("calcule l'évolution réelle du mois et la moyenne Dofus des actifs", async () => {
         const res = await getGuildStats("discord-g1");
 
         expect(res.success).toBe(true);
-        expect(res.stats?.activeMembers).toBe(12);
+        expect(res.stats?.activeMembers).toBe(2);
+        // p1 = 80, p2 = 40 : le profil archivé p3 (100) est exclu.
         expect(res.stats?.quests.guildCompletionRate).toBe(60);
-        expect(res.stats?.retention.growth.at(-1)).toMatchObject({ joins: 4, leaves: 1 });
+        expect(res.stats?.retention.growth.at(-1)).toMatchObject({ joins: 1, leaves: 1 });
         expect(res.stats?.records[0]?.label).toBe("Plus d'XP");
         expect(res.stats?.records[0]?.value).toContain("Wylan");
         expect(mockDb.playerDofusProgress.groupBy).toHaveBeenCalledWith(
-            expect.objectContaining({ take: 10 }),
+            expect.not.objectContaining({ take: 10 }),
         );
         expect(mockRedis.set).toHaveBeenCalledWith(
             "guild:stats:discord-g1",
@@ -92,7 +126,11 @@ describe("getGuildStats — synthèse d'accueil", () => {
     });
 
     it("en mode vitrine, ne lit pas le meilleur XP et garde le doyen comme record", async () => {
-        mockDb.guildConfig.findUnique.mockResolvedValue({ id: "guild-internal", missionVitrineMode: true });
+        mockDb.guildConfig.findUnique.mockResolvedValue({
+            id: "guild-internal",
+            missionVitrineMode: true,
+            modules: { missions: true, quests: true, succes: true, polls: true, calendar: true, disabledByGod: [] },
+        });
 
         const res = await getGuildStats("discord-g1");
 

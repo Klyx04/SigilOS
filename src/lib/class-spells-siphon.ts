@@ -22,7 +22,7 @@ import { SPELL_CHANGE_KEYS, type SpellBaseDamage } from "@/lib/dofus-spells";
 import type { DofensiveSpellEffect } from "@/lib/dofensive-spells";
 import { diffCollection, recordGameDataChanges } from "@/lib/game-data-changelog";
 import { siphonAndCompressImage } from "@/lib/dofus-asset-siphon";
-import { gradeFromLevel, normalizeSpell, pickL10n } from "@/lib/dofus-spell-normalize";
+import { extractSpellIconId, gradeFromLevel, normalizeSpell, pickL10n } from "@/lib/dofus-spell-normalize";
 
 /** Normalise les accents/unicode pour comparer des libellés de classe (DofusDB vs SigilOS). */
 function normalizeLabel(s: string): string {
@@ -38,6 +38,8 @@ export interface ClassSpellDamage {
     id: number;
     name: string;
     imageUrl?: string;
+    /** Id d'icône DofusDB (`sort_<iconId>`) — espace d'icône, jamais l'id du sort. */
+    iconId?: number;
     description?: string;
     apCost: number;
     minRange: number;
@@ -339,12 +341,20 @@ export async function siphonClassSpellbooksCore(
                 result.spells += full.length;
                 result.grades += full.reduce((total, spell) => total + (spell.grades?.length ?? 0), 0);
 
-                // 🖼️ Icône de chaque sort (elle n'était résolue qu'**à chaud** sur DofusDB).
+                // 🖼️ Icône de chaque sort (elle n'était résolue qu'**à chaud** sur DofusDB), écrite
+                // dans l'ESPACE D'ICÔNE `spells/sort_<iconId>.webp` — jamais `spells/<idSort>.webp`.
                 let deferred = false;
                 for (const spell of full) {
-                    if (!spell.imageUrl) continue;
+                    const iconId = extractSpellIconId(spell);
+                    if (!spell.imageUrl || !iconId) continue;
                     try {
-                        const icon = await siphonAndCompressImage(spell.imageUrl, "spells", spell.id);
+                        const icon = await siphonAndCompressImage(
+                            spell.imageUrl,
+                            "spells",
+                            iconId,
+                            false,
+                            { fileName: `sort_${iconId}.webp` },
+                        );
                         if (icon.success) {
                             result.icons++;
                         } else if (isLocalThrottleDeferredMessage(icon.error)) {

@@ -238,6 +238,22 @@ describe("DA Gouache Wakfu — rayons (règle « ≤ 12 px »)", () => {
         expect(css).toMatch(/border-radius:\s*14px;\s*\/\* exception mesurée/);
         expect(css).toMatch(/border-radius:\s*4px 14px 4px 14px;\s*\/\* exception mesurée/);
     });
+
+    it("la modale de réglages mini-jeux reste tokenée, sans flou/dégradé, rayons ≤ 12 px", () => {
+        const start = css.indexOf("Modale de réglages Sigil-Bomb");
+        const end = css.indexOf(".da-minijeux-tutor-grid", start);
+        expect(start).toBeGreaterThan(-1);
+        expect(end).toBeGreaterThan(start);
+        const block = css.slice(start, end);
+        expect(block).toContain("var(--da-");
+        expect(block).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+        expect(block).not.toMatch(/gradient\(|backdrop-filter|blur\(/);
+        const radii = [...block.matchAll(/border-radius:\s*([^;]+);/g)].map((m) => m[1].trim());
+        const tooBig = radii.filter((value) =>
+            (value.match(/(\d+(?:\.\d+)?)px/g) ?? []).some((n) => parseFloat(n) > 12),
+        );
+        expect(tooBig).toEqual([]);
+    });
 });
 
 describe("DA Gouache Wakfu — harnais", () => {

@@ -5,8 +5,17 @@ import { logger } from "@/lib/logger";
 import { rateLimit } from "@/lib/ratelimit";
 import { resolveGameIdentity } from "../game-identity";
 import { getMiniGameAvailability, MINI_GAME_IDS } from "../mini-games-status";
+import { BOMB_CONFIG_BOUNDS } from "@/lib/bomb-config";
 
 const RATE_LIMIT_MESSAGE = "Trop de requêtes. Veuillez réessayer dans un instant.";
+
+/**
+ * Plafond des réglages de salon : le client coalesce déjà les sliders (un seul
+ * emit par interaction), ce plafond couvre une rafale de clics discrets sans
+ * jamais bloquer un hôte normal ; au-delà, l'abus reste borné.
+ */
+const UPDATE_CONFIG_LIMIT = 40;
+const UPDATE_CONFIG_WINDOW_MS = 10_000;
 
 const JoinSchema = z.object({
     roomId: z.string().trim().min(3).max(64).regex(/^[A-Za-z0-9_-]+$/),
@@ -17,15 +26,15 @@ const JoinSchema = z.object({
 });
 
 const ConfigSchema = z.object({
-    startingLives: z.number().int().min(1).max(9).optional(),
-    turnTime: z.number().int().min(5).max(25).optional(),
+    startingLives: z.number().int().min(BOMB_CONFIG_BOUNDS.startingLives.min).max(BOMB_CONFIG_BOUNDS.startingLives.max).optional(),
+    turnTime: z.number().int().min(BOMB_CONFIG_BOUNDS.turnTime.min).max(BOMB_CONFIG_BOUNDS.turnTime.max).optional(),
     dictionaryMode: z.enum(["dofus", "mixed", "fr"]).optional(),
     syllableDifficulty: z.enum(["easy", "medium", "hard"]).optional(),
-    minWordLength: z.number().int().min(1).max(12).optional(),
+    minWordLength: z.number().int().min(BOMB_CONFIG_BOUNDS.minWordLength.min).max(BOMB_CONFIG_BOUNDS.minWordLength.max).optional(),
     isSoloMode: z.boolean().optional(),
-    minTurnDuration: z.number().int().min(1).max(10).optional(),
+    minTurnDuration: z.number().int().min(BOMB_CONFIG_BOUNDS.minTurnDuration.min).max(BOMB_CONFIG_BOUNDS.minTurnDuration.max).optional(),
     suddenDeathEnabled: z.boolean().optional(),
-    suddenDeathExchanges: z.number().int().min(5).max(40).optional(),
+    suddenDeathExchanges: z.number().int().min(BOMB_CONFIG_BOUNDS.suddenDeathExchanges.min).max(BOMB_CONFIG_BOUNDS.suddenDeathExchanges.max).optional(),
 });
 
 const WordSchema = z.string().trim().min(1).max(40);
@@ -36,6 +45,8 @@ export class BombManager {
     private socketToRoom: Map<string, string> = new Map(); // socketId -> roomId
     private userToRoom: Map<string, string> = new Map();   // userId (serveur) -> roomId
     private cleanupTimers = new Set<NodeJS.Timeout>();
+    /** Chaîne les mutations ordonnées d'un même socket (config puis lancement). */
+    private socketTaskChains = new WeakMap<Socket, Promise<void>>();
 
     constructor(private io: Server) {
         // Préchauffe le dictionnaire (JSON + index Dofus) sans bloquer le démarrage :
@@ -76,21 +87,29 @@ export class BombManager {
         return false;
     }
 
+    /** Exécute les tâches async d'un socket dans leur ordre d'arrivée. */
+    private enqueueSocketTask(socket: Socket, task: () => Promise<void> | void) {
+        const previous = this.socketTaskChains.get(socket) ?? Promise.resolve();
+        const next = previous
+            .then(task, task)
+            .catch((error) => {
+                logger.error("[SigilBomb] Socket task failed:", error as any);
+            });
+        this.socketTaskChains.set(socket, next);
+    }
+
     public registerSocket(socket: Socket) {
         socket.on("bomb:room:join",     (data) => { void this.joinRoom(socket, data); });
         socket.on("bomb:room:leave",    ()     => this.leaveRoom(socket));
         socket.on("bomb:room:list",     ()     => { void this.listRooms(socket); });
-        socket.on("bomb:start-game",    ()     => { void this.startGame(socket); });
+        socket.on("bomb:start-game",    ()     => { this.enqueueSocketTask(socket, () => this.startGame(socket)); });
         socket.on("bomb:toggle-ready",  ()     => this.toggleReady(socket));
-        socket.on("bomb:update-config", (cfg)  => { void this.handleUpdateConfig(socket, cfg); });
+        socket.on("bomb:update-config", (cfg)  => { this.enqueueSocketTask(socket, () => this.handleUpdateConfig(socket, cfg)); });
         socket.on("bomb:submit-word",   (word) => { void this.handleSubmitWord(socket, word); });
-        socket.on("bomb:typing",        (text) => {
-            const parsed = TypingSchema.safeParse(text);
-            if (parsed.success) this.getRoom(socket)?.handleTyping(socket.id, parsed.data);
-        });
+        socket.on("bomb:typing",        (text) => { void this.handleTypingEvent(socket, text); });
         socket.on("bomb:restart",       ()     => this.getRoom(socket)?.restartByHost(socket.id));
         socket.on("bomb:leave",         ()     => this.leaveRoom(socket));
-        socket.on("bomb:sync:request",  ()     => this.getRoom(socket)?.syncState());
+        socket.on("bomb:sync:request",  ()     => { void this.handleSyncRequest(socket); });
     }
 
     public handleDisconnect(socket: Socket) {
@@ -207,8 +226,33 @@ export class BombManager {
     private async handleUpdateConfig(socket: Socket, cfg: unknown) {
         const parsed = ConfigSchema.safeParse(cfg ?? {});
         if (!parsed.success) return;
-        if (await this.isRateLimited(socket, "bomb:update-config", 10, 10_000)) return;
+        if (await this.isRateLimited(socket, "bomb:update-config", UPDATE_CONFIG_LIMIT, UPDATE_CONFIG_WINDOW_MS)) return;
         this.getRoom(socket)?.updateConfig(socket.id, parsed.data);
+    }
+
+    /**
+     * Frappe en direct : payload borné (Zod max 40, tronqué à 30 dans la salle),
+     * plafonnée par identité serveur et silencieuse en cas de rafale (la frappe
+     * est éphémère : inutile d'afficher un toast d'erreur pour un excès).
+     */
+    private async handleTypingEvent(socket: Socket, text: unknown) {
+        const parsed = TypingSchema.safeParse(text);
+        if (!parsed.success) return;
+        const userId = typeof socket.data?.userId === "string" ? socket.data.userId : null;
+        if (!userId) return;
+        try {
+            const result = await rateLimit(`bomb:typing:${userId}`, 120, 10_000);
+            if (!result.success) return;
+        } catch {
+            return; // fail-closed, sans bruit
+        }
+        this.getRoom(socket)?.handleTyping(socket.id, parsed.data);
+    }
+
+    /** Demande de resynchronisation : réponse ciblée au demandeur, jamais un broadcast. */
+    private async handleSyncRequest(socket: Socket) {
+        if (await this.isRateLimited(socket, "bomb:sync:request", 20, 10_000)) return;
+        this.getRoom(socket)?.syncStateTo(socket);
     }
 
     private async startGame(socket: Socket) {
@@ -232,7 +276,11 @@ export class BombManager {
 
     private publicRoomsForGuild(guildId: string) {
         return Array.from(this.rooms.values())
-            .filter(r => r.getGuildId() === guildId && r.getState() === 'LOBBY' && r.getPlayers().some(p => !p.isBot))
+            .filter(r =>
+                r.getGuildId() === guildId &&
+                r.getState() === 'LOBBY' &&
+                r.getPlayers().some(p => !p.isBot && p.isConnected),
+            )
             .map(r => r.getPublicInfo());
     }
 

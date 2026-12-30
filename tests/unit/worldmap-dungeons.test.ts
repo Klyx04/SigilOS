@@ -5,7 +5,9 @@ import {
     dungeonVariantKey,
     findDungeonMarkerAtCoords,
     groupDungeonVariants,
+    indexDungeonsBySubArea,
     isAdventureDungeonName,
+    isExpeditionDungeonName,
     parseDungeonName,
     pickDungeonVariant,
     stripAdventureSuffix,
@@ -113,8 +115,24 @@ describe("worldmap-dungeons — données réelles 3.8", () => {
         const markers = buildDungeonMarkers(WORLDMAP.dungeons, mapsById, 1, new Set());
         for (const marker of markers) {
             for (const d of marker.dungeons) {
-                expect(String(d.name).toLowerCase()).not.toContain("expédition");
+                expect(isExpeditionDungeonName(d.name)).toBe(false);
             }
         }
+    });
+
+    it("reconnaît les expéditions quelle que soit la casse ou les accents", () => {
+        expect(isExpeditionDungeonName("Expédition - Tofulailler Royal")).toBe(true);
+        expect(isExpeditionDungeonName("Expedition de l'Audace - Grotte du Bworker")).toBe(true);
+        expect(isExpeditionDungeonName("EXPÉDITION DE LA BRAVOURE - Tour de Solar")).toBe(true);
+        expect(isExpeditionDungeonName("Cour du Bouftou Royal")).toBe(false);
+    });
+
+    it("l'index sous-zone → donjons exclut les 60 expéditions du hall d'Amakna", () => {
+        const index = indexDungeonsBySubArea(WORLDMAP.maps, WORLDMAP.dungeons);
+        expect(index.get(10) ?? []).toEqual([]);
+        const all = [...index.values()].flat();
+        expect(all.some((d) => isExpeditionDungeonName(d.name))).toBe(false);
+        expect(all.some((d) => d.id === 1 && d.name === "Cour du Bouftou Royal")).toBe(true);
+        expect(index.get(1164)).toHaveLength(5);
     });
 });

@@ -1515,13 +1515,6 @@ export default function InteractiveMapV2({
                                 </div>
 
 
-                                {/* ️ DofusDB Attribution — tout à droite */}
-                                {!hideUI && (
-                                    <div className="hidden 2xl:flex items-center gap-1.5 ml-1 pl-3 border-l border-border text-caption text-muted-foreground">
-                                        <img src="/assets/icons/dofusdb.png" alt="DofusDB" className="w-3.5 h-3.5 rounded-sm object-contain opacity-80" />
-                                        <span>DofusDB <span className="opacity-60">(LPNC-IA 1.0)</span></span>
-                                    </div>
-                                )}
                             </motion.div>
                         )}
                     </AnimatePresence>
@@ -2339,8 +2332,6 @@ export default function InteractiveMapV2({
                             })}
                         />
 
-                        {/* ️ DofusDB Attribution Badge — déplacé dans le bandeau du haut */}
-
                     </div>
                 )}
 
@@ -2905,12 +2896,12 @@ export default function InteractiveMapV2({
                                             </button>
                                         </div>
 
-                                        <div className="relative w-full aspect-video rounded-xl overflow-hidden border border-border/10 bg-background/60  flex items-center justify-center">
+                                        <div className="relative w-full aspect-[1910/970] rounded-xl overflow-hidden border border-border/10 bg-background/60 flex items-center justify-center">
                                             {exactMapId ? (
                                                 <img
                                                     src={`/game-data/hd_maps/${exactMapId}.webp`}
                                                     alt={`Tuile HD [${selectedPosition.x}, ${selectedPosition.y}]`}
-                                                    className="w-full h-full object-cover select-none"
+                                                    className="w-full h-full object-contain select-none"
                                                     onError={(e) => {
                                                         const el = e.currentTarget;
                                                         el.style.display = 'none';

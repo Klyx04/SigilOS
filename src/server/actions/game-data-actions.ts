@@ -61,6 +61,7 @@ import { excludedNormalMonsterKeys, listSiphonedNormalMonsterSlugs } from "@/ser
 import { filterOutTitanArenaDungeons } from "@/lib/titan-arena";
 import { isLegacyWriterDormant } from "@/lib/game-data-source-mode";
 import { getClientDungeonBossMonstersFromSnapshot } from "@/server/game/client-dungeon-catalog";
+import { indexDungeonsBySubArea } from "@/lib/worldmap-dungeons";
 
 
 const normStr = (s: string | null | undefined): string =>
@@ -1557,23 +1558,9 @@ function loadDungeonLocationIndex() {
             const raw = JSON.parse(fs.readFileSync(filePath, 'utf-8'));
             // La carte d'entrée d'un donjon porte sa sous-zone : c'est le seul lien RÉEL
             // entre un donjon et une zone (aucune recherche par nom, donc aucun faux positif).
-            const subAreaByMapId = new Map<number, number>();
-            for (const m of (raw.maps || [])) {
-                const mapId = Math.floor(Number(m?.id) || 0);
-                const subAreaId = Math.floor(Number(m?.subAreaId) || 0);
-                if (mapId > 0 && subAreaId > 0) subAreaByMapId.set(mapId, subAreaId);
-            }
-            for (const dungeon of (raw.dungeons || [])) {
-                const subAreaId = subAreaByMapId.get(Math.floor(Number(dungeon?.entranceMapId) || 0));
-                if (!subAreaId) continue;
-                const list = bySubAreaId.get(subAreaId) ?? [];
-                list.push({
-                    id: Math.floor(Number(dungeon?.id) || 0),
-                    name: String(dungeon?.name ?? ''),
-                    level: Math.floor(Number(dungeon?.optimalPlayerLevel) || 0),
-                });
-                bySubAreaId.set(subAreaId, list);
-            }
+            // Règle pure partagée : les expéditions (hall intérieur unique) sont exclues.
+            const indexed = indexDungeonsBySubArea(raw.maps || [], raw.dungeons || []);
+            for (const [subAreaId, entries] of indexed) bySubAreaId.set(subAreaId, entries);
         }
     } catch (error) {
         logger.error('[loadDungeonLocationIndex] worldmap.json error:', { error });
@@ -1604,6 +1591,8 @@ export async function getDungeonsForSubArea(subAreaId?: number): Promise<ActionR
     try {
         const id = Math.floor(Number(subAreaId) || 0);
         if (id <= 0) return { success: true, data: [] };
+        // Mesure : les 60 « Expédition - … » partagent `entranceMapId` 239611914, dont la
+        // sous-zone dans `worldmap.json` est 10 (Village d'Amakna) ⇒ l'index les exclut.
 
         const entries = loadDungeonLocationIndex().bySubAreaId.get(id) ?? [];
         if (entries.length === 0) return { success: true, data: [] };

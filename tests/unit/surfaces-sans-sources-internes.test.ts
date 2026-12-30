@@ -29,6 +29,8 @@ const RESOURCES = "src/server/actions/resources-actions.ts";
 const BOSS_GUIDE = "src/components/songes/BossGuide.tsx";
 const DEFI = "src/components/succes/SuccesDefiTab.tsx";
 const DOCS = "src/lib/docs-catalog.ts";
+const MAP_HELP = "src/components/worldmap/MapHelpCard.tsx";
+const INTERACTIVE_MAP = "src/components/worldmap/interactive-map-v2.tsx";
 
 describe("surfaces publiques — aucune source interne nommée", () => {
     it("la page Statut ne liste que les services produit", () => {
@@ -50,6 +52,16 @@ describe("surfaces publiques — aucune source interne nommée", () => {
         expect(src).not.toContain("Dofensive");
         expect(src).toContain("DofusDB");
         expect(src).toContain("LPNC-IA");
+        expect(src).toContain("Données issues de DofusDB. Utilisation soumise à la LPNC-IA 1.0.");
+    });
+
+    it("la carte du monde n'affiche plus de crédit DofusDB (attribution légère dans les mentions seulement)", () => {
+        const help = read(MAP_HELP);
+        expect(help).not.toContain("DofusDB");
+        expect(help).not.toContain("dofusdb.png");
+        const map = read(INTERACTIVE_MAP);
+        expect(map).not.toContain("/assets/icons/dofusdb.png");
+        expect(map).not.toContain("LPNC-IA");
     });
 
     it("les outils et liens publics ne pointent plus vers Dofensive", () => {

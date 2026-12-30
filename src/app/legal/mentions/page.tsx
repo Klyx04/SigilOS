@@ -54,11 +54,11 @@ export default async function MentionsPage() {
                 <p>{m.s4Intro}</p>
                 <ul>
                     <li>
-                        <strong>DofusDB :</strong> Données cartographiques, monstres, objets et API issues de{" "}
+                        <strong>DofusDB :</strong> certaines données et ressources de jeu proviennent de{" "}
                         <a href="https://dofusdb.fr/" target="_blank" rel="noopener noreferrer">
                             DofusDB
                         </a>
-                        . <em>« Données issues de DofusDB. Utilisation soumise à la licence LPNC-IA 1.0. »</em>
+                        . <em>« Données issues de DofusDB. Utilisation soumise à la LPNC-IA 1.0. »</em>
                     </li>
                     <li>
                         <strong>Dofus pour les Noobs :</strong> Guides, parcours de quêtes et contenus de référence du site{" "}

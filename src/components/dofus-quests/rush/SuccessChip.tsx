@@ -1281,7 +1281,7 @@ function SuccessSheet({
 
                 {dataDate ? (
                   <p className="m-0 px-1 text-[10px] text-muted-foreground">
-                    Données DofusDB · {dataDate}
+                    Données de jeu · {dataDate}
                   </p>
                 ) : null}
               </div>

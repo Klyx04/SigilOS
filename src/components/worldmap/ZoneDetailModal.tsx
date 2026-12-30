@@ -23,6 +23,14 @@ import { FilterDropdown } from '@/components/ui/filter-dropdown';
 import { NpcBadge } from '@/components/dofus-quests/rush/NpcBadge';
 import { SourceLinkIcon } from '@/components/ui/source-link-icon';
 import { questTypeIconPath } from '@/lib/quest-type-icon';
+import {
+    buildQuestChainFilterOptions,
+    buildQuestTypeFilterOptions,
+    filterQuestTileQuests,
+    hasActiveQuestFilters,
+    QUEST_FILTER_ALL,
+    type QuestTileFilterState,
+} from '@/lib/quest-tile-filters';
 
 const RushMonsterFicheModal = dynamic(
     () => import('@/components/dofus-quests/rush/RushMonsterFicheModal').then((mod) => mod.RushMonsterFicheModal),
@@ -65,6 +73,9 @@ export function ZoneDetailModal({ isOpen, onClose, zoneName, position, guildId, 
     const [quests, setQuests] = useState<MapTileQuest[]>([]);
     const [questsLoading, setQuestsLoading] = useState(false);
     const [questsError, setQuestsError] = useState<string | null>(null);
+    const [questQuery, setQuestQuery] = useState("");
+    const [questTypeFilter, setQuestTypeFilter] = useState(QUEST_FILTER_ALL);
+    const [questChainFilter, setQuestChainFilter] = useState(QUEST_FILTER_ALL);
     const [trades, setTrades] = useState<any[]>([]);
     const [tradesLoading, setTradesLoading] = useState(false);
     /** Fiche monstre interne ouverte depuis la carte (onglet Familles / Archimonstres). */
@@ -104,6 +115,27 @@ export function ZoneDetailModal({ isOpen, onClose, zoneName, position, guildId, 
         [familyGroups, familyType]
     );
 
+    /**
+     * Filtres de l'onglet « Quêtes de la tuile » : règles pures partagées
+     * (`@/lib/quest-tile-filters`) — recherche nom/PNJ/objectifs + type + Dofus/chaîne.
+     */
+    const questFilterState = useMemo<QuestTileFilterState>(
+        () => ({ query: questQuery, type: questTypeFilter, chain: questChainFilter }),
+        [questQuery, questTypeFilter, questChainFilter],
+    );
+    const filteredQuests = useMemo(
+        () => filterQuestTileQuests(quests, questFilterState),
+        [quests, questFilterState],
+    );
+    const questTypeOptions = useMemo(() => buildQuestTypeFilterOptions(quests), [quests]);
+    const questChainOptions = useMemo(() => buildQuestChainFilterOptions(quests), [quests]);
+    const questFiltersActive = hasActiveQuestFilters(questFilterState);
+    const resetQuestFilters = () => {
+        setQuestQuery("");
+        setQuestTypeFilter(QUEST_FILTER_ALL);
+        setQuestChainFilter(QUEST_FILTER_ALL);
+    };
+
     useEffect(() => {
         if (isOpen && zoneName) {
             setActiveTab("tuile");
@@ -112,6 +144,9 @@ export function ZoneDetailModal({ isOpen, onClose, zoneName, position, guildId, 
             setQuestsLoading(true);
             setQuestsError(null);
             setQuests([]);
+            setQuestQuery("");
+            setQuestTypeFilter(QUEST_FILTER_ALL);
+            setQuestChainFilter(QUEST_FILTER_ALL);
             let cancelled = false;
 
             // Quêtes de la tuile : chargées en parallèle, sans bloquer les autres onglets.
@@ -290,15 +325,16 @@ export function ZoneDetailModal({ isOpen, onClose, zoneName, position, guildId, 
                                 {/* TAB: TUILE HD */}
                                 <TabsContent value="tuile" className="m-0">
                                     <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
-                                        {/* Tuile HD grande */}
-                                        <div className="lg:col-span-3 relative rounded-lg overflow-hidden bg-background/60 border border-border/10 " style={{ minHeight: '280px' }}>
+                                        {/* Tuile HD grande — ratio natif 1910×970 et hauteur propre :
+                                            sans ratio fixe, la grille étire la tuile à la hauteur de la
+                                            colonne de droite et `object-cover` la recadre/zoome. */}
+                                        <div className="lg:col-span-3 self-start relative w-full aspect-[1910/970] rounded-lg overflow-hidden bg-background/60 border border-border/10">
                                             {resolvedMapId ? (
                                                 <>
                                                     <img
                                                         src={`/game-data/hd_maps/${resolvedMapId}.webp`}
                                                         alt={zoneName}
-                                                        className="w-full h-full object-cover"
-                                                        style={{ minHeight: '280px' }}
+                                                        className="w-full h-full object-contain"
                                                         onError={(e) => {
                                                             (e.target as HTMLImageElement).style.opacity = '0.2';
                                                         }}
@@ -314,7 +350,7 @@ export function ZoneDetailModal({ isOpen, onClose, zoneName, position, guildId, 
                                                     </div>
                                                 </>
                                             ) : (
-                                                <div className="flex flex-col items-center justify-center h-full gap-4 text-foreground/20 p-8" style={{ minHeight: '280px' }}>
+                                                <div className="flex flex-col items-center justify-center h-full w-full gap-4 text-foreground/20 p-8">
                                                     <Map size={48} />
                                                     <p className="text-xs text-muted-foreground">Aucune tuile disponible</p>
                                                 </div>
@@ -422,9 +458,65 @@ export function ZoneDetailModal({ isOpen, onClose, zoneName, position, guildId, 
                                     <div className="flex items-center justify-between border-b border-border/40 pb-2">
                                         <span className="text-xs font-semibold text-muted-foreground flex items-center gap-2">
                                             <img src="/assets/dofus/icons/quest.png" alt="" className="w-4 h-4 object-contain" />
-                                            Quêtes de la tuile ({questsLoading ? "…" : quests.length})
+                                            Quêtes de la tuile ({questsLoading
+                                                ? "…"
+                                                : questFiltersActive
+                                                    ? `${filteredQuests.length} / ${quests.length}`
+                                                    : quests.length})
                                         </span>
                                     </div>
+                                    {!questsLoading && !questsError && quests.length > 0 && (
+                                        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+                                            <div className="relative min-w-0 flex-1">
+                                                <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+                                                <input
+                                                    type="search"
+                                                    value={questQuery}
+                                                    onChange={(event) => setQuestQuery(event.target.value)}
+                                                    placeholder="Rechercher une quête, un PNJ, un objectif…"
+                                                    aria-label="Rechercher dans les quêtes de la tuile"
+                                                    className="h-10 w-full rounded-xl border border-border bg-background/60 pl-9 pr-3 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                                />
+                                            </div>
+                                            {questTypeOptions.length > 1 && (
+                                                <FilterDropdown
+                                                    value={questTypeFilter}
+                                                    onChange={setQuestTypeFilter}
+                                                    ariaLabel="Filtrer par type de quête"
+                                                    options={[
+                                                        { value: QUEST_FILTER_ALL, label: `Tous les types (${quests.length})` },
+                                                        ...questTypeOptions.map((option) => ({
+                                                            value: option.value,
+                                                            label: `${option.label} (${option.count})`,
+                                                        })),
+                                                    ]}
+                                                />
+                                            )}
+                                            {questChainOptions.length > 1 && (
+                                                <FilterDropdown
+                                                    value={questChainFilter}
+                                                    onChange={setQuestChainFilter}
+                                                    ariaLabel="Filtrer par Dofus ou chaîne"
+                                                    options={[
+                                                        { value: QUEST_FILTER_ALL, label: `Tous les Dofus (${quests.length})` },
+                                                        ...questChainOptions.map((option) => ({
+                                                            value: option.value,
+                                                            label: `${option.label} (${option.count})`,
+                                                        })),
+                                                    ]}
+                                                />
+                                            )}
+                                            {questFiltersActive && (
+                                                <button
+                                                    type="button"
+                                                    onClick={resetQuestFilters}
+                                                    className="inline-flex h-10 shrink-0 items-center justify-center rounded-xl border border-border bg-background/60 px-3 text-xs font-bold text-muted-foreground transition-colors hover:border-border-strong hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                                >
+                                                    Réinitialiser
+                                                </button>
+                                            )}
+                                        </div>
+                                    )}
                                     {questsLoading ? (
                                         <div className="flex items-center justify-center gap-2 py-12 text-xs text-muted-foreground">
                                             <Loader2 size={16} className="animate-spin" /> Chargement des quêtes…
@@ -450,9 +542,24 @@ export function ZoneDetailModal({ isOpen, onClose, zoneName, position, guildId, 
                                                 Toutes les quêtes du référentiel local ne sont pas encore localisées sur la carte : certaines tuiles peuvent rester vides.
                                             </p>
                                         </div>
+                                    ) : filteredQuests.length === 0 ? (
+                                        <div className="flex flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-border py-12 text-center">
+                                            <Search className="h-5 w-5 text-muted-foreground/60" aria-hidden="true" />
+                                            <p className="text-sm font-semibold text-foreground">Aucune quête ne correspond aux filtres</p>
+                                            <p className="max-w-md text-xs text-muted-foreground">
+                                                Ajuste la recherche ou les filtres pour retrouver les quêtes de cette tuile.
+                                            </p>
+                                            <button
+                                                type="button"
+                                                onClick={resetQuestFilters}
+                                                className="inline-flex min-h-9 items-center justify-center rounded-lg border border-border bg-background/60 px-3 text-xs font-semibold text-foreground transition-colors hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                            >
+                                                Réinitialiser les filtres
+                                            </button>
+                                        </div>
                                     ) : (
                                         <div className="space-y-3">
-                                            {quests.map((quest) => {
+                                            {filteredQuests.map((quest) => {
                                                 const dofus = quest.chain?.dofus ?? null;
                                                 const href = isGuildMode && guildId
                                                     ? (dofus?.slug ? `/dashboard/${guildId}/quetes-dofus/${dofus.slug}` : `/dashboard/${guildId}/quetes-dofus`)

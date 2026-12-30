@@ -20,7 +20,7 @@ const STATUS_CLASS: Record<TrackerStatusValue, string> = {
  */
 export function VisitorFeedbackHistory({ items }: { items: MyVisitorFeedbackItem[] }) {
     return (
-        <section className="space-y-3 rounded-xl border border-border bg-surface p-4">
+        <section className="space-y-3 rounded-lg border border-border bg-surface p-4">
             <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
                     <h2 className="text-base font-semibold text-foreground">Mes signalements</h2>

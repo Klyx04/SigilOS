@@ -12919,6 +12919,126 @@ html.light [data-da="wakfu"].da-sondages-header .da-title { text-shadow: none; }
   pointer-events: none;
 }
 
+/* Catalogue /bestiaire V2 — vues Créatures/Familles, filtres, cartes, pagination */
+[data-da="wakfu"].da-public .da-bestiaire-view-tab,
+[data-da="wakfu"].da-public .da-bestiaire-chip,
+[data-da="wakfu"].da-public .da-bestiaire-reset {
+  position: relative;
+  border: 1.5px solid var(--da-line);
+  border-radius: 8px 4px 8px 4px;
+  background: var(--da-field);
+  color: var(--da-muted);
+  font-family: var(--da-font-text);
+  text-decoration: none;
+  cursor: pointer;
+  transition: border-color .15s, background-color .15s, color .15s;
+}
+[data-da="wakfu"].da-public .da-bestiaire-view-tab:hover,
+[data-da="wakfu"].da-public .da-bestiaire-chip:hover,
+[data-da="wakfu"].da-public .da-bestiaire-reset:hover {
+  border-color: var(--da-acc2);
+  background: color-mix(in srgb, var(--da-acc2) 14%, var(--da-card));
+  color: var(--da-ink);
+}
+[data-da="wakfu"].da-public .da-bestiaire-view-tab[aria-current="page"],
+[data-da="wakfu"].da-public .da-bestiaire-chip[aria-pressed="true"] {
+  border-color: var(--da-acc2);
+  background: color-mix(in srgb, var(--da-acc2) 20%, var(--da-card));
+  color: var(--da-ink);
+}
+[data-da="wakfu"].da-public .da-bestiaire-view-tab[aria-current="page"]::after {
+  content: "";
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  bottom: 2px;
+  height: 3px;
+  background: var(--da-acc2);
+  filter: url(#da-brush);
+  pointer-events: none;
+}
+[data-da="wakfu"].da-public .da-bestiaire-view-tab:focus-visible,
+[data-da="wakfu"].da-public .da-bestiaire-chip:focus-visible,
+[data-da="wakfu"].da-public .da-bestiaire-reset:focus-visible {
+  outline: 2px solid var(--da-acc);
+  outline-offset: 2px;
+}
+[data-da="wakfu"].da-public .da-bestiaire-card,
+[data-da="wakfu"].da-public .da-bestiaire-family-card {
+  min-width: 0;
+  text-decoration: none;
+}
+[data-da="wakfu"].da-public .da-bestiaire-card:focus-visible,
+[data-da="wakfu"].da-public .da-bestiaire-family-card:focus-visible {
+  outline: 2px solid var(--da-acc);
+  outline-offset: 2px;
+}
+[data-da="wakfu"].da-public .da-bestiaire-card-art {
+  border: 1.5px solid var(--da-line);
+  border-radius: 8px 4px 8px 4px;
+  background:
+    radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--da-acc2) 16%, transparent) 0, transparent 68%),
+    var(--da-field);
+}
+[data-da="wakfu"].da-public .da-bestiaire-card .da-bestiaire-card-name,
+[data-da="wakfu"].da-public .da-bestiaire-family-card .da-bestiaire-card-name {
+  display: block;
+  font-family: var(--da-font-text);
+  line-height: 1.2;
+  letter-spacing: 0;
+  text-transform: none;
+}
+[data-da="wakfu"].da-public .da-bestiaire-card-level {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: 1px 5px;
+  border: 1px solid var(--da-line);
+  border-radius: 5px 2px 5px 2px;
+  background: var(--da-field);
+  color: var(--da-muted);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+[data-da="wakfu"].da-public .da-bestiaire-page-link {
+  border: 1.5px solid var(--da-line);
+  border-radius: 7px 3px 7px 3px;
+  background: var(--da-field);
+  color: var(--da-ink);
+  font-family: var(--da-font-mono);
+  text-decoration: none;
+}
+[data-da="wakfu"].da-public .da-bestiaire-page-link:hover {
+  border-color: var(--da-acc2);
+  background: color-mix(in srgb, var(--da-acc2) 14%, var(--da-card));
+}
+[data-da="wakfu"].da-public .da-bestiaire-page-link[aria-disabled="true"] {
+  opacity: .45;
+  pointer-events: none;
+}
+[data-da="wakfu"].da-public .da-bestiaire-page-link:focus-visible {
+  outline: 2px solid var(--da-acc);
+  outline-offset: 2px;
+}
+[data-da="wakfu"].da-public .da-bestiaire-page-link[aria-current="page"] {
+  position: relative;
+  border-color: var(--da-acc2);
+  background: color-mix(in srgb, var(--da-acc2) 20%, var(--da-card));
+  color: var(--da-ink);
+}
+[data-da="wakfu"].da-public .da-bestiaire-page-link[aria-current="page"]::after {
+  content: "";
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  bottom: 2px;
+  height: 3px;
+  background: var(--da-acc2);
+  filter: url(#da-brush);
+  pointer-events: none;
+}
+
 /* ── Refonte Succès & Avis / Encyclopédie / Défis de Guilde ─────────────── */
 [data-da="wakfu"].da-succes-page .da-succes-panel,
 [data-da="wakfu"].da-succes-page .da-succes-toolbar,
@@ -14832,32 +14952,35 @@ html.light [data-da="wakfu"].da-public .da-public-hero-title { text-shadow: none
   font-family: var(--da-font-title);
 }
 [data-da="wakfu"].da-public .da-public-index-family {
-  padding: 8px;
-  border-radius: 9px 5px 9px 5px;
+  padding: 3px 0 6px;
+  border-bottom: 1px dashed color-mix(in srgb, var(--da-line) 55%, transparent);
+  border-radius: 0;
 }
 [data-da="wakfu"].da-public .da-public-index-family-icon {
-  width: 28px;
-  height: 28px;
+  width: 20px;
+  height: 20px;
   object-fit: contain;
 }
 [data-da="wakfu"].da-public .da-public-index-family-fallback {
   border: 1.5px dashed var(--da-line);
-  border-radius: 7px 4px 7px 4px;
+  border-radius: 5px 3px 5px 3px;
   background: var(--da-field);
   color: var(--da-muted);
 }
 [data-da="wakfu"].da-public .da-public-index-chip {
-  border: 1px solid var(--da-line);
-  border-radius: 6px 3px 6px 3px;
-  background: var(--da-field);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
   color: var(--da-muted);
-  text-decoration: none;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--da-line) 70%, transparent);
+  text-underline-offset: 2px;
 }
 [data-da="wakfu"].da-public .da-public-index-chip:hover,
 [data-da="wakfu"].da-public .da-public-index-chip:focus-visible {
-  border-color: var(--da-acc2);
-  background: color-mix(in srgb, var(--da-acc2) 14%, var(--da-card));
   color: var(--da-ink);
+  text-decoration-color: var(--da-acc2);
+  background: transparent;
 }
 
 /* ── 8. Overlay Encyclopédie (PiP) — mêmes onglets que la page interne ─────────── */

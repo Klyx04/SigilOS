@@ -27,7 +27,7 @@ describe("SEO 2027 — assainissement indexation, assets et garde-fous", () => {
 
     it("le hub bestiaire n'expose plus de liens cachés sr-only et gate les liens sur indexable", () => {
         const page = read("src/app/bestiaire/page.tsx");
-        const client = read("src/app/bestiaire/_components/bestiary-hub-client.tsx");
+        const client = read("src/app/bestiaire/_components/bestiary-monster-card.tsx");
         const actions = read("src/server/actions/game-data-actions.ts");
 
         // Le sr-only de 7 548 liens (aria-hidden) servait uniquement Googlebot : lien caché =

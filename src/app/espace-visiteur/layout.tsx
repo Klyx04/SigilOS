@@ -43,14 +43,21 @@ export default async function VisitorLayout({ children }: { children: ReactNode 
         <div className="registre flex min-h-dvh flex-col bg-background text-foreground">
             <PublicHeader user={session?.user} dashboardHref="/espace-visiteur/general" />
 
-            <div className="border-b border-border bg-surface/40">
-                <div className="mx-auto w-full max-w-6xl px-4 pt-5">
-                    <p className="text-xs text-muted-foreground">Espace perso</p>
-                    <p className="text-lg font-semibold text-foreground">Espace visiteur</p>
+            <div className="border-b border-border bg-surface/50">
+                <div className="mx-auto flex w-full max-w-6xl flex-col gap-1 px-4 pt-5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6 sm:pt-6">
+                    <div className="min-w-0">
+                        <p className="reg-eyebrow">Espace perso</p>
+                        <p className="mt-1 text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
+                            Espace visiteur
+                        </p>
+                    </div>
+                    <p className="max-w-[46ch] text-sm leading-relaxed text-muted-foreground">
+                        Ton profil public Dofus, ta progression et tes consentements.
+                    </p>
                 </div>
                 <VisitorNav unreadCount={unreadCount} hasProfile={hasProfile} />
                 {!hasProfile && (
-                    <p className="mx-auto w-full max-w-6xl px-4 pb-3 text-xs text-muted-foreground">
+                    <p className="mx-auto w-full max-w-6xl px-4 pb-3 text-xs leading-relaxed text-muted-foreground">
                         Les onglets Mules, Présentation, Succès, Métiers et Réglages s&apos;ouvrent dès que ton espace
                         est créé.
                     </p>

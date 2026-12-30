@@ -313,18 +313,21 @@ describe("fiche publique et onglet interne — même source, même rendu", () =>
         // siphonnées listées en HTML → 1 page qui pousse 59 fiches ». Sans lui : 0 lien
         // `/bestiaire/` dans le HTML de `/boss` (liste chargée côté client) et `/bestiaire` → 404.
         const hub = readSource("src/app/bestiaire/page.tsx");
-        const client = readSource("src/app/bestiaire/_components/bestiary-hub-client.tsx");
+        const client = readSource("src/app/bestiaire/_components/bestiary-monster-card.tsx");
         expect(hub).toContain("getBestiaryHub");
-        // Indexable (≠ les ~5 000 fiches auto-générées en noindex) + canonical unique.
-        expect(hub).toContain("robots: hasContent ? { index: true, follow: true }");
+        // Indexable (≠ les ~5 000 fiches auto-générées en noindex) + canonical unique ;
+        // les pages filtrées passent en noindex, follow (Lot B).
+        expect(hub).toContain("robots: !hasContent || filtered");
+        expect(hub).toContain("{ index: true, follow: true }");
         expect(hub).toContain("alternates: { canonical: `${getAppBaseUrl()}/bestiaire` }");
         // Un lien RÉEL par fiche, rendu côté serveur, plus le balisage `CollectionPage`/`ItemList`.
         expect(client).toContain("href={`/bestiaire/${monster.slug}`}");
         expect(client).toContain("monster.indexable === false");
         expect(hub).not.toContain("sr-only");
         expect(hub).not.toContain('aria-hidden="true"');
-        // Index visible côté serveur pour les familles au-delà des 16 premières (maillage complet).
-        expect(hub).toContain("laterIndexableFamilies");
+        // Index visible côté serveur pour toutes les familles documentées (maillage complet).
+        expect(hub).toContain("documentedFamilies");
+        expect(hub).toContain("documentedIndex");
         expect(hub).toContain("Toutes les fiches documentées");
         expect(hub).toContain('"@type": "CollectionPage"');
         expect(hub).toContain('"@type": "ItemList"');

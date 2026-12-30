@@ -116,7 +116,7 @@ export function MulesForm({ mules }: { mules: DeclaredMule[] }) {
         >
             <div className="space-y-4">
                 {list.length > 0 ? (
-                    <ul className="divide-y divide-border rounded-xl border border-border">
+                    <ul className="divide-y divide-border rounded-lg border border-border">
                         {list.map((mule) => (
                             <li key={mule.pseudo} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
                                 <div className="min-w-0">

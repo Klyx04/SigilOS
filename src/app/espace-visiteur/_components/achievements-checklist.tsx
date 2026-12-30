@@ -114,7 +114,7 @@ function DungeonThumb({
 
     return (
         <span className={cn("relative block shrink-0", box)}>
-            <span className="flex h-full w-full items-center justify-center overflow-hidden rounded-xl border border-border bg-background">
+            <span className="flex h-full w-full items-center justify-center overflow-hidden rounded-lg border border-border bg-background">
                 {imageUrl && !failed ? (
                     <img
                         src={imageUrl}
@@ -451,9 +451,9 @@ export function AchievementsChecklist({
         >
             <div className="space-y-4">
                 {/* Résumé — même lecture que l'interne, en tokens de la DA */}
-                <div className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4 sm:flex-row sm:items-center sm:justify-between">
                     <div className="flex min-w-0 flex-1 items-center gap-3">
-                        <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-border bg-background">
+                        <span className="grid size-10 shrink-0 place-items-center rounded-lg border border-border bg-background">
                             <Trophy className="size-5 text-muted-foreground" aria-hidden="true" />
                         </span>
                         <div className="min-w-0 flex-1">
@@ -509,7 +509,7 @@ export function AchievementsChecklist({
                                 </SelectContent>
                             </Select>
                         ) : null}
-                        <div className="rounded-xl border border-border bg-background/60 px-3 py-1.5 text-center">
+                        <div className="rounded-lg border border-border bg-background/60 px-3 py-1.5 text-center">
                             <p className="text-xs text-muted-foreground">Donjons</p>
                             <p className="text-sm font-semibold text-foreground tabular-nums">
                                 {doneDungeons}/{dungeons.length}
@@ -683,7 +683,7 @@ export function AchievementsChecklist({
                     >
                         {scope === "bounties" ? (
                             filteredBounties.length === 0 ? (
-                                <div className="rounded-xl border border-dashed border-border bg-background/40 py-12 text-center text-muted-foreground">
+                                <div className="rounded-lg border border-dashed border-border bg-background/40 py-12 text-center text-muted-foreground">
                                     <Trophy className="mx-auto mb-3 size-8 opacity-30" aria-hidden="true" />
                                     <p className="text-sm">Aucun avis ne correspond à ces filtres.</p>
                                 </div>
@@ -697,7 +697,7 @@ export function AchievementsChecklist({
                                             onClick={() => setSelectedId(bounty.id)}
                                             aria-current={active ? "true" : undefined}
                                             className={cn(
-                                                "flex w-full items-center gap-3 rounded-xl border p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                                                "flex w-full items-center gap-3 rounded-lg border p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                                                 active
                                                     ? "border-border-strong bg-elevated"
                                                     : "border-border bg-surface/70 hover:bg-elevated/70"
@@ -721,7 +721,7 @@ export function AchievementsChecklist({
                                 })
                             )
                         ) : filtered.length === 0 ? (
-                            <div className="rounded-xl border border-dashed border-border bg-background/40 py-12 text-center text-muted-foreground">
+                            <div className="rounded-lg border border-dashed border-border bg-background/40 py-12 text-center text-muted-foreground">
                                 <Trophy className="mx-auto mb-3 size-8 opacity-30" aria-hidden="true" />
                                 <p className="text-sm">Aucun donjon ne correspond à ces filtres.</p>
                             </div>
@@ -743,7 +743,7 @@ export function AchievementsChecklist({
                                         onClick={() => setSelectedId(dungeon.id)}
                                         aria-current={active ? "true" : undefined}
                                         className={cn(
-                                            "flex w-full items-center gap-3 rounded-xl border p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                                            "flex w-full items-center gap-3 rounded-lg border p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                                             active
                                                 ? "border-border-strong bg-elevated"
                                                 : "border-border bg-surface/70 hover:bg-elevated/70"
@@ -788,7 +788,7 @@ export function AchievementsChecklist({
                     {/* Fiche du donjon — même lecture que l'onglet interne */}
                     <div className={cn(!selected && !selectedBounty && "hidden lg:block")}>
                         {selected ? (
-                            <div className="rounded-xl border border-border bg-surface">
+                            <div className="rounded-lg border border-border bg-surface">
                                 <div className="flex flex-col gap-3 border-b border-border p-4 sm:flex-row sm:items-start sm:justify-between">
                                     <div className="flex min-w-0 items-center gap-3">
                                         <DungeonThumb
@@ -880,7 +880,7 @@ export function AchievementsChecklist({
                                                         pendingDungeon
                                                     }
                                                     className={cn(
-                                                        "flex min-h-12 items-center gap-3 rounded-xl border p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                                                        "flex min-h-12 items-center gap-3 rounded-lg border p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                                                         isChecked
                                                             ? "border-border-strong bg-surface/60"
                                                             : "border-border bg-surface/60 hover:bg-elevated"
@@ -915,7 +915,7 @@ export function AchievementsChecklist({
                                 </div>
                             </div>
                         ) : selectedBounty ? (
-                            <div className="rounded-xl border border-border bg-surface">
+                            <div className="rounded-lg border border-border bg-surface">
                                 <div className="flex flex-col gap-3 border-b border-border p-4 sm:flex-row sm:items-start sm:justify-between">
                                     <div className="flex min-w-0 items-center gap-3">
                                         <DungeonThumb imageUrl={selectedBounty.imageUrl} size="lg" />
@@ -979,7 +979,7 @@ export function AchievementsChecklist({
                                 </div>
                             </div>
                         ) : (
-                            <div className="hidden flex-col items-center justify-center rounded-xl border border-dashed border-border bg-background/40 py-24 text-center text-muted-foreground lg:flex">
+                            <div className="hidden flex-col items-center justify-center rounded-lg border border-dashed border-border bg-background/40 py-24 text-center text-muted-foreground lg:flex">
                                 <Trophy className="mb-3 size-10 opacity-30" aria-hidden="true" />
                                 <p className="text-sm font-medium">Sélectionne un avis de recherche pour voir sa fiche.</p>
                             </div>

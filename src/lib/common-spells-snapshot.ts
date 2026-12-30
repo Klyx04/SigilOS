@@ -14,6 +14,7 @@
 
 import type { ClassSpellGrade } from "@/lib/class-spells-siphon";
 import {
+    COMMON_SPELL_DOFUSDB_TYPE_IDS,
     COMMON_SPELL_LOCAL_ID_BASE,
     commonSpellLocalId,
     type CommonSpellDamage,
@@ -76,41 +77,52 @@ export interface CommonSpellTypeIds {
 
 /**
  * Résout les ids de `spell_types` qui désignent les sorts communs (`Communs`) et leurs
- * variantes (`Variantes Communs`). Fail-closed : sans type `Communs`, on refuse de publier
- * un catalogue vide ou inventé.
+ * variantes (`Variantes Communs`).
+ *
+ * ⚠️ Mesure du 30/12/2026 : plusieurs types portent le libellé « Communs » (ex. type 497 =
+ * sorts événementiels Éclat Kao / Chocolatomanie, 8 sorts) — un filtrage par libellé seul
+ * ajoutait ces sorts au catalogue (32 au lieu de 24 sur la bêta). Les ids de type **21**
+ * (`Communs`) et **463** (`Variantes Communs`) sont donc les seuls retenus, et leur libellé
+ * est vérifié pour échouer explicitement si le snapshot change de nomenclature.
  */
 export function resolveCommonSpellTypeIds(
     spellTypes: readonly Record<string, unknown>[],
 ): CommonSpellTypeIds {
-    const base = new Set<number>();
-    const variant = new Set<number>();
+    const labelsById = new Map<number, string[]>();
     for (const raw of spellTypes ?? []) {
         const record = toRecord(raw);
         const id = toInt(record.id);
         if (id === null || id <= 0) continue;
-        const labels = [
-            record.long_name ?? record.longName,
-            record.short_name ?? record.shortName,
-        ].map(normalizeLabel);
-        if (labels.some((label) => label === "communs" || label === "sorts communs")) {
-            base.add(id);
-        } else if (
-            labels.some(
-                (label) =>
-                    label === "variantes communs" ||
-                    label === "variantes des communs" ||
-                    label === "variantes sorts communs",
-            )
-        ) {
-            variant.add(id);
-        }
+        labelsById.set(
+            id,
+            [record.long_name ?? record.longName, record.short_name ?? record.shortName].map(normalizeLabel),
+        );
     }
-    if (base.size === 0) {
-        throw new Error("[common-spells] type « Communs » introuvable dans spell_types du snapshot");
+    const baseId = COMMON_SPELL_DOFUSDB_TYPE_IDS.base;
+    const variantId = COMMON_SPELL_DOFUSDB_TYPE_IDS.variant;
+    const baseLabels = labelsById.get(baseId);
+    if (!baseLabels || !baseLabels.some((label) => label === "communs" || label === "sorts communs")) {
+        throw new Error(
+            `[common-spells] type « Communs » (#${baseId}) introuvable dans spell_types du snapshot`,
+        );
+    }
+    const variantLabels = labelsById.get(variantId);
+    if (
+        !variantLabels ||
+        !variantLabels.some(
+            (label) =>
+                label === "variantes communs" ||
+                label === "variantes des communs" ||
+                label === "variantes sorts communs",
+        )
+    ) {
+        throw new Error(
+            `[common-spells] type « Variantes Communs » (#${variantId}) introuvable dans spell_types du snapshot`,
+        );
     }
     return {
-        baseTypeIds: [...base].sort((a, b) => a - b),
-        variantTypeIds: [...variant].sort((a, b) => a - b),
+        baseTypeIds: [baseId],
+        variantTypeIds: [variantId],
     };
 }
 

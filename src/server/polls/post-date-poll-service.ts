@@ -39,6 +39,7 @@ import {
 } from "@/lib/polls/post-date-poll";
 import { getMultiDungeons, isDjDungeonClosed, mergeMultiDungeonTargetDates } from "@/lib/dungeon-finder-utils";
 import { isAgendaMirror } from "@/lib/agenda-mirror";
+import { isKralamoureEvent } from "@/lib/calendar-event-images";
 
 const MINUTE_MS = 60_000;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -877,6 +878,11 @@ export async function getPostDatePollSourceState(
         if (!event) return { exists: false };
         if (isAgendaMirror(event.metadata)) {
             return { exists: true, canManage: false, sourceOpen: true, targets: [] };
+        }
+        // Un événement Kralamoure vit sur Metamob (inscriptions externes) : aucun
+        // sondage de dates ne peut y être ouvert, même par un admin.
+        if (isKralamoureEvent(event.type, event.metadata)) {
+            return { exists: true, canManage: false, sourceOpen: false, targets: [] };
         }
         const sourceOpen = event.status !== "CANCELLED" && event.status !== "COMPLETED";
         const isCreator = event.creatorId === actor.userId;

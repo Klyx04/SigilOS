@@ -40,6 +40,7 @@ import Image from "next/image";
 import { DofusUiIcon } from "@/components/shared/dofus-ui-icon";
 import { CALENDAR_EVENT_THEME_TYPES, calendarEventTheme } from "@/lib/calendar-event-theme";
 import { eventThumbnailUrl } from "@/lib/calendar-event-visual";
+import { KRALAMOURE_ICON_PATH } from "@/lib/calendar-event-images";
 import { cn } from "@/lib/utils";
 
 // ============================================
@@ -297,7 +298,7 @@ export function CalendarGrid({
                                                                         />
                                                                     ) : event.type === "KRALAMOURE" ? (
                                                                         // eslint-disable-next-line @next/next/no-img-element
-                                                                        <img src="/assets/calendar/kralamoure.webp" alt="Kralamoure" className="w-5 h-5 object-contain" />
+                                                                        <img src={KRALAMOURE_ICON_PATH} alt="Kralamoure" className="w-5 h-5 object-contain" />
                                                                     ) : (
                                                                         <DofusUiIcon name={config.picto} size={14} />
                                                                     )}

@@ -6,6 +6,15 @@
 > consultables via `git log -p -- docs/agents/activeContext.md` (l'historique git n'est pas concerné).
 > En fin de session : ajouter le nouveau bloc EN HAUT, et **sortir le 7ᵉ** (récupérable via `git log`).
 
+## Session 30/12/2026 — **Kralamoure/Metamob : import auto par serveur, compteur unique, sondage interdit, icône 423, onglet Ocre sans couronne** — branche `fix/kralamour-events-metamob`
+
+> **Demandes user** : imports des events Kralamoure Metamob à automatiser selon le serveur (module Ocre désormais dans un onglet profil) ; retirer l'icône couronne de l'onglet Quête Ocre ; le compteur de joueurs de l'en-tête doit refléter celui de la fiche (même effectif) ; interdire les sondages dans un event Krala ; utiliser l'icône officielle `/api/assets-dofus/monsters/423` partout.
+> **Mesures** : table serveur→Metamob périmée (`401..407`) vs sélecteur public mesuré le 30/12 (`Brial=1 … Draconiros=12, Ombre=13`) ; `/v1/kralove` passait par le cache partagé Redis 24 h alors que le compteur change en cours de journée (13 dans le header vs 24 en fiche) ; `getExternalKralamoureDetails` envoyait la clé chiffrée ; la modale rendait `PostDatePollSection` sans garde Krala.
+> **Fait** : `metamob-servers.ts` (mapping mesuré + alias 48→Draconiros) ; `kralamoure-events.ts` (cache 60 s, import/upsert métadonnées `metamobParticipantsCount`, annulation douce des imports d'un autre serveur ou disparus, cooldown 60 s) ; `getCalendarEvents`, `getUpcomingGuildEvents`, `getDashboardCalendar` synchronisent avant lecture ; compteur Krala aligné carte/liste/header/fiche (métadonnées mises à jour par la fiche) ; `getKralamoureEvents`/détail forcent le frais ; sondage bloqué UI + service (`canManage:false`, `targets:[]`, `sourceOpen:false`) ; icône unique `KRALAMOURE_ICON_PATH` (`/api/assets-dofus/monsters/423`) dans modale/cartes/grille/ticker/landing/embeds ; onglet Ocre sans couronne (`Crown` retiré du bento et du titre d'onglet).
+> **Preuves** : suite complète **1 187 fichiers / 11 912 tests verts** (dont `kralamour-events-metamob-lot` 14 cas), `tsc` 0, `eslint` 0 erreur ; `/api/assets-dofus/monsters/423` mesuré sur la bêta (HTTP 200 image/webp, 2 778 o). Relecture `reviewer` : échec Metamob désormais exceptionnel (jamais réconcilié comme « liste vide »), feed toujours depuis aujourd'hui, réactivation des imports annulés sans doublon, créateur technique `system-kralamoure`, garde `guildId` + relecture fraîche des métadonnées de fiche.
+
+
+
 ## Session 30/12/2026 — **Skull King v1 jouable + correctifs Bomb/Guesser/Panthéon/salons multi** — branches `feat/skull-king-engine`, `feat/skull-king-cards`, `feat/skull-king-v1`, `fix/bomb-settings-multi`, `fix/guesser-interne-gouache`
 
 > **Demandes user** : « on utilise les ressources du client, cartes très stylisées, plateau bateau pirate, première version de Skull King » ; « trop de requêtes dans les réglages Bomb » ; « boutons cachés sous Quitter, lobby pas Gouache, modes Normal/Spécial pas expliqués, multi optimisé/anti-triche ? » ; « Panthéon sans icône Discord, gens partis encore dedans ».
@@ -13,6 +22,7 @@
 > **Fait** : PR #1912 cartes HD (93 cartes exactes 70+4+19 × 3 tailles + dos + plateau pont de navire, 5,57 Mo, hash stable, 0 métadonnée, zéro IA) ; #1913 moteur pur 93 cartes (base/avancées/Extension 2025, pouvoirs Pirates/Mary/Second, scores Classique/Rascal/Cannonball, fantôme 2j, vue filtrée sans fuite) ; #1914 v1 jouable (serveur Socket.IO autoritaire, salons/bots Mousse-Capitaine, presets 70/74/93, plateau HD, main/mise/plis/déclarations/pouvoirs/score, tutoriel 7 étapes + mini-pli, Arène 4 jeux) ; #1915 Bomb (config optimiste + coalescer 350 ms/flush, plafond 40/10 s, modales Gouache, frappe bornée/rate-limitée, sync ciblé, lobby strict, salons connectés) ; #1916 Guesser/Panthéon (header actions unique sans chevauchement, `GeoguesserSessionLobby` Gouache + modes Normal/Spécial expliqués, Panthéon avatars Discord + top 3, ladders filtrés ACTIVE avec pseudos/avatars courants, salons fantômes nettoyés, audit multi durci). Maquette `src/temp/maquette-skull-king.html` non commitée (7 écrans).
 > **Preuves** : moteur 101 tests, cartes 6, v1 304, Bomb 174, Guesser/Panthéon 277, suites ciblées parentes vertes, `tsc` 0 ; CI #1912/#1913/#1914/#1915/#1916 vertes ; bêta `fb7eaf9` healthy ; déploiement final `fd3a48c` déclenché.
 > **Reste / ops** : contrôle visuel bêta 390/768/1024/1440 : Skull King (manche complète vs bots, pouvoirs/score/tuto), Bomb réglages/modales, Guesser header/lobby/Panthéon, Atelier ; lots Skull King L5 durcissement, L6 persistance Prisma (accord explicite requis), L7 polish/PixiJS/i18n, L8 variantes SigilOS, L9 charge/feature flag, L10 public.
+
 
 ## Session 30/12/2026 — **Mini-jeux : correctifs Guesser/Bomb, harmonisation UI + tutoriels immersifs, étude Skull King** — branches `fix/guesser-quitter-monde`, `fix/bomb-lobby-gamefeel`, `feat/minijeux-harmonisation-tutoriels`, `docs/skull-king-etude`
 
@@ -22,6 +32,7 @@
 > **Preuves** : ciblé parent Guesser 7 fichiers/180 tests, Bomb 6 fichiers/146 tests, harmonisation 9 fichiers/227 tests, `tsc` 0 ; sous-agents : Bomb 146, Guesser 98+145, harmonisation suite complète **1 177 fichiers / 11 748 tests verts** ; CI PR #1907/#1908/#1909/#1910 vertes ; bêta `e63c9da` healthy (200), `fb7eaf9` CI verte et déploiement bêta déclenché.
 > **Reste / ops** : contrôle visuel bêta 390/768/1024/1440 des 3 jeux, tutoriels, Arène/Panthéon, Guesser 79 maps + mode Spécial, Bomb création/lancer/explosion ; trancher §7 du plan Skull King (nom, extensions, score, règles ambiguës, migration Prisma, `pixi.js`, droits/assets, classement) puis lots L1/L2 ; corriger le diff CSS volumineux de #1910 si une relecture fine est demandée.
 
+
 ## Session 30/12/2026 — **Sorts de classe : snapshot client complet (`spell_variants` + Passe F 1-20), fin de DofusDB pour les sorts** — branche `feat/sorts-classes-snapshot-client`
 
 > **Demande user** : « go » après explication du reste connu (grimoires de classe encore DofusDB faute de `spell_variants` dans le snapshot).
@@ -30,6 +41,7 @@
 > **Preuves** : tests ciblés 12 fichiers / 102 verts (+ nouveaux `class-spells-snapshot`, `class-spells-client-mode`), `tsc` 0, eslint ciblé 0 erreur ; validation snapshot réel 3.8.4.9 : 20 grimoires × 44 = 880 sorts, 0 invalide.
 > **Reste / ops** : PR → CI → merge `dev` → `deploy-beta <sha7>` → `python -m client_siphon sync` (pousse le snapshot 3.8.4.9 à 38 datasets) → `game-reconcile beta --apply f` (écrit les 20 grimoires) ; contrôle onglet Sorts bêta.
 
+
 ## Session 30/12/2026 — **Fiche objet Encyclopédie : « Prix de base » (plus de faux prix PNJ) + onglets dynamiques Recette/Utilisation** — branche `fix/encyclopedie-prix-recettes`
 
 > **Demandes user** : captures « Ailes du Chaos » (PRIX PNJ 20 000 kamas sur un équipement) et « Aile de Larve de Koutoulou » (onglet Recette vide alors que la ressource entre dans 30 recettes) — « ça n'a pas de sens ».
@@ -37,6 +49,7 @@
 > **Fait** : helper pur `encyclopedia-detail-tabs.ts` (`buildEncyclopediaDetailTabs`) — onglets dynamiques : `Obtention`, `Fabrication` (si recette), `Utilisée dans (N)` (si ingrédient), `Achat / Échange PNJ` (si PNJ) ; fiche : « Prix de base » + explication au survol, catégorie traduite (`Équipements`…), lien direct « N recettes » vers l'onglet, suppression de l'onglet Recette vide ; `ItemSearchPanel`/`GameDataChangeLogModal`/`game-data-changelog-discord` alignés sur « Prix de base » ; page sans `DETAIL_TABS`.
 > **Preuves** : 5 fichiers / 61 tests ciblés verts (`encyclopedia-detail-tabs`, `encyclopedia-obtention`, `ressources-retours-public`, `ressources-gouache`, `game-data-changelog-discord`), `tsc` 0, eslint ciblé 0 erreur.
 > **Reste / ops** : PR → CI → merge `dev` → `deploy-beta <sha7>` ; contrôle visuel bêta des deux fiches ; si le produit préfère masquer complètement la valeur de base, décision à prendre (le champ reste disponible en base).
+
 ## Session 30/12/2026 — **Copilote vagues 3-4 : index statique navigateur, mutualisation, cache public court, métriques anonymes** — branche `feat/copilot-v3-v4`
 
 > **Demandes user** : « fait 3 et 4, all good pour le VPS ? » — index local côté navigateur puis charge/durcissement sans nouveau service.
@@ -44,15 +57,3 @@
 > **Fait** : `static-index.ts` (construction déterministe, sanitize fail-closed sur permission inconnue, recherche locale préfixe/accents/fautes filtrée par flags `canView*`, `href` internes `{guildId}`) + `scripts/build-search-index.ts` (`predev`/`prebuild`, `public/search-index/` ignoré) + `static-index-client.ts` (Cache Storage, manifeste sans cache, échec silencieux) + section « Résultats instantanés » dans Ctrl+K ; `coalesce.ts` (recherches simultanées identiques), `public-cache.ts` (cache 5 min limité à `gameData`/`almanax`, clé requête normalisée + guilde + permissions + date, jamais `degraded`), `metrics.ts` (compteurs par domaine, jamais requête/user/guilde) branchés dans la route ; skill `copilote-recherche`, plan et ROADMAP mis à jour.
 > **Preuves** : 21 fichiers / 238 tests recherche verts (dont `search-static-index`, `search-static-index-client`, `search-wave4`, cache public/privé route), `tsc` 0, eslint ciblé 0, `harness-config` 20/20, générateur : 2 300 entrées ; suite complète locale **1 172 fichiers / 11 699 tests verts**.
 > **Reste / ops** : PR → CI → merge `dev` → `deploy-beta <sha7>` (un seul déploiement à la fois) ; contrôle bêta Ctrl+K (suggestions instantanées donjons/quêtes/commandes, latence) ; vague 5 sémantique on-device optionnelle.
-
-## Session 30/12/2026 — **Audit VPS/charge + 5 lots parallèles (sauvegardes, compose/ops, perf publique, Encyclopédie, dashboard) + F2 Almanax client cadré** — branches `fix/ops-backups-restore`, `fix/ops-compose-hardening`, `fix/perf-public-loaders`, `fix/perf-encyclopedie`, `fix/perf-dashboard`, `hotfix/redis-healthcheck`
-
-> **Demandes user** : « audit, cutting edge pour que notre VPS soit en meilleur forme possible tout le temps, long terme » ; « parallélise le travail pour pas casser les autres travaux en cours » ; puis « Almanax : sortir DofusDude avec le client ».
-> **Mesures** : audit 3 volets (infra, perf app, sécurité/résilience) + bêta RO : TTFB `/` 0,18 s, guide 0,52 s, `/bestiaire` 1,46 s ; pages publiques toujours `private, no-store` + `Set-Cookie` ; Almanax 2 fetch externes séquentiels jusqu'à 8 s ; filtre Encyclopédie scan 25 000 lignes ; client 3.8.4.9 : `almanaxcalendars` 376 entrées / 632 motifs de dates couvrant 365/365 et 366/366 jours, 14 catégories, 12 zodiaques (offrande déduite de `objectiveId` → `quest_objectives` params).
-> **Fait** : PR #1894 sauvegardes/restauration durcies (env strict, umask/600, rétention par env, `backup_db`/`restore_db`/`restore-drill` : âge 36 h, écarts 20 %, `ON_ERROR_STOP=1`, exporter refusé) ; #1895 compose/ops (plus de `docker volume prune`, `flock` par env + timeouts/alertes `maintenance.sh`, Caddy plafonné, Redis healthcheck, `depends_on: service_healthy`, `stop_grace_period`, tuning Postgres, SSH/UFW/fail2ban/sysctl, `check-hardening.sh` assertions) ; #1896 cache Almanax borné + proxy différé 700 ms + `React.cache` loaders publics ; #1897 index inverse caractéristiques + facettes single-flight + fiche objet parallélisée (cache erreur désactivé, lots bornés) ; #1898 dashboard parallélisé/borné + dates ISO + squelettes `loading.tsx` ; #1901 hotfix sonde Redis (`redis-cli ping` → PONG|NOAUTH ; `/proc/1/cmdline` réécrit par redis-server avait mis la bêta 502) déployé avec `04e887c` (santé 200). Relecture `reviewer` + corrections appliquées. Worktrees temporaires supprimés.
-> **Preuves** : 5 PR CI vertes puis mergées (`4326147`, `88cdde1`, `86f8f84`, `6efd433`, `04e887c`), hotfix `e98ed29` ; `Verify & Build` + `Build & Push` verts sur `04e887c` ; bêta `04e887c` tous conteneurs healthy `/api/health` 200.
-> **Reste / ops** : côté humain appliquer `sudo ./scripts/setup_security_updates.sh`, `sudo ./scripts/secure_vps.sh`, `./scripts/check-hardening.sh`, paquets `-updates` + reboot éventuel, vérifier accès SSH 2222 ; sauvegarde chiffrée des volumes `private_uploads` à cadrer ; P2 cache public/PPR + P3 CDN/WAF (`PERF-WEB.md` §6) et tests de charge k6 ; lot F2 Almanax client (adaptateurs `almanax*` outil privé + snapshot + résolveur local).
-
-
-
-

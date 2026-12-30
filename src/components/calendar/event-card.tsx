@@ -3,6 +3,8 @@
 import Image from "next/image";
 import { getDisplayName } from "@/lib/display-name";
 import { eventThumbnailUrl } from "@/lib/calendar-event-visual";
+import { KRALAMOURE_ICON_PATH } from "@/lib/calendar-event-images";
+import { kralamoureParticipantsCount } from "@/lib/kralamoure-event";
 
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
@@ -101,7 +103,7 @@ export function EventCard({
     // (miroirs : effectif du groupe d'origine).
     const displayAttendeeCount = mirror?.memberCount
         ?? (isKralamoure
-            ? (eventMetadata?.metamobParticipantsCount || attendeesGoing.length)
+            ? kralamoureParticipantsCount(eventMetadata)
             : (event.participants?.length || 0));
 
     // View: List (Horizontal Row)
@@ -123,7 +125,7 @@ export function EventCard({
                         <Badge variant="outline" className={cn("h-5 px-1.5 text-caption font-medium border-0", theme.bg, theme.color)}>
                             {isKralamoure ? (
                                 // eslint-disable-next-line @next/next/no-img-element
-                                <img src="/assets/calendar/kralamoure.webp" alt="Kralamoure" className="mr-1 h-3.5 w-3.5 object-contain inline-block" />
+                                <img src={KRALAMOURE_ICON_PATH} alt="Kralamoure" className="mr-1 h-3.5 w-3.5 object-contain inline-block" />
                             ) : (
                                 <DofusUiIcon name={theme.picto} size={14} className="mr-1" />
                             )}
@@ -140,7 +142,7 @@ export function EventCard({
                     <div className="flex items-center gap-4 text-xs text-muted-foreground">
                         <div className="flex items-center gap-1.5">
                             <Users className="h-3.5 w-3.5 text-muted-foreground" />
-                            <span>{attendeeCount}{event.maxParticipants ? ` / ${event.maxParticipants}` : ""} participants</span>
+                            <span>{displayAttendeeCount}{event.maxParticipants ? ` / ${event.maxParticipants}` : ""} participants</span>
                         </div>
                         {mirror && (mirror.classes ?? []).length > 0 && (
                             <div className="flex items-center gap-1">
@@ -238,7 +240,7 @@ export function EventCard({
                                 <CheckCircle2 className="w-4 h-4 mr-2 text-success" />
                             ) : isKralamoure ? (
                                 // eslint-disable-next-line @next/next/no-img-element
-                                <img src="/assets/calendar/kralamoure.webp" alt="Kralamoure" className="w-4 h-4 mr-2 object-contain inline-block" />
+                                <img src={KRALAMOURE_ICON_PATH} alt="Kralamoure" className="w-4 h-4 mr-2 object-contain inline-block" />
                             ) : (
                                 <DofusUiIcon name={theme.picto} size={16} className="mr-2" />
                             )}

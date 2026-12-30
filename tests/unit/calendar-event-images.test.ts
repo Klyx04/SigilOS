@@ -18,6 +18,7 @@ import path from "node:path";
 import {
     CALENDAR_FALLBACK_IMAGE,
     EVENT_IMAGES,
+    KRALAMOURE_ICON_PATH,
     KRALAMOURE_IMAGE_PATH,
     RAID_IMAGES,
     eventIllustrationRef,
@@ -126,9 +127,10 @@ describe("calendar-event-images — illustration réelle (donjon / titan)", () =
         expect(isKralamoureEvent("EVENT_GUILD")).toBe(false);
     });
 
-    it("sert l'illustration réelle du donjon Kralamoure (pas le visuel générique)", () => {
-        expect(KRALAMOURE_IMAGE_PATH).toBe("/game-data/dungeons/antre-du-kralamoure-g-ant.webp");
-        expect(existsSync(path.join(ROOT, `public${KRALAMOURE_IMAGE_PATH}`))).toBe(true);
+    it("sert l'asset officiel du Kralamoure (monstre 423) partout, pas le visuel générique", () => {
+        expect(KRALAMOURE_ICON_PATH).toBe("/api/assets-dofus/monsters/423");
+        expect(KRALAMOURE_IMAGE_PATH).toBe(KRALAMOURE_ICON_PATH);
+        expect(resolveEventImagePath("KRALAMOURE")).toBe(KRALAMOURE_ICON_PATH);
     });
 });
 

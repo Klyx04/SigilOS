@@ -9,7 +9,7 @@ import { revalidatePath } from "next/cache";
 import { updateChannelMessage, sendChannelMessage, fetchChannel, createForumPost } from "@/server/discord";
 import { getAppBaseUrl } from "@/lib/utils";
 import { getDofusWeek } from "@/lib/date-utils";
-import { resolveEventImageFile } from "@/lib/calendar-event-images";
+import { resolveEventImageUrl } from "@/lib/calendar-event-images";
 import { discordIdKind, isDiscordSnowflake, isOutboxMessageId } from "@/lib/discord-ids";
 import { messageHasCustomId } from "@/lib/discord-components";
 import { buildClassDispatchFields, buildClassSelectRow, type DispatchEntry } from "@/server/discord-class-dispatch";
@@ -583,10 +583,10 @@ export async function publishDiscordEvent(guildId: string, eventId: string) {
         }
 
         const typeConfig = EVENT_CONFIG[event.type] || { emoji: "📅", color: 0x9333ea, label: event.type };
-        // Visuel du raid selon `metadata.raidType` (Gigalodon / Jardins Éternels).
-        const imageName = resolveEventImageFile(event.type, event.metadata);
+        // Visuel du raid selon `metadata.raidType` (Gigalodon / Jardins Éternels),
+        // ou asset officiel du monstre pour un Kralamoure.
         const publicUrl = getAppBaseUrl();
-        const imageUrl = `${publicUrl}/assets/calendar/${imageName}`;
+        const imageUrl = resolveEventImageUrl(event.type, event.metadata, publicUrl);
 
         // Fetch Mentions from metadata
         const mentionRoleIds: string[] = meta?.mentionRoleIds || [];
@@ -883,9 +883,8 @@ export async function refreshDiscordEventEmbed(guildId: string, eventId: string)
 
         const typeConfig = EVENT_CONFIG[event.type] || { emoji: "📅", color: 0x9333ea, label: event.type };
         // Même résolution que la publication : un PATCH ne doit jamais changer le visuel.
-        const imageName = resolveEventImageFile(event.type, event.metadata);
         const publicUrl = getAppBaseUrl();
-        const imageUrl = `${publicUrl}/assets/calendar/${imageName}`;
+        const imageUrl = resolveEventImageUrl(event.type, event.metadata, publicUrl);
 
         // Fetch Missions
         const meta = event.metadata as any;

@@ -65,7 +65,8 @@ import { DjPostDetailModal } from "@/components/dungeon-finder/DjPostDetailModal
 import { SongesRunDetailModal } from "@/components/songes/SongesRunDetailModal";
 import { getDjPostById, type DjPostWithDetails } from "@/server/actions/dungeon-finder-actions";
 import { getDreamRunById } from "@/server/actions/songes/dream-run-actions";
-import { resolveEventImagePath } from "@/lib/calendar-event-images";
+import { KRALAMOURE_ICON_PATH, resolveEventImagePath } from "@/lib/calendar-event-images";
+import { kralamoureParticipantsCount } from "@/lib/kralamoure-event";
 import { calendarEventTheme } from "@/lib/calendar-event-theme";
 import { expeditionModeLabel } from "@/lib/mission-payloads";
 import { PseudoChip } from "@/components/shared/pseudo-chip";
@@ -621,7 +622,7 @@ export function EventDetailModal({
 
     // SaaS 2026: Live count calculation
     const isKrala = isDirectKralamoure || isImportedKralamoure;
-    const cachedCount = isKrala ? (eventMetadata?.metamobParticipantsCount || 0) : 0;
+    const cachedCount = isKrala ? kralamoureParticipantsCount(eventMetadata) : 0;
     const displayCount = registeredCount > 0 ? registeredCount : cachedCount;
 
     // #179 — la copie des pseudos est UNITAIRE (voir `PseudoChip` dans `ParticipantRow`) :
@@ -739,7 +740,7 @@ export function EventDetailModal({
                                 >
                                     {event.type === "KRALAMOURE" ? (
                                         // eslint-disable-next-line @next/next/no-img-element
-                                        <img src="/assets/calendar/kralamoure.webp" alt="Kralamoure" className="h-full w-full object-contain p-1.5" />
+                                        <img src={KRALAMOURE_ICON_PATH} alt="Kralamoure" className="h-full w-full object-contain p-1.5" />
                                     ) : isRaid ? (
                                         <Image
                                             src={resolveEventImagePath(event.type, eventMetadata)}
@@ -1044,11 +1045,13 @@ export function EventDetailModal({
                                 </div>
                             )}
 
-                            <PostDatePollSection
-                                guildId={guildId}
-                                sourceType="CALENDAR_EVENT"
-                                sourceId={event.id}
-                            />
+                            {!isKrala && (
+                                <PostDatePollSection
+                                    guildId={guildId}
+                                    sourceType="CALENDAR_EVENT"
+                                    sourceId={event.id}
+                                />
+                            )}
 
                             {/* ========== MIROIR DJ / SONGES (R1) ========== */}
                             {mirrorDetail && (

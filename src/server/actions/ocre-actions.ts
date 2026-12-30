@@ -52,6 +52,7 @@ import {
     type QuestSettings,
 } from "@/lib/metamob-client";
 import { decrypt } from "@/lib/encryption";
+import { resolveMetamobServer } from "@/lib/metamob-servers";
 import { internalDofusDbImageUrl, normalizeDofusAssetStoredUrl } from "@/lib/dofus-image-url";
 import { metamobQueue } from "@/lib/queue/metamob-queue";
 import { redis } from "@/lib/redis";
@@ -1381,17 +1382,6 @@ export async function getGuildExchangeMap(
 // KRALAMOURE EVENTS
 // -----------------------------------------------------------------------------
 
-const DOFUS_TO_METAMOB_SERVER: Record<string, number> = {
-    "295": 401, // Draconiros
-    "48": 401,  // Draconiros (Unity)
-    "291": 402, // Imagiro
-    "292": 403, // Orukam
-    "290": 404, // Tal Kasha
-    "293": 405, // Tylezia
-    "294": 406, // Hell Mina
-    "50": 407,  // Ombre
-};
-
 /**
  * Get upcoming Kralamoure events for the guild's server.
  */
@@ -1413,13 +1403,15 @@ export async function getGuildKralamoureEvents(
             select: { metamobApiKey: true, metamobServerId: true }
         });
 
-        // PRIORITY 2: Default server (Mapping Dofus ID -> Metamob ID)
+        // PRIORITY 2: Serveur configuré pour la guilde (source de vérité)
         const guildConfig = await db.guildConfig.findFirst({
             where: { discordGuildId: guildId },
-            select: { dofusServerId: true },
+            select: { dofusServerId: true, dofusServerName: true },
         });
-
-        const guildDefaultServerId = guildConfig?.dofusServerId ? DOFUS_TO_METAMOB_SERVER[guildConfig.dofusServerId] : undefined;
+        const guildServer = resolveMetamobServer({
+            dofusServerId: guildConfig?.dofusServerId,
+            dofusServerName: guildConfig?.dofusServerName,
+        });
 
         // PRIORITY 3: Any member with a server ID (Fallback)
         const memberWithServer = await db.userProfile.findFirst({
@@ -1439,7 +1431,13 @@ export async function getGuildKralamoureEvents(
             decryptStoredKey(memberWithServer?.metamobApiKey) ||
             undefined;
 
-        const serverId = currentUser?.metamobServerId || guildDefaultServerId || memberWithServer?.metamobServerId || undefined;
+        // Le serveur de la guilde prime ; le serveur personnel du membre ne sert
+        // que de repli si la guilde n'a pas de serveur mappé.
+        const serverId =
+            guildServer?.id ||
+            currentUser?.metamobServerId ||
+            memberWithServer?.metamobServerId ||
+            undefined;
 
         const events = await getKralamoureEvents({
             guildApiKey,

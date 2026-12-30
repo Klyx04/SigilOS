@@ -58,7 +58,14 @@ export function resolveEventImageFile(type: string, metadata?: unknown): string 
 
 /** Chemin public (Next) de ce visuel — pour les `<img>` du dashboard. */
 export function resolveEventImagePath(type: string, metadata?: unknown): string {
+    if (isKralamoureEvent(type, metadata)) return KRALAMOURE_ICON_PATH;
     return `/assets/calendar/${resolveEventImageFile(type, metadata)}`;
+}
+
+/** URL absolue d'un visuel d'événement (embeds Discord) — même règle que le dashboard. */
+export function resolveEventImageUrl(type: string, metadata: unknown, baseUrl: string): string {
+    const base = baseUrl.replace(/\/+$/, "");
+    return `${base}${resolveEventImagePath(type, metadata)}`;
 }
 
 /**
@@ -74,12 +81,12 @@ export function raidImagePath(raidType: "gigalodon" | "jardin"): string {
 // ---------------------------------------------------------------------------
 
 /**
- * Illustration réelle du Kralamoure : le donjon « Antre du Kralamoure Géant ».
- * Mesuré en base le 04/11/2026 — `Dungeon.imageUrl` porte exactement ce chemin
- * (c'est l'asset servi par la bêta). Le visuel générique `event-kralamoure.webp`
- * reste le repli du type.
+ * Visuel du Kralamoure : **asset officiel du monstre 423** servi par le proxy
+ * interne, partout (fiche, cartes, header, calendrier, embeds). Remplace
+ * l'ancienne icône `kralamoure.webp` et le visuel de donjon pour l'événement.
  */
-export const KRALAMOURE_IMAGE_PATH = "/game-data/dungeons/antre-du-kralamoure-g-ant.webp";
+export const KRALAMOURE_ICON_PATH = "/api/assets-dofus/monsters/423";
+export const KRALAMOURE_IMAGE_PATH = KRALAMOURE_ICON_PATH;
 
 /** Nature de la fiche dont il faut lire l'illustration réelle. */
 export type EventIllustrationKind = "dungeon" | "titan";

@@ -5,8 +5,10 @@ import { auth } from "@/auth";
 import { redis } from "@/lib/redis";
 import { logger } from "@/lib/logger";
 
-import { getKralamoureEvents, getKralamoureEventDetails, MetamobApiError } from "@/lib/metamob-client";
+import { getKralamoureEventDetails } from "@/lib/metamob-client";
 import { decrypt } from "@/lib/encryption";
+import { getMetamobServerName, resolveMetamobServer } from "@/lib/metamob-servers";
+import { syncGuildKralamoureEvents } from "@/server/kralamoure-events";
 import {
     KRALAMOURE_IMAGE_PATH,
     eventIllustrationRef,
@@ -90,7 +92,7 @@ export async function getUpcomingGuildEvents(guildId: string, limit = 5): Promis
 
         const guildConfig = await db.guildConfig.findUnique({
             where: { discordGuildId: guildId },
-            select: { id: true }
+            select: { id: true, dofusServerId: true, dofusServerName: true }
         });
         if (!guildConfig) return [];
 
@@ -103,6 +105,58 @@ export async function getUpcomingGuildEvents(guildId: string, limit = 5): Promis
         });
 
     const now = new Date();
+
+    // Serveur de la guilde d'abord (le module Ocre vit par membre, mais les
+    // ouvertures importées dans le calendrier suivent le serveur de la guilde).
+    const configuredServer = resolveMetamobServer({
+        dofusServerId: guildConfig.dofusServerId,
+        dofusServerName: guildConfig.dofusServerName,
+    });
+    const fallbackServerId = userProfile?.metamobServerId ?? null;
+    const kralaServer = configuredServer ?? (
+        fallbackServerId
+            ? { id: fallbackServerId, name: getMetamobServerName(fallbackServerId) ?? "Serveur" }
+            : null
+    );
+
+    // 3. Synchroniser / importer les ouvertures Kralamoure du serveur de la guilde
+    //    avant de lire les événements (le compteur affiché doit être le même que la fiche).
+    let kralaEvents: any[] = [];
+    if (kralaServer) {
+        // 🔑 La clé API est **chiffrée en base** : envoyée brute, elle fait répondre
+        // « Erreur 400 de l'API » (mesure Sentry du 09/11/2026, `JAVASCRIPT-NEXTJS-2N`).
+        // Même règle que `getMyOcreProgress` : on déchiffre, sinon pas d'en-tête.
+        let apiKey = userProfile?.metamobApiKey
+            ? (decrypt(userProfile.metamobApiKey) || undefined)
+            : undefined;
+        if (!apiKey) {
+            const memberWithKey = await db.userProfile.findFirst({
+                where: { guildId: guildConfig.id, metamobApiKey: { not: null }, status: "ACTIVE" },
+                select: { metamobApiKey: true },
+                orderBy: { metamobLastSync: "desc" },
+            });
+            apiKey = memberWithKey?.metamobApiKey
+                ? (decrypt(memberWithKey.metamobApiKey) || undefined)
+                : undefined;
+        }
+
+        try {
+            const sync = await syncGuildKralamoureEvents({
+                guildId: guildConfig.id,
+                serverId: kralaServer.id,
+                serverName: kralaServer.name,
+                guildApiKey: apiKey,
+                from: now.toISOString().slice(0, 10),
+                now,
+            });
+            kralaEvents = sync.events;
+        } catch (err) {
+            // Configuration utilisateur (clé absente/invalide) ou amont indisponible :
+            // ce n'est PAS une panne du produit → `warn` (docker logs), hors Sentry.
+            logger.warn("[getUpcomingGuildEvents] Failed to fetch Kralamoure events:", err);
+            kralaEvents = [];
+        }
+    }
 
     // 2. Fetch Internal Guild Events
     const dbEventsPromise = db.guildEvent.findMany({
@@ -125,44 +179,6 @@ export async function getUpcomingGuildEvents(guildId: string, limit = 5): Promis
         }
     });
 
-    // 3. Fetch Kralamoure Events (if user has a server configured)
-    let kralaEvents: any[] = [];
-    if (userProfile?.metamobServerId) {
-        const cacheKey = `krala:events:${userProfile.metamobServerId}`;
-        // 🔑 La clé API est **chiffrée en base** : envoyée brute, elle fait répondre
-        // « Erreur 400 de l'API » (mesure Sentry du 09/11/2026, `JAVASCRIPT-NEXTJS-2N`).
-        // Même règle que `getMyOcreProgress` : on déchiffre, sinon pas d'en-tête.
-        const apiKey = userProfile.metamobApiKey
-            ? (decrypt(userProfile.metamobApiKey) || undefined)
-            : undefined;
-        
-        try {
-            // Check Redis cache first (short TTL: 60s)
-            const cached = await redis.get(cacheKey);
-            if (cached) {
-                kralaEvents = JSON.parse(cached);
-            } else {
-                const results = await getKralamoureEvents({
-                    serverId: userProfile.metamobServerId,
-                    from: now.toISOString().slice(0, 10),
-                    guildApiKey: apiKey
-                });
-                
-                if (results) {
-                    kralaEvents = results;
-                    await redis.set(cacheKey, JSON.stringify(kralaEvents), "EX", 60).catch(() => {});
-                }
-            }
-        } catch (err) {
-            // Configuration utilisateur (clé absente/invalide) ou amont indisponible :
-            // ce n'est PAS une panne du produit → `warn` (docker logs), hors Sentry.
-            logger.warn("[getUpcomingGuildEvents] Failed to fetch Kralamoure events:", err);
-            kralaEvents = [];
-            // Cache négatif court : évite de retenter (et de logguer) à chaque rendu.
-            await redis.set(cacheKey, JSON.stringify([]), "EX", 60).catch(() => {});
-        }
-    }
-
     const dbEvents = await dbEventsPromise;
 
     // 4. Normalize & Merge
@@ -173,8 +189,8 @@ export async function getUpcomingGuildEvents(guildId: string, limit = 5): Promis
             title: e.title,
             startDate: e.startDate.toISOString(),
             type: e.type,
-            participantsCount: ((e.type as any) === "KRALAMOURE" || meta?.isKralamoure) 
-                ? (meta?.metamobParticipantsCount || e._count.participants) 
+            participantsCount: ((e.type as any) === "KRALAMOURE" || meta?.isKralamoure)
+                ? (meta?.metamobParticipantsCount ?? e._count.participants)
                 : e._count.participants,
             metadata: e.metadata ?? undefined,
         };
@@ -290,17 +306,22 @@ export async function getExternalKralamoureDetails(kralaId: number, guildId: str
         select: { metamobApiKey: true }
     });
 
-    let apiKey = userProfile?.metamobApiKey;
-    let keySource = userProfile?.metamobApiKey ? "user" : "none";
+    let apiKey = userProfile?.metamobApiKey
+        ? (decrypt(userProfile.metamobApiKey) || undefined)
+        : undefined;
+    let keySource = apiKey ? "user" : "none";
 
     // Fallback: grab any guild member's key if we still have none
     if (!apiKey) {
         const anyMemberWithKey = await db.userProfile.findFirst({
             where: { guildId: ctx.guildId, metamobApiKey: { not: null }, status: "ACTIVE" },
             select: { metamobApiKey: true },
+            orderBy: { metamobLastSync: "desc" },
         });
-        apiKey = anyMemberWithKey?.metamobApiKey;
-        keySource = anyMemberWithKey ? "fallback-member" : "none";
+        apiKey = anyMemberWithKey?.metamobApiKey
+            ? (decrypt(anyMemberWithKey.metamobApiKey) || undefined)
+            : undefined;
+        keySource = apiKey ? "fallback-member" : "none";
     }
 
     // Diagnostic de résolution de la clé : `debug` (dev uniquement). Le chemin

@@ -281,6 +281,11 @@ describe("annuaire PNJ — règles pures", () => {
             { type: "npc", name: "Wogew l'hewmite", npcId: 196 },
         ]);
         expect(enrichRushActivityTags(index, [], [999999])).toEqual([]);
+        // Un tag déjà lié garde son id (jamais réécrit par une résolution par nom).
+        expect(enrichRushActivityTags(index, [{ type: "npc", name: "Mériana", npcId: 447 }], []))
+            .toEqual([{ type: "npc", name: "Mériana", npcId: 447 }]);
+        // Séquence sans tags ni quête : aucun faux PNJ.
+        expect(enrichRushActivityTags(index, undefined, undefined)).toEqual([]);
 
         const ambiguous = buildNpcCatalog({
             npcs: [

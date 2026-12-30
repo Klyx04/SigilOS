@@ -223,7 +223,7 @@ describe("getWorldNpcMarkers / getMapTileNpcs — actions serveur", () => {
         });
     });
 
-    it("valide les entrées et refuse un guildId non membre hors mode public", async () => {
+    it("valide les entrées et contrôle le membre pour un guildId non public (lien interne)", async () => {
         expect((await getWorldNpcMarkers({ worldId: 0 })).success).toBe(false);
         expect((await getWorldNpcMarkers({ worldId: 1000 })).success).toBe(false);
         expect((await getWorldNpcMarkers({ worldId: "x" as unknown as number })).success).toBe(false);
@@ -253,7 +253,7 @@ describe("câblage écrans — calque PNJ et Rush", () => {
         expect(map).toContain("PNJ ({npcMarkerAtPosition.count})");
 
         const core = read("src/components/worldmap/leaflet-map-core.tsx");
-        expect(core).toContain("npcMarkers?: any[]");
+        expect(core).toContain("npcMarkers?: NpcMapMarker[]");
         expect(core).toContain("getNpcMarkerIcon(marker.count)");
         expect(core).toContain("onSelectNpcTile?.(marker)");
 

@@ -13,6 +13,7 @@ import { resolveZoneLabelFrame, zoneNameKey } from '@/lib/zone-label';
 import { HarvestRouteOverlay } from './harvest-route-overlay';
 import { SecretPassagesOverlay } from './secret-passages-overlay';
 import { cn } from '@/lib/utils';
+import type { NpcMapMarker } from '@/lib/worldmap-npcs';
 
 // -------------------------------------------------------------------------------------
 // CRS sur mesure : mappe les zooms Leaflet sur les échelles Dofus (1, 0.8, 0.6...)
@@ -1498,8 +1499,8 @@ interface LeafletMapCoreProps {
     onToggleHarvestStep?: (stepIdx: number) => void;
     showPassages?: boolean;
     /** Calque PNJ : marqueurs compacts par tuile (voir `@/lib/worldmap-npcs`). */
-    npcMarkers?: any[];
-    onSelectNpcTile?: (marker: any) => void;
+    npcMarkers?: NpcMapMarker[];
+    onSelectNpcTile?: (marker: NpcMapMarker) => void;
     onOpenZoneDetails?: (pos?: { x: number; y: number; mapId?: number; subAreaId?: number }) => void;
     isOverlay?: boolean;
     /**
@@ -1932,7 +1933,7 @@ export default function LeafletMapCore(props: LeafletMapCoreProps) {
                 })}
 
                 {/* 6bis. PNJ markers (calque PNJ, uniquement si pas mini-map) */}
-                {!isMiniMap && npcMarkers && npcMarkers.map((marker: any) => {
+                {!isMiniMap && npcMarkers && npcMarkers.map((marker) => {
                     const px = activeWorld.origineX + marker.x * activeWorld.mapWidth + activeWorld.mapWidth / 2;
                     const py = activeWorld.origineY + marker.y * activeWorld.mapHeight + activeWorld.mapHeight / 2;
                     return (

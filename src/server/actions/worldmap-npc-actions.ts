@@ -10,8 +10,9 @@
  *    marchand) pour le panneau de la carte.
  *
  * Aucune donnée de guilde n'est lue ni renvoyée : comme `getMapTileQuests`, un `guildId`
- * hors mode public est contrôlé (fail-closed) uniquement pour le lien interne. Les
- * entrées sont bornées par Zod et les réponses par `worldmap-npcs.ts`.
+ * hors mode public déclenche le contrôle de membre (lien interne) ; `isPublic` est une
+ * indication d'appel, les données servies restant strictement publiques. Les entrées
+ * sont bornées par Zod et les réponses par `worldmap-npcs.ts`.
  */
 
 import { z } from "zod";
@@ -73,8 +74,11 @@ type ActionResponse<T> = { success: boolean; error?: string; data?: T };
 
 /** Index worldmap mémoïsé par objet (getWorldmapData recharge déjà au changement de mtime). */
 const tileIndexCache = new WeakMap<object, QuestTileIndex>();
-/** Tuiles PNJ mémoïsées par catalogue (et par monde) : le catalogue change rarement. */
-const worldTilesCache = new WeakMap<NpcCatalogIndex, Map<number, NpcMapTile[]>>();
+/**
+ * Tuiles PNJ mémoïsées par index de carte (donc invalidées quand `worldmap.json`
+ * change) puis par monde ; l'index dérive du catalogue courant du snapshot.
+ */
+const worldTilesCache = new WeakMap<QuestTileIndex, Map<number, NpcMapTile[]>>();
 
 function getWorldmapTileIndex(): QuestTileIndex | null {
     const data = getWorldmapData();
@@ -88,10 +92,10 @@ function getWorldmapTileIndex(): QuestTileIndex | null {
 }
 
 function getWorldTiles(catalog: NpcCatalogIndex, mapIndex: QuestTileIndex, worldId: number): NpcMapTile[] {
-    let byWorld = worldTilesCache.get(catalog);
+    let byWorld = worldTilesCache.get(mapIndex);
     if (!byWorld) {
         byWorld = new Map();
-        worldTilesCache.set(catalog, byWorld);
+        worldTilesCache.set(mapIndex, byWorld);
     }
     let tiles = byWorld.get(worldId);
     if (!tiles) {

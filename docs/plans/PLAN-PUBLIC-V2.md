@@ -4,7 +4,7 @@ description: Refonte publique V2 — landing (hiérarchie visuelle, overlays, Di
 
 # 🛠️ Refonte publique V2 — landing, `/boss`, `/bestiaire`, annuaire & Discord
 
-> **Statut : Lots A et C livrés** — Lot A `/boss` V2 le 30/12/2026, Lot C (landing V2, 7 visuels originaux, overlays, Communauté) le 20/12/2026 — lots B/D/E à venir.
+> **Statut : Lots A, B et C livrés** — Lot A `/boss` V2 (+ correctif cartes lisibles) et Lot B `/bestiaire` V2 le 30/12/2026, Lot C (landing V2, 7 visuels originaux, overlays, Communauté) le 20/12/2026 ; overlay Encyclopédie habillé en Gouache compacte (30/12) — lots D/E à venir.
 > **Hors périmètre (plans dédiés, 21/12/2026)** : guides autonomes / DofusPlanet → `PLAN-GUIDES-AUTONOMES.md` ; stats membre / vocal / entraide / essai → `PLAN-STATS-MEMBRE.md` ; dashboard Gouache → `docs/plans/PERF-WEB.md` + rang 66.
 > Mesures prises sur la bêta `00c0ca0`, Chrome 1440×900, 20/12/2026.
 > Décisions user : `/boss` et `/bestiaire` trop lourds et mal câblés (Duffus plus propre) ; pas de mise en
@@ -115,7 +115,7 @@ Conditions réseau locales rapides : sur mobile, ces volumes se paient directeme
 ## 8. Lots proposés (itération suivante)
 
 1. **Lot A — `/boss` V2** : ✅ **livré 30/12/2026** — périmètre boss/donjons seul, filtres URL, pagination 48, cartes Gouache, i18n, `ItemList`/noindex ; verrou `boss-catalog-v2` + `seo-horizon-indexation`, `sitemap-runtime-db`, `boss-fiche-tabs-parite` préservés.
-2. **Lot B — `/bestiaire` V2** : vues Créatures/Familles, pagination serveur, filtres Gouache, suppression `sr-only`, i18n ; adapter `bestiary-hub-cache`, `seo-horizon-indexation`, `sitemap-runtime-db`.
+2. **Lot B — `/bestiaire` V2** : ✅ **livré 30/12/2026** — `src/lib/bestiary-catalog.ts` pur (familles → créatures, filtres recherche normalisée/niveau/famille/documentées, tri, pagination 60, URL) ; page serveur (`?vue=creatures|familles`, pagination 60, vue Familles clic = Créatures filtrées, `noindex, follow` filtré, canonical, JSON-LD conservé) ; barre `bestiary-filters.tsx` sans données monstres (MonsterFamilyFilter + FilterDropdown niveau/tri + onglets) ; cartes `bestiary-monster-card.tsx` (Link indexable / bouton JS noindex, sprite lazy 64 px) ; `bestiary-hub-client.tsx` supprimé ; index documenté compact souligné (tous les liens SSR conservés) ; CSS `.da-bestiaire-*` ; i18n FR/EN ; verrou `bestiaire-catalog-v2` + gardes `bestiaire-index-documente`, `bestiary-hub-cache`, `seo-assainissement-2027`, `monster-fiche-locale` conservées.
 3. **Lot C — Landing V2 + Discord + Overlays** : ✅ **livré 20/12/2026** — hero carte illustrée + 7 visuels WebP originaux + section Overlays + popover « Communauté » ; verrous `landing-wakfu` et `landing-discord-encart` adaptés.
 4. **Lot D — Annuaire `/guilds`** : visibilité par défaut, fiches minimales propres, opt-out admin, filtres/recherche, sitemap/noindex, tag visiteur ; migration additive à valider.
 5. **Lot E — finitions** : guides/légal/auth/404 en Gouache + EN, `/modules` alignée, audit Core Web Vitals.

@@ -76,6 +76,7 @@ import {
 } from "@/lib/member-roster";
 import {
     addMemberRegistryComment,
+    cancelMemberTrial,
     deleteMemberRegistryComment,
     getMemberRegistrySnapshot,
     recordMemberDeparture,
@@ -95,6 +96,7 @@ import { MemberDiscordActivity } from "./member-discord-activity";
 import { MemberRaidPresence } from "./member-raid-presence";
 import { RecruiterPicker } from "./recruiter-picker";
 import { MemberMulesEditor } from "./member-mules-editor";
+import { CancelTrialButton } from "./cancel-trial-button";
 import { MemberTrialChecklistPanel } from "./member-trial-checklist-panel";
 import { MemberWelcomeDialog } from "./member-welcome-dialog";
 import { MemberStatsPanel } from "./member-stats-panel";
@@ -501,6 +503,15 @@ export function MemberDetailDialog({
         );
     }
 
+    /**
+     * Annule l'essai (membre en stand-by, non recruté) : efface l'échéance et retire le rôle
+     * d'essai — plus d'alerte J-3 / fin d'essai, sans avoir à reprogrammer une date.
+     */
+    function handleCancelTrial() {
+        if (!row || !current.trial?.endsAt || current.trial.validated) return;
+        run(() => cancelMemberTrial(guildId, subject), "Essai annulé");
+    }
+
     function handleDeparture(isBan: boolean) {
         if (!row?.profileId) return;
         if (departureReason.trim().length < 3) {
@@ -888,6 +899,12 @@ export function MemberDetailDialog({
                                       }
                                     : undefined
                             }
+                            onCancelTrial={
+                                canEdit && current.trial?.endsAt && !current.trial.validated
+                                    ? handleCancelTrial
+                                    : undefined
+                            }
+                            cancelPending={isPending}
                         />
                     ) : detailTab === "discord" ? (
                         <div className="space-y-6">
@@ -1044,6 +1061,11 @@ export function MemberDetailDialog({
                                             <RotateCcw className="h-3.5 w-3.5" />
                                             Reprogrammer
                                         </Button>
+                                        <CancelTrialButton
+                                            displayName={current.displayName}
+                                            onConfirm={handleCancelTrial}
+                                            disabled={isPending || !current.trial?.endsAt || current.trial.validated === true}
+                                        />
                                     </div>
 
                                     {current.status === "ACTIVE" && (

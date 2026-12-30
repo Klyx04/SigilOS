@@ -1,30 +1,41 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { ChevronDown, ChevronRight, Compass, ExternalLink, Flag, MapPin } from "lucide-react";
+import { ChevronDown, ChevronRight, Compass, ExternalLink } from "lucide-react";
 import { PublicHeader } from "@/components/layout/public-header";
 import { GalacticFooter } from "@/components/layout/galactic-footer";
 import { DaWakfuFilters } from "@/components/da/DaWakfuFilters";
-import { SYLVESTRE_CHAPTERS, SYLVESTRE_COUNTS } from "@/lib/sylvestre-guide";
+import {
+    SYLVESTRE_CHAPTERS,
+    SYLVESTRE_COUNTS,
+    SYLVESTRE_DOFUS_GALLERY,
+    SYLVESTRE_TRAPS,
+} from "@/lib/sylvestre-guide";
+import { SylvestreAlignment } from "./_components/SylvestreAlignment";
+import { SylvestreDofusGallery } from "./_components/SylvestreDofusGallery";
+import { SylvestreExplainer } from "./_components/SylvestreExplainer";
 import { SylvestreTimeline } from "./_components/SylvestreTimeline";
-import { SylvestreChecklist } from "./_components/SylvestreChecklist";
 import "./sylvestre-guide.css";
+import "./sylvestre-explainer.css";
 
 /**
- * Tranche verticale du guide « La route du Dofus Sylvestre » (validation user).
- * `noindex` tant que les chapitres II à VI et le sélecteur de route ne sont pas livrés.
+ * Guide public « Dofus Sylvestre : comment l'obtenir » — langage joueur Dofus,
+ * sans jargon interne. `noindex` tant que la page n'est pas validée et mergée.
  */
 export const metadata: Metadata = {
-    title: "Dofus Sylvestre : la route complète (démonstration)",
+    title: "Dofus Sylvestre : comment l'obtenir — guide complet",
     description:
-        "Carnet de route Dofus Sylvestre : 6 chapitres, 29 étapes et 522 séquences, avec timeline interactive, progression locale et checklist avant départ.",
+        "Prérequis, ordre des quêtes, Dofus obligatoires ou facultatifs, alignement Bonta/Brâkmar et pièges : le guide complet pour obtenir le Dofus Sylvestre.",
     robots: { index: false, follow: false },
 };
 
 const HERO_STATS = [
-    { value: SYLVESTRE_COUNTS.chapters, label: "chapitres" },
-    { value: SYLVESTRE_COUNTS.steps, label: "étapes" },
-    { value: SYLVESTRE_COUNTS.sequences, label: "séquences" },
+    {
+        value: SYLVESTRE_DOFUS_GALLERY.filter((dofus) => dofus.role === "Primordial").length,
+        label: "Dofus primordiaux",
+    },
+    { value: SYLVESTRE_COUNTS.steps, label: "étapes expliquées" },
+    { value: SYLVESTRE_TRAPS.length, label: "pièges décryptés" },
 ] as const;
 
 const HERO_ROUTE_NODES = [
@@ -36,9 +47,7 @@ const HERO_ROUTE_NODES = [
     { x: 394, y: 76 },
 ] as const;
 
-export default function SylvestreGuideSlicePage() {
-    const nextChapters = SYLVESTRE_CHAPTERS.slice(1);
-
+export default function SylvestreGuidePage() {
     return (
         <div
             data-da="wakfu"
@@ -72,15 +81,15 @@ export default function SylvestreGuideSlicePage() {
                                 <span aria-current="page">Dofus Sylvestre</span>
                             </nav>
 
-                            <p className="da-landing-kicker">Carnet de route · Dofus Sylvestre</p>
+                            <p className="da-landing-kicker">Guide Dofus · Dofus Sylvestre</p>
                             <h1 id="syl-hero-title" className="syl-hero-title">
                                 <span>Dofus Sylvestre</span>
-                                <em>La route complète</em>
+                                <em>Comment l&apos;obtenir</em>
                             </h1>
                             <p className="syl-hero-lead">
-                                Six chapitres, vingt-neuf étapes et <strong>522 séquences</strong> : la carte qui te
-                                prend par la main, du premier pas à Incarnam jusqu&apos;au Dofus. Tu n&apos;as pas besoin
-                                de tout comprendre — juste de suivre la route.
+                                Les six Dofus primordiaux, l&apos;Eliocalypse, le Dofus Cauchemar, l&apos;alignement et
+                                les pièges : tout ce qu&apos;il faut comprendre pour obtenir le{" "}
+                                <strong>Dofus Sylvestre</strong>, expliqué simplement, dans l&apos;ordre où tu joues.
                             </p>
 
                             <ul className="syl-hero-stats" aria-label="Repères du guide">
@@ -93,19 +102,19 @@ export default function SylvestreGuideSlicePage() {
                             </ul>
 
                             <div className="syl-hero-actions">
-                                <a href="#chapitre-1" className="da-btn" data-variant="main">
-                                    Commencer la route
+                                <a href="#comprendre" className="da-btn" data-variant="main">
+                                    Comprendre les prérequis
                                     <ChevronDown className="h-4 w-4" aria-hidden="true" />
                                 </a>
                                 <Link href="/guides/rush-sylvestre" className="da-btn">
-                                    Ouvrir le Rush
+                                    Outil Rush (bonus)
                                     <ExternalLink className="h-4 w-4" aria-hidden="true" />
                                 </Link>
                             </div>
 
                             <p className="syl-hero-note">
-                                Tranche de validation : chapitre I jouable, checklist active. Les chapitres II à VI et
-                                le sélecteur de Cité arrivent ensuite.
+                                Guide indépendant, mis à jour le 30 décembre 2026 (mise à jour 3.8 incluse). En bonus,
+                                notre outil Rush Sylvestre liste chaque quête une par une avec les coordonnées.
                             </p>
                         </div>
 
@@ -151,7 +160,7 @@ export default function SylvestreGuideSlicePage() {
                     </div>
 
                     <a href="#vue-ensemble" className="syl-hero-scroll">
-                        <span>Voir la route</span>
+                        <span>Voir le sommaire</span>
                         <ChevronDown className="h-4 w-4" aria-hidden="true" />
                     </a>
                 </section>
@@ -159,14 +168,13 @@ export default function SylvestreGuideSlicePage() {
                 <section id="vue-ensemble" className="syl-overview" aria-labelledby="syl-overview-title">
                     <div className="da-landing-shell">
                         <div className="syl-section-head">
-                            <p className="da-landing-kicker">La route en un écran</p>
+                            <p className="da-landing-kicker">Vue d&apos;ensemble</p>
                             <h2 id="syl-overview-title" className="syl-section-title">
-                                Six chapitres, une seule traversée
+                                Les six grandes parties du guide
                             </h2>
                             <p className="syl-section-lead">
-                                Chaque chapitre regroupe les blocs de la trame Rush dans l&apos;ordre où tu les joues.
-                                Le chapitre I est ouvert dans cette tranche ; les suivants en montrent déjà la
-                                structure.
+                                Chaque partie correspond à un moment du parcours, dans l&apos;ordre où tu joues. Clique
+                                une partie pour aller directement à ses étapes expliquées.
                             </p>
                         </div>
 
@@ -177,7 +185,6 @@ export default function SylvestreGuideSlicePage() {
                                         className="syl-chapter-card"
                                         data-da="wakfu"
                                         data-block={chapter.theme}
-                                        data-state={chapter.state}
                                     >
                                         <div className="syl-chapter-top">
                                             <span className="syl-chapter-num">
@@ -202,26 +209,19 @@ export default function SylvestreGuideSlicePage() {
                                         ) : (
                                             <div className="syl-chapter-icons" aria-hidden="true">
                                                 <span className="syl-chapter-glyph">
-                                                    {chapter.number === 1 ? (
-                                                        <Compass className="h-5 w-5" />
-                                                    ) : (
-                                                        <Flag className="h-5 w-5" />
-                                                    )}
+                                                    <Compass className="h-5 w-5" />
                                                 </span>
                                             </div>
                                         )}
 
                                         <h3 className="syl-chapter-title">{chapter.title}</h3>
+                                        <p className="syl-chapter-question">{chapter.question}</p>
                                         <p className="syl-chapter-summary">{chapter.summary}</p>
 
-                                        {chapter.state === "open" ? (
-                                            <a href="#chapitre-1" className="syl-chapter-link">
-                                                Dérouler le chapitre
-                                                <ChevronRight className="h-4 w-4" aria-hidden="true" />
-                                            </a>
-                                        ) : (
-                                            <span className="syl-chapter-soon">Aperçu · suite du guide</span>
-                                        )}
+                                        <a href={`#chapitre-${chapter.id}`} className="syl-chapter-link">
+                                            Voir le détail
+                                            <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                                        </a>
                                     </article>
                                 </li>
                             ))}
@@ -229,16 +229,55 @@ export default function SylvestreGuideSlicePage() {
                     </div>
                 </section>
 
-                <section id="chapitre-1" className="syl-timeline-section" aria-labelledby="syl-chapter-title">
+                <SylvestreDofusGallery />
+
+                <section id="comprendre" className="syl-explainer-section" aria-labelledby="syl-explainer-title">
                     <div className="da-landing-shell">
                         <div className="syl-section-head">
-                            <p className="da-landing-kicker">Chapitre I · Départ et bases</p>
-                            <h2 id="syl-chapter-title" className="syl-section-title">
-                                Les six premiers pas
+                            <p className="da-landing-kicker">Avant de se lancer</p>
+                            <h2 id="syl-explainer-title" className="syl-section-title">
+                                Comment le Dofus Sylvestre se construit
                             </h2>
                             <p className="syl-section-lead">
-                                Fais défiler la route : chaque jalon s&apos;ouvre pour te dire quoi faire, quoi
-                                préparer et quel piège éviter. Coche une étape pour faire avancer ta progression locale.
+                                Le Sylvestre n&apos;est pas une simple liste de quêtes : c&apos;est un empilement de
+                                prérequis où chaque série peut en débloquer une autre. Voici les trois niveaux, les
+                                pièges classiques et ce que tu peux t&apos;épargner.
+                            </p>
+                        </div>
+
+                        <SylvestreExplainer />
+                    </div>
+                </section>
+
+                <section id="alignement" className="syl-align-section" aria-labelledby="syl-align-title">
+                    <div className="da-landing-shell">
+                        <div className="syl-section-head">
+                            <p className="da-landing-kicker">Bonta ou Brâkmar</p>
+                            <h2 id="syl-align-title" className="syl-section-title">
+                                L&apos;alignement expliqué, sans jargon
+                            </h2>
+                            <p className="syl-section-lead">
+                                Une Cité à choisir une fois, une série de quêtes à monter par paliers et trois Ordres à
+                                suivre jusqu&apos;au palier 100 : voici comment l&apos;alignement pèse sur le Dofus Ivoire,
+                                le Dofus Ébène et une partie des prérequis du Sylvestre.
+                            </p>
+                        </div>
+
+                        <SylvestreAlignment />
+                    </div>
+                </section>
+
+                <section id="guide" className="syl-timeline-section" aria-labelledby="syl-guide-title">
+                    <div className="da-landing-shell">
+                        <div className="syl-section-head">
+                            <p className="da-landing-kicker">Le guide détaillé</p>
+                            <h2 id="syl-guide-title" className="syl-section-title">
+                                Les {SYLVESTRE_COUNTS.steps} étapes pour obtenir le Dofus Sylvestre
+                            </h2>
+                            <p className="syl-section-lead">
+                                De la sortie d&apos;Incarnam au Dofus de la Source : chaque étape explique pourquoi elle
+                                compte, ce qu&apos;elle débloque, quoi préparer et le piège à éviter. Ouvre une étape
+                                pour lire son explication complète.
                             </p>
                         </div>
 
@@ -246,75 +285,26 @@ export default function SylvestreGuideSlicePage() {
                     </div>
                 </section>
 
-                <section className="syl-next-section" aria-labelledby="syl-next-title">
-                    <div className="da-landing-shell">
-                        <div className="syl-section-head">
-                            <p className="da-landing-kicker">La suite de la route</p>
-                            <h2 id="syl-next-title" className="syl-section-title">
-                                Ce qui t&apos;attend ensuite
-                            </h2>
-                            <p className="syl-section-lead">
-                                Les cinq chapitres suivants reprennent les 23 blocs restants de la trame. La
-                                présentation ci-dessous montre le découpage prévu.
-                            </p>
-                        </div>
-
-                        <ol className="syl-next-list">
-                            {nextChapters.map((chapter) => (
-                                <li key={chapter.id} className="syl-next-row" data-da="wakfu" data-block={chapter.theme}>
-                                    <span className="syl-next-num">{String(chapter.number).padStart(2, "0")}</span>
-                                    <div className="syl-next-icons" aria-hidden="true">
-                                        {chapter.icons.length > 0 ? (
-                                            chapter.icons.map((icon) => (
-                                                <Image
-                                                    key={icon.src}
-                                                    src={icon.src}
-                                                    alt=""
-                                                    width={30}
-                                                    height={30}
-                                                    className="syl-chapter-icon"
-                                                />
-                                            ))
-                                        ) : (
-                                            <span className="syl-chapter-glyph">
-                                                <MapPin className="h-4 w-4" />
-                                            </span>
-                                        )}
-                                    </div>
-                                    <div className="syl-next-copy">
-                                        <p className="syl-next-kicker">
-                                            {chapter.kicker} · {chapter.title}
-                                        </p>
-                                        <p className="syl-next-summary">{chapter.summary}</p>
-                                    </div>
-                                    <span className="syl-next-badge">À suivre</span>
-                                </li>
-                            ))}
-                        </ol>
-                    </div>
-                </section>
-
-                <SylvestreChecklist />
-
                 <section className="syl-cta" aria-labelledby="syl-cta-title">
                     <div className="da-landing-shell syl-cta-inner">
                         <div>
-                            <p className="da-landing-kicker">Le détail des 522 séquences</p>
+                            <p className="da-landing-kicker">Bonus : notre outil</p>
                             <h2 id="syl-cta-title" className="syl-cta-title">
-                                Le guide te donne la carte. Le Rush te donne chaque quête.
+                                Envie de la liste des quêtes, une par une ?
                             </h2>
                             <p className="syl-cta-lead">
-                                Coordonnées <code>/travel</code>, quêtes ordonnées, ressources et overlay en jeu :
-                                tout est déjà disponible dans l&apos;outil Rush.
+                                Notre outil Rush Sylvestre rassemble les quêtes dans l&apos;ordre, les coordonnées{" "}
+                                <code>/travel</code> et un overlay en jeu. Le guide t&apos;explique le pourquoi, le Rush
+                                te donne la liste prête à suivre.
                             </p>
                         </div>
                         <div className="syl-cta-actions">
                             <Link href="/guides/rush-sylvestre" className="da-btn" data-variant="main">
-                                Ouvrir le Rush Sylvestre
+                                Ouvrir l&apos;outil Rush Sylvestre
                                 <ExternalLink className="h-4 w-4" aria-hidden="true" />
                             </Link>
-                            <a href="#chapitre-1" className="da-btn">
-                                Revoir le chapitre I
+                            <a href="#comprendre" className="da-btn">
+                                Revoir les prérequis
                             </a>
                         </div>
                     </div>

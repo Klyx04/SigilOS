@@ -7,10 +7,10 @@
  * payload pur** que la publication réelle (`buildMarketDiscordPayload`) et
  * bandeau de destination (salon texte **ou** forum).
  *
- * ⚠️ Décision user du 18/09/2026 : le **choix des rôles à mentionner** (et
- * l'estimation « 👥 X membres seront notifiés ») ne vit plus ici mais sur une
- * **étape dédiée** — `market-notify-step.tsx` (étape 5), pour que la
- * notification soit lisible et vérifiable avant de publier.
+ *  Le **choix des rôles à mentionner** (et l'estimation « X membres seront
+ * notifiés ») vit dans un bloc distinct — `market-notify-step.tsx` — rendu
+ * juste à côté de cet aperçu dans l'étape 4 unique « Publication » (wizard en
+ * 4 étapes) : la notification reste lisible et vérifiable avant de publier.
  */
 
 import { DiscordEmbedPreview, type DiscordPreviewComponentRow } from "@/components/discord/DiscordEmbedPreview";
@@ -46,6 +46,9 @@ export interface MarketPublishStepProps {
      */
     transcended?: boolean;
     transcendenceLabel?: string | null;
+    dracoruneType?: string | null;
+    dracoruneLabel?: string | null;
+    dracoruneTo?: string | null;
     strikeElement?: string | null;
     elementPotionTier?: number | null;
     huntingWeapon?: string | null;
@@ -53,7 +56,7 @@ export interface MarketPublishStepProps {
     exoLabels: string[];
     /**
      * Correction 13/09 — **jet déclaré** publié dans l'embed (valeur + libellé +
-     * plage native, exo marqué « ✦ Exo »). L'annonce publiée ne portait aucune
+     * plage native, exo marqué «  Exo »). L'annonce publiée ne portait aucune
      * ligne de stats : le vendeur ne pouvait pas relire ce qu'il publiait.
      */
     stats?: MarketDiscordStatLine[];
@@ -85,17 +88,16 @@ export interface MarketPublishStepProps {
     wantedTranscendenceLabel?: string | null;
     wantedQuantity?: number | null;
     /**
-     * 🧺 Lot multiple — **un message Discord par objet** (option A, décision user
+     *  Lot multiple — **un message Discord par objet** (option A, décision user
      * du 14/09/2026) : l'aperçu en montre donc **N**, chacun avec son objet, son
      * prix et ses propres boutons. Vide pour les annonces simples.
      */
     bundleItems?: { name: string; quantity: number; priceKamas: number; iconUrl?: string | null; hasStats?: boolean }[];
     context: MarketPublishContext | null;
     /**
-     * Rôles cochés à l'**étape 5 « Notification »** (`market-notify-step.tsx`) :
-     * servent uniquement ici à afficher la mention dans l'aperçu Discord (revenu
-     * en arrière après avoir coché des rôles). La sélection elle-même vit sur
-     * l'étape dédiée — décision user du 18/09/2026.
+     * Rôles cochés dans le bloc **Notification** (`market-notify-step.tsx`) de
+     * l'étape 4 « Publication » : servent uniquement ici à afficher la mention
+     * dans l'aperçu Discord. La sélection elle-même vit dans ce bloc dédié.
      */
     selectedPingIds?: string[];
 }
@@ -112,6 +114,9 @@ export function MarketPublishStep({
     acceptsTrade,
     transcended,
     transcendenceLabel,
+    dracoruneType,
+    dracoruneLabel,
+    dracoruneTo,
     strikeElement,
     elementPotionTier,
     huntingWeapon,
@@ -150,6 +155,9 @@ export function MarketPublishStep({
         acceptsTrade,
         transcended,
         transcendenceLabel,
+        dracoruneType,
+        dracoruneLabel,
+        dracoruneTo,
         strikeElement,
         elementPotionTier,
         huntingWeapon,
@@ -165,7 +173,7 @@ export function MarketPublishStep({
             {/* Bandeau de destination */}
             <div
                 className={cn(
-                    "flex items-center gap-3 rounded-2xl border px-4 py-3",
+                    "flex items-center gap-3 rounded-lg border px-4 py-3",
                     context?.channelConfigured ? "border-border bg-surface/60" : "border-warning/30 bg-warning/10"
                 )}
                 data-tour="marche-publish"
@@ -180,7 +188,7 @@ export function MarketPublishStep({
                         <>
                             <p className="text-sm font-bold text-foreground">
                                 Publication dans #{channelName || "salon configuré"}
-                                <span className="ml-2 rounded-md border border-border px-1.5 text-[10px] font-black uppercase text-muted-foreground">
+                                <span className="ml-2 rounded-md border border-border px-1.5 text-[10px] font-bold text-muted-foreground">
                                     {isForum ? "Forum" : "Texte"}
                                 </span>
                             </p>
@@ -205,8 +213,8 @@ export function MarketPublishStep({
 
             {/* S8.9 — récapitulatif de la forge déclarée (D40/D41) */}
             {forgeRecap.length > 0 && (
-                <div className="rounded-2xl border border-border bg-surface/60 p-4">
-                    <p className="mb-2 flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground">
+                <div className="rounded-lg border border-border bg-surface/60 p-4">
+                    <p className="mb-2 flex items-center gap-2 text-[10px] font-bold text-muted-foreground">
                         <Hammer className="h-3.5 w-3.5" /> Forge déclarée
                     </p>
                     <ul className="space-y-1">
@@ -227,11 +235,11 @@ export function MarketPublishStep({
                 </div>
             )}
 
-            {/* 🧺 Lot multiple — **un message Discord par objet** (option A) : l'aperçu
+            {/*  Lot multiple — **un message Discord par objet** (option A) : l'aperçu
                 en montre donc N, chacun avec son nom, son prix et ses boutons. */}
             {bundleItems.length > 0 ? (
                 <div className="space-y-4">
-                    <p className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground">
+                    <p className="text-[10px] font-bold text-muted-foreground">
                         Aperçu Discord — {bundleItems.length} message{bundleItems.length > 1 ? "s" : ""}, un
                         par objet
                     </p>

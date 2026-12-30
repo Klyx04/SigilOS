@@ -163,7 +163,7 @@ describe("interface — lot : icône et compacité", () => {
         expect(card).toMatch(/const compact = stats\.length === 0;/);
         // Vignette **à gauche** en compact (fini le vide au milieu), et à droite
         // en composition « tooltip Dofus » (objet avec jet) via `flex-row-reverse`.
-        expect(card).toMatch(/compact \? "h-16 w-16 rounded-xl" : "h-28 w-28 rounded-2xl"/);
+        expect(card).toMatch(/compact \? "h-16 w-16 rounded-lg" : "h-28 w-28 rounded-lg"/);
         expect(card).toMatch(/compact \? "flex-row items-start" : "flex-row-reverse items-start"/);
         // Contenu du lot / quantités rendus **dans la colonne** de la vignette.
         expect(card).toMatch(/\{!compact && components\.length > 0 && \(/);

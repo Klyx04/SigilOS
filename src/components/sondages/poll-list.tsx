@@ -27,12 +27,12 @@ import {
     DialogDescription,
     DialogFooter,
 } from "@/components/ui/dialog";
-import { Badge } from "@/components/ui/badge";
 import { PollCard } from "./poll-card";
 import { POLL_CATEGORY_OPTIONS } from "./poll-category-tiles";
-import { EmptyState } from "@/components/ui/empty-state";
 import { cn } from "@/lib/utils";
+import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
 import { getMicroStatus, acquirePollCreatorRole, releasePollCreatorRole } from "@/server/actions/poll-actions";
+import { useMicroStatusPolling } from "@/hooks/use-micro-status-polling";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 
@@ -57,8 +57,8 @@ const SORT_OPTIONS: { value: SortKey; label: string; icon: React.ElementType }[]
 /**
  * Filtres de catégorie — les **valeurs** viennent de la source partagée des tuiles
  * (`PollCategoryTiles` : une catégorie n'existe qu'à un endroit), seuls les
- * libellés au pluriel sont propres à ce filtre. Plus d'emoji dans un libellé
- * structurant (doctrine UI du module).
+ * libellés au pluriel sont propres à ce filtre. Plus de glyphe picto dans un
+ * libellé structurant (doctrine UI du module).
  */
 const CATEGORY_FILTER_LABELS: Record<string, string> = {
     SUGGESTION: "Suggestions",
@@ -151,11 +151,9 @@ export function PollList({ polls, guildId, initialStatus = "ACTIVE" }: PollListP
         }
     };
 
-    useEffect(() => {
-        refreshMicroStatus();
-        const interval = setInterval(refreshMicroStatus, 10000); // Refresh every 10s
-        return () => clearInterval(interval);
-    }, [guildId]);
+    // Un seul composant poll le micro (30 s, onglet visible uniquement) ; le
+    // créateur se rafraîchit à l'ouverture de sa modale et après action.
+    useMicroStatusPolling(guildId, refreshMicroStatus);
 
     const handleAcquireMicroStatus = async () => {
         startTransition(async () => {
@@ -197,12 +195,15 @@ export function PollList({ polls, guildId, initialStatus = "ACTIVE" }: PollListP
 
     if (polls.length === 0) {
         return (
-            <EmptyState
-                title="Aucun sondage"
-                description="Aucun sondage n'a encore été créé. Soyez le premier à donner la voix !"
-                icon={BarChart3}
-                variant="glow"
-            />
+            <div className="da-sondages-empty">
+                <span className="da-sondages-icon h-12 w-12">
+                    <BarChart3 className="w-5 h-5" />
+                </span>
+                <h3 className="da-title text-xl text-foreground">Aucun sondage</h3>
+                <p className="text-sm text-muted-foreground max-w-md">
+                    Aucun sondage n&apos;a encore été créé. Soyez le premier à donner la voix !
+                </p>
+            </div>
         );
     }
 
@@ -212,39 +213,43 @@ export function PollList({ polls, guildId, initialStatus = "ACTIVE" }: PollListP
         <div className="space-y-8">
             {/* Micro Status Bar */}
             {/* PERF : fond opaque, pas de backdrop-blur (recalculé à chaque frame de scroll) */}
-            <div className="relative overflow-hidden rounded-lg bg-surface border border-border p-4 sm:p-6" data-tour="sondages-micro">
+            <div className="da-sondages-panel relative overflow-hidden rounded-lg border border-border bg-surface p-4 sm:p-6" data-tour="sondages-micro">
                 <div className="relative z-10 flex flex-col sm:flex-row items-center justify-between gap-6">
-                    <div className="flex items-center gap-5">
+                    <div className="flex items-center gap-5 min-w-0">
                         <div className="relative flex-shrink-0">
-                            <div className="w-14 h-14 rounded-lg bg-info/10 flex items-center justify-center border border-info/20">
-                                <Mic2 className="w-7 h-7 text-info" />
+                            <div className="da-sondages-icon w-14 h-14 rounded-lg">
+                                <Mic2 className="w-7 h-7" />
                             </div>
                             {microStatus?.holder && (
                                 <div className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-info border-2 border-border" />
                             )}
                         </div>
-                        <div className="space-y-1">
-                            <h4 className="text-xl font-semibold uppercase tracking-tight text-foreground flex items-center gap-2">
+                        <div className="space-y-1 min-w-0">
+                            <h4 className="text-xl font-semibold uppercase tracking-tight text-foreground flex flex-wrap items-center gap-2">
                                 Droit de Parole
-                                {!microStatus?.holder && <Badge variant="outline" className="text-caption bg-success/10 text-success border-success/20">Libre</Badge>}
+                                {!microStatus?.holder && (
+                                    <span className="inline-flex items-center rounded-lg border border-success/30 bg-success/10 px-2 py-0.5 text-caption font-semibold text-success">
+                                        Libre
+                                    </span>
+                                )}
                             </h4>
                             <p className="text-sm text-muted-foreground font-medium">
                                 {microStatus?.holder
-                                    ? <span>Actuellement tenu par <span className="text-info font-bold underline underline-offset-4 decoration-info/30">{microStatus.holder.name}</span></span>
+                                    ? <span>Actuellement tenu par <span className="text-info font-semibold underline underline-offset-4 decoration-info/30 break-words">{microStatus.holder.name}</span></span>
                                     : "Personne n'a le micro. Prenez-le pour lancer un sondage."
                                 }
                             </p>
                         </div>
                     </div>
 
-                    <div className="flex items-center gap-4">
+                    <div className="flex flex-wrap items-center gap-4">
                         {microStatus?.expiresAt && (
-                            <div className="flex items-center gap-3 bg-surface px-5 py-3 rounded-lg border border-border shrink-0">
+                            <div className="flex items-center gap-3 bg-surface px-4 py-3 rounded-lg border border-border shrink-0">
                                 <Clock className="w-4 h-4 text-info" />
                                 <div className="text-right flex items-center gap-4">
                                     <div>
                                         <p className="text-caption font-semibold uppercase tracking-wide text-muted-foreground leading-none mb-1">Temps restant</p>
-                                        <p className="text-sm font-bold tabular-nums text-foreground leading-none">
+                                        <p className="text-sm font-semibold tabular-nums text-foreground leading-none">
                                             <CountdownTimer expiresAt={microStatus.expiresAt} />
                                         </p>
                                     </div>
@@ -253,7 +258,7 @@ export function PollList({ polls, guildId, initialStatus = "ACTIVE" }: PollListP
                                             onClick={handleReleaseMicro}
                                             variant="ghost"
                                             size="sm"
-                                            className="h-8 px-3 rounded-lg bg-danger/10 hover:bg-danger/20 text-danger text-caption font-semibold uppercase tracking-tight border border-danger/20 transition-all"
+                                            className="da-sondages-btn-danger h-8 px-3 rounded-lg text-caption font-semibold uppercase tracking-tight border border-danger/20 transition-colors"
                                         >
                                             Relâcher
                                         </Button>
@@ -268,7 +273,7 @@ export function PollList({ polls, guildId, initialStatus = "ACTIVE" }: PollListP
                                     onClick={() => setShowPimConfirm(true)}
                                     disabled={isPending}
                                     className={cn(
-                                        "h-12 px-8 rounded-lg font-semibold uppercase tracking-wide text-xs transition-all shrink-0",
+                                        "da-sondages-btn-main h-12 px-8 rounded-lg font-semibold uppercase tracking-wide text-xs transition-colors shrink-0",
                                         microStatus?.holder
                                             ? "bg-warning hover:bg-warning text-warning-foreground"
                                             : "bg-info hover:bg-info text-info-foreground",
@@ -280,13 +285,17 @@ export function PollList({ polls, guildId, initialStatus = "ACTIVE" }: PollListP
 
                                 {/* PIM Confirmation Dialog */}
                                 <Dialog open={showPimConfirm} onOpenChange={setShowPimConfirm}>
-                                    <DialogContent className="max-w-sm border-info/20 bg-background text-foreground">
+                                    <DialogContent
+                                        {...DA_DASHBOARD_SCOPE}
+                                        overlayClassName="da-modal-scrim"
+                                        className="da-modal da-portal max-w-sm"
+                                    >
                                         <DialogHeader>
-                                            <DialogTitle className="flex items-center gap-2 text-info">
+                                            <DialogTitle className="da-modal-title flex items-center gap-2 text-info">
                                                 <Mic2 className="w-5 h-5" />
                                                 Prendre le Droit de Parole
                                             </DialogTitle>
-                                            <DialogDescription className="text-muted-foreground sr-only">
+                                            <DialogDescription className="da-modal-sub">
                                                 Informations sur le rôle PIM
                                             </DialogDescription>
                                         </DialogHeader>
@@ -294,7 +303,7 @@ export function PollList({ polls, guildId, initialStatus = "ACTIVE" }: PollListP
                                             <div className="flex gap-3 p-3 rounded-lg bg-info/5 border border-info/20">
                                                 <Info className="w-4 h-4 text-info mt-0.5 shrink-0" />
                                                 <p className="text-sm text-foreground">
-                                                    Tu vas acquérir le rôle <span className="font-bold text-info">Créateur de Sondages</span> pendant <span className="font-bold text-foreground">1 heure</span>. Pendant ce temps, toi seul peux créer des sondages.
+                                                    Tu vas acquérir le rôle <span className="font-semibold text-info">Créateur de Sondages</span> pendant <span className="font-semibold text-foreground">1 heure</span>. Pendant ce temps, toi seul peux créer des sondages.
                                                 </p>
                                             </div>
                                             <ul className="space-y-2 text-sm text-muted-foreground">
@@ -346,10 +355,11 @@ export function PollList({ polls, guildId, initialStatus = "ACTIVE" }: PollListP
                 <div className="flex items-center gap-3 flex-wrap">
                     <button
                         onClick={() => setStatusFilter("ACTIVE")}
+                        aria-pressed={statusFilter === "ACTIVE"}
                         className={cn(
-                            "group flex items-center gap-2.5 px-4 py-2 rounded-lg transition-all duration-300 border",
+                            "group flex items-center gap-2.5 px-4 min-h-11 rounded-lg transition-colors border",
                             statusFilter === "ACTIVE"
-                                ? "bg-success/20 border-success/40 "
+                                ? "bg-success/20 border-success/40"
                                 : "bg-success/5 border-success/10 hover:border-success/30"
                         )}
                     >
@@ -358,28 +368,31 @@ export function PollList({ polls, guildId, initialStatus = "ACTIVE" }: PollListP
                     </button>
                     <button
                         onClick={() => setStatusFilter("CLOSED")}
+                        aria-pressed={statusFilter === "CLOSED"}
                         className={cn(
-                            "flex items-center gap-2.5 px-4 py-2 rounded-lg transition-all duration-300 border",
+                            "flex items-center gap-2.5 px-4 min-h-11 rounded-lg transition-colors border",
                             statusFilter === "CLOSED"
-                                ? "bg-warning/20 border-warning/40  text-warning"
+                                ? "bg-warning/20 border-warning/40 text-warning"
                                 : "bg-surface border-border text-muted-foreground hover:bg-surface hover:text-foreground"
                         )}
                     >
-                        <span className="text-xs font-bold uppercase tracking-wide">{closedCount} terminé{closedCount !== 1 ? "s" : ""}</span>
+                        <span className="text-xs font-semibold uppercase tracking-wide">{closedCount} terminé{closedCount !== 1 ? "s" : ""}</span>
                     </button>
-                    <div className="flex items-center gap-2.5 px-4 py-2 rounded-lg bg-surface border border-border group transition-all">
-                        <TrendingUp className="w-3.5 h-3.5 text-muted-foreground transition-transform group-" />
-                        <span className="text-muted-foreground text-xs font-bold uppercase tracking-wide">{totalVotes} vote{totalVotes !== 1 ? "s" : ""}</span>
+                    <div className="flex items-center gap-2.5 px-4 min-h-11 rounded-lg bg-surface border border-border">
+                        <TrendingUp className="w-3.5 h-3.5 text-muted-foreground" />
+                        <span className="text-muted-foreground text-xs font-semibold uppercase tracking-wide">{totalVotes} vote{totalVotes !== 1 ? "s" : ""}</span>
                     </div>
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 flex-wrap">
                     {/* Sort dropdown */}
                     <div className="relative">
                         <button
                             onClick={() => { setShowSort(!showSort); setShowFilters(false); }}
+                            aria-expanded={showSort}
+                            aria-haspopup="menu"
                             className={cn(
-                                "flex items-center gap-2 px-3 py-1.5 rounded-lg border text-xs font-medium transition-all",
+                                "flex items-center gap-2 px-3 min-h-11 rounded-lg border text-xs font-medium transition-colors",
                                 showSort
                                     ? "bg-info/10 border-info/40 text-info"
                                     : "bg-surface border-border text-muted-foreground hover:text-foreground hover:border-border"
@@ -394,8 +407,9 @@ export function PollList({ polls, guildId, initialStatus = "ACTIVE" }: PollListP
                                         <button
                                             key={opt.value}
                                             onClick={() => { setSortKey(opt.value); setShowSort(false); }}
+                                            aria-pressed={sortKey === opt.value}
                                             className={cn(
-                                                "flex items-center gap-2 w-full px-3 py-2 text-xs font-medium text-left transition-all",
+                                                "flex items-center gap-2 w-full px-3 py-2.5 text-xs font-medium text-left transition-colors",
                                                 sortKey === opt.value
                                                     ? "bg-info/10 text-info"
                                                     : "text-muted-foreground hover:bg-surface hover:text-foreground"
@@ -412,8 +426,9 @@ export function PollList({ polls, guildId, initialStatus = "ACTIVE" }: PollListP
                     {/* Filter toggle */}
                     <button
                         onClick={() => { setShowFilters(!showFilters); setShowSort(false); }}
+                        aria-expanded={showFilters}
                         className={cn(
-                            "flex items-center gap-2 px-3 py-1.5 rounded-lg border text-xs font-medium transition-all",
+                            "flex items-center gap-2 px-3 min-h-11 rounded-lg border text-xs font-medium transition-colors",
                             showFilters
                                 ? "bg-info/10 border-info/20 text-info"
                                 : "bg-surface border-border text-muted-foreground hover:text-foreground hover:border-border"
@@ -427,7 +442,7 @@ export function PollList({ polls, guildId, initialStatus = "ACTIVE" }: PollListP
 
             {/* Filter panel */}
             {showFilters && (
-                <div className="p-6 rounded-lg bg-surface border border-border space-y-8">
+                <div className="da-sondages-panel p-6 rounded-lg bg-surface border border-border space-y-8">
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                                     <div>
                                         <div className="flex items-center gap-2 mb-4">
@@ -439,8 +454,9 @@ export function PollList({ polls, guildId, initialStatus = "ACTIVE" }: PollListP
                                                 <button
                                                     key={f.value}
                                                     onClick={() => setCategoryFilter(f.value)}
+                                                    aria-pressed={categoryFilter === f.value}
                                                     className={cn(
-                                                        "flex items-center gap-2 px-4 py-2.5 rounded-lg text-caption font-semibold uppercase tracking-wider border transition-colors",
+                                                        "flex items-center gap-2 px-4 min-h-11 rounded-lg text-caption font-semibold uppercase tracking-wide border transition-colors",
                                                         categoryFilter === f.value
                                                             ? "bg-info/10 border-info/40 text-info"
                                                             : "bg-surface border-border text-muted-foreground hover:text-foreground hover:bg-surface hover:border-border"
@@ -461,8 +477,9 @@ export function PollList({ polls, guildId, initialStatus = "ACTIVE" }: PollListP
                                                 <button
                                                     key={f.value}
                                                     onClick={() => setStatusFilter(f.value)}
+                                                    aria-pressed={statusFilter === f.value}
                                                     className={cn(
-                                                        "px-4 py-2.5 rounded-lg text-caption font-semibold uppercase tracking-wider border transition-colors",
+                                                        "px-4 min-h-11 rounded-lg text-caption font-semibold uppercase tracking-wide border transition-colors",
                                                         statusFilter === f.value
                                                             ? "bg-info/10 border-info/40 text-info"
                                                             : "bg-surface border-border text-muted-foreground hover:text-foreground hover:bg-surface hover:border-border"
@@ -479,7 +496,7 @@ export function PollList({ polls, guildId, initialStatus = "ACTIVE" }: PollListP
                                     <div className="pt-4 border-t border-border flex justify-center">
                                         <button
                                             onClick={() => { setCategoryFilter("ALL"); setStatusFilter("ALL"); }}
-                                            className="group flex items-center gap-2 text-caption font-semibold uppercase tracking-wide text-muted-foreground hover:text-foreground transition-colors"
+                                            className="group flex items-center gap-2 min-h-11 text-caption font-semibold uppercase tracking-wide text-muted-foreground hover:text-foreground transition-colors"
                                         >
                                             <X className="w-3 h-3 transition-transform group-hover:rotate-90" />
                                             Réinitialiser les filtres
@@ -508,7 +525,7 @@ export function PollList({ polls, guildId, initialStatus = "ACTIVE" }: PollListP
                     {statusFilter === "ACTIVE" ? (
                         <Link
                             href={`/dashboard/${guildId}/sondages/archives`}
-                            className="group flex items-center gap-3 px-6 py-3 rounded-lg bg-surface border border-border hover:bg-surface hover:border-border transition-all text-muted-foreground hover:text-foreground"
+                            className="group flex items-center gap-3 px-6 min-h-11 rounded-lg bg-surface border border-border hover:bg-surface hover:border-border transition-colors text-muted-foreground hover:text-foreground"
                         >
                             <History className="w-4 h-4" />
                             <span className="text-xs font-semibold uppercase tracking-wide">Voir les archives du Sigil</span>
@@ -517,7 +534,7 @@ export function PollList({ polls, guildId, initialStatus = "ACTIVE" }: PollListP
                     ) : (
                         <Link
                             href={`/dashboard/${guildId}/sondages`}
-                            className="group flex items-center gap-3 px-6 py-3 rounded-lg bg-info/10 border border-info/20 hover:bg-info/20 transition-colors text-info"
+                            className="group flex items-center gap-3 px-6 min-h-11 rounded-lg bg-info/10 border border-info/20 hover:bg-info/20 transition-colors text-info"
                         >
                             <span className="text-caption font-semibold uppercase tracking-wide">Retour aux sondages en cours</span>
                         </Link>

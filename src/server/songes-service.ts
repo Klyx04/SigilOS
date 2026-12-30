@@ -1,7 +1,7 @@
 import { db } from "@/lib/prisma";
 import { sendChannelMessage, updateChannelMessage, validateChannelBelongsToGuild, fetchChannel, createForumPost } from "@/server/discord";
 import { getAppBaseUrl } from "@/lib/utils";
-import { createNotification } from "@/server/actions/notification-actions";
+import { createNotification } from "@/server/notifications/create";
 import { buildClassDispatchFields, buildClassSelectRow, type DispatchEntry } from "@/server/discord-class-dispatch";
 import { loadEmojiResolver } from "@/server/discord-app-emojis";
 import { getEpreuve, OBJECTIVES, type ObjectiveKey } from "@/lib/songes/types";

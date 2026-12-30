@@ -30,6 +30,8 @@ import {
     CommandList,
 } from "@/components/ui/command";
 import { POLL_FILTER_CONTROL, POLL_FILTER_MENU, POLL_SLOT_COUNTER } from "@/lib/polls/ui";
+import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
+import { roleDotColor } from "@/lib/polls/role-color";
 import { cn } from "@/lib/utils";
 
 export interface PollParticipationFilterProps {
@@ -44,10 +46,10 @@ export interface PollParticipationFilterProps {
     className?: string;
 }
 
-/** Couleur de rôle Discord : `#000000` = « aucune couleur » ⇒ pastille neutre. */
-function roleDotColor(color?: string | null): string {
-    return !color || color === "#000000" ? "#9ca3af" : color;
-}
+/**
+ * Couleur de rôle Discord : la donnée est validée et `#000000` (aucune couleur)
+ * retombe sur le jeton neutre du thème (`roleDotColor`, source partagée).
+ */
 
 export function PollParticipationFilter({
     query,
@@ -72,7 +74,7 @@ export function PollParticipationFilter({
     };
 
     return (
-        <div className={cn("flex flex-col sm:flex-row sm:items-center gap-2", className)}>
+        <div className={cn("da-sondages-filter flex flex-col sm:flex-row sm:items-center gap-2", className)}>
             <div className="relative w-full sm:w-56">
                 <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground pointer-events-none" />
                 <input
@@ -81,7 +83,7 @@ export function PollParticipationFilter({
                     onChange={(event) => onQueryChange(event.target.value)}
                     placeholder="Rechercher un membre…"
                     aria-label="Rechercher un membre"
-                    className={cn(POLL_FILTER_CONTROL, "w-full pl-8")}
+                    className={cn(POLL_FILTER_CONTROL, "da-sondages-input w-full pl-8")}
                 />
             </div>
 
@@ -96,7 +98,7 @@ export function PollParticipationFilter({
                             aria-label="Filtrer par rôle Discord"
                             className={cn(
                                 POLL_FILTER_CONTROL,
-                                "flex items-center justify-between gap-2 w-full sm:w-48 cursor-pointer"
+                                "da-sondages-input flex items-center justify-between gap-2 w-full sm:w-48 cursor-pointer"
                             )}
                         >
                             <span className="flex items-center gap-2 min-w-0">
@@ -114,7 +116,12 @@ export function PollParticipationFilter({
                             <ChevronsUpDown className="w-3.5 h-3.5 opacity-50 shrink-0" aria-hidden="true" />
                         </button>
                     </PopoverTrigger>
-                    <PopoverContent id={menuId} align="start" className={POLL_FILTER_MENU}>
+                    <PopoverContent
+                        {...DA_DASHBOARD_SCOPE}
+                        id={menuId}
+                        align="start"
+                        className={cn(POLL_FILTER_MENU, "da-portal da-sondages-popover")}
+                    >
                         <Command className="bg-transparent text-foreground">
                             <CommandInput
                                 placeholder="Chercher un rôle…"
@@ -169,7 +176,7 @@ export function PollParticipationFilter({
                         }}
                         title="Réinitialiser le filtre"
                         aria-label="Réinitialiser le filtre"
-                        className="inline-flex items-center justify-center w-7 h-7 rounded-md border border-border text-muted-foreground hover:text-foreground hover:bg-surface transition-colors"
+                        className="da-sondages-btn inline-flex items-center justify-center w-8 h-8 rounded-md border border-border text-muted-foreground hover:text-foreground hover:bg-surface transition-colors"
                     >
                         <X className="w-3.5 h-3.5" />
                     </button>

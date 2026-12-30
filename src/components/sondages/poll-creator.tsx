@@ -29,7 +29,14 @@ import {
     CommandList,
 } from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { createPoll, acquirePollCreatorRole, getMicroStatus, releasePollCreatorRole } from "@/server/actions/poll-actions";
+import {
+    createPoll,
+    acquirePollCreatorRole,
+    getMicroStatus,
+    getPollPublicConfig,
+    getPollSettings,
+    releasePollCreatorRole,
+} from "@/server/actions/poll-actions";
 import { getDiscordRolesAction } from "@/server/actions/user-actions";
 import { getDiscordChannelInfo } from "@/server/actions/discord-actions";
 import { PingEstimate } from "@/components/shared/ping-estimate";
@@ -49,6 +56,8 @@ import { EmojiPicker } from "@/components/editor/emoji-picker";
 // Sondages : on le tient d'ici plutôt que de recopier « 720 » une 2ᵉ fois.
 import { MAX_DURATION_HOURS } from "@/lib/polls/scheduling";
 import { isPollDescriptionRedundant } from "@/lib/polls/embed-content";
+import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
+import { roleChipStyle, roleDotColor } from "@/lib/polls/role-color";
 
 interface PollCreatorProps {
     guildId: string;
@@ -63,6 +72,11 @@ interface PollCreatorProps {
         isMicroHolder: boolean;
         isAdmin: boolean;
         isSuperAdmin: boolean;
+    } | null;
+    /** Config Discord publique (membre) ou complète (admin), lue côté serveur. */
+    initialPollSettings?: {
+        pollsNotifyChannelId: string | null;
+        pollsPingRoleIds?: string[];
     } | null;
     editPoll?: any; // Existing poll to edit
     trigger?: React.ReactNode; // Custom trigger button
@@ -80,6 +94,7 @@ export function PollCreator({
     discordChannels = [],
     discordRoles = [],
     initialMicroStatus,
+    initialPollSettings,
     editPoll,
     trigger,
     onSuccess
@@ -142,37 +157,56 @@ export function PollCreator({
         }
     }, [editPoll]);
 
+    const applyPollSettings = (settings: { pollsNotifyChannelId: string | null }) => {
+        setDiscordSetup({ channelId: settings.pollsNotifyChannelId });
+        if (settings.pollsNotifyChannelId) {
+            setPublishToDiscord(true);
+            // Résoudre le nom du salon configuré par l'admin (lecture seule)
+            getDiscordChannelInfo(guildId, settings.pollsNotifyChannelId).then(chanRes => {
+                if (chanRes.success && chanRes.data) {
+                    setTargetChannelName(chanRes.data.name ?? "Salon masqué");
+                }
+            });
+        } else {
+            setPublishToDiscord(false);
+        }
+    };
+
+    // La config vient du serveur (publique pour un membre, complète pour un admin).
+    // Repli legacy uniquement si le parent ne la fournit pas : jamais d'appel
+    // `getPollSettings` (admin) pour un simple membre.
+    useEffect(() => {
+        if (initialPollSettings !== undefined) {
+            if (initialPollSettings) applyPollSettings(initialPollSettings);
+            return;
+        }
+        let cancelled = false;
+        const isAdminUser = Boolean(initialMicroStatus?.isAdmin || initialMicroStatus?.isSuperAdmin);
+        const load = async () => {
+            const res = isAdminUser
+                ? await getPollSettings(guildId)
+                : await getPollPublicConfig(guildId);
+            if (!cancelled && res.success && res.data) applyPollSettings(res.data);
+        };
+        void load();
+        return () => {
+            cancelled = true;
+        };
+    }, [guildId, initialPollSettings]);
+
+    // Pas d'intervalle ici : `PollList` est le seul composant à poller le micro.
+    // La modale se rafraîchit à l'ouverture et après chaque action micro.
     useEffect(() => {
         if (open) {
             setStep(1);
             refreshMicroStatus();
-            const interval = setInterval(refreshMicroStatus, 10000);
-            return () => clearInterval(interval);
         }
     }, [open]);
 
     const refreshMicroStatus = async () => {
-        const [microRes, settingsRes] = await Promise.all([
-            getMicroStatus(guildId),
-            import("@/server/actions/poll-actions").then(m => m.getPollSettings(guildId))
-        ]);
-
+        const microRes = await getMicroStatus(guildId);
         if (microRes.success && microRes.data) {
             setMicroStatus(microRes.data);
-        }
-        if (settingsRes.success && settingsRes.data) {
-            setDiscordSetup({ channelId: settingsRes.data.pollsNotifyChannelId });
-            if (settingsRes.data.pollsNotifyChannelId) {
-                setPublishToDiscord(true);
-                // Résoudre le nom du salon configuré par l'admin (lecture seule)
-                getDiscordChannelInfo(guildId, settingsRes.data.pollsNotifyChannelId).then(chanRes => {
-                    if (chanRes.success && chanRes.data) {
-                        setTargetChannelName(chanRes.data.name ?? "Salon masqué");
-                    }
-                });
-            } else {
-                setPublishToDiscord(false);
-            }
         }
     };
 
@@ -361,18 +395,21 @@ export function PollCreator({
                     )}
                 </DialogTrigger>
 
-                <DialogContent className="w-[95vw] max-w-3xl bg-background border border-border shadow-2xl rounded-2xl text-foreground max-h-[calc(100dvh-2rem)] overflow-y-auto p-0 gap-0 premium-scrollbar">
-                    <div className="p-6 pb-4 border-b border-border bg-surface/40 relative overflow-hidden">
-                        <div className="absolute top-0 right-0 w-32 h-32 bg-info/5 blur-3xl rounded-full -mr-16 -mt-16" />
-                        <DialogTitle className="text-xl font-black flex items-center gap-3 relative z-10">
-                            <div className="w-10 h-10 rounded-2xl bg-info/10 border border-info/20 flex items-center justify-center shadow-lg shadow-cyan-900/10">
-                                <Sparkles className="w-5 h-5 text-info" />
+                <DialogContent
+                    {...DA_DASHBOARD_SCOPE}
+                    overlayClassName="da-modal-scrim"
+                    className="da-modal da-portal w-[95vw] max-w-3xl text-foreground max-h-[calc(100dvh-2rem)] overflow-y-auto p-0 gap-0 premium-scrollbar"
+                >
+                    <div className="da-modal-head pr-10 relative overflow-hidden">
+                        <DialogTitle className="da-modal-title flex items-center gap-3 relative z-10">
+                            <div className="da-sondages-icon w-10 h-10 rounded-lg flex items-center justify-center">
+                                <Sparkles className="w-5 h-5" />
                             </div>
-                            <div className="flex flex-col">
+                            <div className="flex flex-col min-w-0">
                                 <span className="text-xl tracking-tight text-foreground leading-none">
                                     {isEdit ? "Modifier un sondage" : "Lancer un sondage"}
                                 </span>
-                                <span className="text-caption text-muted-foreground font-bold uppercase tracking-widest mt-1">
+                                <span className="da-modal-sub uppercase tracking-wide mt-1">
                                     Consultation de la guilde
                                 </span>
                             </div>
@@ -380,36 +417,36 @@ export function PollCreator({
                     </div>
 
                     {/* Content Area */}
-                    <div className="p-6 min-w-0">
+                    <div className="da-modal-body p-6 min-w-0">
                         {!microStatus?.isMicroHolder && !microStatus?.isSuperAdmin && (
-                            <div className="mb-6 rounded-3xl bg-surface/60 border border-info/10 p-5 space-y-4">
+                            <div className="da-sondages-panel mb-6 rounded-lg bg-surface border border-info/10 p-5 space-y-4">
                                 <div className="flex items-start gap-4">
-                                    <div className="p-3 rounded-xl bg-info/10 border border-info/20 shrink-0">
-                                        <Lock className="w-5 h-5 text-info" />
-                                    </div>
+                                    <span className="da-sondages-icon p-3 rounded-lg shrink-0">
+                                        <Lock className="w-5 h-5" />
+                                    </span>
                                     <div className="flex-1 min-w-0">
-                                        <h4 className="text-sm font-bold text-foreground tracking-tight">Droit de Parole requis</h4>
+                                        <h4 className="text-sm font-semibold text-foreground tracking-tight">Droit de Parole requis</h4>
                                         <p className="text-caption text-muted-foreground leading-relaxed mt-0.5">
                                             {microStatus?.holder
-                                                ? <><span className="text-info font-bold">{microStatus.holder.name}</span> a actuellement le micro. Attendez qu'il se libère !</>
+                                                ? <><span className="text-info font-semibold">{microStatus.holder.name}</span> a actuellement le micro. Attendez qu'il se libère !</>
                                                 : <>Un membre à la fois gère l'attention de la guilde. Prenez le micro pour lancer une consultation.</>}
                                         </p>
                                     </div>
                                 </div>
 
                                 {microStatus?.holder && (
-                                    <div className="p-4 rounded-2xl bg-surface border border-border space-y-4">
+                                    <div className="p-4 rounded-lg bg-surface border border-border space-y-4">
                                         <div className="flex items-center gap-3">
                                             {microStatus.holder.image ? (
                                                 <img src={microStatus.holder.image} className="w-10 h-10 rounded-full border border-info/30 p-0.5" alt="" />
                                             ) : (
-                                                <div className="w-10 h-10 rounded-full bg-elevated border border-info/30 flex items-center justify-center text-info font-bold text-xs">
+                                                <div className="w-10 h-10 rounded-full bg-elevated border border-info/30 flex items-center justify-center text-info font-semibold text-xs">
                                                     {microStatus.holder.name[0]}
                                                 </div>
                                             )}
                                             <div className="min-w-0">
-                                                <p className="text-caption font-bold uppercase tracking-tight text-muted-foreground mb-0.5">Occupé par</p>
-                                                <p className="text-sm font-bold text-foreground truncate">{microStatus.holder.name}</p>
+                                                <p className="text-caption font-semibold uppercase tracking-tight text-muted-foreground mb-0.5">Occupé par</p>
+                                                <p className="text-sm font-semibold text-foreground truncate">{microStatus.holder.name}</p>
                                             </div>
                                         </div>
                                         {microStatus.isMicroHolder && (
@@ -417,7 +454,7 @@ export function PollCreator({
                                                 onClick={handleReleaseMicro}
                                                 variant="ghost"
                                                 size="sm"
-                                                className="h-8 w-full rounded-lg bg-surface hover:bg-danger/10 text-muted-foreground hover:text-danger text-caption font-bold uppercase transition-all"
+                                                className="da-sondages-btn h-8 w-full rounded-lg bg-surface hover:bg-danger/10 text-muted-foreground hover:text-danger text-caption font-semibold uppercase transition-colors"
                                             >
                                                 Relâcher le micro
                                             </Button>
@@ -429,12 +466,12 @@ export function PollCreator({
                                     <Button
                                         onClick={handleAcquireMicroStatus}
                                         disabled={isAcquiring || (!!microStatus?.holder && !microStatus?.isSuperAdmin)}
-                                        className="w-full h-11 rounded-xl font-bold uppercase tracking-wide text-caption shadow-lg bg-info hover:bg-info text-info-foreground shadow-cyan-900/10 disabled:opacity-50"
+                                        className="da-sondages-btn-main w-full h-11 rounded-lg font-semibold uppercase tracking-wide text-caption bg-info hover:bg-info text-info-foreground disabled:opacity-50"
                                     >
                                         {microStatus?.holder && !microStatus?.isSuperAdmin ? "Micro occupé" : "Prendre le Micro"}
                                     </Button>
                                 )}
-                                <p className="text-caption text-center text-muted-foreground font-bold italic uppercase tracking-tight">
+                                <p className="text-caption text-center text-muted-foreground font-semibold uppercase tracking-tight">
                                     Libre après 1h ou publication.
                                 </p>
                             </div>
@@ -447,12 +484,12 @@ export function PollCreator({
                                     <div className="space-y-4">
                                         <div className="space-y-2">
                                             <div className="flex items-center justify-between ml-1">
-                                                <label className="text-caption font-bold uppercase tracking-widest text-muted-foreground flex items-center gap-1.5">
+                                                <label className="text-caption font-semibold uppercase tracking-wide text-muted-foreground flex items-center gap-1.5">
                                                     <span>Question de la consultation</span>
-                                                    <span className="text-danger font-black">*</span>
+                                                    <span className="text-danger font-semibold">*</span>
                                                 </label>
                                                 <span className={cn(
-                                                    "text-caption font-bold",
+                                                    "text-caption font-semibold",
                                                     title.length > POLL_TITLE_MAX_LENGTH - 10 ? "text-warning" : "text-muted-foreground/60"
                                                 )}>
                                                     {title.length}/{POLL_TITLE_MAX_LENGTH}
@@ -463,11 +500,11 @@ export function PollCreator({
                                                 onChange={(e) => setTitle(e.target.value)}
                                                 placeholder="Ex: Quelle refonte pour les grades ?"
                                                 maxLength={POLL_TITLE_MAX_LENGTH}
-                                                className="h-14 bg-surface/60 border-border text-foreground placeholder:text-muted-foreground text-lg font-bold rounded-xl focus:ring-info/20 focus:border-info/30 transition-all shadow-inner focus:outline-none"
+                                                className="da-sondages-input h-14 bg-surface text-foreground placeholder:text-muted-foreground text-lg font-semibold rounded-lg focus:outline-none"
                                             />
                                         </div>
                                         <div className="space-y-3">
-                                            <label className="text-caption font-bold uppercase tracking-widest text-muted-foreground ml-1">Thématique</label>
+                                            <label className="text-caption font-semibold uppercase tracking-wide text-muted-foreground ml-1">Thématique</label>
                                             {/* Tuiles partagées avec la modale staff : une seule liste de
                                                 catégories, 3 colonnes sur petit écran (aucun libellé qui déborde). */}
                                             <PollCategoryTiles
@@ -479,18 +516,18 @@ export function PollCreator({
 
                                     {/* Description — obligatoire */}
                                     <div className="space-y-3">
-                                        <div className="flex items-center justify-between ml-1">
+                                        <div className="flex flex-wrap items-center justify-between gap-2 ml-1">
                                             <div className="flex items-center gap-2">
-                                                <p className="text-caption font-black text-muted-foreground uppercase tracking-widest flex items-center gap-1.5">
+                                                <p className="text-caption font-semibold text-muted-foreground uppercase tracking-wide flex items-center gap-1.5">
                                                     <span>Description</span>
-                                                    <span className="text-danger font-black">*</span>
+                                                    <span className="text-danger font-semibold">*</span>
                                                 </p>
-                                                <span className="text-[10px] text-danger/80 font-bold uppercase tracking-tight bg-danger/10 px-1.5 py-0.5 rounded border border-danger/20">
+                                                <span className="text-[10px] text-danger/80 font-semibold uppercase tracking-tight bg-danger/10 px-1.5 py-0.5 rounded-md border border-danger/20">
                                                     Obligatoire
                                                 </span>
                                             </div>
                                             <span className={cn(
-                                                "text-caption font-bold",
+                                                "text-caption font-semibold",
                                                 description.trim().length === 0
                                                     ? "text-muted-foreground/60"
                                                     : description.trim().length < 5
@@ -511,23 +548,23 @@ export function PollCreator({
                                             placeholder="Contextualisez votre question, expliquez les choix et les enjeux... (retours à la ligne respectés dans l'embed Discord et le dashboard)"
                                             maxLength={POLL_DESCRIPTION_MAX_LENGTH}
                                             className={cn(
-                                                "w-full bg-surface/60 hover:bg-surface/80 border rounded-2xl px-5 py-4 text-sm text-foreground focus:outline-none transition-all resize-none placeholder:text-muted-foreground",
+                                                "da-sondages-input w-full bg-surface border rounded-lg px-4 py-3 text-sm text-foreground focus:outline-none transition-colors resize-none placeholder:text-muted-foreground",
                                                 description.trim().length > 0 && description.trim().length < POLL_DESCRIPTION_MIN_LENGTH
-                                                    ? "border-warning/50 focus:border-warning focus:ring-2 focus:ring-warning/10"
-                                                    : "border-border focus:border-info/50 focus:ring-2 focus:ring-info/10"
+                                                    ? "border-warning/50"
+                                                    : "border-border"
                                             )}
                                         />
-                                        {/* Aperçu Discord temps réel */}
+                                        {/* Aperçu Discord temps réel — matières de la DA, aucune couleur Discord en dur */}
                                         {description.trim() && (
-                                            <div className="min-w-0 rounded-xl border border-[#5865F2]/20 bg-[#2b2d31]/80 p-4 space-y-2">
-                                                <p className="text-caption font-black text-[#5865F2] uppercase tracking-widest flex items-center gap-2">
-                                                    <span className="w-2 h-2 rounded-full bg-[#5865F2] inline-block" />
+                                            <div className="da-sondages-discord-preview min-w-0 p-4 space-y-2">
+                                                <p className="text-caption font-semibold text-info uppercase tracking-wide flex items-center gap-2">
+                                                    <span className="w-2 h-2 rounded-full bg-info inline-block" />
                                                     Aperçu Discord
                                                 </p>
-                                                <div className="min-w-0 border-l-4 border-[#5865F2] pl-3">
-                                                    <p className="text-sm font-bold text-white/90 truncate">{title || "Titre du sondage..."}</p>
+                                                <div className="da-sondages-discord-preview-body">
+                                                    <p className="text-sm font-semibold text-foreground truncate">{title || "Titre du sondage..."}</p>
                                                     {!isPollDescriptionRedundant(title, description) && (
-                                                        <p className="text-xs text-white/60 mt-1 whitespace-pre-wrap break-words [overflow-wrap:anywhere] leading-relaxed">{description}</p>
+                                                        <p className="text-xs text-muted-foreground mt-1 whitespace-pre-wrap break-words [overflow-wrap:anywhere] leading-relaxed">{description}</p>
                                                     )}
                                                 </div>
                                             </div>
@@ -541,7 +578,7 @@ export function PollCreator({
 
                                     {/* Options */}
                                     <div className="space-y-4">
-                                        <label className="text-caption font-bold uppercase tracking-widest text-muted-foreground ml-1">Options ({options.length}/10)</label>
+                                        <label className="text-caption font-semibold uppercase tracking-wide text-muted-foreground ml-1">Options ({options.length}/10)</label>
                                         <div className="space-y-3">
                                             <AnimatePresence mode="popLayout">
                                                 {options.map((opt, i) => (
@@ -551,7 +588,7 @@ export function PollCreator({
                                                         initial={{ opacity: 0, y: 10 }}
                                                         animate={{ opacity: 1, y: 0 }}
                                                         exit={{ opacity: 0, scale: 0.95 }}
-                                                        className="flex items-center gap-2 p-1.5 rounded-xl bg-surface/30 border border-border focus-within:border-info/30 transition-all font-bold min-w-0"
+                                                        className="da-sondages-panel flex items-center gap-2 p-1.5 rounded-lg bg-surface border border-border focus-within:border-info/30 transition-colors font-semibold min-w-0"
                                                     >
                                                         <div className="w-10 h-10 rounded-lg bg-surface border border-border flex items-center justify-center shrink-0">
                                                             <GripVertical className="w-4 h-4 text-muted-foreground" />
@@ -566,13 +603,13 @@ export function PollCreator({
                                                             onChange={(e) => updateOption(i, "label", e.target.value)}
                                                             placeholder={`Option ${i + 1}`}
                                                             maxLength={100}
-                                                            className="flex-1 min-w-0 bg-transparent border-none text-foreground placeholder:text-foreground h-10 font-bold text-md focus-visible:ring-0"
+                                                            className="flex-1 min-w-0 bg-transparent border-none text-foreground placeholder:text-muted-foreground h-10 font-semibold text-md focus-visible:ring-0"
                                                         />
                                                         {options.length > 2 && (
                                                             <button
                                                                 type="button"
                                                                 onClick={() => removeOption(i)}
-                                                                className="w-10 h-10 flex items-center justify-center rounded-lg text-muted-foreground hover:text-danger hover:bg-danger/10 transition-all"
+                                                                className="da-sondages-btn-danger w-10 h-10 flex items-center justify-center rounded-lg text-muted-foreground hover:text-danger transition-colors"
                                                             >
                                                                 <Trash2 className="w-4 h-4" />
                                                             </button>
@@ -586,14 +623,14 @@ export function PollCreator({
                                                 onClick={addOption}
                                                 disabled={options.length >= 10}
                                                 className={cn(
-                                                    "flex items-center gap-2 w-full justify-center py-4 rounded-xl border border-dashed transition-all",
+                                                    "da-sondages-btn flex items-center gap-2 w-full justify-center min-h-11 py-3 rounded-lg border border-dashed transition-colors",
                                                     options.length >= 10
-                                                        ? "border-border opacity-20"
+                                                        ? "border-border opacity-30"
                                                         : "border-border text-muted-foreground hover:text-info hover:border-info/30 bg-surface"
                                                 )}
                                             >
                                                 <Plus className="w-4 h-4" />
-                                                <span className="text-caption font-bold uppercase tracking-widest">
+                                                <span className="text-caption font-semibold uppercase tracking-wide">
                                                     {options.length >= 10 ? "Maximum 10 options" : "Ajouter un choix"}
                                                 </span>
                                             </button>
@@ -620,12 +657,12 @@ export function PollCreator({
                                             <Button
                                                 variant="ghost"
                                                 onClick={() => setOpen(false)}
-                                                className="h-12 px-8 rounded-xl text-caption font-black text-muted-foreground hover:text-foreground transition-all uppercase tracking-[0.2em] border border-border hover:bg-surface order-2 sm:order-1"
+                                                className="da-sondages-btn h-12 px-8 rounded-lg text-caption font-semibold text-muted-foreground hover:text-foreground transition-colors uppercase tracking-wide border border-border hover:bg-surface order-2 sm:order-1"
                                             >
                                                 Annuler
                                             </Button>
                                             <Button
-                                                className="flex-1 h-12 px-10 rounded-xl font-black text-caption tracking-[0.2em] transition-all active:scale-95 shadow-xl relative group overflow-hidden order-1 sm:order-2 bg-info hover:bg-info text-info-foreground shadow-cyan-900/20"
+                                                className="da-sondages-btn-main flex-1 h-12 px-10 rounded-lg font-semibold text-caption tracking-wide transition-colors relative group overflow-hidden order-1 sm:order-2 bg-info hover:bg-info text-info-foreground"
                                                 onClick={() => setStep(2)}
                                                 disabled={!isValid}
                                             >
@@ -643,38 +680,38 @@ export function PollCreator({
                             {step === 2 && (
                                 <motion.div key="step2" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} className="space-y-6">
                                     <div className="text-center space-y-3 mb-8">
-                                        <div className="w-16 h-16 rounded-3xl bg-info/10 border border-info/20 flex items-center justify-center mx-auto ">
-                                            <Hash className="w-8 h-8 text-info" />
+                                        <div className="da-sondages-icon w-16 h-16 rounded-lg mx-auto">
+                                            <Hash className="w-8 h-8" />
                                         </div>
-                                        <h3 className="text-xl font-black uppercase tracking-tight text-foreground">Configuration Discord</h3>
+                                        <h3 className="da-title text-xl text-foreground">Configuration Discord</h3>
                                         <p className="text-sm text-muted-foreground max-w-xs mx-auto font-medium">Voulez-vous notifier la guilde de ce sondage sur Discord ?</p>
                                     </div>
 
-                                    <div className={`p-6 rounded-3xl border transition-all duration-300 ${publishToDiscord ? 'bg-info/10 border-info/30' : 'bg-surface/50 border-border'}`}>
-                                        <div className="flex items-center justify-between">
-                                            <div className="flex flex-col">
-                                                <span className={`text-sm font-black uppercase tracking-widest ${publishToDiscord ? 'text-info' : 'text-foreground'}`}>Synchro Automatique</span>
+                                    <div className={`da-sondages-panel p-6 rounded-lg border transition-colors ${publishToDiscord ? 'bg-info/10 border-info/30' : 'bg-surface border-border'}`}>
+                                        <div className="flex items-center justify-between gap-3">
+                                            <div className="flex flex-col min-w-0">
+                                                <span className={`text-sm font-semibold uppercase tracking-wide ${publishToDiscord ? 'text-info' : 'text-foreground'}`}>Synchro Automatique</span>
                                                 {publishToDiscord ? (
-                                                    <div className="flex items-center gap-1 mt-1 animate-in fade-in">
+                                                    <div className="flex items-center gap-1 mt-1">
                                                         <Hash className="w-3 h-3 text-info/70" />
-                                                        <span className="text-caption text-info/70 font-bold uppercase tracking-widest">Sera posté dans #{targetChannelName}</span>
+                                                        <span className="text-caption text-info/70 font-semibold uppercase tracking-wide break-words">Sera posté dans #{targetChannelName}</span>
                                                     </div>
                                                 ) : (
-                                                    <span className="text-caption text-muted-foreground font-bold uppercase tracking-widest mt-1">Désactivé</span>
+                                                    <span className="text-caption text-muted-foreground font-semibold uppercase tracking-wide mt-1">Désactivé</span>
                                                 )}
                                             </div>
                                             <Switch
                                                 checked={publishToDiscord && !!discordSetup?.channelId}
                                                 onCheckedChange={setPublishToDiscord}
                                                 disabled={!discordSetup?.channelId}
-                                                className="data-[state=checked]:bg-info scale-125 origin-right"
+                                                className="data-[state=checked]:bg-info shrink-0"
                                             />
                                         </div>
 
                                         {!discordSetup?.channelId && (
-                                            <div className="mt-4 p-3 rounded-xl bg-warning/10 border border-warning/20 flex items-center gap-3">
+                                            <div className="mt-4 p-3 rounded-lg bg-warning/10 border border-warning/20 flex items-center gap-3">
                                                 <AlertTriangle className="w-4 h-4 text-warning shrink-0" />
-                                                <p className="text-caption text-warning/70 font-bold uppercase tracking-wider">
+                                                <p className="text-caption text-warning/70 font-semibold uppercase tracking-wide">
                                                     Discord non configuré pour ce module. Contactez un admin.
                                                 </p>
                                             </div>
@@ -682,20 +719,20 @@ export function PollCreator({
 
                                         {publishToDiscord && discordRolesList.length > 0 && (
                                             <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} className="mt-8 pt-6 border-t border-info/20 space-y-3">
-                                                <div className="flex items-start gap-2.5 px-3 py-2.5 rounded-xl bg-warning/8 border border-warning/20">
+                                                <div className="flex items-start gap-2.5 px-3 py-2.5 rounded-lg bg-warning/8 border border-warning/20">
                                                     <AlertTriangle className="h-3.5 w-3.5 text-warning shrink-0 mt-0.5" />
                                                     <p className="text-caption text-warning/80 font-medium leading-relaxed">
-                                                        <span className="font-bold text-warning">Aucun ping par défaut.</span> Sans sélection, personne ne sera notifié. Choisissez un ou plusieurs rôles pour donner de la visibilité à votre sondage.
+                                                        <span className="font-semibold text-warning">Aucun ping par défaut.</span> Sans sélection, personne ne sera notifié. Choisissez un ou plusieurs rôles pour donner de la visibilité à votre sondage.
                                                     </p>
                                                 </div>
-                                                <span className="text-caption font-black text-info/70 uppercase tracking-widest ml-1">Mentionner un rôle (Ping)</span>
+                                                <span className="text-caption font-semibold text-info/70 uppercase tracking-wide ml-1">Mentionner un rôle (Ping)</span>
                                                 <Popover open={roleOpen} onOpenChange={setRoleOpen}>
                                                     <PopoverTrigger asChild>
                                                         <Button
                                                             variant="outline"
                                                             role="combobox"
                                                             aria-expanded={roleOpen}
-                                                            className="h-14 bg-background/50 border-border text-sm font-bold rounded-2xl justify-between group/role w-full hover:bg-background px-4"
+                                                            className="da-sondages-input h-14 bg-background/50 border-border text-sm font-semibold rounded-lg justify-between group/role w-full hover:bg-background px-4"
                                                         >
                                                             <div className="flex items-center gap-3 truncate">
                                                                 {mentionRoleIds.length > 0 ? (
@@ -703,22 +740,21 @@ export function PollCreator({
                                                                         {mentionRoleIds.slice(0, 3).map(id => {
                                                                             const role = discordRolesList.find(r => r.id === id);
                                                                             if (!role) return null;
-                                                                            const roleColor = role.color === "#000000" ? "#9ca3af" : role.color;
+                                                                            const chipStyle = roleChipStyle(role.color);
                                                                             return (
                                                                                 <div
                                                                                     key={id}
-                                                                                    className="flex items-center gap-1.5 px-2 py-0.5 rounded-lg border transition-all"
-                                                                                    style={{
-                                                                                        backgroundColor: `${roleColor}15`,
-                                                                                        borderColor: `${roleColor}40`,
-                                                                                        color: roleColor
-                                                                                    }}
+                                                                                    className={cn(
+                                                                                        "flex items-center gap-1.5 px-2 py-0.5 rounded-md border transition-colors",
+                                                                                        !chipStyle && "border-border bg-surface text-muted-foreground"
+                                                                                    )}
+                                                                                    style={chipStyle}
                                                                                 >
                                                                                     <div
-                                                                                        className="w-1.5 h-1.5 rounded-full shrink-0 "
-                                                                                        style={{ backgroundColor: roleColor }}
+                                                                                        className="w-1.5 h-1.5 rounded-full shrink-0"
+                                                                                        style={{ backgroundColor: roleDotColor(role.color) }}
                                                                                     />
-                                                                                    <span className="text-caption font-bold uppercase truncate max-w-[80px]">{role.name}</span>
+                                                                                    <span className="text-caption font-semibold uppercase truncate max-w-[80px]">{role.name}</span>
                                                                                     <button
                                                                                         type="button"
                                                                                         onClick={(e) => {
@@ -745,7 +781,12 @@ export function PollCreator({
                                                             <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                                                         </Button>
                                                     </PopoverTrigger>
-                                                    <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0 bg-background border border-border shadow-2xl rounded-2xl overflow-hidden" align="center" sideOffset={8}>
+                                                    <PopoverContent
+                                                        {...DA_DASHBOARD_SCOPE}
+                                                        className="da-portal da-sondages-popover w-[var(--radix-popover-trigger-width)] p-0 bg-background border border-border overflow-hidden"
+                                                        align="center"
+                                                        sideOffset={8}
+                                                    >
                                                         <Command className="bg-transparent text-foreground">
                                                             <CommandInput placeholder="Rechercher un rôle..." className="h-12 border-none focus:ring-0 text-sm" />
                                                             <CommandList className="max-h-[320px] premium-scrollbar p-2">
@@ -755,9 +796,9 @@ export function PollCreator({
                                                                         onSelect={() => {
                                                                             setMentionRoleIds([]);
                                                                         }}
-                                                                        className="text-muted-foreground italic focus:bg-surface cursor-pointer text-xs py-3 px-3 rounded-xl flex items-center justify-between group"
+                                                                        className="text-muted-foreground focus:bg-surface cursor-pointer text-xs py-3 px-3 rounded-lg flex items-center justify-between group"
                                                                     >
-                                                                        <span className="font-bold uppercase tracking-widest">Aucun ping</span>
+                                                                        <span className="font-semibold uppercase tracking-wide">Aucun ping</span>
                                                                         {mentionRoleIds.length === 0 && <Check className="h-4 w-4 text-muted-foreground" />}
                                                                     </CommandItem>
                                                                     {discordRolesList.map((role) => (
@@ -770,17 +811,14 @@ export function PollCreator({
                                                                                         : [...prev, role.id]
                                                                                 );
                                                                             }}
-                                                                            className="text-foreground focus:bg-surface cursor-pointer text-xs py-3 px-3 rounded-xl flex items-center justify-between group mt-1"
+                                                                            className="text-foreground focus:bg-surface cursor-pointer text-xs py-3 px-3 rounded-lg flex items-center justify-between group mt-1"
                                                                         >
-                                                                            <div className="flex items-center gap-3 flex-1 truncate font-black tracking-tight uppercase">
+                                                                            <div className="flex items-center gap-3 flex-1 truncate font-semibold uppercase">
                                                                                 <div
-                                                                                    className="w-2.5 h-2.5 rounded-full shrink-0 "
-                                                                                    style={{
-                                                                                        backgroundColor: role.color === "#000000" ? "#9ca3af" : role.color,
-                                                                                        color: role.color === "#000000" ? "#9ca3af" : role.color
-                                                                                    }}
+                                                                                    className="w-2.5 h-2.5 rounded-full shrink-0"
+                                                                                    style={{ backgroundColor: roleDotColor(role.color) }}
                                                                                 />
-                                                                                <span className="truncate group-hover:translate-x-1 transition-transform">{role.name}</span>
+                                                                                <span className="truncate">{role.name}</span>
                                                                             </div>
                                                                             {mentionRoleIds.includes(role.id) && <Check className="h-4 w-4 text-info shrink-0" />}
                                                                         </CommandItem>
@@ -800,19 +838,19 @@ export function PollCreator({
                                             <Button
                                                 variant="ghost"
                                                 onClick={() => setStep(1)}
-                                                className="h-12 px-8 rounded-xl text-caption font-black text-muted-foreground hover:text-foreground transition-all uppercase tracking-[0.2em] border border-border hover:bg-surface order-2 sm:order-1"
+                                                className="da-sondages-btn h-12 px-8 rounded-lg text-caption font-semibold text-muted-foreground hover:text-foreground transition-colors uppercase tracking-wide border border-border hover:bg-surface order-2 sm:order-1"
                                             >
                                                 Retour
                                             </Button>
                                             <Button
-                                                className="flex-1 h-12 px-10 rounded-xl font-black text-caption tracking-[0.2em] transition-all active:scale-95 shadow-xl relative group overflow-hidden order-1 sm:order-2 bg-info hover:bg-info text-info-foreground shadow-cyan-900/20"
+                                                className="da-sondages-btn-main flex-1 h-12 px-10 rounded-lg font-semibold text-caption tracking-wide transition-colors relative group overflow-hidden order-1 sm:order-2 bg-info hover:bg-info text-info-foreground"
                                                 onClick={() => executeSubmit()}
                                                 disabled={isPending}
                                             >
                                                 <div className="absolute inset-0 bg-background opacity-0 group-hover:opacity-10 transition-opacity" />
                                                 <div className="flex items-center justify-center gap-3 relative z-10 uppercase">
                                                     {isPending ? (
-                                                        <div className="w-4 h-4 border-2 border-border/20 border-t-zinc-950 rounded-full animate-spin" />
+                                                        <div className="w-4 h-4 border-2 border-border/20 border-t-foreground rounded-full animate-spin" />
                                                     ) : (
                                                         <Check className="w-4 h-4" />
                                                     )}

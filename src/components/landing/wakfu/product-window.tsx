@@ -147,7 +147,7 @@ export function ProductWindow() {
                                     <div className="da-landing-tile space-y-2">
                                         <div className="flex items-center gap-2">
                                             <span className="da-landing-badge-icon">
-                                                <Image src="/assets/calendar/kralamoure-head.png" alt="" width={30} height={30} />
+                                                <Image src="/assets/calendar/kralamoure.webp" alt="" width={30} height={30} />
                                             </span>
                                             <div className="min-w-0">
                                                 <p className="font-mono text-[9px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">

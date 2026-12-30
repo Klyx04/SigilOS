@@ -123,7 +123,7 @@ export function EventCard({
                         <Badge variant="outline" className={cn("h-5 px-1.5 text-caption font-medium border-0", theme.bg, theme.color)}>
                             {isKralamoure ? (
                                 // eslint-disable-next-line @next/next/no-img-element
-                                <img src="/assets/calendar/kralamoure-head.png" alt="Kralamoure" className="mr-1 h-3.5 w-3.5 object-contain inline-block" />
+                                <img src="/assets/calendar/kralamoure.webp" alt="Kralamoure" className="mr-1 h-3.5 w-3.5 object-contain inline-block" />
                             ) : (
                                 <DofusUiIcon name={theme.picto} size={14} className="mr-1" />
                             )}
@@ -238,7 +238,7 @@ export function EventCard({
                                 <CheckCircle2 className="w-4 h-4 mr-2 text-success" />
                             ) : isKralamoure ? (
                                 // eslint-disable-next-line @next/next/no-img-element
-                                <img src="/assets/calendar/kralamoure-head.png" alt="Kralamoure" className="w-4 h-4 mr-2 object-contain inline-block" />
+                                <img src="/assets/calendar/kralamoure.webp" alt="Kralamoure" className="w-4 h-4 mr-2 object-contain inline-block" />
                             ) : (
                                 <DofusUiIcon name={theme.picto} size={16} className="mr-2" />
                             )}

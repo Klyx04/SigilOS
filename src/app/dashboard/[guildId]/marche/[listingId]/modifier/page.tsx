@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
 import { getUserContext } from "@/server/actions/user-actions";
 import { isModuleEnabled } from "@/server/actions/module-actions";
 import { getMarketListing } from "@/server/actions/market-actions";
@@ -6,6 +7,7 @@ import { getLocalGameItemDetails } from "@/server/actions/game-item-actions";
 import AccessDenied from "@/components/access-denied";
 import { UnifiedModuleHeader } from "@/components/layout/unified-module-header";
 import { MarketCreateClient, type MarketForgeState, type MarketListingEditInitial } from "../../_components/market-create-client";
+import { isDracoruneType } from "@/lib/market/dracorunes";
 import { Pencil } from "lucide-react";
 
 export const dynamic = "force-dynamic";
@@ -50,7 +52,7 @@ export default async function MarketListingEditPage({
     if (!EDITABLE_STATUSES.includes(listing.status as (typeof EDITABLE_STATUSES)[number])) {
         redirect(`/dashboard/${guildId}/marche/${listingId}`);
     }
-    // L'assistant couvre l'équipement, les lots de ressources **et** le 🧺 lot
+    // L'assistant couvre l'équipement, les lots de ressources **et** le  lot
     // multiple (décision user du 14/09/2026) ; les autres natures restent au MVP.
     // Lot M1 — les recherches d'achat s'éditent dans leur assistant dédié.
     if (listing.type === "WANTED") {
@@ -114,6 +116,8 @@ export default async function MarketListingEditPage({
             quantity: number;
             unitLabel: string | null;
             priceKamas?: number | null;
+            dracoruneType?: string | null;
+            dracoruneTo?: string | null;
             componentStats?: {
                 effectId: number;
                 characteristic: number | null;
@@ -130,9 +134,15 @@ export default async function MarketListingEditPage({
             iconUrl: component.iconUrl,
             quantity: component.quantity,
             unitLabel: component.unitLabel,
-            // 🧺 Lot multiple — le prix de **cet** objet est rejoué tel quel à
+            //  Lot multiple — le prix de **cet** objet est rejoué tel quel à
             // l'édition (les lots antérieurs restent à `null`).
             priceKamas: component.priceKamas ?? null,
+            // Lot 4b — Dracorune de **cet** objet rejouée à l'édition.
+            dracoruneType:
+                component.dracoruneType && isDracoruneType(component.dracoruneType)
+                    ? component.dracoruneType
+                    : null,
+            dracoruneTo: component.dracoruneTo ?? null,
             // Correctif 10/10/2026 — le jet déclaré de **cet** objet est rejoué
             // tel quel : le vendeur retrouve l'éditeur de chaque équipement et
             // la miniature Discord est régénérée à l'enregistrement.
@@ -159,16 +169,20 @@ export default async function MarketListingEditPage({
             elementPotionId: listing.elementPotionId,
             elementPotionTier: listing.elementPotionTier,
             huntingWeapon: listing.huntingWeapon ?? "",
+            dracoruneType: listing.dracoruneType as MarketForgeState["dracoruneType"],
+            dracoruneTo: listing.dracoruneTo ?? null,
         },
     };
 
     return (
-        <div className="space-y-6 pb-12">
+        <div {...DA_DASHBOARD_SCOPE} className="da-portal space-y-6 pb-12">
             <UnifiedModuleHeader
                 title="Modifier l'annonce"
                 description="Corrige l'objet, le jet, les quantités ou le prix. L'échange se conclut toujours en jeu."
                 icon={Pencil}
-                iconColor="#eab308"
+                sceneSrc="/assets/illustrations/marche/entete-marche.webp"
+                className="da-services-header da-marche-header"
+                gouache
                 backHref={`/dashboard/${guildId}/marche/${listingId}`}
                 backLabel="Fiche de l'annonce"
                 compact

@@ -259,6 +259,15 @@ beta.sigilos.fr {
     # des assets Next.js (« Cache-Control: no-cache, must-revalidate »).
     header /game-data/* Cache-Control "no-cache, must-revalidate"
 
+    # 📦 Images de jeu (cartes HD, tuiles, icônes) : cache long 7 j + stale-while-revalidate 1 j.
+    # ⚠️ Règle placée APRÈS la règle générale ci-dessus : les directives `header` s'exécutent
+    # dans l'ordre du fichier pour un matcher nommé multi-chemins (Caddy ne trie pas par
+    # spécificité ces matchers), donc la dernière écriture gagne → les images écrasent le
+    # `no-cache` général, tandis que les `.json` et le reste de `/game-data/*` le conservent.
+    # Pas d'`immutable` un an : un `sync-assets` peut réécrire un même chemin.
+    @gameDataImages path /game-data/hd_maps/* /game-data/tiles/* /game-data/harvest-icons/* /game-data/monsters/* /game-data/dungeons/* /game-data/achievements/* /game-data/legendary/* /game-data/invader/*
+    header @gameDataImages Cache-Control "public, max-age=604800, stale-while-revalidate=86400"
+
     # 🛰️ SW & manifest : revalidation OBLIGATOIRE. Sans ce header, le navigateur
     # peut conserver l'ANCIEN `sw.js` (cache-first buggé) jusqu'à 24h après un
     # déploiement → icônes/images cassées persistantes malgré le correctif PWA.

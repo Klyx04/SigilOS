@@ -15,7 +15,6 @@ import {
 const LEGACY_ACTIVITY_TYPE_LABELS: Record<string, string> = {
     SERVICE: "Service",
     LOAN: "Prêt",
-    VAULT: "Coffre",
     MISSION_VALIDATED: "Mission",
     ACHIEVEMENT_VALIDATED: "Succès",
     OCRE_TRADE: "Metamob",

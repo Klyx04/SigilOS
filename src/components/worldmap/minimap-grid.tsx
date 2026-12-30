@@ -8,7 +8,7 @@
  * Partagée par l'encart de la fiche donjon (`DungeonMinimapCard`) et par la « capture de zone »
  * d'une quête dans le détail d'un post DJ — un seul endroit décide comment ça se dessine.
  *
- * 🐛 Leçon du 11/10/2026 (encart donjon) : la tuile CENTRALE qui échoue masque l'encart entier
+ * Leçon du 11/10/2026 (encart donjon) : la tuile CENTRALE qui échoue masque l'encart entier
  * (`onCenterFail`) au lieu d'afficher un trou au milieu de la zone ; une tuile de bord en échec
  * laisse simplement la teinte océan dessous.
  */
@@ -42,7 +42,9 @@ export function MinimapGrid({
 
     return (
         <div
-            className={cn("relative w-full overflow-hidden", className)}
+            data-da="wakfu"
+            data-block="emeraude"
+            className={cn("da-portal da-map-minimap relative w-full overflow-hidden", className)}
             style={{ aspectRatio: `${grid.cols} / ${grid.rows}` }}
         >
             <div
@@ -80,7 +82,7 @@ export function MinimapGrid({
                 className="absolute -translate-x-1/2 -translate-y-1/2 transition-transform group-hover:scale-125"
                 style={{ left: `${grid.leftPct}%`, top: `${grid.topPct}%` }}
             >
-                <div className="flex h-8 w-8 items-center justify-center rounded-full border-2 border-amber-500/80 bg-surface/90">
+                <div className="da-map-minimap-marker flex h-8 w-8 items-center justify-center rounded-full">
                     {marker ?? (markerSrc ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img src={markerSrc} alt={markerAlt ?? ""} draggable={false} className="h-6 w-6 object-contain" />

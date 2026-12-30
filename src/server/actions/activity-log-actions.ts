@@ -9,7 +9,7 @@ import { assertGuildMemberAccess } from "@/server/guild-access";
 // `getModuleLogs` a été supprimé : aucun appelant (mesuré le 06/11/2026).
 
 /**
- * Get activity logs for a specific entity (service/loan/vault entry).
+ * Get activity logs for a specific entity (service/loan entry).
  * Returns chronological timeline visible to all guild members.
  */
 export async function getActivityLogs(

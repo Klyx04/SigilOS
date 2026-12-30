@@ -95,7 +95,7 @@ export function DofusItemSearch({
                     width={24}
                     height={24}
                     className="rounded"
-                    onError={(e) => { (e.currentTarget as HTMLImageElement).src = "/images/placeholder-item.png"; }}
+                    onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = "none"; }}
                 />
                 <span className="flex-1 font-medium text-foreground">{value.name}</span>
                 <span className="text-xs text-muted-foreground">Niv. {value.level}</span>
@@ -148,7 +148,7 @@ export function DofusItemSearch({
                                         width={28}
                                         height={28}
                                         className="rounded flex-shrink-0"
-                                        onError={(e) => { (e.currentTarget as HTMLImageElement).src = "/images/placeholder-item.png"; }}
+                                        onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = "none"; }}
                                     />
                                     <span className="flex-1 font-medium text-foreground leading-tight">
                                         {item.name}
@@ -161,9 +161,6 @@ export function DofusItemSearch({
                             </li>
                         ))}
                     </ul>
-                    <p className="border-t border-border px-3 py-1.5 text-caption text-muted-foreground">
-                        Source : Dofusdude (api.dofusdu.de)
-                    </p>
                 </div>
             )}
 

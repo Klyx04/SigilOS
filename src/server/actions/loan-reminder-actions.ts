@@ -83,16 +83,16 @@ export async function sendLoanReminders(): Promise<{ total: number; reminded: nu
                 "",
                 {
                     embedTitle: isOverdue
-                        ? `⏰ Prêt en retard — ${loan.description}`
-                        : `⏳ Prêt à échéance proche — ${loan.description}`,
+                        ? `Prêt en retard — ${loan.description}`
+                        : `Prêt à échéance proche — ${loan.description}`,
                     embedColor: isOverdue ? 0xef4444 : 0xf59e0b,
                     embedFooter: "SigilOS • Rappel automatique des prêts",
                     fields: [
-                        { name: "📝 Description", value: loan.description, inline: false },
-                        { name: "📅 Échéance", value: dueLabel, inline: true },
-                        { name: "📎 Prêteur", value: lenderMention, inline: true },
-                        { name: "🏦 Emprunteur", value: borrowerMention, inline: true },
-                        { name: "🔗 Voir sur le dashboard", value: `[Ouvrir SigilOS](${dashboardUrl})`, inline: false },
+                        { name: "Description", value: loan.description, inline: false },
+                        { name: "Échéance", value: dueLabel, inline: true },
+                        { name: "Prêteur", value: lenderMention, inline: true },
+                        { name: "Emprunteur", value: borrowerMention, inline: true },
+                        { name: "Voir sur le dashboard", value: `[Ouvrir SigilOS](${dashboardUrl})`, inline: false },
                     ],
                 }
             );

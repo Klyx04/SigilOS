@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Tv, ExternalLink, Rss, CirclePlay, RefreshCw } from "lucide-react";
+import { Tv, ExternalLink, Rss, CirclePlay, RefreshCw, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
     Popover,
@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils";
 import { getAggregatedFeed, markFeedAsRead } from "@/server/actions/feed-actions";
 import { ExtractedContent } from "@/lib/feed-aggregators";
 import Link from "next/link";
-import { toast } from "sonner";
+import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
 
 export function FeedBell({ guildId, className }: { guildId: string, className?: string }) {
     const [feed, setFeed] = useState<ExtractedContent[]>([]);
@@ -68,23 +68,30 @@ export function FeedBell({ guildId, className }: { guildId: string, className?: 
                 <Button variant="ghost" size="icon" className={cn("relative text-muted-foreground hover:text-foreground transition-colors", className)}>
                     <Rss className="h-4 w-4" />
                     {unreadCount > 0 && (
-                        <span className="absolute -top-1 -right-1 z-10 flex min-w-[1rem] h-4 px-1 items-center justify-center rounded-full bg-success text-[9px] font-black text-success-foreground ring-2 ring-background animate-in zoom-in duration-200 shadow-sm">
+                        <span className="absolute -top-1 -right-1 z-10 flex min-w-[1rem] h-4 items-center justify-center rounded-[4px] bg-success px-1 text-[9px] font-semibold text-success-foreground ring-2 ring-background">
                             {unreadCount > 9 ? "9+" : unreadCount}
                         </span>
                     )}
                     <span className="sr-only">Nouveautés Communauté</span>
                 </Button>
             </PopoverTrigger>
-            <PopoverContent className="w-84 p-0 overflow-hidden rounded-2xl border border-border bg-popover/98 backdrop-blur-xl shadow-2xl" align="end">
-                <div className="flex items-center justify-between px-4 py-3 border-b border-border bg-surface">
+            <PopoverContent
+                {...DA_DASHBOARD_SCOPE}
+                className="da-portal w-[min(calc(100vw-2rem),21rem)] max-h-[calc(100dvh-2rem)] overflow-hidden rounded-xl border border-border bg-popover p-0 shadow-none"
+                align="end"
+                sideOffset={8}
+                collisionPadding={16}
+                avoidCollisions
+            >
+                <div className="flex items-center justify-between border-b border-border bg-surface px-4 py-3">
                     <div className="flex items-center gap-2">
-                        <Rss className="h-4 w-4 text-success" />
-                        <h4 className="font-bold text-xs uppercase tracking-widest text-foreground">Créateurs & Dofus</h4>
+                        <Rss className="h-4 w-4 text-success" aria-hidden="true" />
+                        <h4 className="text-xs font-semibold uppercase tracking-wide text-foreground">Créateurs & Dofus</h4>
                     </div>
                     <Button
                         variant="ghost"
                         size="sm"
-                        className="h-7 px-2 text-caption font-bold uppercase tracking-wider text-muted-foreground hover:text-success hover:bg-success/10 gap-1.5 transition-colors"
+                        className="min-h-11 gap-1.5 px-2 text-caption font-semibold text-muted-foreground transition-colors hover:bg-elevated hover:text-foreground"
                         onClick={async (e) => { 
                             e.stopPropagation(); 
                             await fetchFeed(true); 
@@ -100,17 +107,18 @@ export function FeedBell({ guildId, className }: { guildId: string, className?: 
                     </Button>
                 </div>
 
-                <ScrollArea className="h-[350px]">
+                <ScrollArea className="max-h-[min(350px,65dvh)]">
                     {isLoading && feed.length === 0 ? (
-                        <div className="p-12 text-center text-xs text-muted-foreground flex flex-col items-center gap-4">
-                            <span className="animate-pulse">Analyse des flux...</span>
+                        <div className="flex flex-col items-center gap-4 p-12 text-center text-xs text-muted-foreground">
+                            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                            <span>Analyse des flux...</span>
                         </div>
                     ) : feed.length === 0 ? (
-                        <div className="flex flex-col items-center justify-center h-[300px] text-muted-foreground gap-4">
-                            <div className="w-12 h-12 rounded-full bg-surface border border-border flex items-center justify-center">
-                                <Rss className="h-6 w-6 opacity-30 text-muted-foreground" />
+                        <div className="flex h-[300px] flex-col items-center justify-center gap-4 text-muted-foreground">
+                            <div className="flex h-12 w-12 items-center justify-center rounded-lg border border-border bg-surface">
+                                <Rss className="h-6 w-6 text-muted-foreground opacity-40" aria-hidden="true" />
                             </div>
-                            <p className="text-xs font-medium uppercase tracking-widest text-muted-foreground">Aucune nouveauté</p>
+                            <p className="text-xs font-medium text-muted-foreground">Aucune nouveauté</p>
                         </div>
                     ) : (
                         <div className="grid divide-y divide-border">
@@ -120,9 +128,9 @@ export function FeedBell({ guildId, className }: { guildId: string, className?: 
                                     href={n.url}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="p-4 hover:bg-elevated/50 transition-colors flex items-start gap-3 group"
+                                    className="group flex min-h-11 items-start gap-3 p-4 transition-colors hover:bg-elevated/50"
                                 >
-                                    <div className="mt-1 h-8 w-8 rounded-lg bg-surface border border-border flex items-center justify-center overflow-hidden shrink-0 relative">
+                                    <div className="relative mt-1 flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-surface">
                                         {n.thumbnail ? (
                                             <img
                                                 src={n.thumbnail}
@@ -137,11 +145,11 @@ export function FeedBell({ guildId, className }: { guildId: string, className?: 
                                     <div className="space-y-1 overflow-hidden flex-1 min-w-0">
                                         <div className="flex items-center gap-1.5">
                                             {getIcon(n.type)}
-                                            <span className="text-caption uppercase font-bold tracking-wider text-muted-foreground group-hover:text-foreground transition-colors">
+                                            <span className="text-caption font-semibold text-muted-foreground transition-colors group-hover:text-foreground">
                                                 {n.creatorId}
                                             </span>
                                         </div>
-                                        <p className="text-sm font-bold text-foreground leading-tight truncate group-hover:text-foreground transition-colors">{n.title}</p>
+                                        <p className="truncate text-sm font-semibold leading-tight text-foreground transition-colors group-hover:text-foreground">{n.title}</p>
                                         <p className="text-caption text-muted-foreground font-mono pt-1">
                                             {new Date(n.published).toLocaleDateString("fr-FR")} à {new Date(n.published).toLocaleTimeString("fr-FR", { hour: '2-digit', minute: '2-digit' })}
                                         </p>
@@ -152,8 +160,8 @@ export function FeedBell({ guildId, className }: { guildId: string, className?: 
                         </div>
                     )}
                 </ScrollArea>
-                <div className="p-2 border-t border-border bg-surface">
-                    <Button variant="ghost" size="sm" className="w-full text-caption font-bold uppercase tracking-wider h-9 hover:bg-elevated hover:text-foreground transition-colors" asChild>
+                <div className="border-t border-border bg-surface p-2">
+                    <Button variant="ghost" size="sm" className="min-h-11 w-full text-caption font-semibold transition-colors hover:bg-elevated hover:text-foreground" asChild>
                         <Link href={`/dashboard/${guildId}/ressources`}>
                             Ouvrir le module Ressources
                         </Link>

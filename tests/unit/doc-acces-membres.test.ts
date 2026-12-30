@@ -67,6 +67,18 @@ describe("documentation — accès réservé aux membres de guildes", () => {
         expect(actions).not.toContain('accessLevel: data.accessLevel || "PUBLIC"');
     });
 
+    it("le défaut en base est MEMBER (fail-closed), plus PUBLIC", () => {
+        expect(read("prisma/schema.prisma")).toMatch(
+            /accessLevel\s+DocAccessLevel\s+@default\(MEMBER\)/,
+        );
+        expect(read("prisma/schema.prisma")).not.toMatch(
+            /accessLevel\s+DocAccessLevel\s+@default\(PUBLIC\)/,
+        );
+        expect(
+            read("prisma/migrations/20271230001000_docpage_access_level_default_member/migration.sql"),
+        ).toContain('ALTER TABLE "DocPage" ALTER COLUMN "accessLevel" SET DEFAULT \'MEMBER\'');
+    });
+
     it("l'éditeur dit noir sur blanc qu'aucun visiteur anonyme ne lit la doc", () => {
         expect(read(EDITOR)).toContain("Aucun visiteur anonyme ne lit la doc");
     });

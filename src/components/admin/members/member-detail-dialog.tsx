@@ -16,6 +16,7 @@ import {
     Loader2,
     MessageSquare,
     RotateCcw,
+    UserPlus,
     X,
 } from "lucide-react";
 import { format } from "date-fns";
@@ -95,6 +96,8 @@ import { MemberRaidPresence } from "./member-raid-presence";
 import { RecruiterPicker } from "./recruiter-picker";
 import { MemberMulesEditor } from "./member-mules-editor";
 import { MemberTrialChecklistPanel } from "./member-trial-checklist-panel";
+import { MemberWelcomeDialog } from "./member-welcome-dialog";
+import { MemberStatsPanel } from "./member-stats-panel";
 
 /** Action de suppression branchée par le parent (guilde ou God) — le dialogue ignore la portée. */
 export type DeleteRowAction = (
@@ -220,6 +223,12 @@ export function MemberDetailDialog({
     const [isPending, startTransition] = useTransition();
     const [relanceTargets, setRelanceTargets] = useState<{ id: string; name: string }[] | null>(null);
     const [vacationOpen, setVacationOpen] = useState(false);
+    const [welcomeOpen, setWelcomeOpen] = useState(false);
+    const [welcomeOverride, setWelcomeOverride] = useState<{
+        key: string;
+        sentAt: string;
+        sentByName: string;
+    } | null>(null);
     const [deleteAccount, setDeleteAccount] = useState(false);
 
     const [pseudoDofus, setPseudoDofus] = useState(row?.pseudoDofus ?? "");
@@ -628,70 +637,107 @@ export function MemberDetailDialog({
             <Dialog open={open} onOpenChange={onOpenChange}>
                 <DialogContent className="max-h-[90vh] max-w-3xl overflow-y-auto">
                     <DialogHeader>
-                        <div className="flex items-center gap-3">
-                            <Avatar className="h-12 w-12 rounded-lg">
-                                <DiscordAvatarImage src={current.avatar} alt="" className="object-cover" />
-                                <AvatarFallback className="rounded-lg">
-                                    {current.displayName.slice(0, 2).toUpperCase()}
-                                </AvatarFallback>
-                            </Avatar>
-                            <div className="min-w-0">
-                                <DialogTitle className="truncate text-lg">{current.displayName}</DialogTitle>
-                                <DialogDescription className="flex flex-wrap items-center gap-2 text-xs">
-                                    {current.username ? `@${current.username}` : current.discordId ?? "Membre Discord"}
-                                    <Badge
-                                        variant="outline"
-                                        className={cn(
-                                            "text-caption",
-                                            current.status === "BANNED"
-                                                ? STATUS_TONES.BANNED
-                                                : current.dashboard
-                                                  ? STATUS_TONES[current.status ?? ""]
-                                                  : "text-muted-foreground"
-                                        )}
-                                    >
-                                        {current.status === "BANNED"
-                                            ? STATUS_LABELS.BANNED
-                                            : current.dashboard
-                                              ? STATUS_LABELS[current.status ?? ""] ?? "—"
-                                              : "Hors dashboard"}
-                                    </Badge>
-                                    {trialState && (
-                                        <Badge variant="outline" className={cn("text-caption", trialState.tone)}>
-                                            <CalendarClock className="mr-1 h-3 w-3" aria-hidden="true" />
-                                            {trialState.label}
-                                        </Badge>
-                                    )}
-                                    {current.seniorityRole && (
+                        <div className="flex flex-wrap items-center justify-between gap-3 pr-12">
+                            <div className="flex min-w-0 items-center gap-3">
+                                <Avatar className="h-12 w-12 shrink-0 rounded-lg">
+                                    <DiscordAvatarImage src={current.avatar} alt="" className="object-cover" />
+                                    <AvatarFallback className="rounded-lg">
+                                        {current.displayName.slice(0, 2).toUpperCase()}
+                                    </AvatarFallback>
+                                </Avatar>
+                                <div className="min-w-0">
+                                    <DialogTitle className="truncate text-lg">{current.displayName}</DialogTitle>
+                                    <DialogDescription className="flex flex-wrap items-center gap-2 text-xs">
+                                        {current.username ? `@${current.username}` : current.discordId ?? "Membre Discord"}
                                         <Badge
                                             variant="outline"
                                             className={cn(
-                                                "gap-1 text-caption",
-                                                current.seniorityRole.assigned
-                                                    ? "border-foreground/25 bg-elevated text-foreground"
-                                                    : "border-dashed border-border-strong text-muted-foreground"
+                                                "text-caption",
+                                                current.status === "BANNED"
+                                                    ? STATUS_TONES.BANNED
+                                                    : current.dashboard
+                                                      ? STATUS_TONES[current.status ?? ""]
+                                                      : "text-muted-foreground"
                                             )}
-                                            title={
-                                                `Palier ${formatSeniority(current.seniorityRole.days)} atteint` +
-                                                (current.seniorityRole.assigned
-                                                    ? " — rôle attribué"
-                                                    : " — rôle pas encore attribué") +
-                                                (current.seniorityRole.nextTierDays !== null
-                                                    ? ` · prochain palier à ${formatSeniority(current.seniorityRole.nextTierDays)}`
-                                                    : " · dernier palier")
-                                            }
                                         >
-                                            <Crown className="h-3 w-3 text-amber-400" aria-hidden="true" />
-                                            {current.seniorityRole.names.length > 0
-                                                ? current.seniorityRole.names.join(" · ")
-                                                : formatSeniority(current.seniorityRole.days)}
-                                            {!current.seniorityRole.assigned && (
-                                                <span className="text-muted-foreground">(à attribuer)</span>
-                                            )}
+                                            {current.status === "BANNED"
+                                                ? STATUS_LABELS.BANNED
+                                                : current.dashboard
+                                                  ? STATUS_LABELS[current.status ?? ""] ?? "—"
+                                                  : "Hors dashboard"}
                                         </Badge>
-                                    )}
-                                </DialogDescription>
+                                        {trialState && (
+                                            <Badge variant="outline" className={cn("text-caption", trialState.tone)}>
+                                                <CalendarClock className="mr-1 h-3 w-3" aria-hidden="true" />
+                                                {trialState.label}
+                                            </Badge>
+                                        )}
+                                        {current.seniorityRole && (
+                                            <Badge
+                                                variant="outline"
+                                                className={cn(
+                                                    "gap-1 text-caption",
+                                                    current.seniorityRole.assigned
+                                                        ? "border-foreground/25 bg-elevated text-foreground"
+                                                        : "border-dashed border-border-strong text-muted-foreground"
+                                                )}
+                                                title={
+                                                    `Palier ${formatSeniority(current.seniorityRole.days)} atteint` +
+                                                    (current.seniorityRole.assigned
+                                                        ? " — rôle attribué"
+                                                        : " — rôle pas encore attribué") +
+                                                    (current.seniorityRole.nextTierDays !== null
+                                                        ? ` · prochain palier à ${formatSeniority(current.seniorityRole.nextTierDays)}`
+                                                        : " · dernier palier")
+                                                }
+                                            >
+                                                <Crown className="h-3 w-3 text-amber-400" aria-hidden="true" />
+                                                {current.seniorityRole.names.length > 0
+                                                    ? current.seniorityRole.names.join(" · ")
+                                                    : formatSeniority(current.seniorityRole.days)}
+                                                {!current.seniorityRole.assigned && (
+                                                    <span className="text-muted-foreground">(à attribuer)</span>
+                                                )}
+                                            </Badge>
+                                        )}
+                                    </DialogDescription>
+                                </div>
                             </div>
+                            {canManageMembers && current.status !== "BANNED" && current.status !== "ARCHIVED" && (() => {
+                                const sentAt =
+                                    welcomeOverride?.key === current.key
+                                        ? welcomeOverride.sentAt
+                                        : current.welcomeSentAt ?? null;
+                                const sentBy =
+                                    welcomeOverride?.key === current.key
+                                        ? welcomeOverride.sentByName
+                                        : current.welcomeSentByName ?? null;
+                                return (
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        {sentAt && (
+                                            <Badge
+                                                variant="outline"
+                                                className="border-success/40 text-caption text-success"
+                                                title={sentBy ? `Accueilli par ${sentBy}` : undefined}
+                                            >
+                                                <CheckCircle2 className="mr-1 h-3 w-3" aria-hidden="true" />
+                                                Accueilli le {formatDay(sentAt)}
+                                            </Badge>
+                                        )}
+                                        <Button
+                                            type="button"
+                                            size="sm"
+                                            variant={sentAt ? "outline" : "default"}
+                                            onClick={() => setWelcomeOpen(true)}
+                                            disabled={!current.profileId && !current.discordId}
+                                            className="min-h-9 gap-1.5"
+                                        >
+                                            <UserPlus className="h-3.5 w-3.5" aria-hidden="true" />
+                                            {sentAt ? "Renvoyer l'accueil" : "Accueillir sur Discord"}
+                                        </Button>
+                                    </div>
+                                );
+                            })()}
                         </div>
                     </DialogHeader>
 
@@ -784,14 +830,14 @@ export function MemberDetailDialog({
                         </div>
                     )}
 
-                    {/* Onglets de la fiche : registre, puis activité Discord mesurée. */}
-                    <div className="flex items-center gap-1 border-b border-border" role="tablist" aria-label="Contenu de la fiche">
+                    {/* Onglets de la fiche : registre, puis activité Discord & bilan consolidé. */}
+                    <div className="flex items-center gap-1 overflow-x-auto border-b border-border" role="tablist" aria-label="Contenu de la fiche">
                         {(
                             [
                                 { id: "fiche" as const, label: "Fiche" },
                                 ...(canManageMembers ? [{ id: "essai" as const, label: "Essai" }] : []),
                                 { id: "discord" as const, label: "Activité Discord" },
-                                { id: "presences" as const, label: "Présences" },
+                                { id: "presences" as const, label: "Présences raids" },
                             ]
                         ).map((tab) => (
                             <button
@@ -801,7 +847,7 @@ export function MemberDetailDialog({
                                 aria-selected={detailTab === tab.id}
                                 onClick={() => setDetailTab(tab.id)}
                                 className={cn(
-                                    "px-4 py-2.5 text-xs font-semibold transition-colors",
+                                    "shrink-0 whitespace-nowrap px-4 py-2.5 text-xs font-semibold transition-colors",
                                     detailTab === tab.id
                                         ? "border-b-2 border-foreground text-foreground"
                                         : "border-b-2 border-transparent text-muted-foreground hover:text-foreground"
@@ -818,9 +864,44 @@ export function MemberDetailDialog({
                             subject={subject}
                             displayName={current.displayName}
                             canManageMembers={canManageMembers}
+                            trialValidated={current.trial?.validated === true}
+                            onValidateTrial={canEdit ? handleSaveTrial : undefined}
+                            onExtendTrial={
+                                canEdit
+                                    ? (days) => {
+                                          if (!row) return;
+                                          const baseMs =
+                                              current.trial?.endsAt && new Date(current.trial.endsAt).getTime() > Date.now()
+                                                  ? new Date(current.trial.endsAt).getTime()
+                                                  : Date.now();
+                                          const nextDate = new Date(baseMs + days * 86_400_000);
+                                          const nextIso = nextDate.toISOString();
+                                          setTrialEndsAt(nextIso.slice(0, 10));
+                                          run(
+                                              () =>
+                                                  setMemberTrialState(guildId, subject, {
+                                                      validated: false,
+                                                      trialEndsAt: nextIso,
+                                                  }),
+                                              `Essai prolongé de ${days} jours`,
+                                          );
+                                      }
+                                    : undefined
+                            }
                         />
                     ) : detailTab === "discord" ? (
-                        <MemberDiscordActivity guildId={guildId} subject={subject} displayName={current.displayName} />
+                        <div className="space-y-6">
+                            <MemberDiscordActivity guildId={guildId} subject={subject} displayName={current.displayName} />
+                            {canManageMembers && (
+                                <div className="border-t border-border pt-5">
+                                    <MemberStatsPanel
+                                        guildId={guildId}
+                                        subject={subject}
+                                        displayName={current.displayName}
+                                    />
+                                </div>
+                            )}
+                        </div>
                     ) : detailTab === "presences" ? (
                         <MemberRaidPresence guildId={guildId} memberUserId={current.userId} />
                     ) : (
@@ -1294,9 +1375,9 @@ export function MemberDetailDialog({
                     </div>
                     )}
 
-                    {/* Zone sensible — réservée à une **fiche dashboard** : un membre hors dashboard
-                        n'a ni bouton de suppression ni avertissement à lire, donc pas de bandeau orphelin
-                        (mesure bêta du 14/10 : « Zone sensible » s'affichait sous une fiche sans action). */}
+                    {/* Zone sensible — réservée à l'onglet Fiche d'une fiche dashboard */}
+                    {detailTab === "fiche" && (
+                    <>
                     {isDashboard && (
                     <DialogFooter className="flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-between">
                         <div
@@ -1386,6 +1467,8 @@ export function MemberDetailDialog({
                             </p>
                         )}
                     </DialogFooter>
+                    )}
+                    </>
                     )}
                 </DialogContent>
             </Dialog>
@@ -1499,6 +1582,36 @@ export function MemberDetailDialog({
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
+
+            {canManageMembers && (
+                <MemberWelcomeDialog
+                    guildId={guildId}
+                    open={welcomeOpen}
+                    onOpenChange={setWelcomeOpen}
+                    memberRef={
+                        current.profileId ? { profileId: current.profileId } : { discordId: current.discordId }
+                    }
+                    displayName={current.displayName}
+                    welcomeSentAt={
+                        welcomeOverride?.key === current.key
+                            ? welcomeOverride.sentAt
+                            : current.welcomeSentAt ?? null
+                    }
+                    welcomeSentByName={
+                        welcomeOverride?.key === current.key
+                            ? welcomeOverride.sentByName
+                            : current.welcomeSentByName ?? null
+                    }
+                    onSent={(result) => {
+                        setWelcomeOverride({
+                            key: current.key,
+                            sentAt: result.welcomeSentAt,
+                            sentByName: result.welcomeSentByName,
+                        });
+                        onChanged?.();
+                    }}
+                />
+            )}
         </>
     );
 }

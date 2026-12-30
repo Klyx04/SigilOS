@@ -106,7 +106,7 @@ export async function GuildStorageCard({ guildId }: { guildId: string }) {
             <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-border">
                 <span className="text-caption font-black text-muted-foreground uppercase tracking-widest mr-1">Nettoyage auto :</span>
                 <span className="text-caption font-medium text-muted-foreground bg-surface border border-border rounded-lg px-2 py-1">⏱ 24h — preuves non validées (missions, succès, kamas)</span>
-                <span className="text-caption font-medium text-muted-foreground bg-surface border border-border rounded-lg px-2 py-1">⏱ 7 jours — preuves prêts &amp; coffre</span>
+                <span className="text-caption font-medium text-muted-foreground bg-surface border border-border rounded-lg px-2 py-1">⏱ 7 jours — preuves prêts</span>
                 <span className="text-caption font-medium text-success bg-success/5 border border-success/20 rounded-lg px-2 py-1">🛡 Conservées — présentation, icône &amp; bannière</span>
             </div>
         </div>

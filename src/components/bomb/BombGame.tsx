@@ -1,44 +1,48 @@
 "use client";
 
-import React, { useEffect, useState, useRef, useMemo, useLayoutEffect } from "react";
+import React, { useEffect, useState, useRef, useMemo, useLayoutEffect, useCallback } from "react";
 import Image from "next/image";
 import { io, Socket } from "socket.io-client";
 import { buildWsUrl } from "@/lib/socket-utils";
 import { MemberAvatar } from "@/components/shared/member-avatar";
 import { useSession } from "next-auth/react";
-import { motion, AnimatePresence } from "framer-motion";
-import { 
-    Loader2, 
-    Heart, 
-    Zap, 
-    Bomb, 
-    Timer, 
-    Users, 
-    LayoutGrid, 
+import {
+    Loader2,
+    Heart,
+    Zap,
+    Timer,
+    Users,
+    LayoutGrid,
     Send,
     AlertCircle,
     Info,
     Trophy,
     Settings,
-    Maximize2,
-    Minimize2,
     Sparkles,
     CheckCircle2,
     XCircle,
     HelpCircle,
     Orbit,
     ArrowLeft,
-    Mic,
-    LogOut,
     Volume2,
-    VolumeX
+    VolumeX,
+    Bot,
+    Check,
+    RotateCcw,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
-import { AtmosphericParticles } from "../ui/AtmosphericParticles";
 import { ShareRoomButton } from "../shared/ShareRoomButton";
 import { useBombSounds } from "./useBombSounds";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
+import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
+import { useReducedMotion } from "@/lib/use-reduced-motion";
+
+const DIFFICULTY_LABELS: Record<string, string> = {
+    easy: "Facile",
+    medium: "Normal",
+    hard: "Expert",
+};
 
 class BombErrorBoundary extends React.Component<{children: React.ReactNode}, {hasError: boolean, error: Error | null}> {
     constructor(props: {children: React.ReactNode}) {
@@ -51,14 +55,21 @@ class BombErrorBoundary extends React.Component<{children: React.ReactNode}, {ha
     render() {
         if (this.state.hasError) {
             return (
-                <div className="fixed inset-0 z-[1000] bg-danger/90 text-danger-foreground flex flex-col items-center justify-center p-8">
-                    <h2 className="text-3xl font-black mb-4">Erreur Fatale (Frontend)</h2>
-                    <pre className="text-xs bg-black/50 p-4 rounded-xl whitespace-pre-wrap max-w-2xl overflow-auto border border-border-strong shadow-2xl">
+                <div data-da="wakfu" data-block="emeraude" className="da-portal da-minijeux-error">
+                    <h2 className="da-minijeux-title text-2xl">Erreur Fatale (Frontend)</h2>
+                    <pre>
                         {this.state.error?.message}
                         {"\n\n"}
                         {this.state.error?.stack}
                     </pre>
-                    <button onClick={() => window.location.reload()} className="mt-8 px-8 py-4 bg-elevated hover:bg-elevated rounded-xl font-black transition-all">Rafraîchir la page</button>
+                    <button
+                        type="button"
+                        onClick={() => window.location.reload()}
+                        className="da-minijeux-btn"
+                        data-variant="main"
+                    >
+                        Rafraîchir la page
+                    </button>
                 </div>
             );
         }
@@ -66,30 +77,117 @@ class BombErrorBoundary extends React.Component<{children: React.ReactNode}, {ha
     }
 }
 
-export default function BombGame({ 
-    roomId: initialRoomId, 
-    guildId, 
-    userName: propUserName, 
-    userAvatar: propUserAvatar 
-}: { 
-    roomId?: string, 
+/** Modale maison : role=dialog, aria-modal, Échap, focus initial/retour et piège à Tab. */
+function GameModal({
+    titleId,
+    size,
+    onClose,
+    children,
+}: {
+    titleId: string;
+    size?: "default" | "wide";
+    onClose: () => void;
+    children: React.ReactNode;
+}) {
+    const dialogRef = useRef<HTMLDivElement>(null);
+    const onCloseRef = useRef(onClose);
+
+    useEffect(() => {
+        onCloseRef.current = onClose;
+    }, [onClose]);
+
+    useEffect(() => {
+        const previousFocus = typeof document !== "undefined" ? (document.activeElement as HTMLElement | null) : null;
+        const node = dialogRef.current;
+        if (!node) return;
+
+        const getFocusable = () =>
+            Array.from(
+                node.querySelectorAll<HTMLElement>(
+                    'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+                )
+            );
+
+        const first = getFocusable()[0];
+        (first ?? node).focus();
+
+        const handleKeyDown = (event: KeyboardEvent) => {
+            if (event.key === "Escape") {
+                event.preventDefault();
+                onCloseRef.current();
+                return;
+            }
+            if (event.key !== "Tab") return;
+            const focusable = getFocusable();
+            if (focusable.length === 0) {
+                event.preventDefault();
+                node.focus();
+                return;
+            }
+            const firstEl = focusable[0];
+            const lastEl = focusable[focusable.length - 1];
+            if (event.shiftKey && (document.activeElement === firstEl || document.activeElement === node)) {
+                event.preventDefault();
+                lastEl.focus();
+            } else if (!event.shiftKey && document.activeElement === lastEl) {
+                event.preventDefault();
+                firstEl.focus();
+            }
+        };
+
+        document.addEventListener("keydown", handleKeyDown);
+        return () => {
+            document.removeEventListener("keydown", handleKeyDown);
+            previousFocus?.focus?.();
+        };
+    }, []);
+
+    return (
+        <div
+            className="da-minijeux-dialog-backdrop"
+            onMouseDown={(event) => {
+                if (event.target === event.currentTarget) onCloseRef.current();
+            }}
+        >
+            <div
+                ref={dialogRef}
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby={titleId}
+                tabIndex={-1}
+                className="da-minijeux-dialog"
+                data-size={size === "wide" ? "wide" : undefined}
+            >
+                {children}
+            </div>
+        </div>
+    );
+}
+
+export default function BombGame({
+    roomId: initialRoomId,
+    guildId,
+    userName: propUserName,
+    userAvatar: propUserAvatar,
+    initialSpectate = false,
+}: {
+    roomId?: string,
     guildId: string,
     userName?: string,
-    userAvatar?: string
+    userAvatar?: string,
+    /** Lien « Regarder » (`?spectate=true`) : arrive en spectateur, sans input de mot. */
+    initialSpectate?: boolean,
 }) {
     const { data: session, status: sessionStatus } = useSession();
     const [socket, setSocket] = useState<Socket | null>(null);
     const [gameState, setGameState] = useState<any>(null);
     const [wordInput, setWordInput] = useState("");
-    const [isJoining, setIsJoining] = useState(false);
     const [lobbyRooms, setLobbyRooms] = useState<any[]>([]);
     const [explosionFlash, setExplosionFlash] = useState(false);
-    const [shakeCount, setShakeCount] = useState(0);
+    const [isShaking, setIsShaking] = useState(false);
     const [winnerData, setWinnerData] = useState<any>(null);
     const [leaderboard, setLeaderboard] = useState<any[]>([]);
     const [showGameEnd, setShowGameEnd] = useState(false);
-    const triggerShake = () => setShakeCount(prev => prev + 1);
-    const [isImmersive, setIsImmersive] = useState(false);
     const [showOptions, setShowOptions] = useState(false);
     const [showTutorial, setShowTutorial] = useState(false);
     const [showQuitConfirm, setShowQuitConfirm] = useState(false);
@@ -98,14 +196,46 @@ export default function BombGame({
     const [localTimeLeft, setLocalTimeLeft] = useState<number>(0);
     const [explosionPlayerId, setExplosionPlayerId] = useState<string | null>(null);
     const [typingMap, setTypingMap] = useState<Record<string, string>>({});
+    const [isSuddenDeath, setIsSuddenDeath] = useState(false);
+    const [showSuddenDeathFlash, setShowSuddenDeathFlash] = useState(false);
+    const [myStreak, setMyStreak] = useState(0);
+    const [validatedStamp, setValidatedStamp] = useState<{ id: number; word: string; points?: number } | null>(null);
+
     const inputRef = useRef<HTMLInputElement>(null);
     const containerRef = useRef<HTMLDivElement>(null);
     const sessionRef = useRef(session);
     useEffect(() => { sessionRef.current = session; }, [session]);
-    const [showSettingsPrompt, setShowSettingsPrompt] = useState(false);
-    const [isSuddenDeath, setIsSuddenDeath] = useState(false);
-    const [showSuddenDeathFlash, setShowSuddenDeathFlash] = useState(false);
-    const [myStreak, setMyStreak] = useState(0);
+
+    const reducedMotion = useReducedMotion();
+    const reducedMotionRef = useRef(reducedMotion);
+    useEffect(() => {
+        reducedMotionRef.current = reducedMotion;
+    }, [reducedMotion]);
+    const shakeTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const stampTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const suddenDeathTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const explosionTimeoutsRef = useRef<Array<ReturnType<typeof setTimeout>>>([]);
+
+    const haptic = useCallback((pattern: number | number[]) => {
+        if (reducedMotionRef.current) return;
+        if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
+            try {
+                navigator.vibrate(pattern);
+            } catch {
+                // Haptique non supportée : aucun impact sur le jeu.
+            }
+        }
+    }, []);
+
+    const triggerShake = useCallback(() => {
+        if (reducedMotionRef.current || typeof window === "undefined") return;
+        if (shakeTimeoutRef.current) clearTimeout(shakeTimeoutRef.current);
+        setIsShaking(false);
+        window.requestAnimationFrame(() => {
+            setIsShaking(true);
+            shakeTimeoutRef.current = setTimeout(() => setIsShaking(false), 320);
+        });
+    }, []);
 
     const [masterVolume, setMasterVolume] = useState(() => {
         if (typeof window !== 'undefined') {
@@ -131,10 +261,9 @@ export default function BombGame({
         localStorage.setItem('bomb_tick_volume', tickVolume.toString());
     }, [tickVolume]);
 
-    // Plein écran automatique pendant les parties (Sigil Bomb)
-    const [isFullscreen, setIsFullscreen] = useState(false);
+    // Plein écran automatique pendant les parties (Sigil Bomb) — l'état visuel
+    // est porté par les classes du conteneur ; une seule fermeture reste affichée.
     const applyFullscreen = (fs: boolean) => {
-        setIsFullscreen(fs);
         const el = document.getElementById('sigil-bomb-page');
         if (el) el.classList.toggle('worldmap-fullscreen', fs);
         document.body.classList.toggle('map-fullscreen', fs);
@@ -146,10 +275,20 @@ export default function BombGame({
     // Nettoyage du plein écran à la sortie (retour dashboard = normal)
     useEffect(() => {
         return () => {
-            setIsFullscreen(false);
             const el = document.getElementById('sigil-bomb-page');
             if (el) el.classList.remove('worldmap-fullscreen');
             document.body.classList.remove('map-fullscreen');
+        };
+    }, []);
+
+    // Nettoyage des timers UI au démontage.
+    useEffect(() => {
+        return () => {
+            if (shakeTimeoutRef.current) clearTimeout(shakeTimeoutRef.current);
+            if (stampTimeoutRef.current) clearTimeout(stampTimeoutRef.current);
+            if (suddenDeathTimeoutRef.current) clearTimeout(suddenDeathTimeoutRef.current);
+            explosionTimeoutsRef.current.forEach(clearTimeout);
+            explosionTimeoutsRef.current = [];
         };
     }, []);
 
@@ -161,7 +300,6 @@ export default function BombGame({
     useEffect(() => {
         soundRef.current = { playTick, playUrgentTick, playExplosion, playSuccess, playDoubleKill, playTripleKill, playRampage, playGodlike, playSuddenDeath };
     });
-
 
     // WebSocket Connection — wait for session to fully load before connecting
     useEffect(() => {
@@ -182,12 +320,13 @@ export default function BombGame({
             if (initialRoomId) {
                 s.emit("bomb:room:join", {
                     roomId: initialRoomId,
-                    playerObj: { 
-                        userId: user.id, 
+                    playerObj: {
+                        userId: user.id,
                         discordId: (user as any).discordId,
-                        userName: propUserName || user.name, 
-                        userAvatar: propUserAvatar || user.image, 
-                        guildId 
+                        userName: propUserName || user.name,
+                        userAvatar: propUserAvatar || user.image,
+                        guildId,
+                        isSpectator: initialSpectate === true,
                     }
                 });
             } else {
@@ -195,27 +334,22 @@ export default function BombGame({
             }
         });
 
-        s.on("bomb:sync", (state) => { 
-            setIsJoining(false); 
-            setGameState((prev: any) => {
-                // Keep existing transition logic for toasts...
-                return state;
-            }); 
+        s.on("bomb:sync", (state) => {
+            setGameState(state);
             setIsSuddenDeath(state.isSuddenDeath || false);
             // Timer logic: prioritize timeLeft from server, fallback to config if playing
             let newTime = state.timeLeft;
             if ((newTime === undefined || newTime === null || newTime === 0) && state.state === 'PLAYING') {
-                newTime = state.config?.turnTime ?? 12;
+                newTime = state.turnTimeMax ?? state.config?.turnTime ?? 12;
             }
             setLocalTimeLeft(newTime ?? 0);
-            
+
             // CLEANUP: If server says we are in LOBBY, ensure game end overlay is closed
             if (state.state === 'LOBBY') {
                 setShowGameEnd(false);
             }
         });
         s.on("bomb:game-end", (data) => {
-            console.info("🎮 Game Ended event received:", data);
             setWinnerData(data);
             setWinnerName(data.winnerName || null);
             setLeaderboard(data.leaderboard || []);
@@ -230,6 +364,7 @@ export default function BombGame({
         s.on("bomb:explosion", (data) => {
             setExplosionFlash(true);
             triggerShake();
+            haptic(60);
             setExplosionPlayerId(data.playerId);
             soundRef.current.playExplosion();
             const newSplats = Array.from({ length: 5 }).map(() => ({
@@ -241,23 +376,50 @@ export default function BombGame({
             }));
             setBloodSplats(prev => [...prev.slice(-10), ...newSplats]);
             if (data.playerId === s.id) setMyStreak(0);
-            setTimeout(() => { setExplosionFlash(false); }, 800);
-            setTimeout(() => { setBloodSplats([]); setExplosionPlayerId(null); }, 2500);
+            const flashTimer = setTimeout(() => { setExplosionFlash(false); }, 800);
+            const splatTimer = setTimeout(() => { setBloodSplats([]); setExplosionPlayerId(null); }, 2500);
+            explosionTimeoutsRef.current.push(flashTimer, splatTimer);
         });
-        s.on("bomb:word-success", (data) => { 
-            setWordInput(""); 
+        s.on("bomb:word-success", (data) => {
+            setWordInput("");
             setTypingMap({});
             triggerShake();
             // Only increment streak + play sounds for our own words
             const isMe = data?.playerId === s.id;
             if (isMe) {
+                setValidatedStamp({
+                    id: Date.now(),
+                    word: data?.word || "",
+                    points: typeof data?.points === "number" ? data.points : undefined,
+                });
+                if (stampTimeoutRef.current) clearTimeout(stampTimeoutRef.current);
+                stampTimeoutRef.current = setTimeout(() => setValidatedStamp(null), 1200);
+                haptic(20);
                 setMyStreak(prev => {
                     const next = prev + 1;
-                    if (next >= 10) { soundRef.current.playGodlike(); toast("🌟 GODLIKE ! Tu es inarrêtable !", { duration: 3000 }); }
-                    else if (next >= 5) { soundRef.current.playRampage(); toast("🔥 RAMPAGE ! " + next + " mots d'affilée !", { duration: 2500 }); }
-                    else if (next === 3) { soundRef.current.playTripleKill(); toast("⚡ TRIPLE ! En feu !", { duration: 2000 }); }
-                    else if (next === 2) { soundRef.current.playDoubleKill(); }
-                    else { soundRef.current.playSuccess(); }
+                    if (next >= 10) {
+                        soundRef.current.playGodlike();
+                        toast("GODLIKE ! Tu es inarrêtable !", {
+                            duration: 3000,
+                            icon: <Trophy size={14} className="da-minijeux-amber" aria-hidden="true" />,
+                        });
+                    } else if (next >= 5) {
+                        soundRef.current.playRampage();
+                        toast("RAMPAGE ! " + next + " mots d'affilée !", {
+                            duration: 2500,
+                            icon: <Zap size={14} className="da-minijeux-amber" aria-hidden="true" />,
+                        });
+                    } else if (next === 3) {
+                        soundRef.current.playTripleKill();
+                        toast("TRIPLE ! En feu !", {
+                            duration: 2000,
+                            icon: <Zap size={14} className="da-minijeux-amber" aria-hidden="true" />,
+                        });
+                    } else if (next === 2) {
+                        soundRef.current.playDoubleKill();
+                    } else {
+                        soundRef.current.playSuccess();
+                    }
                     return next;
                 });
             } else {
@@ -273,7 +435,9 @@ export default function BombGame({
         s.on("bomb:word-error", (data) => toast.error(data.message));
         s.on("bomb:bonus-life", (data) => {
             if (data.playerId === s.id) {
-                toast("🔥 ALPHABET COMPLÉTÉ ! +1 VIE", { icon: <Sparkles className="text-warning" /> });
+                toast("ALPHABET COMPLÉTÉ ! +1 VIE", {
+                    icon: <Sparkles size={14} className="da-minijeux-amber" aria-hidden="true" />,
+                });
             }
         });
 
@@ -281,30 +445,33 @@ export default function BombGame({
             setIsSuddenDeath(true);
             setShowSuddenDeathFlash(true);
             soundRef.current.playSuddenDeath();
-            toast.error("⚠️ MORT SUBITE : TEMPS RÉDUIT !", {
+            haptic([40, 40, 40]);
+            toast.error("MORT SUBITE : TEMPS RÉDUIT !", {
                 description: `Le temps de réflexion est réduit de ${data.reductionPercent}%. Bonne chance.`,
                 duration: 5000,
             });
-            setTimeout(() => setShowSuddenDeathFlash(false), 3000);
+            if (suddenDeathTimeoutRef.current) clearTimeout(suddenDeathTimeoutRef.current);
+            suddenDeathTimeoutRef.current = setTimeout(() => setShowSuddenDeathFlash(false), 3000);
         });
         s.on("bomb:sudden-death-soon", (data) => {
-            toast.warning(`⚠️ Mort subite dans ~${data.exchangesLeft} échange(s)...`, {
+            toast.warning(`Mort subite dans ~${data.exchangesLeft} échange(s)...`, {
                 description: `Le temps de réflexion sera réduit de ${data.reductionPercent}%. Préparez-vous !`,
                 duration: 6000,
             });
         });
 
         return () => { s.disconnect(); };
-    }, [sessionStatus, session?.user?.id, initialRoomId, guildId]);
+    }, [sessionStatus, session?.user?.id, initialRoomId, initialSpectate, guildId, triggerShake, haptic]);
 
     const prevState = useRef<string | null>(null);
     useLayoutEffect(() => {
         if (gameState?.state === 'PLAYING') {
             const currentP = gameState?.players?.[gameState.currentTurnIndex];
-            
+
             // Trigger turn-change shake for feedback — but NOT on the very first turn of the game
             if (prevState.current === 'PLAYING') {
                 triggerShake();
+                haptic(12);
             }
 
             if (currentP?.id === socket?.id && inputRef.current) {
@@ -312,8 +479,8 @@ export default function BombGame({
             }
         }
         prevState.current = gameState?.state || null;
-    }, [gameState?.currentTurnIndex, gameState?.state, socket?.id]);
-    
+    }, [gameState?.currentTurnIndex, gameState?.state, socket?.id, triggerShake, haptic]);
+
     // Safety: Monitor gameState state to clean up UI blockers
     useEffect(() => {
         if (gameState?.state === 'LOBBY') {
@@ -331,11 +498,11 @@ export default function BombGame({
         if (!user) return;
         socket?.emit("bomb:room:join", {
             roomId: id,
-            playerObj: { 
-                userId: user.id, 
+            playerObj: {
+                userId: user.id,
                 discordId: (user as any).discordId,
-                userName: propUserName || user.name, 
-                userAvatar: propUserAvatar || user.image, 
+                userName: propUserName || user.name,
+                userAvatar: propUserAvatar || user.image,
                 guildId,
                 isSoloMode: isSolo  // Passed directly so server applies it synchronously on room creation
             }
@@ -343,19 +510,17 @@ export default function BombGame({
         window.history.replaceState(null, "", `?room=${id}`);
     };
 
-
-
     const handleJoinRoom = (id: string) => {
         const user = sessionRef.current?.user;
         if (!user) return;
         socket?.emit("bomb:room:join", {
             roomId: id,
-            playerObj: { 
-                userId: user.id, 
+            playerObj: {
+                userId: user.id,
                 discordId: (user as any).discordId,
-                userName: propUserName || user.name, 
-                userAvatar: propUserAvatar || user.image, 
-                guildId 
+                userName: propUserName || user.name,
+                userAvatar: propUserAvatar || user.image,
+                guildId
             }
         });
         window.history.replaceState(null, "", `?room=${id}`);
@@ -367,42 +532,46 @@ export default function BombGame({
     const handleRestart = (e?: React.MouseEvent) => {
         if (e) e.preventDefault();
         setShowGameEnd(false);
-        setWinnerName(null); 
-        setLeaderboard([]); 
+        setWinnerName(null);
+        setLeaderboard([]);
         setIsSuddenDeath(false);
         setShowSuddenDeathFlash(false);
+        setValidatedStamp(null);
         setGameState((prev: any) => prev ? { ...prev, currentSyllable: "" } : null);
-        socket?.emit("bomb:restart"); 
+        socket?.emit("bomb:restart");
     };
-    const handleLeave = (e?: React.MouseEvent) => { 
+    const handleLeave = (e?: React.MouseEvent) => {
         if (e) {
             e.preventDefault();
             e.stopPropagation();
         }
-        
+
         // Force cleanup of all UI blockers
         setShowGameEnd(false);
         setShowOptions(false);
-        setIsJoining(false);
-        
+        setShowTutorial(false);
+        setShowQuitConfirm(false);
+
         // Emit leave and disconnect socket to be sure
         socket?.emit("bomb:leave");
         socket?.disconnect();
-        
+
         // Clear state
         setGameState(null);
-        
+
         // Clean URL properly to prevent auto-rejoin logic from firing
         const url = new URL(window.location.href);
         url.searchParams.delete('room'); // legacy
         url.searchParams.delete('roomId');
+        url.searchParams.delete('spectate');
         window.history.replaceState(null, "", url.pathname);
-        
+
         // Hard redirect after short delay to ensure clean state if still stuck
         const doRedirect = () => { window.location.href = `/dashboard/${guildId}/mini-jeux#mini-jeux`; }; // nosemgrep
         setTimeout(doRedirect, 100);
     };
     const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        if (initialSpectate) return;
         const val = e.target.value;
         setWordInput(val);
         socket?.emit("bomb:typing", val);
@@ -410,6 +579,7 @@ export default function BombGame({
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
+        if (initialSpectate) return;
         const cleaned = wordInput.trim().replace(/\s\s+/g, ' ');
         if (!cleaned) return;
         socket?.emit("bomb:submit-word", cleaned);
@@ -417,16 +587,15 @@ export default function BombGame({
         setTypingMap({});
     };
 
-    // Helper to highlight matching syllable in a word
-    // Helper to highlight matching syllable in a word (now recursively handles multi-part words)
+    // Helper to highlight matching syllable in a word (recursively handles multi-part words)
     const highlightCompoundWord = (word: string, syllable: string) => {
-        if (!syllable || !word) return <span className="opacity-40 italic">...</span>;
-        
+        if (!syllable || !word) return <span className="da-minijeux-muted">...</span>;
+
         const stopWords = ['de', 'du', "d'", 'la', 'le', "l'", 'les', 'des', 'au', 'aux', 'en', 'sur', 'sous', 'vers', 'par', 'pour'];
         const parts = word.split(' ');
-        
+
         return (
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <div className="da-minijeux-word-parts">
                 {parts.map((part, idx) => {
                     const normalizedPart = part.toUpperCase();
                     const normalizedSyllable = syllable.toUpperCase();
@@ -434,33 +603,20 @@ export default function BombGame({
                     const isStopWord = stopWords.includes(part.toLowerCase());
 
                     return (
-                        <div 
+                        <div
                             key={`${part}-${idx}`}
-                            className={cn(
-                                "flex items-center gap-1 px-3 py-1.5 rounded-2xl border transition-all duration-300",
-                                isStopWord 
-                                    ? "bg-surface border-dashed border-border-strong opacity-60 scale-90" 
-                                    : "bg-info/10 border-info/20 "
-                            )}
+                            className="da-minijeux-word-part"
+                            data-stop={isStopWord ? "true" : undefined}
+                            data-match={!isStopWord && index !== -1 ? "true" : undefined}
                         >
                             {index === -1 ? (
-                                <span className={cn(isStopWord ? "text-caption lowercase font-medium opacity-60" : "text-lg font-black italic uppercase text-foreground/90")}>
-                                    {part}
-                                </span>
+                                <span>{part}</span>
                             ) : (
-                                <span className="text-lg font-black italic uppercase text-foreground">
+                                <span>
                                     {part.substring(0, index)}
-                                    <motion.span 
-                                        initial={{ textShadow: "0 0 0px rgba(129,140,248,0)" }}
-                                        animate={{ 
-                                            textShadow: ["0 0 5px rgba(129,140,248,0.5)", "0 0 15px rgba(129,140,248,0.8)", "0 0 5px rgba(129,140,248,0.5)"],
-                                            color: ["#818cf8", "#c7d2fe", "#818cf8"]
-                                        }}
-                                        transition={{ repeat: Infinity, duration: 2 }}
-                                        className="font-[1000] underline decoration-indigo-500/50 underline-offset-4"
-                                    >
+                                    <span className="da-minijeux-syllable-hit">
                                         {part.substring(index, index + syllable.length)}
-                                    </motion.span>
+                                    </span>
                                     {part.substring(index + syllable.length)}
                                 </span>
                             )}
@@ -477,15 +633,15 @@ export default function BombGame({
         const allPlayers = gameState.players;
         const activePlayers = allPlayers.filter((p: any) => !p.isSpectator);
         const spectators = allPlayers.filter((p: any) => p.isSpectator);
-        
+
         const activeCount = activePlayers.length || 1;
         const specCount = spectators.length;
 
-        return allPlayers.map((p: any, i: number) => {
+        return allPlayers.map((p: any) => {
             if (!p.isSpectator) {
                 const activeIndex = activePlayers.findIndex((ap: any) => ap.id === p.id);
                 const angle = (activeIndex / activeCount) * 2 * Math.PI - Math.PI / 2;
-                const baseRadius = activeCount <= 4 ? 38 : 40; 
+                const baseRadius = activeCount <= 4 ? 38 : 40;
                 return {
                     x: Math.cos(angle) * baseRadius,
                     y: Math.sin(angle) * baseRadius,
@@ -512,11 +668,11 @@ export default function BombGame({
     // --- Session still loading ---
     if (sessionStatus === 'loading') {
         return (
-            <div className="h-full w-full bg-background flex flex-col items-center justify-center relative overflow-hidden">
-                <AtmosphericParticles />
-                <div className="z-10 flex flex-col items-center gap-6">
-                    <Loader2 className="w-12 h-12 animate-spin text-info" />
-                    <p className="text-muted-foreground font-bold uppercase tracking-widest text-caption italic">Authentification...</p>
+            <div data-da="wakfu" data-block="emeraude" className="da-portal da-minijeux-root h-full w-full flex flex-col items-center justify-center">
+                <div className="da-minijeux-scene" aria-hidden="true" />
+                <div className="da-minijeux-loading">
+                    <Loader2 className="w-10 h-10 da-minijeux-spin da-minijeux-acc" aria-hidden="true" />
+                    <p className="da-minijeux-kicker">Authentification...</p>
                 </div>
             </div>
         );
@@ -526,20 +682,22 @@ export default function BombGame({
     if (!gameState) {
         if (initialRoomId) {
             return (
-                <div className="h-full w-full bg-background flex flex-col items-center justify-center relative overflow-hidden">
-                    <AtmosphericParticles />
-                    <div className="z-10 flex flex-col items-center gap-6">
-                        <Loader2 className="w-12 h-12 animate-spin text-info" />
-                        <div className="text-center">
-                            <h2 className="text-2xl font-black text-foreground uppercase italic tracking-tighter">Connexion au salon...</h2>
-                            <p className="text-muted-foreground font-bold uppercase tracking-widest text-caption italic mb-6">Syllaburation en cours</p>
-                            <button 
-                                onClick={(e) => handleLeave(e)}
-                                className="px-4 py-2 rounded-xl bg-surface hover:bg-danger/20 border border-border text-foreground/40 hover:text-danger text-caption font-black uppercase italic tracking-widest transition-all"
-                            >
-                                Quitter (Annuler)
-                            </button>
+                <div data-da="wakfu" data-block="emeraude" className="da-portal da-minijeux-root h-full w-full flex flex-col">
+                    <div className="da-minijeux-scene" aria-hidden="true" />
+                    <div className="da-minijeux-loading">
+                        <Loader2 className="w-10 h-10 da-minijeux-spin da-minijeux-acc" aria-hidden="true" />
+                        <div className="flex flex-col items-center gap-2">
+                            <h2 className="da-minijeux-title text-2xl">Connexion au salon...</h2>
+                            <p className="da-minijeux-kicker">Syllaburation en cours</p>
                         </div>
+                        <button
+                            type="button"
+                            onClick={(e) => handleLeave(e)}
+                            className="da-minijeux-btn"
+                            data-variant="ghost"
+                        >
+                            Quitter (Annuler)
+                        </button>
                     </div>
                 </div>
             );
@@ -547,75 +705,94 @@ export default function BombGame({
 
         // ── ROOM LIST / CREATE SCREEN ────────────────────────────────
         return (
-            <div className="h-full w-full bg-background flex flex-col items-center justify-center relative overflow-hidden">
-                <AtmosphericParticles />
-                <div className="absolute inset-0 pointer-events-none">
-                    <div className="absolute top-1/3 left-1/3 w-96 h-96 bg-info/10 rounded-full blur-[120px]" />
+            <div data-da="wakfu" data-block="emeraude" className="da-portal da-minijeux-root h-full w-full flex flex-col">
+                <div className="da-minijeux-scene" aria-hidden="true" />
+                <div className="da-minijeux-shell da-minijeux-scroll">
+                    <div className="da-minijeux-panel da-minijeux-lobby-panel">
+                        <button
+                            type="button"
+                            onClick={() => { window.location.href = `/dashboard/${guildId}/mini-jeux#mini-jeux`; }}
+                            className="da-minijeux-btn da-minijeux-backbtn"
+                            data-variant="ghost"
+                            data-size="sm"
+                        >
+                            <ArrowLeft size={14} aria-hidden="true" />
+                            Retour aux jeux
+                        </button>
+
+                        <div className="flex flex-col items-center gap-2">
+                            <span className="da-minijeux-chip" data-tone="acc">Multijoueur</span>
+                            <h1 className="da-minijeux-title text-4xl sm:text-5xl">Sigil-Bomb</h1>
+                            <p className="da-minijeux-kicker">Le défi de la Reine des Voleurs</p>
+                        </div>
+
+                        <div className="da-minijeux-room-grid">
+                            <button
+                                type="button"
+                                onClick={() => handleCreateRoom(false)}
+                                className="da-minijeux-choice-card"
+                                data-variant="main"
+                            >
+                                <Zap className="w-8 h-8" aria-hidden="true" />
+                                <span className="da-minijeux-title text-sm">Créer une salle</span>
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => socket?.emit("bomb:room:list")}
+                                className="da-minijeux-choice-card"
+                            >
+                                <Users className="w-8 h-8" aria-hidden="true" />
+                                <span className="da-minijeux-title text-sm">Voir les salons</span>
+                            </button>
+                        </div>
+
+                        {lobbyRooms.length > 0 && (
+                            <div className="flex flex-col gap-2 border-t pt-4" style={{ borderColor: "var(--da-line)" }}>
+                                <h3 className="da-minijeux-kicker">Salons disponibles</h3>
+                                <div className="da-minijeux-room-list da-minijeux-scroll">
+                                    {lobbyRooms.map(room => (
+                                        <button
+                                            key={room.roomId}
+                                            type="button"
+                                            onClick={() => handleJoinRoom(room.roomId)}
+                                            className="da-minijeux-room-card"
+                                        >
+                                            <div className="flex min-w-0 flex-col items-start">
+                                                <span className="da-minijeux-title truncate text-sm">{room.hostName || room.roomId}</span>
+                                                <span className="da-minijeux-kicker mt-1">{room.playerCount} JOUEURS • {room.state}</span>
+                                            </div>
+                                            <LayoutGrid className="w-5 h-5 da-minijeux-muted shrink-0" aria-hidden="true" />
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+                    </div>
                 </div>
-                <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="z-10 text-center space-y-8 p-12 bg-surface backdrop-blur-3xl border border-border rounded-[3rem] shadow-2xl max-w-2xl w-full mx-4 relative">
-                    {/* Back to mini-games */}
-                    <button
-                        onClick={() => window.location.href = `/dashboard/${guildId}/mini-jeux#mini-jeux`}
-                        className="absolute top-8 left-8 flex items-center gap-2 text-foreground/30 hover:text-foreground/70 transition-colors group"
-                    >
-                        <ArrowLeft size={16} className="group-hover:-translate-x-1 transition-transform" />
-                        <span className="text-caption font-black uppercase italic tracking-widest hidden md:inline">Retour aux jeux</span>
-                    </button>
-                    <div className="space-y-2">
-                        <div className="flex items-center justify-center gap-3 mb-3">
-                            <div className="px-3 py-1 rounded-full bg-info/20 border border-info/30">
-                                <span className="text-info text-caption font-black uppercase tracking-widest">Multijoueur</span>
-                            </div>
-                        </div>
-                        <h1 className="text-5xl font-black text-foreground uppercase italic tracking-tighter">Sigil-Bomb</h1>
-                        <p className="text-foreground/30 font-bold uppercase tracking-widest text-caption italic">Le défi de la Reine des Voleurs</p>
-                    </div>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <button onClick={() => handleCreateRoom(false)} className="p-8 rounded-[2rem] bg-info hover:bg-info text-info-foreground transition-all border-b-[8px] border-black/20 flex flex-col items-center gap-4 group shadow-xl shadow-indigo-500/20">
-                             <Zap className="w-10 h-10 group- transition-transform" />
-                             <span className="font-black uppercase italic tracking-widest">Créer une salle</span>
-                        </button>
-                        <button onClick={() => socket?.emit("bomb:room:list")} className="p-8 rounded-[2rem] bg-surface hover:bg-surface text-foreground transition-all border border-border hover:border-border-strong flex flex-col items-center gap-4 group">
-                             <Users className="w-10 h-10 group- transition-transform" />
-                             <span className="font-black uppercase italic tracking-widest">Voir les salons</span>
-                        </button>
-                    </div>
-                    {lobbyRooms.length > 0 && (
-                        <div className="space-y-4 pt-8 border-t border-border">
-                            <h3 className="text-caption font-black text-foreground/20 uppercase tracking-widest italic">Salons disponibles</h3>
-                            <div className="grid grid-cols-1 gap-3 max-h-[250px] overflow-y-auto pr-2 custom-scrollbar">
-                                {lobbyRooms.map(room => (
-                                    <button key={room.roomId} onClick={() => handleJoinRoom(room.roomId)} className="flex items-center justify-between p-4 bg-surface rounded-2xl border border-border hover:border-info/50 hover:bg-surface transition-all group">
-                                        <div className="flex flex-col items-start leading-none">
-                                            <span className="font-black text-foreground italic">{room.hostName || room.roomId}</span>
-                                            <span className="text-caption text-foreground/20 uppercase font-black tracking-widest mt-1">{room.playerCount} JOUEURS • {room.state}</span>
-                                        </div>
-                                        <LayoutGrid className="w-5 h-5 text-foreground/20 group-hover:text-info transition-colors" />
-                                    </button>
-                                ))}
-                            </div>
-                        </div>
-                    )}
-                </motion.div>
             </div>
         );
     }
 
-
     // Use session ID as primary, fallback to socket ID
     const myPlayer = gameState.players?.find((p: any) => (p.userId && p.userId === session?.user?.id) || p.id === socket?.id);
     const currentPlayer = gameState?.players?.[gameState?.currentTurnIndex];
-    
+
     // Resilient Host Check: check by userId first, then socketId, or if only one human is left
-    const isHost = (myPlayer?.userId && myPlayer.userId === gameState.hostUserId) || 
-                   (myPlayer?.id === gameState.hostId) || 
-                   (socket?.id === gameState.hostId) || 
+    const isHost = (myPlayer?.userId && myPlayer.userId === gameState.hostUserId) ||
+                   (myPlayer?.id === gameState.hostId) ||
+                   (socket?.id === gameState.hostId) ||
                    (gameState.players?.filter((p: any) => !p.isBot).length === 1 && !myPlayer?.isSpectator);
-                   
-    if (!gameState || !gameState.players || !gameState.config) return <div className="h-full w-full bg-background flex items-center justify-center"><Loader2 className="animate-spin text-info" /></div>;
+
+    if (!gameState || !gameState.players || !gameState.config) {
+        return (
+            <div data-da="wakfu" data-block="emeraude" className="da-portal da-minijeux-root h-full w-full flex items-center justify-center">
+                <div className="da-minijeux-scene" aria-hidden="true" />
+                <Loader2 className="w-8 h-8 da-minijeux-spin da-minijeux-acc" aria-hidden="true" />
+            </div>
+        );
+    }
 
     const isMyTurn = currentPlayer?.id === socket?.id;
-    const bombTargetPos = playerPositions[gameState.currentTurnIndex] || { x: 0, y: 0 };
     const spectatorsCount = gameState.players?.filter((p: any) => p.isSpectator).length || 0;
     const activePlayers = gameState.players?.filter((p: any) => !p.isSpectator) || [];
     const activePlayersCount = activePlayers.length;
@@ -623,1192 +800,1137 @@ export default function BombGame({
     const hasEnoughPlayers = activePlayersCount >= 2 || (activePlayersCount === 1 && isSoloMode);
     const allReady = hasEnoughPlayers && activePlayers.every((p: any) => p.isHost || p.isReady || p.isBot);
 
-    const isLobby = gameState.state === 'LOBBY';
     const isPlaying = gameState.state === 'PLAYING';
     const isMatchActive = gameState.state === 'PLAYING' || gameState.state === 'STARTING';
-    const isGameEnd = gameState.state === 'GAME_END';
 
+    const turnTimeMax = Math.max(1, gameState.turnTimeMax ?? gameState.config?.turnTime ?? 12);
+    const timerPercent = Math.min(100, Math.max(0, (localTimeLeft / turnTimeMax) * 100));
+    const showTimer = (gameState.state === 'PLAYING' || gameState.state === 'STARTING') && localTimeLeft >= 0;
+    const typingPlayerId = Object.keys(typingMap).find(id => typingMap[id]?.length > 0) || (wordInput?.length > 0 ? socket?.id : null);
+    const typingText = typingPlayerId === socket?.id ? wordInput : (typingMap[typingPlayerId || ""] || "");
+    const typingPlayer = gameState.players.find((pl: any) => pl.id === typingPlayerId);
 
     return (
         <BombErrorBoundary>
-        <div ref={containerRef} className={cn(
-            "bg-background flex flex-col relative overflow-hidden transition-all duration-300",
-            isImmersive ? "fixed inset-0 z-[100]" : "h-full w-full",
-            shakeCount > 0 && "animate-shake"
-        )}>
-            {/* Croix de sortie du plein écran (visible pendant la partie) */}
-            {isFullscreen && (
-                <button
-                    onClick={() => applyFullscreen(false)}
-                    className="fixed top-4 right-4 z-[10001] w-11 h-11 rounded-full bg-black/85 border border-border-strong text-danger-foreground flex items-center justify-center hover:bg-danger/90 hover:border-danger shadow-2xl transition-colors"
-                    title="Quitter le plein écran"
-                >
-                    <XCircle size={22} />
-                </button>
-            )}
-            {/* QUIT CONFIRMATION DIALOG */}
-            <Dialog open={showQuitConfirm} onOpenChange={setShowQuitConfirm}>
-                <DialogContent className="max-w-md bg-background/95 border border-border text-foreground rounded-[2rem] p-6 backdrop-blur-xl">
-                    <DialogHeader>
-                        <DialogTitle className="text-xl font-black italic uppercase text-danger tracking-wider flex items-center gap-2">
-                            <AlertCircle className="w-5 h-5 text-danger" />
-                            Quitter la partie ?
-                        </DialogTitle>
-                        <DialogDescription className="text-foreground/60 text-xs mt-2 leading-relaxed">
-                            {isHost && activePlayers.filter((p: any) => !p.isBot).length > 1
-                                ? "Vous êtes l'hôte. Quitter la partie transférera automatiquement les droits d'hôte au joueur suivant sans arrêter la partie pour les autres joueurs."
-                                : "Êtes-vous sûr de vouloir quitter la partie en cours ? Tout progrès sera perdu."}
-                        </DialogDescription>
-                    </DialogHeader>
-                    <DialogFooter className="mt-6 flex gap-3">
-                        <button
-                            onClick={() => setShowQuitConfirm(false)}
-                            className="flex-1 py-3 px-4 rounded-xl bg-surface border border-border hover:bg-surface font-bold uppercase text-caption italic tracking-wider transition-all"
-                        >
-                            Annuler
-                        </button>
-                        <button
-                            onClick={(e) => {
-                                setShowQuitConfirm(false);
-                                handleLeave(e);
-                            }}
-                            className="flex-1 py-3 px-4 rounded-xl bg-danger hover:bg-danger font-bold uppercase text-caption italic tracking-wider transition-all shadow-lg shadow-red-600/20"
-                        >
-                            Quitter
-                        </button>
-                    </DialogFooter>
-                </DialogContent>
-            </Dialog>
+            <div
+                ref={containerRef}
+                data-da="wakfu"
+                data-block="emeraude"
+                data-quality={reducedMotion ? "low" : "high"}
+                className={cn(
+                    "da-portal da-minijeux-root h-full w-full flex flex-col",
+                    isShaking && "da-minijeux-shake"
+                )}
+            >
+                <div className="da-minijeux-scene" aria-hidden="true" />
 
-            <AtmosphericParticles />
-            
-            {/* QUEEN OF THIEVES BACKGROUND */}
-            <div className="absolute inset-0 opacity-5 pointer-events-none">
-                <Image src="/images/sigil-king/incarnations/Roublard.png" width={800} height={1193} className="absolute -right-20 -bottom-20 w-[800px] h-auto grayscale blur-sm" alt="" />
-                <Image src="/images/sigil-king/incarnations/Roublard.png" width={800} height={1193} className="absolute -left-20 -top-20 w-[800px] h-auto grayscale blur-sm rotate-180" alt="" />
-            </div>
-
-            {/* CONTROLS */}
-            <div className="absolute top-8 right-8 z-50 flex items-center gap-3">
-                {gameState.state === 'LOBBY' && isHost && (
-                    <button 
-                        onClick={() => setShowOptions(!showOptions)}
-                        className={cn(
-                            "w-12 h-12 rounded-2xl flex items-center justify-center transition-all bg-surface border border-border hover:bg-surface text-foreground/40 hover:text-foreground",
-                            showOptions && "bg-info/20 border-info text-info"
-                        )}
+                {/* QUIT CONFIRMATION DIALOG */}
+                <Dialog open={showQuitConfirm} onOpenChange={setShowQuitConfirm}>
+                    <DialogContent
+                        {...DA_DASHBOARD_SCOPE}
+                        showCloseButton={false}
+                        overlayClassName="da-modal-scrim"
+                        className="da-modal da-portal da-minijeux-dialog"
                     >
-                        <Settings size={20} />
-                    </button>
-                )}
-                {/* Quit button — visible anytime for all players, now triggers confirmation dialog */}
-                <button
-                    onClick={(e) => {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        setShowQuitConfirm(true);
-                    }}
-                    className="w-12 h-12 rounded-2xl flex items-center justify-center bg-danger/10 border border-danger/20 hover:bg-danger/20 text-danger hover:text-danger transition-all shadow-lg"
-                    title="Quitter la partie"
-                >
-                    <XCircle size={20} />
-                </button>
-                <button 
-                    onClick={() => setShowAudioSettings(!showAudioSettings)}
-                    className={cn(
-                        "w-12 h-12 rounded-2xl flex items-center justify-center transition-all bg-surface border border-border hover:bg-surface text-foreground/40 hover:text-foreground",
-                        showAudioSettings && "bg-info/20 border-info text-info"
-                    )}
-                    title="Paramètres audio"
-                >
-                    {masterVolume === 0 ? <VolumeX size={20} /> : <Volume2 size={20} />}
-                </button>
-                <button 
-                    onClick={() => setShowTutorial(true)}
-                    className="w-12 h-12 rounded-2xl flex items-center justify-center bg-muted border border-border hover:bg-muted/80 text-foreground/40 hover:text-foreground transition-all"
-                    title="Aide et Tutoriel"
-                >
-                    <HelpCircle size={20} />
-                </button>
-            </div>
-
-            {/* TOP STATS */}
-            <div className="absolute top-8 left-8 z-50 flex flex-col gap-4">
-                <ShareRoomButton roomId={gameState.id} />
-                {spectatorsCount > 0 && (
-                    <div className="flex items-center gap-2 text-caption font-black text-foreground/30 uppercase tracking-widest italic">
-                        <Orbit size={12} className="text-info/50" />
-                        {spectatorsCount} Spectateur{spectatorsCount > 1 ? 's' : ''}
-                    </div>
-                )}
-            </div>
-
-            <main className="flex-1 flex flex-col items-center pt-4 md:pt-[68px] pb-4 min-h-0 gap-2 overflow-hidden relative">
-                {explosionFlash && <motion.div initial={{ opacity: 1, scale: 1.2 }} animate={{ opacity: 0, scale: 1 }} className="absolute inset-0 bg-danger/20 z-[100] blur-3xl pointer-events-none" />}
-                
-                {/* Sudden Death Flash Overlay */}
-                <AnimatePresence>
-                    {showSuddenDeathFlash && (
-                        <motion.div 
-                            initial={{ opacity: 0 }}
-                            animate={{ opacity: 1 }}
-                            exit={{ opacity: 0 }}
-                            className="absolute inset-0 z-[150] flex items-center justify-center pointer-events-none bg-danger/40 backdrop-blur-sm"
-                        >
-                            <motion.div 
-                                initial={{ scale: 0.5, y: 20 }}
-                                animate={{ scale: [1, 1.1, 1], y: 0 }}
-                                transition={{ duration: 0.3, repeat: 3 }}
-                                className="text-center"
+                        <DialogHeader>
+                            <DialogTitle className="da-minijeux-dialog-title da-minijeux-warn">
+                                <AlertCircle className="w-5 h-5" aria-hidden="true" />
+                                Quitter la partie ?
+                            </DialogTitle>
+                            <DialogDescription className="da-minijeux-muted text-xs mt-2 leading-relaxed">
+                                {isHost && activePlayers.filter((p: any) => !p.isBot).length > 1
+                                    ? "Vous êtes l'hôte. Quitter la partie transférera automatiquement les droits d'hôte au joueur suivant sans arrêter la partie pour les autres joueurs."
+                                    : "Êtes-vous sûr de vouloir quitter la partie en cours ? Tout progrès sera perdu."}
+                            </DialogDescription>
+                        </DialogHeader>
+                        <DialogFooter className="mt-4 flex gap-3">
+                            <button
+                                type="button"
+                                onClick={() => setShowQuitConfirm(false)}
+                                className="da-minijeux-btn"
+                                data-variant="ghost"
                             >
-                                <h2 className="text-6xl md:text-8xl font-[1000] text-danger uppercase italic tracking-[0.2em] drop-shadow-[0_0_30px_rgba(220,38,38,0.8)]">
-                                    SUDDEN DEATH
-                                </h2>
-                                <p className="text-danger font-black uppercase tracking-widest mt-4 animate-pulse">
-                                    -30% TURN TIME
-                                </p>
-                            </motion.div>
-                        </motion.div>
-                    )}
-                </AnimatePresence>
+                                Annuler
+                            </button>
+                            <button
+                                type="button"
+                                onClick={(e) => {
+                                    setShowQuitConfirm(false);
+                                    handleLeave(e);
+                                }}
+                                className="da-minijeux-btn"
+                                data-variant="danger"
+                            >
+                                Quitter
+                            </button>
+                        </DialogFooter>
+                    </DialogContent>
+                </Dialog>
 
-                {/* HUD TOP: SYLLABE - MOVED TO CENTER ARENA TO AVOID AVATAR OVERLAP */}
-                <div className="flex-shrink-0 h-4 flex flex-col items-center justify-end pointer-events-none" />
-
-                {/* ─── ARENA CONTAINER — flex-1 so it fills remaining space ─── */}
-                <div className="flex-1 min-h-0 w-full flex items-center justify-center p-2 relative">
-                <div 
-                    key={shakeCount}
-                    className={cn(
-                        "relative w-full max-w-[min(85vw,45vh,500px)] aspect-square flex items-center justify-center transition-all duration-300",
-                        shakeCount > 0 && "animate-shake"
+                {/* BARRE SUPÉRIEURE : partage + spectateurs à gauche, contrôles à droite */}
+                <div className="da-minijeux-topbar">
+                {/* CONTROLS */}
+                <div className="da-minijeux-controls">
+                    {gameState.state === 'LOBBY' && isHost && (
+                        <button
+                            type="button"
+                            onClick={() => setShowOptions(!showOptions)}
+                            className="da-minijeux-iconbtn"
+                            data-tone={showOptions ? "active" : undefined}
+                            title="Paramètres de la partie"
+                            aria-label="Paramètres de la partie"
+                        >
+                            <Settings size={20} aria-hidden="true" />
+                        </button>
                     )}
-                >
-                    
-                    {/* CENTER HUD — Lobby: player list. STARTING: countdown. PLAYING: invisible. */}
-                    <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-40 flex flex-col items-center text-center w-full">
-                        <AnimatePresence mode="wait">
-                             {gameState.state === 'LOBBY' ? (
-                                <motion.div key="lobby" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="flex flex-col items-center gap-2 pointer-events-auto px-4 w-full max-w-xs">
-                                    <p className="text-caption font-black uppercase tracking-widest text-foreground/30 italic mb-1">Joueurs dans le salon</p>
-                                    {gameState.players?.filter((p: any) => !p.isSpectator).map((p: any) => (
-                                        <div key={p.id} className="w-full flex items-center gap-3 px-3 py-2 rounded-2xl bg-surface border border-border">
-                                            <MemberAvatar src={p.userAvatar} name={p.userName} className="w-8 h-8 rounded-xl border border-border" />
-                                            <span className="text-xs font-black uppercase italic text-foreground/80 flex-1 truncate">{p.userName}</span>
-                                            {p.isReady
-                                                ? <span className="text-caption font-black uppercase text-success bg-success/10 border border-success/20 px-2 py-0.5 rounded-full">Pret</span>
-                                                : <span className="text-caption font-black uppercase text-foreground/20 bg-surface border border-border px-2 py-0.5 rounded-full">...</span>
-                                            }
-                                        </div>
-                                    ))}
-                                </motion.div>
-                            ) : gameState.state === 'STARTING' ? (
-                                <motion.div key="starting" initial={{ scale: 0.5, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="flex flex-col items-center gap-4">
-                                    <div className="relative">
-                                        <div className="absolute -inset-10 bg-info/20 blur-[60px] rounded-full animate-pulse" />
-                                        <motion.span 
-                                            key={localTimeLeft}
-                                            initial={{ scale: 1.5, opacity: 0 }}
-                                            animate={{ scale: 1, opacity: 1 }}
-                                            className="text-8xl font-[1000] italic text-foreground drop-shadow-[0_0_30px_rgba(99,102,241,0.5)]"
-                                        >
-                                            {localTimeLeft}
-                                        </motion.span>
+                    {/* Quit button — visible anytime for all players, now triggers confirmation dialog */}
+                    <button
+                        type="button"
+                        onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            setShowQuitConfirm(true);
+                        }}
+                        className="da-minijeux-iconbtn"
+                        data-tone="danger"
+                        title="Quitter la partie"
+                        aria-label="Quitter la partie"
+                    >
+                        <XCircle size={20} aria-hidden="true" />
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => setShowAudioSettings(!showAudioSettings)}
+                        className="da-minijeux-iconbtn"
+                        data-tone={showAudioSettings ? "active" : undefined}
+                        title="Paramètres audio"
+                        aria-label="Paramètres audio"
+                    >
+                        {masterVolume === 0 ? <VolumeX size={20} aria-hidden="true" /> : <Volume2 size={20} aria-hidden="true" />}
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => setShowTutorial(true)}
+                        className="da-minijeux-iconbtn"
+                        title="Aide et Tutoriel"
+                        aria-label="Aide et Tutoriel"
+                    >
+                        <HelpCircle size={20} aria-hidden="true" />
+                    </button>
+                </div>
+
+                {/* TOP STATS */}
+                <div className="da-minijeux-stats">
+                    <div className="da-minijeux-share">
+                        <ShareRoomButton roomId={gameState.id} />
+                    </div>
+                    {spectatorsCount > 0 && (
+                        <div className="da-minijeux-spectators">
+                            <Orbit size={12} className="da-minijeux-acc" aria-hidden="true" />
+                            {spectatorsCount} Spectateur{spectatorsCount > 1 ? 's' : ''}
+                        </div>
+                    )}
+                </div>
+                </div>
+
+                <main className="da-minijeux-main">
+                    {/* Éclat d'explosion peint sec (aucun flou, one-shot) */}
+                    {explosionFlash && <div className="da-minijeux-explosion" aria-hidden="true" />}
+                    {bloodSplats.map((splat) => (
+                        <span
+                            key={splat.id}
+                            className="da-minijeux-splat"
+                            aria-hidden="true"
+                            style={{
+                                left: `${splat.x}%`,
+                                top: `${splat.y}%`,
+                                transform: `rotate(${splat.rotate}deg) scale(${splat.scale})`,
+                            }}
+                        />
+                    ))}
+
+                    {/* Sudden Death Flash Overlay */}
+                    {showSuddenDeathFlash && (
+                        <div className="da-minijeux-sudden-flash" role="status">
+                            <h2>SUDDEN DEATH</h2>
+                            <p>-30% TURN TIME</p>
+                        </div>
+                    )}
+
+                    {/* Tampon VALIDÉ (one-shot) */}
+                    {validatedStamp && (
+                        <div key={validatedStamp.id} className="da-minijeux-stamp" role="status" aria-live="polite">
+                            VALIDÉ
+                            {validatedStamp.word && <small>{validatedStamp.word}</small>}
+                            {typeof validatedStamp.points === "number" && (
+                                <strong className="da-minijeux-stamp-points">+{validatedStamp.points} pts</strong>
+                            )}
+                        </div>
+                    )}
+
+                    {/* Panneau syllabe + feed de frappe (dans le flux sur mobile, à gauche sur grand écran) */}
+                    {isPlaying && (
+                        <div className="da-minijeux-play-hud">
+                            <div className="da-minijeux-panel da-minijeux-panel-strong da-minijeux-syllable-card">
+                                <span className="da-minijeux-kicker">Syllabe</span>
+                                <div className="da-minijeux-syllable-tile">
+                                    <span
+                                        key={gameState.currentSyllable}
+                                        className="da-minijeux-syllable"
+                                        data-urgent={localTimeLeft <= 3 ? "true" : undefined}
+                                    >
+                                        {gameState.currentSyllable}
+                                    </span>
+                                </div>
+
+                                {/* COMPOUND WORD INDICATOR */}
+                                {gameState.currentSyllablePartCount > 1 && (
+                                    <span className="da-minijeux-chip" data-tone="acc">
+                                        {gameState.currentSyllablePartCount} Mots
+                                    </span>
+                                )}
+
+                                {myStreak >= 2 && (
+                                    <span key={myStreak} className="da-minijeux-streak">
+                                        <Zap size={10} aria-hidden="true" />
+                                        Série ×{myStreak}
+                                    </span>
+                                )}
+
+                                {myPlayer && !myPlayer.isSpectator && (
+                                    <div className="da-minijeux-score-chip" aria-label="Ton score">
+                                        <span>Score</span>
+                                        <strong>{myPlayer.score ?? 0}</strong>
+                                        <span>pts</span>
                                     </div>
-                                    <p className="text-info text-xs font-black uppercase tracking-widest italic animate-pulse">Préparez-vous...</p>
-                                </motion.div>
-                            ) : gameState.state === 'PLAYING' ? (
-                                <motion.div key="playing" initial={{ opacity: 0 }} animate={{ opacity: 1 }} />
-                            ) : (
-                                <motion.div key="end" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="flex flex-col items-center gap-4 w-full px-4">
-                                    {/* Trophy + Winner */}
-                                    <motion.div className="flex flex-col items-center gap-1" initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: 'spring', bounce: 0.5 }}>
-                                        <Trophy size={36} className="text-warning drop-shadow-[0_0_25px_rgba(250,204,21,0.5)]" />
-                                        <p className="text-caption font-black text-foreground/30 uppercase tracking-widest italic">Gagnant</p>
-                                        <h2 className="text-lg font-black text-foreground italic uppercase tracking-tighter">{winnerName || 'Personne'}</h2>
-                                    </motion.div>
+                                )}
 
-                                    {/* Leaderboard */}
-                                    {leaderboard.length > 0 && (
-                                        <div className="w-full max-w-xs space-y-1 scrollbar-hide">
-                                            {leaderboard.map((entry: any, i: number) => (
-                                                <motion.div
-                                                    key={entry.id}
-                                                    initial={{ opacity: 0, x: -10 }}
-                                                    animate={{ opacity: 1, x: 0 }}
-                                                    transition={{ delay: i * 0.08 }}
-                                                    className={cn(
-                                                        "flex items-center gap-2 px-2 py-1.5 rounded-xl border text-xs transition-colors",
-                                                        i === 0 ? "bg-warning/10 border-warning/30 text-warning dark:text-warning" :
-                                                        i === 1 ? "bg-muted/10 border-border/20 text-muted-foreground text-muted-foreground" :
-                                                        i === 2 ? "bg-warning/10 border-warning/20 text-warning text-warning" :
-                                                        "bg-muted border-border text-foreground/70"
+                                {/* COMPOUND WORD PRE-COMPLETION HINTS */}
+                                {gameState.currentSyllablePartCount > 1 && gameState.currentSyllableHintParts && (
+                                    <div className="da-minijeux-hints">
+                                        {gameState.currentSyllableHintParts.map((hint: string | null, idx: number) => (
+                                            <div
+                                                key={`hint-${idx}`}
+                                                className="da-minijeux-hint"
+                                                data-found={hint ? "true" : undefined}
+                                            >
+                                                {hint ? hint : <span className="da-minijeux-muted">···</span>}
+                                            </div>
+                                        ))}
+                                    </div>
+                                )}
+                            </div>
+
+                            {/* TYPING FEED */}
+                            {typingPlayerId && typingText && typingPlayer && (
+                                <div className="da-minijeux-typing">
+                                    <div className="da-minijeux-typing-head">
+                                        <div className="da-minijeux-typing-avatar">
+                                            <MemberAvatar src={typingPlayer.userAvatar} name={typingPlayer.userName} />
+                                        </div>
+                                        <div className="flex min-w-0 flex-col">
+                                            <span className="da-minijeux-title text-[11px] truncate">{typingPlayer.userName}</span>
+                                            <span className="da-minijeux-kicker">En train d&apos;écrire...</span>
+                                        </div>
+                                    </div>
+                                    <div className="da-minijeux-typing-word">
+                                        {highlightCompoundWord(typingText, gameState.currentSyllable)}
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+                    )}
+
+                    {/* ─── ARÈNE ─── */}
+                    <div className="da-minijeux-arena-wrap">
+                        <div className="da-minijeux-arena">
+                            {/* Table de jeu peinte (cadre, cercle des sièges) */}
+                            <div className="da-minijeux-table" aria-hidden="true" />
+                            {/* CENTER HUD — Lobby: player list. STARTING: countdown. PLAYING: invisible. */}
+                            <div className="da-minijeux-center-hud">
+                                {gameState.state === 'LOBBY' ? (
+                                    <div className="flex w-full flex-col items-center gap-2">
+                                        <p className="da-minijeux-kicker mb-1">Joueurs dans le salon</p>
+                                        <div className="da-minijeux-lobby-list">
+                                            {gameState.players?.filter((p: any) => !p.isSpectator).map((p: any) => (
+                                                <div key={p.id} className="da-minijeux-player-row">
+                                                    <MemberAvatar src={p.userAvatar} name={p.userName} className="da-minijeux-avatar-sm" />
+                                                    <span className="da-minijeux-title flex-1 truncate text-[11px]">{p.userName}</span>
+                                                    {p.isReady ? (
+                                                        <span className="da-minijeux-chip" data-tone="ok">Prêt</span>
+                                                    ) : (
+                                                        <span className="da-minijeux-chip">...</span>
                                                     )}
-                                                >
-                                                    <span className="text-sm w-5 text-center">
-                                                        {i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `${i+1}.`}
-                                                    </span>
-                                                    <MemberAvatar src={entry.avatar} name={entry.name} className="w-6 h-6 rounded-lg aspect-square" />
-                                                    <span className={cn("font-black italic uppercase flex-1 truncate text-caption")}>{entry.name}</span>
-                                                    <span className="font-black text-foreground/40 tabular-nums text-caption">{entry.wordsFound} <span className="text-foreground/20 font-medium">mots</span></span>
-                                                    <div className="flex gap-0.5">
-                                                        {[...Array(Math.max(0, entry.lives))].map((_, li) => (
-                                                            <Heart key={li} size={7} fill="#ef4444" className="text-danger" />
-                                                        ))}
-                                                    </div>
-                                                </motion.div>
+                                                </div>
                                             ))}
                                         </div>
-                                    )}
-
-                                    {/* Actions */}
-                                    <div className="flex gap-2 pt-2">
-                                        {isHost ? (
-                                            <button onClick={handleRestart} className="px-4 py-2 rounded-xl bg-info hover:bg-info text-info-foreground font-black italic uppercase tracking-widest text-caption transition-all shadow-xl shadow-indigo-500/20">
-                                                Rejouer
-                                            </button>
-                                        ) : (
-                                            <div className="px-4 py-2 rounded-xl bg-info/20 text-info font-black italic uppercase tracking-widest text-caption flex items-center gap-2 border border-info/30">
-                                                <Loader2 size={10} className="animate-spin" />
-                                                Attente de l'hôte...
-                                            </div>
-                                        )}
-                                        <button onClick={(e) => handleLeave(e)} className="px-5 py-2.5 rounded-xl bg-surface hover:bg-danger/20 border border-border hover:border-danger/40 text-foreground/60 hover:text-danger font-black italic uppercase tracking-widest text-caption transition-all">
-                                            Quitter
-                                        </button>
                                     </div>
-                                </motion.div>
-                            )}
-                        </AnimatePresence>
-                    </div>
-                {/* ─── MATCH INTERFACE (ARENA) ─── */}
-                {isMatchActive && (
-                    <>
-                    <div className="absolute inset-0 flex items-center justify-center p-4">
-                        <div className="relative w-full aspect-square max-w-[min(80vh,800px)] flex items-center justify-center">
-
-                    {gameState.players.map((p: any, i: number) => {
-                        const pos = playerPositions[i];
-                        if (!pos) return null;
-
-                        const isActive = p.id === currentPlayer?.id && gameState.state === 'PLAYING';
-                        const isExploding = p.id === explosionPlayerId;
-                        const count = gameState.players.filter((p: any) => !p.isSpectator).length;
-                        const isBottom = pos.y > 0;
-
-                        return (
-                            <motion.div 
-                                key={p.id}
-                                initial={false}
-                                animate={{ 
-                                    left: `${50 + pos.x}%`, 
-                                    top: `${50 + pos.y}%`,
-                                    scale: isExploding ? [1, 1.3, 0.8, 1.1, 1] : (isActive ? pos.scale * 1.1 : pos.scale),
-                                    opacity: p.isConnected || p.isBot ? 1 : 0.4,
-                                    x: isExploding ? [0, -8, 8, -5, 5, 0] : 0,
-                                }}
-                                transition={{ duration: isExploding ? 0.4 : 0.3, type: 'spring', damping: 15 }}
-                                className="absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center z-20"
-                            >
-                                <div className={cn(
-                                    "w-14 h-14 md:w-18 md:h-18 aspect-square shrink-0 rounded-2xl border-2 p-0.5 transition-all duration-300 bg-background shadow-xl relative group/avatar",
-                                    isExploding ? "border-danger ring-2 ring-danger/40 " :
-                                    isActive ? "border-info ring-4 ring-ring/30" : 
-                                    (p.isReady ? "border-success/50" : "border-border"),
-                                    (p.lives === 0 || p.isSpectator) && "grayscale opacity-30 border-danger/50",
-                                    p.isSpectator && "scale-50 opacity-40"
-                                )}>
-                                    <div className="absolute inset-0 bg-info/0 group-hover/avatar:bg-info/5 transition-colors rounded-xl" />
-                                    <MemberAvatar src={p.userAvatar} name={p.userName} className="h-full w-full rounded-xl" />
-                                    
-                                    {/* STATUS INDICATORS */}
-                                    {gameState.state === 'LOBBY' && !p.isSpectator && (
-                                        <div className="absolute -right-2 -top-2 bg-background rounded-full p-0.5 z-30">
-                                            {p.isReady ? <CheckCircle2 size={16} className="text-success" /> : <XCircle size={16} className="text-danger/50" />}
-                                        </div>
-                                    )}
-
-                                    {/* LIVES */}
-                                    <div className={cn(
-                                        "absolute left-1/2 -translate-x-1/2 flex gap-0.5 z-30",
-                                        isBottom ? "-bottom-6" : "-top-6"
-                                    )}>
-                                        {[...Array(gameState.config?.startingLives || 3)].map((_, li) => (li < p.lives ? <Heart key={li} size={10} fill="#ef4444" className="text-danger drop-shadow-[0_0_5px_rgba(239,68,68,0.5)]" /> : <Heart key={li} size={10} className="text-foreground/10" />))}
-                                    </div>
-                                    
-                                    {/* PLAYER NAME */}
-                                    <div className={cn(
-                                        "absolute left-1/2 -translate-x-1/2 whitespace-nowrap z-30",
-                                        isBottom ? "-bottom-12" : "-top-12"
-                                    )}>
-                                        <span className={cn(
-                                            "text-caption font-black italic uppercase tracking-widest px-2 py-0.5 rounded-md",
-                                            isActive ? "text-info bg-info/10" : "text-foreground/40"
-                                        )}>
-                                            {p.userName}
+                                ) : gameState.state === 'STARTING' ? (
+                                    <div className="flex flex-col items-center gap-2">
+                                        <span key={localTimeLeft} className="da-minijeux-countdown-num">
+                                            {localTimeLeft}
                                         </span>
+                                        <p className="da-minijeux-kicker da-minijeux-acc-ink">Préparez-vous...</p>
                                     </div>
-
-                                    {/* Ghost typing removed from here to be moved to central HUD */}
-                                </div>
-                            </motion.div>
-                        );
-                    })}
-
-                    {/* ANIMATED BOMB & DIRECTION ARROW */}
-                    {gameState.state === 'PLAYING' && (
-                        <div className="absolute inset-0 pointer-events-none flex items-center justify-center">
-                            {/* TURN POINTER (Laser pointing from bomb to current player) */}
-                            {(() => {
-                                const activePlayers = gameState.players.filter((p: any) => !p.isSpectator);
-                                const currentIdx = activePlayers.findIndex((ap: any) => ap.id === currentPlayer?.id);
-                                if (currentIdx === -1 || activePlayers.length === 0) return null;
-                                
-                                // Player 0 at Top = 0 degrees CSS rotation if laser div points up
-                                const targetAngleDeg = (currentIdx / activePlayers.length) * 360;
-                                
-                                return (
-                                    <motion.div
-                                        className="absolute inset-0 flex items-center justify-center pointer-events-none"
-                                        initial={false}
-                                        animate={{ rotate: targetAngleDeg }}
-                                        transition={{ type: 'spring', damping: 25, stiffness: 80 }}
-                                    >
-                                        {/* The Laser Beam */}
-                                        <div className="absolute" style={{ 
-                                            left: '50%', 
-                                            top: '50%', 
-                                            width: '2px', 
-                                            height: '35%', // Increased length to reach players better
-                                            background: 'linear-gradient(to top, transparent, rgba(99,102,241,0.8), #fff)',
-                                            transform: 'translateX(-50%) translateY(-100%)', // Beam points up from center
-                                            boxShadow: '0 0 15px rgba(99,102,241,0.6)'
-                                        }}>
-                                            {/* Glowing Arrowhead */}
-                                            <motion.div 
-                                                animate={{ 
-                                                    scale: [1, 1.4, 1],
-                                                    opacity: [0.7, 1, 0.7]
-                                                }}
-                                                transition={{ repeat: Infinity, duration: 0.8 }}
-                                                className="absolute -top-4 left-1/2 -translate-x-1/2"
-                                            >
-                                                <svg width="32" height="32" viewBox="0 0 24 24" fill="none">
-                                                    <path d="M12 2L20 12H16V22H8V12H4L12 2Z" fill="white" className="drop-shadow-[0_0_15px_rgba(255,255,255,1)]" />
-                                                </svg>
-                                            </motion.div>
-                                        </div>
-                                    </motion.div>
-                                );
-                            })()}
-                        </div>
-                    )}
-
-                             {/* Bombe et HUD (Arena center only has bomb now) */}
-                            {isPlaying && (
-                                <motion.div 
-                                    initial={false}
-                                    animate={{ 
-                                        scale: localTimeLeft <= 3 ? [0.8, 1.1, 0.8] : 0.8,
-                                        rotate: localTimeLeft <= 3 ? [0, 10, -10, 0] : [0, 2, -2, 0],
-                                        opacity: 1
-                                    }}
-                                    transition={{ 
-                                        scale: { repeat: Infinity, duration: localTimeLeft <= 3 ? 0.2 : 1 },
-                                        rotate: { repeat: Infinity, duration: localTimeLeft <= 3 ? 0.1 : 2 }
-                                    }}
-                                    className="relative z-10 flex items-center justify-center"
-                                >
-                                    <div className="relative group flex items-center justify-center">
-                                        <div className={cn(
-                                            "absolute inset-0 blur-[60px] rounded-full transition-colors duration-300",
-                                            localTimeLeft <= 3 ? "bg-danger/60" : "bg-info/30"
-                                        )} />
-                                        <div className={cn(
-                                            "relative transition-all duration-300 flex items-center justify-center",
-                                            gameState.players.filter((p: any) => !p.isSpectator).length > 6 ? "w-20 h-20 md:w-24 md:h-24" : "w-24 h-24 md:w-44 md:h-44"
-                                        )}>
-                                            <img src="/assets/dofus/classes/13.png" className={cn("w-full h-full object-contain drop-shadow-[0_0_30px_rgba(0,0,0,0.5)]", localTimeLeft <= 3 && "brightness-150")} alt="Bomb" />
-                                            
-                                            <div className="absolute top-1/4 right-[20%]">
-                                                <motion.div 
-                                                    animate={{ scale: [1, 2, 1], opacity: [0.5, 1, 0.5], x: [0, 2, -2, 0], y: [0, -2, 2, 0] }} 
-                                                    transition={{ repeat: Infinity, duration: 0.1 }} 
-                                                    className="w-3 h-3 bg-warning rounded-full blur-[2px] " 
-                                                />
-                                            </div>
-                                        </div>
-                                    </div>
-                                </motion.div>
-                            )}
-                        </div>
-                    </div>
-                    </>
-                )}
-
-                </div>
-                </div>
-
-                <div className="absolute inset-y-0 left-6 md:left-10 flex flex-col justify-center w-64 md:w-80 pointer-events-none z-[100]">
-                    <AnimatePresence mode="wait">
-                        {gameState.state === 'PLAYING' && (
-                            <motion.div
-                                initial={{ opacity: 0, x: -50 }}
-                                animate={{ opacity: 1, x: 0 }}
-                                exit={{ opacity: 0, x: -50 }}
-                                className="space-y-6"
-                            >
-                                <div className="bg-black/60 backdrop-blur-3xl border-2 border-border rounded-[2rem] md:rounded-[3rem] p-6 md:p-8 flex flex-col items-center shadow-2xl relative overflow-hidden group">
-                                    <div className="absolute inset-0 bg-gradient-to-br from-info/10 to-transparent" />
-                                    <div className="relative z-10 flex flex-col items-center">
-                                        <div className="flex flex-col items-center">
-                                            <span className={cn(
-                                                "text-5xl md:text-7xl font-black italic tracking-tighter uppercase transition-all duration-300",
-                                                localTimeLeft <= 3 ? "text-danger drop-shadow-[0_0_20px_rgba(239,68,68,0.8)]" : "text-foreground"
-                                            )}>
-                                                {gameState.currentSyllable}
-                                            </span>
-                                            
-                                            {/* COMPOUND WORD INDICATOR */}
-                                            {gameState.currentSyllablePartCount > 1 && (
-                                                <motion.div 
-                                                    initial={{ opacity: 0, y: 10 }}
-                                                    animate={{ opacity: 1, y: 0 }}
-                                                    className="mt-2 flex items-center gap-1.5 px-3 py-1 bg-info/20 rounded-full border border-info/30"
-                                                >
-                                                    <span className="text-caption font-black uppercase italic text-info tracking-wider">
-                                                        {gameState.currentSyllablePartCount} Mots
-                                                    </span>
-                                                    <div className="w-1 h-1 bg-info rounded-full animate-pulse" />
-                                                </motion.div>
-                                            )}
+                                ) : gameState.state === 'PLAYING' ? (
+                                    <div aria-hidden="true" />
+                                ) : (
+                                    <div className="flex w-full flex-col items-center gap-3">
+                                        {/* Trophy + Winner */}
+                                        <div className="flex flex-col items-center gap-1">
+                                            <Trophy size={36} className="da-minijeux-amber" aria-hidden="true" />
+                                            <p className="da-minijeux-kicker">Gagnant</p>
+                                            <h2 className="da-minijeux-title text-lg">{winnerName || 'Personne'}</h2>
                                         </div>
 
-                                        {/* COMPOUND WORD PRE-COMPLETION HINTS */}
-                                        {gameState.currentSyllablePartCount > 1 && gameState.currentSyllableHintParts && (
-                                            <div className="mt-8 flex flex-wrap justify-center gap-2 w-full">
-                                                {gameState.currentSyllableHintParts.map((hint: string | null, idx: number) => (
-                                                    <div 
-                                                        key={`hint-${idx}`}
-                                                        className={cn(
-                                                            "px-3 py-2 rounded-xl border transition-all duration-300",
-                                                            hint 
-                                                                ? "bg-info/20 border-info/40 " 
-                                                                : "bg-surface border-border border-dashed opacity-40"
-                                                        )}
+                                        {/* Leaderboard */}
+                                        {leaderboard.length > 0 && (
+                                            <div className="da-minijeux-leaderboard da-minijeux-scroll w-full">
+                                                {leaderboard.map((entry: any, i: number) => (
+                                                    <div
+                                                        key={entry.id}
+                                                        className="da-minijeux-leader-row"
+                                                        data-rank={i === 0 ? "1" : undefined}
                                                     >
-                                                        {hint ? (
-                                                            <span className="text-sm font-black italic uppercase text-info">
-                                                                {hint}
-                                                            </span>
-                                                        ) : (
-                                                            <div className="flex gap-1">
-                                                                <div className="w-1 h-1 bg-elevated rounded-full" />
-                                                                <div className="w-1 h-1 bg-elevated rounded-full" />
-                                                                <div className="w-1 h-1 bg-elevated rounded-full" />
-                                                            </div>
-                                                        )}
+                                                        <span className="da-minijeux-rank" data-rank={i === 0 ? "1" : undefined}>
+                                                            #{i + 1}
+                                                        </span>
+                                                        <MemberAvatar src={entry.avatar} name={entry.name} className="da-minijeux-avatar-sm" />
+                                                        <span className="da-minijeux-title flex-1 truncate text-[11px]">{entry.name}</span>
+                                                        <span className="da-minijeux-leader-score">
+                                                            <strong className="da-minijeux-acc-ink">{entry.score ?? 0}</strong> pts
+                                                            <small>{entry.wordsFound} mots</small>
+                                                        </span>
+                                                        <div className="flex gap-0.5">
+                                                            {[...Array(Math.max(0, entry.lives))].map((_, li) => (
+                                                                <Heart key={li} size={9} className="da-minijeux-life" fill="currentColor" aria-hidden="true" />
+                                                            ))}
+                                                        </div>
                                                     </div>
                                                 ))}
                                             </div>
                                         )}
-                                    </div>
-                                </div>
 
-
-                                    {/* TYPING FEED */}
-                                    <AnimatePresence>
-                                        {(() => {
-                                            const typingPlayerId = Object.keys(typingMap).find(id => typingMap[id]?.length > 0) || (wordInput?.length > 0 ? socket?.id : null);
-                                            const text = typingPlayerId === socket?.id ? wordInput : (typingMap[typingPlayerId || ""] || "");
-                                            const p = gameState.players.find((pl: any) => pl.id === typingPlayerId);
-                                            
-                                            if (!typingPlayerId || !text || !p) return null;
-
-                                            return (
-                                                <motion.div
-                                                    initial={{ opacity: 0, y: 20, scale: 0.95 }}
-                                                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                                                    exit={{ opacity: 0, y: -10, scale: 0.95 }}
-                                                    className="bg-info/20 backdrop-blur-3xl border-2 border-info/40 rounded-3xl p-6 shadow-2xl"
+                                        {/* Actions */}
+                                        <div className="flex flex-wrap justify-center gap-2 pt-1">
+                                            {isHost ? (
+                                                <button
+                                                    type="button"
+                                                    onClick={handleRestart}
+                                                    className="da-minijeux-btn"
+                                                    data-variant="main"
+                                                    data-size="sm"
                                                 >
-                                                    <div className="flex items-center gap-3 mb-4">
-                                                        <div className="w-8 h-8 rounded-xl overflow-hidden border-2 border-info">
-                                                            <MemberAvatar src={p.userAvatar} name={p.userName} />
-                                                        </div>
-                                                        <div className="flex flex-col">
-                                                            <span className="text-xs font-black uppercase italic text-foreground">{p.userName}</span>
-                                                            <span className="text-caption font-bold uppercase text-info/80 tracking-widest">En train d'écrire...</span>
-                                                        </div>
-                                                    </div>
-                                                    <div className="bg-black/40 p-4 rounded-2xl border border-border overflow-hidden">
-                                                        {highlightCompoundWord(text, gameState.currentSyllable)}
-                                                    </div>
-                                                </motion.div>
-                                            );
-                                        })()}
-                                    </AnimatePresence>
-                                </motion.div>
-                            )}
-                    </AnimatePresence>
-                </div>
-
-                {/* ─── LOBBY ACTION BAR (Absolutely positioned at bottom of arena area) ─── */}
-                <AnimatePresence>
-                    {gameState.state === 'LOBBY' && (
-                        <motion.div
-                            key="lobby-action-bar"
-                            initial={{ opacity: 0, scale: 0.95, y: 10 }}
-                            animate={{ opacity: 1, scale: 1, y: 0 }}
-                            exit={{ opacity: 0, scale: 0.95, y: -10 }}
-                            className="absolute bottom-4 left-1/2 -translate-x-1/2 flex-shrink-0 flex items-center justify-center gap-3 z-[150] pointer-events-auto"
-                        >
-                            {isHost ? (
-                                    <div className="flex items-center gap-2">
-                                        <button 
-                                            onClick={() => setShowOptions(true)}
-                                            className="p-2.5 rounded-2xl bg-surface hover:bg-surface text-foreground/40 hover:text-foreground border border-border transition-all"
-                                            title="Paramètres de la partie"
-                                        >
-                                            <Settings size={18} />
-                                        </button>
-                                        <button
-                                            onClick={handleStartGame}
-                                            disabled={!allReady}
-                                            className={cn(
-                                                "px-10 py-3 rounded-2xl font-black italic uppercase tracking-widest text-xs border-b-4 transition-all shadow-xl active:scale-95",
-                                                allReady
-                                                    ? "bg-info hover:bg-info text-info-foreground border-black/20 shadow-indigo-500/30"
-                                                    : "bg-elevated/80 text-foreground/20 border-black/50 cursor-not-allowed opacity-50"
-                                            )}
-                                        >
-                                            {allReady ? "⚡ Lancer l'Épreuve" : !hasEnoughPlayers ? "Attente de joueurs" : "En attente des joueurs"}
-                                        </button>
-                                    </div>
-                            ) : (
-                                !myPlayer?.isSpectator && (
-                                    <button
-                                        onClick={handleToggleReady}
-                                        className={cn(
-                                            "px-6 py-2.5 rounded-2xl font-black italic uppercase tracking-widest text-xs border-b-4 transition-all shadow-xl",
-                                            myPlayer?.isReady
-                                                ? "bg-success hover:bg-success text-success-foreground border-black/20"
-                                                : "bg-surface hover:bg-elevated text-foreground border-border"
-                                        )}
-                                    >
-                                        {myPlayer?.isReady ? "✓ Prêt !" : "Se mettre Prêt"}
-                                    </button>
-                                )
-                            )}
-                        </motion.div>
-                    )}
-                </AnimatePresence>
-
-                {/* ─── GAME END OVERLAY (WINNER SCREEN) ─── */}
-                <AnimatePresence>
-                    {showGameEnd && gameState && (
-                        <motion.div 
-                            initial={{ opacity: 0 }}
-                            animate={{ opacity: 1 }}
-                            exit={{ opacity: 0 }}
-                            className="absolute inset-0 z-[300] bg-background/90 backdrop-blur-2xl flex flex-col items-center justify-center p-6 text-center"
-                        >
-                            <motion.div
-                                initial={{ scale: 0.8, y: 20 }}
-                                animate={{ scale: 1, y: 0 }}
-                                className="max-w-md w-full"
-                            >
-                                <div className="mb-8 relative flex flex-col items-center">
-                                    <div className="absolute -inset-4 bg-info/20 blur-3xl rounded-full animate-pulse" />
-                                    <Trophy size={64} className="text-warning mb-4 drop-shadow-[0_0_20px_rgba(234,179,8,0.5)]" />
-                                    <h2 className="text-3xl font-black italic uppercase tracking-tighter mb-2">Victoire !</h2>
-                                    
-                                    <div className="relative mt-4">
-                                        <div className="w-24 h-24 rounded-[2rem] border-4 border-warning overflow-hidden ">
-                                            <MemberAvatar src={winnerData?.winnerAvatar} name={winnerData?.winnerName} />
-                                        </div>
-                                        <div className="absolute -bottom-2 -right-2 bg-warning text-warning-foreground p-1.5 rounded-xl shadow-lg">
-                                            <Sparkles size={16} />
-                                        </div>
-                                    </div>
-                                    <p className="mt-4 text-xl font-black uppercase italic tracking-widest text-info">{winnerData?.winnerName || winnerName || "Fin de partie"}</p>
-                                    <p className="text-caption uppercase font-bold tracking-widest opacity-40 mt-1">Épreuve Terminée</p>
-                                </div>
-
-                                <div className="bg-surface border border-border rounded-2xl overflow-hidden mb-8">
-                                    <div className="p-3 border-b border-border bg-surface">
-                                        <h3 className="text-caption font-black uppercase tracking-[0.2em] opacity-50">Classement de la session</h3>
-                                    </div>
-                                    <div className="max-h-48 overflow-y-auto custom-scrollbar">
-                                        {leaderboard.map((entry, i) => (
-                                            <div key={entry?.id || `leaderboard-${i}`} className="flex items-center justify-between p-3 border-b border-border last:border-0 hover:bg-surface transition-colors">
-                                                <div className="flex items-center gap-3">
-                                                    <span className={cn("text-xs font-black italic", i === 0 ? "text-warning" : "text-foreground/20")}>#{i + 1}</span>
-                                                    <div className="w-8 h-8 rounded-lg overflow-hidden border border-border bg-surface">
-                                                        <MemberAvatar src={entry?.avatar} name={entry?.name} />
-                                                    </div>
-                                                    <span className="text-sm font-bold uppercase tracking-tight truncate max-w-[120px]">{entry?.name || 'Anonyme'}</span>
+                                                    Rejouer
+                                                </button>
+                                            ) : (
+                                                <div className="da-minijeux-chip" data-tone="acc">
+                                                    <Loader2 size={10} className="da-minijeux-spin" aria-hidden="true" />
+                                                    Attente de l&apos;hôte...
                                                 </div>
-                                                <div className="flex items-center gap-2">
-                                                    <span className="text-xs font-mono font-bold text-info">{entry?.wordsFound ?? 0}</span>
-                                                    <span className="text-caption uppercase font-black opacity-30 mt-0.5">mots</span>
-                                                </div>
-                                            </div>
-                                        ))}
-                                    </div>
-                                </div>
-
-                                <div className="flex flex-col gap-3">
-                                    <button 
-                                        onClick={handleRestart}
-                                        className="w-full py-4 bg-info hover:bg-info text-info-foreground font-black italic uppercase tracking-widest rounded-2xl shadow-xl transition-all active:scale-95"
-                                    >
-                                        ⚡ Rejouer l'Épreuve
-                                    </button>
-                                    <button 
-                                        onClick={() => setShowGameEnd(false)}
-                                        className="w-full py-3 bg-surface hover:bg-surface text-foreground/60 font-black italic uppercase tracking-widest text-xs rounded-2xl transition-all"
-                                    >
-                                        Retour au Salon
-                                    </button>
-                                </div>
-                            </motion.div>
-                        </motion.div>
-                    )}
-                </AnimatePresence>
-
-            {/* --- CONFIGURATION MODAL (Host Only) — FIXED TOP-LEVEL OVERLAY Z-[999] --- */}
-            <AnimatePresence>
-                {showOptions && isHost && (
-                    <motion.div 
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        exit={{ opacity: 0 }}
-                        className="fixed inset-0 bg-black/80 backdrop-blur-2xl z-[999] flex items-center justify-center p-4 md:p-6"
-                        onClick={(e) => {
-                            e.preventDefault();
-                            e.stopPropagation();
-                        }}
-                    >
-                        <motion.div 
-                            initial={{ scale: 0.9, y: 20 }}
-                            animate={{ scale: 1, y: 0 }}
-                            exit={{ scale: 0.9, y: 20 }}
-                            className="max-w-sm md:max-w-md w-full max-h-[75vh] overflow-y-auto custom-scrollbar bg-background border border-border-strong rounded-[2.5rem] p-6 md:p-8  relative my-auto"
-                            onClick={(e) => {
-                                e.stopPropagation();
-                            }}
-                        >
-                            {/* Decorative background elements */}
-                            <div className="absolute top-0 right-0 -mr-20 -mt-20 w-48 h-48 bg-info/10 blur-[60px] rounded-full pointer-events-none" />
-                            <div className="absolute bottom-0 left-0 -ml-20 -mb-20 w-48 h-48 bg-info/10 blur-[60px] rounded-full pointer-events-none" />
-
-                            <div className="relative z-10 space-y-5">
-                                <div className="flex items-center justify-between">
-                                    <div className="flex items-center gap-3">
-                                        <div className="p-2.5 bg-info/20 rounded-2xl text-info">
-                                            <Settings size={20} />
-                                        </div>
-                                        <h3 className="text-xl font-black text-foreground italic uppercase tracking-tighter">Configuration</h3>
-                                    </div>
-                                    <button 
-                                        type="button"
-                                        onClick={(e) => {
-                                            e.preventDefault();
-                                            e.stopPropagation();
-                                            setShowOptions(false);
-                                        }}
-                                        className="p-2 hover:bg-surface rounded-xl transition-colors text-foreground/40 hover:text-foreground"
-                                    >
-                                        <XCircle size={20} />
-                                    </button>
-                                </div>
-
-                                {/* Solo Mode Toggle */}
-                                <div className="p-4 bg-surface rounded-2xl border border-border flex items-center justify-between">
-                                    <div>
-                                        <div className="text-xs font-black uppercase italic text-foreground flex items-center gap-2">
-                                            🤖 Mode Solo (Robot Crâ-Mée)
-                                        </div>
-                                        <div className="text-caption text-foreground/40 font-bold uppercase tracking-wider mt-0.5">
-                                            Permet de jouer seul contre un bot
-                                        </div>
-                                    </div>
-                                    <button
-                                        type="button"
-                                        onClick={(e) => {
-                                            e.preventDefault();
-                                            e.stopPropagation();
-                                            handleUpdateConfig({ isSoloMode: !gameState.config?.isSoloMode });
-                                        }}
-                                        className={cn(
-                                            "w-12 h-6 rounded-full transition-colors relative p-1 shrink-0 cursor-pointer",
-                                            gameState.config?.isSoloMode ? "bg-info" : "bg-surface"
-                                        )}
-                                    >
-                                        <div className={cn(
-                                            "w-4 h-4 rounded-full bg-background transition-transform",
-                                            gameState.config?.isSoloMode ? "translate-x-6" : "translate-x-0"
-                                        )} />
-                                    </button>
-                                </div>
-
-                                {/* Lives slider */}
-                                <div className="space-y-2">
-                                    <div className="flex justify-between items-end">
-                                        <label className="text-caption font-black text-foreground/40 uppercase tracking-[0.2em]">Vies de départ</label>
-                                        <span className="text-base font-black text-info italic">{gameState.config.startingLives} ❤</span>
-                                    </div>
-                                    <input 
-                                        type="range" 
-                                        min="1" max="5" 
-                                        value={gameState.config.startingLives} 
-                                        onChange={(e) => {
-                                            e.stopPropagation();
-                                            handleUpdateConfig({ startingLives: parseInt(e.target.value, 10) });
-                                        }}
-                                        className="w-full accent-info h-2 bg-surface rounded-full appearance-none cursor-pointer" 
-                                    />
-                                </div>
-
-                                {/* Turn time slider */}
-                                <div className="space-y-2">
-                                    <div className="flex justify-between items-end">
-                                        <label className="text-caption font-black text-foreground/40 uppercase tracking-[0.2em]">Temps par tour</label>
-                                        <span className="text-base font-black text-info italic">{gameState.config.turnTime}s</span>
-                                    </div>
-                                    <input 
-                                        type="range" 
-                                        min="5" max="25" 
-                                        value={gameState.config.turnTime} 
-                                        onChange={(e) => {
-                                            e.stopPropagation();
-                                            handleUpdateConfig({ turnTime: parseInt(e.target.value, 10) });
-                                        }}
-                                        className="w-full accent-info h-2 bg-surface rounded-full appearance-none cursor-pointer" 
-                                    />
-                                </div>
-
-                                {/* Mort subite (temps réduit) */}
-                                <div className="space-y-3">
-                                    <div className="flex items-center justify-between">
-                                        <label className="text-caption font-black text-foreground/40 uppercase tracking-[0.2em]">Mort subite (temps réduit)</label>
-                                        <button
-                                            type="button"
-                                            onClick={(e) => {
-                                                e.preventDefault();
-                                                e.stopPropagation();
-                                                handleUpdateConfig({ suddenDeathEnabled: !gameState.config?.suddenDeathEnabled });
-                                            }}
-                                            className={cn(
-                                                "w-12 h-6 rounded-full transition-colors relative p-1 shrink-0 cursor-pointer",
-                                                gameState.config?.suddenDeathEnabled ? "bg-info" : "bg-surface"
                                             )}
-                                        >
-                                            <div className={cn(
-                                                "w-4 h-4 rounded-full bg-background transition-transform",
-                                                gameState.config?.suddenDeathEnabled ? "translate-x-6" : "translate-x-0"
-                                            )} />
-                                        </button>
+                                            <button
+                                                type="button"
+                                                onClick={(e) => handleLeave(e)}
+                                                className="da-minijeux-btn"
+                                                data-variant="ghost"
+                                                data-size="sm"
+                                            >
+                                                Quitter
+                                            </button>
+                                        </div>
                                     </div>
-                                    {gameState.config?.suddenDeathEnabled && (
-                                        <>
-                                            <div className="flex justify-between items-end">
-                                                <label className="text-caption font-black text-foreground/40 uppercase tracking-[0.2em]">Échanges avant réduction</label>
-                                                <span className="text-base font-black text-info italic">{gameState.config.suddenDeathExchanges}</span>
-                                            </div>
-                                            <input
-                                                type="range"
-                                                min="5" max="40" step="1"
-                                                value={gameState.config.suddenDeathExchanges}
-                                                onChange={(e) => {
-                                                    e.stopPropagation();
-                                                    handleUpdateConfig({ suddenDeathExchanges: parseInt(e.target.value, 10) });
+                                )}
+                            </div>
+
+                            {/* ─── MATCH INTERFACE (ARENA) ─── */}
+                            {isMatchActive && (
+                                <div className="da-minijeux-arena-fill">
+                                    {gameState.players.map((p: any, i: number) => {
+                                        const pos = playerPositions[i];
+                                        if (!pos) return null;
+
+                                        const isActive = p.id === currentPlayer?.id && gameState.state === 'PLAYING';
+                                        const isExploding = p.id === explosionPlayerId;
+                                        const isBottom = pos.y > 0;
+                                        const scale = p.isSpectator ? 0.55 : (isActive ? pos.scale * 1.08 : pos.scale);
+
+                                        return (
+                                            <div
+                                                key={p.id}
+                                                className="da-minijeux-player"
+                                                data-disconnected={!(p.isConnected || p.isBot) ? "true" : undefined}
+                                                style={{
+                                                    left: `${50 + pos.x}%`,
+                                                    top: `${50 + pos.y}%`,
+                                                    transform: `translate(-50%, -50%) scale(${scale})`,
+                                                    opacity: p.isConnected || p.isBot ? (p.isSpectator ? 0.55 : 1) : 0.4,
                                                 }}
-                                                className="w-full accent-info h-2 bg-surface rounded-full appearance-none cursor-pointer"
-                                            />
+                                            >
+                                                <div
+                                                    className="da-minijeux-avatar"
+                                                    data-active={isActive ? "true" : undefined}
+                                                    data-exploding={isExploding ? "true" : undefined}
+                                                    data-ready={p.isReady ? "true" : undefined}
+                                                    data-out={p.lives === 0 || p.isSpectator ? "true" : undefined}
+                                                >
+                                                    <MemberAvatar src={p.userAvatar} name={p.userName} className="da-minijeux-avatar-img" />
+
+                                                    {/* STATUS INDICATORS */}
+                                                    {gameState.state === 'LOBBY' && !p.isSpectator && (
+                                                        <span className="da-minijeux-player-status">
+                                                            {p.isReady
+                                                                ? <CheckCircle2 size={16} className="da-minijeux-ok" aria-hidden="true" />
+                                                                : <XCircle size={16} className="da-minijeux-muted" aria-hidden="true" />}
+                                                        </span>
+                                                    )}
+
+                                                    {/* LIVES */}
+                                                    <div className="da-minijeux-lives" data-position={isBottom ? "bottom" : "top"}>
+                                                        {[...Array(gameState.config?.startingLives || 3)].map((_, li) => (
+                                                            li < p.lives
+                                                                ? <Heart key={li} size={10} className="da-minijeux-life" fill="currentColor" aria-hidden="true" />
+                                                                : <Heart key={li} size={10} className="da-minijeux-life" data-empty="true" aria-hidden="true" />
+                                                        ))}
+                                                    </div>
+
+                                                    {/* PLAYER NAME + SCORE */}
+                                                    <div className="da-minijeux-player-label" data-position={isBottom ? "bottom" : "top"}>
+                                                        <span
+                                                            className="da-minijeux-player-name"
+                                                            data-active={isActive ? "true" : undefined}
+                                                        >
+                                                            {p.userName}
+                                                        </span>
+                                                        {!p.isSpectator && (
+                                                            <span className="da-minijeux-player-score">
+                                                                {(p.score ?? 0) > 0 ? `${p.score} pts` : "—"}
+                                                                {(p.combo ?? 0) >= 2 ? ` · ×${p.combo}` : ""}
+                                                            </span>
+                                                        )}
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        );
+                                    })}
+
+                                    {/* ANIMATED BOMB & DIRECTION ARROW */}
+                                    {gameState.state === 'PLAYING' && (
+                                        <>
+                                            {(() => {
+                                                const currentIdx = activePlayers.findIndex((ap: any) => ap.id === currentPlayer?.id);
+                                                if (currentIdx === -1 || activePlayers.length === 0) return null;
+                                                // Player 0 at Top = 0 degrees CSS rotation if laser div points up
+                                                const targetAngleDeg = (currentIdx / activePlayers.length) * 360;
+
+                                                return (
+                                                    <div
+                                                        className="da-minijeux-beam-wrap"
+                                                        style={{ transform: `rotate(${targetAngleDeg}deg)` }}
+                                                        aria-hidden="true"
+                                                    >
+                                                        <div className="da-minijeux-beam">
+                                                            <span className="da-minijeux-beam-arrow">
+                                                                <svg width="28" height="28" viewBox="0 0 24 24" fill="none">
+                                                                    <path d="M12 2L20 12H16V22H8V12H4L12 2Z" fill="currentColor" />
+                                                                </svg>
+                                                            </span>
+                                                        </div>
+                                                    </div>
+                                                );
+                                            })()}
+
+                                            <div
+                                                className="da-minijeux-bomb"
+                                                data-urgent={localTimeLeft <= 3 ? "true" : undefined}
+                                            >
+                                                <Image
+                                                    src="/assets/dofus/classes/13.png"
+                                                    width={160}
+                                                    height={160}
+                                                    className="da-minijeux-bomb-img"
+                                                    alt="Bombe"
+                                                    priority
+                                                />
+                                            </div>
                                         </>
                                     )}
                                 </div>
-
-                                {/* Dictionary Mode */}
-                                <div className="space-y-2">
-                                    <label className="text-caption font-black text-foreground/40 uppercase tracking-[0.2em]">Mode Dictionnaire</label>
-                                    <div className="grid grid-cols-1 gap-2">
-                                        {[
-                                            { id: 'dofus', label: 'Strict (Dofus Items & Mobs)' },
-                                            { id: 'mixed', label: 'Mixte (Dofus + Dictionnaire FR)' },
-                                            { id: 'fr', label: 'Général (FR Uniquement)' }
-                                        ].map(mode => (
-                                            <button 
-                                                key={mode.id}
-                                                type="button"
-                                                onClick={(e) => {
-                                                    e.preventDefault();
-                                                    e.stopPropagation();
-                                                    handleUpdateConfig({ dictionaryMode: mode.id });
-                                                }}
-                                                className={cn(
-                                                    "w-full py-3 rounded-xl text-xs font-black uppercase italic transition-all border cursor-pointer",
-                                                    gameState.config?.dictionaryMode === mode.id 
-                                                        ? "bg-info border-info text-info-foreground shadow-lg shadow-indigo-500/20" 
-                                                        : "bg-surface border-border text-foreground/40 hover:bg-surface"
-                                                )}
-                                            >
-                                                {mode.label}
-                                            </button>
-                                        ))}
-                                    </div>
-                                </div>
-
-                                <div className="pt-2 flex flex-col gap-2">
-                                    <button 
-                                        type="button"
-                                        onClick={(e) => { 
-                                            e.preventDefault();
-                                            e.stopPropagation();
-                                            setShowOptions(false); 
-                                            handleStartGame(); 
-                                        }}
-                                        disabled={!allReady}
-                                        className={cn(
-                                            "w-full py-4 rounded-2xl font-black italic uppercase tracking-widest text-xs transition-all shadow-xl",
-                                            allReady
-                                                ? "bg-info hover:bg-info text-info-foreground shadow-indigo-500/20 cursor-pointer"
-                                                : "bg-elevated text-foreground/30 cursor-not-allowed border border-border"
-                                        )}
-                                    >
-                                        {allReady ? "⚡ Lancer l'Épreuve" : !hasEnoughPlayers ? "Attente de joueurs (ou Mode Solo)" : "En attente des joueurs"}
-                                    </button>
-                                    <button 
-                                        type="button"
-                                        onClick={(e) => {
-                                            e.preventDefault();
-                                            e.stopPropagation();
-                                            setShowOptions(false);
-                                        }}
-                                        className="w-full py-2.5 bg-surface hover:bg-surface text-foreground/40 hover:text-foreground font-black italic uppercase tracking-widest text-caption rounded-xl transition-all"
-                                    >
-                                        Fermer
-                                    </button>
-                                </div>
-                            </div>
-                        </motion.div>
-                    </motion.div>
-                )}
-            </AnimatePresence>
-
-                {/* --- AUDIO SETTINGS MODAL --- */}
-                <AnimatePresence>
-                    {showAudioSettings && (
-                        <motion.div 
-                            initial={{ opacity: 0 }}
-                            animate={{ opacity: 1 }}
-                            exit={{ opacity: 0 }}
-                            className="absolute inset-0 bg-background/80 backdrop-blur-xl z-[250] flex items-center justify-center p-6"
-                        >
-                            <motion.div 
-                                initial={{ scale: 0.9, y: 20 }}
-                                animate={{ scale: 1, y: 0 }}
-                                exit={{ scale: 0.9, y: 20 }}
-                                className="max-w-md w-full bg-card border border-border rounded-[3rem] p-10 shadow-2xl relative overflow-hidden"
-                            >
-                                <div className="absolute top-0 right-0 -mr-20 -mt-20 w-64 h-64 bg-info/10 blur-[80px] rounded-full" />
-                                
-                                <div className="relative z-10">
-                                    <div className="flex items-center justify-between mb-8">
-                                        <div className="flex items-center gap-3">
-                                            <div className="p-3 bg-info/20 rounded-2xl text-info">
-                                                <Volume2 size={24} />
-                                            </div>
-                                            <h3 className="text-2xl font-black text-foreground italic uppercase tracking-tighter">Audio</h3>
-                                        </div>
-                                        <button 
-                                            onClick={() => setShowAudioSettings(false)}
-                                            className="p-2 hover:bg-surface rounded-xl transition-colors text-foreground/20 hover:text-foreground"
-                                        >
-                                            <XCircle size={20} />
-                                        </button>
-                                    </div>
-
-                                    <div className="space-y-8">
-                                        {/* Master Volume */}
-                                        <div className="space-y-4">
-                                            <div className="flex justify-between items-end">
-                                                <label className="text-caption font-black text-foreground/40 uppercase tracking-[0.2em]">Volume Général</label>
-                                                <span className="text-xl font-black text-info italic">{Math.round(masterVolume * 100)}%</span>
-                                            </div>
-                                            <input 
-                                                type="range" 
-                                                min="0" max="1" step="0.05"
-                                                value={masterVolume} 
-                                                onChange={(e) => setMasterVolume(parseFloat(e.target.value))}
-                                                className="w-full accent-info h-2 bg-surface rounded-full appearance-none cursor-pointer" 
-                                            />
-                                        </div>
-
-                                        {/* Tick Volume specifically */}
-                                        <div className="space-y-4">
-                                            <div className="flex justify-between items-end">
-                                                <label className="text-caption font-black text-foreground/40 uppercase tracking-[0.2em]">Volume du Tic-Tac</label>
-                                                <span className="text-xl font-black text-info italic">{Math.round(tickVolume * 100)}%</span>
-                                            </div>
-                                            <input 
-                                                type="range" 
-                                                min="0" max="1" step="0.05"
-                                                value={tickVolume} 
-                                                onChange={(e) => setTickVolume(parseFloat(e.target.value))}
-                                                className="w-full accent-info h-2 bg-surface rounded-full appearance-none cursor-pointer" 
-                                            />
-                                            <p className="text-caption text-foreground/20 italic uppercase font-bold tracking-widest">Ajuste spécifiquement le bruit du temps qui s&apos;écoule.</p>
-                                        </div>
-
-                                        <button 
-                                            onClick={() => {
-                                                setShowAudioSettings(false);
-                                                playTick();
-                                            }}
-                                            className="w-full py-5 bg-info hover:bg-info text-info-foreground font-black italic uppercase tracking-widest rounded-[2rem] shadow-xl transition-all"
-                                        >
-                                            Enregistrer
-                                        </button>
-                                    </div>
-                                </div>
-                            </motion.div>
-                        </motion.div>
-                    )}
-                </AnimatePresence>
-
-                {/* TUTORIAL MODAL */}
-                <AnimatePresence>
-                    {showTutorial && (
-                        <motion.div 
-                            initial={{ opacity: 0 }}
-                            animate={{ opacity: 1 }}
-                            exit={{ opacity: 0 }}
-                            className="absolute inset-0 bg-background/80 backdrop-blur-xl z-[100] flex items-center justify-center p-8"
-                        >
-                            <motion.div 
-                                initial={{ scale: 0.9, y: 20 }}
-                                animate={{ scale: 1, y: 0 }}
-                                className="max-w-2xl w-full bg-card border border-border rounded-[3rem] p-12 relative shadow-2xl overflow-hidden"
-                            >
-                                <div className="absolute top-0 right-0 p-8">
-                                    <button onClick={() => setShowTutorial(false)} className="text-foreground/20 hover:text-foreground transition-colors">Fermer</button>
-                                </div>
-                                <div className="space-y-8">
-                                    <div className="flex items-center gap-4">
-                                        <div className="p-4 bg-info/20 rounded-2xl text-info">
-                                            <HelpCircle size={32} />
-                                        </div>
-                                        <h2 className="text-3xl font-black text-foreground italic uppercase tracking-tighter">Comment jouer ?</h2>
-                                    </div>
-                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8 text-muted-foreground font-medium">
-                                        <div className="space-y-4">
-                                            <div className="p-6 bg-surface rounded-3xl border border-border">
-                                                <h4 className="text-foreground font-black italic uppercase text-xs mb-2">1. Le Principe</h4>
-                                                <p className="text-sm">Une syllabe s'affiche au centre. Tu dois trouver un mot qui la contient avant que la bombe n'explose !</p>
-                                            </div>
-                                            <div className="p-6 bg-surface rounded-3xl border border-border">
-                                                <h4 className="text-foreground font-black italic uppercase text-xs mb-2">2. Lore Dofus</h4>
-                                                <p className="text-sm">Par défaut, seuls les mots issus du monde des Douze (mobs, items, maps) sont acceptés.</p>
-                                            </div>
-                                        </div>
-                                        <div className="space-y-4">
-                                            <div className="p-6 bg-surface rounded-3xl border border-border">
-                                                <h4 className="text-foreground font-black italic uppercase text-xs mb-2">3. Alphabet Bonus</h4>
-                                                <p className="text-sm">Utilise chaque lettre de l'alphabet à travers tes mots pour gagner une **Vie Bonus** !</p>
-                                            </div>
-                                            <div className="p-6 bg-surface rounded-3xl border border-border">
-                                                <h4 className="text-foreground font-black italic uppercase text-xs mb-2">4. Mode Solo</h4>
-                                                <p className="text-sm">Active le Robot pour t'entraîner. Il est intelligent mais peut être battu sur la durée.</p>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <button onClick={() => setShowTutorial(false)} className="w-full py-6 bg-info hover:bg-info text-info-foreground font-black italic uppercase tracking-widest rounded-3xl shadow-xl transition-all">J'ai compris !</button>
-                                </div>
-                            </motion.div>
-                        </motion.div>
-                    )}
-                </AnimatePresence>
-            </main>
-
-            {/* INPUT AREA (Fixed at bottom) */}
-            <footer className="relative z-50 p-2 md:p-4 pt-1 pb-4 md:pb-6 bg-gradient-to-t from-background via-background/90 to-transparent flex flex-col items-center justify-center border-t border-border flex-shrink-0">
-                <div className="w-full max-w-xl space-y-4">
-                    
-
-
-                    <form onSubmit={handleSubmit} className="relative">
-                        <input 
-                            ref={inputRef}
-                            type="text"
-                            value={wordInput}
-                            onChange={handleInputChange}
-                            disabled={!isMyTurn || gameState.state !== 'PLAYING'}
-                            placeholder={
-                                gameState.state !== 'PLAYING' 
-                                    ? "En attente du lancement..." 
-                                    : isMyTurn 
-                                        ? "Tape ton mot ici..." 
-                                        : `Tour de ${currentPlayer?.userName ?? ''}...`
-                            }
-                            className={cn(
-                                // Base — text always white and readable, caret always visible
-                                "w-full h-20 bg-muted/80 bg-surface/80 backdrop-blur-xl border-2 rounded-3xl px-10 text-3xl font-black italic uppercase transition-all outline-none text-center tracking-[0.2em]",
-                                "text-foreground caret-indigo-600 dark:caret-indigo-400 placeholder:text-foreground/20",
-                                // State-specific border & glow
-                                isMyTurn && gameState.state === 'PLAYING'
-                                    ? "border-info "
-                                    : "border-border opacity-40 cursor-not-allowed"
                             )}
-                        />
-                        {isMyTurn && gameState.state === 'PLAYING' && (
-                            <button type="submit" className="absolute right-4 top-1/2 -translate-y-1/2 w-12 h-12 bg-info text-info-foreground rounded-2xl flex items-center justify-center hover:bg-info active:scale-90 transition-all shadow-xl">
-                                <Send size={24} />
-                            </button>
-                        )}
-                    </form>
-
-                    {/* LAST WORDS HISTORY (Combat Log Style) */}
-                    <div className="fixed right-6 bottom-32 hidden xl:flex flex-col gap-2.5 w-72 max-w-[290px] pointer-events-none z-[80] overflow-hidden">
-                        <AnimatePresence>
-                            {gameState.lastFoundWords?.map((found: any, i: number) => (
-                                <motion.div
-                                    key={`${found.word}-${i}`}
-                                    initial={{ opacity: 0, x: 20 }}
-                                    animate={{ opacity: 1, x: 0 }}
-                                    exit={{ opacity: 0, scale: 0.95 }}
-                                    className="bg-card/95 backdrop-blur-md border border-border p-3 rounded-xl shadow-lg flex flex-col gap-1 overflow-hidden max-w-full"
-                                >
-                                    <div className="flex justify-between items-center gap-2">
-                                        <span className="text-caption text-foreground/70 font-black truncate max-w-[150px] uppercase italic flex items-center gap-1.5">
-                                            {found.isBot && <span className="text-[10px]">🤖</span>}
-                                            {found.playerName}
-                                        </span>
-                                        <span className="text-[10px] bg-success/15 text-success px-1.5 py-0.5 rounded font-black tracking-wider uppercase shrink-0">Validé</span>
-                                    </div>
-                                    <div className="text-xs font-black tracking-normal text-foreground italic break-words whitespace-normal leading-snug">
-                                        {highlightCompoundWord(found.word, gameState.currentSyllable)}
-                                    </div>
-                                </motion.div>
-                            ))}
-                        </AnimatePresence>
-                    </div>
-                    <div className="flex items-center justify-center gap-6 text-caption font-black uppercase tracking-[0.2em] text-foreground/60 italic">
-                        {gameState.state === 'PLAYING' ? (
-                            <>
-                                <span className={cn("flex items-center gap-2", isMyTurn && "text-info")}>
-                                    <Info size={12} />
-                                    Contient{' '}
-                                    <span className={cn("font-black text-sm", isMyTurn ? "text-info" : "text-foreground/40")}>&ldquo;{gameState.currentSyllable}&rdquo;</span>
-                                </span>
-                                {gameState.currentSyllableCategory && gameState.config?.dictionaryMode !== 'dofus' && (
-                                    <>
-                                        <span className="w-px h-4 bg-surface" />
-                                        <span className="flex items-center gap-2 px-3 py-1 rounded-full bg-info/10 border border-info/20 text-info  transition-all">
-                                            <span className="text-caption font-black uppercase tracking-widest opacity-50">Indice :</span>
-                                            <span className="text-caption font-black uppercase italic tracking-wider">{gameState.currentSyllableCategory}</span>
-                                        </span>
-                                    </>
-                                )}
-                                <span className="w-px h-4 bg-surface" />
-                                <span className="flex items-center gap-2 text-foreground/40">
-                                    <AlertCircle size={12} />
-                                    Dict. {gameState.config?.dictionaryMode === 'dofus' ? 'Dofus' : gameState.config?.dictionaryMode === 'mixed' ? 'Mixte' : 'FR'}
-                                </span>
-                            </>
-                        ) : (
-                            <span className="text-foreground/20 italic">Lance la partie pour commencer</span>
-                        )}
+                        </div>
                     </div>
 
-                    {/* ALPHABET PROGRESS — visible pendant PLAYING */}
-                    {gameState.state === 'PLAYING' && myPlayer && (
-                        <div className="space-y-1.5">
-                            <div className="flex items-center justify-between text-caption font-black uppercase tracking-widest text-foreground/30 italic px-1">
+                    {/* TIMER LINÉAIRE (dans le flux : ne chevauche jamais l'input mobile) */}
+                    {showTimer && (
+                        <div className="da-minijeux-timer" data-urgent={localTimeLeft <= 3 ? "true" : undefined}>
+                            <div className="da-minijeux-timer-head">
                                 <span className="flex items-center gap-1.5">
-                                    <Sparkles size={10} className="text-warning/60" />
-                                    Bonus Vie
+                                    <Timer size={13} aria-hidden="true" />
+                                    Temps Restant
                                 </span>
-                                <span className="tabular-nums">
-                                    {myPlayer.alphabet?.length ?? 0}/26 lettres
-                                </span>
+                                <span className="da-minijeux-timer-value">{localTimeLeft}s</span>
                             </div>
-                            <div className="flex flex-wrap justify-center gap-[3px]">
-                                {"ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").map(char => (
-                                    <span
-                                        key={char}
-                                        className={cn(
-                                            "w-5 h-5 flex items-center justify-center rounded-[3px] text-caption font-black transition-all duration-200",
-                                            myPlayer?.alphabet?.includes(char)
-                                                ? "bg-info text-info-foreground "
-                                                : "bg-surface text-foreground/15"
-                                        )}
-                                    >
-                                        {char}
-                                    </span>
-                                ))}
+                            <div
+                                className="da-minijeux-gauge"
+                                role="progressbar"
+                                aria-label="Temps restant"
+                                aria-valuemin={0}
+                                aria-valuemax={turnTimeMax}
+                                aria-valuenow={Math.max(0, localTimeLeft)}
+                            >
+                                <span className="da-minijeux-gauge-fill" style={{ width: `${timerPercent}%` }} />
                             </div>
                         </div>
                     )}
 
-                    {/* NEW LARGE HUD TIMER (BOTTOM LEFT) */}
-                    <AnimatePresence>
-                        {(gameState.state === 'PLAYING' || gameState.state === 'STARTING') && localTimeLeft >= 0 && (
-                            <motion.div
-                                key="main-timer"
-                                initial={{ opacity: 0, x: -50, scale: 0.8 }}
-                                animate={{ 
-                                    opacity: 1, 
-                                    x: 0, 
-                                    scale: 1,
-                                    filter: localTimeLeft <= 3 ? ["blur(0px)", "blur(1px)", "blur(0px)"] : "blur(0px)" 
-                                }}
-                                exit={{ opacity: 0, transition: { duration: 0.2 } }}
-                                className="absolute bottom-12 left-12 z-[200] pointer-events-none"
-                            >
-                                <div className="relative flex flex-col items-start select-none">
-                                    <div className="flex items-center gap-3 mb-[-12px]">
-                                        <Timer size={24} className={cn(localTimeLeft <= 3 ? "text-danger animate-pulse" : "text-info")} />
-                                        <span className="text-caption font-black uppercase tracking-widest text-foreground/20 italic">Temps Restant</span>
-                                    </div>
-                                    <span className={cn(
-                                        "text-[120px] font-[1000] italic tabular-nums tracking-[-0.1em] leading-none transition-all duration-300 drop-shadow-[0_10px_30px_rgba(0,0,0,0.5)]",
-                                        localTimeLeft <= 3 
-                                            ? "text-danger animate-bounce shadow-red-500/50" 
-                                            : "text-foreground"
-                                    )}>
-                                        {localTimeLeft}
-                                    </span>
-                                    {localTimeLeft <= 3 && (
-                                        <motion.div 
-                                            animate={{ opacity: [0, 1, 0] }}
-                                            transition={{ repeat: Infinity, duration: 0.4 }}
-                                            className="absolute -inset-8 bg-danger/20 blur-[60px] rounded-full z-[-1]"
-                                        />
-                                    )}
+                    {/* ─── LOBBY ACTION BAR ─── */}
+                    {gameState.state === 'LOBBY' && (
+                        <div className="da-minijeux-lobby-bar">
+                            {isHost ? (
+                                <div className="flex flex-wrap items-center justify-center gap-2">
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowOptions(true)}
+                                        className="da-minijeux-iconbtn"
+                                        title="Paramètres de la partie"
+                                        aria-label="Paramètres de la partie"
+                                    >
+                                        <Settings size={18} aria-hidden="true" />
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={handleStartGame}
+                                        disabled={!allReady}
+                                        className="da-minijeux-btn"
+                                        data-variant="main"
+                                        data-size="lg"
+                                    >
+                                        <Zap size={15} aria-hidden="true" />
+                                        {allReady ? "Lancer l'Épreuve" : !hasEnoughPlayers ? "Attente de joueurs" : "En attente des joueurs"}
+                                    </button>
                                 </div>
-                            </motion.div>
-                        )}
-                    </AnimatePresence>
-                </div>
-            </footer>
+                            ) : (
+                                !myPlayer?.isSpectator && (
+                                    <button
+                                        type="button"
+                                        onClick={handleToggleReady}
+                                        className="da-minijeux-btn"
+                                        data-variant={myPlayer?.isReady ? "ok" : "ghost"}
+                                        data-size="lg"
+                                    >
+                                        {myPlayer?.isReady ? (
+                                            <>
+                                                <Check size={15} aria-hidden="true" />
+                                                Prêt !
+                                            </>
+                                        ) : "Se mettre Prêt"}
+                                    </button>
+                                )
+                            )}
+                        </div>
+                    )}
 
-            <style>{`
-                @keyframes shake {
-                    0%, 100% { transform: translateX(0); }
-                    10%, 30%, 50%, 70%, 90% { transform: translateX(-10px); }
-                    20%, 40%, 60%, 80% { transform: translateX(10px); }
-                }
-                .animate-shake {
-                    animation: shake 0.4s cubic-bezier(.36,.07,.19,.97) both;
-                }
-                .custom-scrollbar::-webkit-scrollbar { width: 4px; }
-                .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
-                .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.05); border-radius: 10px; }
-            `}</style>
-        </div>
+                    {/* ─── GAME END OVERLAY (WINNER SCREEN) ─── */}
+                    {showGameEnd && gameState && (
+                        <div className="da-minijeux-end-overlay" role="dialog" aria-modal="true" aria-label="Fin de partie">
+                            <div className="da-minijeux-end-card">
+                                <div className="flex flex-col items-center gap-2">
+                                    <Trophy size={56} className="da-minijeux-amber" aria-hidden="true" />
+                                    <h2 className="da-minijeux-title text-3xl">Victoire !</h2>
+
+                                    <div className="da-minijeux-winner-avatar mt-1">
+                                        <MemberAvatar src={winnerData?.winnerAvatar} name={winnerData?.winnerName} />
+                                    </div>
+                                    <p className="da-minijeux-title text-lg da-minijeux-acc-ink">
+                                        {winnerData?.winnerName || winnerName || "Fin de partie"}
+                                    </p>
+                                    <p className="da-minijeux-kicker">Épreuve Terminée</p>
+                                    <p className="da-minijeux-end-score">
+                                        <strong>{winnerData?.winnerScore ?? 0}</strong> pts
+                                        <span> · </span>
+                                        {winnerData?.wordsFound ?? 0} mots
+                                    </p>
+                                </div>
+
+                                <div className="da-minijeux-end-board">
+                                    <h3 className="da-minijeux-kicker">Classement de la session</h3>
+                                    <div className="da-minijeux-leaderboard da-minijeux-scroll">
+                                        {leaderboard.map((entry, i) => (
+                                            <div
+                                                key={entry?.id || `leaderboard-${i}`}
+                                                className="da-minijeux-leader-row"
+                                                data-rank={i === 0 ? "1" : undefined}
+                                            >
+                                                <div className="flex min-w-0 items-center gap-2">
+                                                    <span
+                                                        className="da-minijeux-rank"
+                                                        data-rank={i === 0 ? "1" : undefined}
+                                                    >
+                                                        #{i + 1}
+                                                    </span>
+                                                    <MemberAvatar
+                                                        src={entry?.avatar}
+                                                        name={entry?.name}
+                                                        className="da-minijeux-avatar-sm"
+                                                    />
+                                                    <span className="da-minijeux-title truncate text-[11px]">
+                                                        {entry?.name || 'Anonyme'}
+                                                    </span>
+                                                </div>
+                                                <span className="da-minijeux-leader-score">
+                                                    <strong className="da-minijeux-acc-ink">{entry?.score ?? 0}</strong> pts
+                                                    <small>{entry?.wordsFound ?? 0} mots</small>
+                                                </span>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+
+                                <div className="flex flex-col gap-2">
+                                    <button
+                                        type="button"
+                                        onClick={handleRestart}
+                                        className="da-minijeux-btn w-full"
+                                        data-variant="main"
+                                        data-size="lg"
+                                    >
+                                        <RotateCcw size={15} aria-hidden="true" />
+                                        Rejouer l&apos;Épreuve
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowGameEnd(false)}
+                                        className="da-minijeux-btn w-full"
+                                        data-variant="ghost"
+                                    >
+                                        Retour au Salon
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+                </main>
+
+                {/* INPUT AREA (Fixed at bottom) — masquée pour les spectateurs */}
+                {!myPlayer?.isSpectator && (
+                    <footer className="da-minijeux-footer">
+                        <div className="da-minijeux-footer-inner">
+                            <form onSubmit={handleSubmit} className="da-minijeux-word-form">
+                                <input
+                                    ref={inputRef}
+                                    type="text"
+                                    value={wordInput}
+                                    onChange={handleInputChange}
+                                    disabled={!isMyTurn || gameState.state !== 'PLAYING'}
+                                    placeholder={
+                                        gameState.state !== 'PLAYING'
+                                            ? "En attente du lancement..."
+                                            : isMyTurn
+                                                ? "Tape ton mot ici..."
+                                                : `Tour de ${currentPlayer?.userName ?? ''}...`
+                                    }
+                                    className="da-minijeux-input da-minijeux-word-input"
+                                    data-active={isMyTurn && gameState.state === 'PLAYING' ? "true" : undefined}
+                                    aria-label="Proposer un mot"
+                                />
+                                {isMyTurn && gameState.state === 'PLAYING' && (
+                                    <button
+                                        type="submit"
+                                        className="da-minijeux-iconbtn da-minijeux-send"
+                                        data-tone="active"
+                                        aria-label="Envoyer le mot"
+                                    >
+                                        <Send size={20} aria-hidden="true" />
+                                    </button>
+                                )}
+                            </form>
+
+                            {/* Indicateur de tour */}
+                            <div
+                                className="da-minijeux-turn"
+                                data-mine={isMyTurn && isPlaying ? "true" : undefined}
+                                aria-live="polite"
+                            >
+                                {isPlaying ? (
+                                    isMyTurn ? (
+                                        <>
+                                            <Zap size={12} aria-hidden="true" />
+                                            À toi de jouer
+                                        </>
+                                    ) : (
+                                        <>
+                                            <Timer size={12} aria-hidden="true" />
+                                            Tour de {currentPlayer?.userName ?? "..."}
+                                        </>
+                                    )
+                                ) : gameState.state === 'STARTING' ? (
+                                    "Préparation..."
+                                ) : (
+                                    "En attente du lancement..."
+                                )}
+                            </div>
+
+                            {/* LAST WORDS HISTORY (Combat Log Style) */}
+                            <div className="da-minijeux-history">
+                                {gameState.lastFoundWords?.map((found: any, i: number) => (
+                                    <div
+                                        key={`${found.word}-${i}`}
+                                        className="da-minijeux-history-item"
+                                    >
+                                        <div className="flex items-center justify-between gap-2">
+                                            <span className="da-minijeux-title flex max-w-[150px] items-center gap-1.5 truncate text-[10px]">
+                                                {found.isBot && <Bot size={12} className="da-minijeux-muted shrink-0" aria-hidden="true" />}
+                                                {found.playerName}
+                                            </span>
+                                            <span className="da-minijeux-chip" data-tone="ok">Validé</span>
+                                        </div>
+                                        <div className="flex items-center justify-between gap-2">
+                                            <div className="da-minijeux-history-word min-w-0">
+                                                {highlightCompoundWord(found.word, gameState.currentSyllable)}
+                                            </div>
+                                            {typeof found.points === "number" && (
+                                                <span className="da-minijeux-history-points">+{found.points}</span>
+                                            )}
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+
+                            <div className="da-minijeux-info-row">
+                                {gameState.state === 'PLAYING' ? (
+                                    <>
+                                        <span className="da-minijeux-info-pill" data-tone={isMyTurn ? "acc" : undefined}>
+                                            <Info size={12} aria-hidden="true" />
+                                            Contient{' '}
+                                            <strong>&ldquo;{gameState.currentSyllable}&rdquo;</strong>
+                                        </span>
+                                        {gameState.currentSyllableCategory && gameState.config?.dictionaryMode !== 'dofus' && (
+                                            <span className="da-minijeux-info-pill" data-tone="acc">
+                                                Indice : {gameState.currentSyllableCategory}
+                                            </span>
+                                        )}
+                                        <span className="da-minijeux-info-pill">
+                                            <AlertCircle size={12} aria-hidden="true" />
+                                            Dict. {gameState.config?.dictionaryMode === 'dofus' ? 'Dofus' : gameState.config?.dictionaryMode === 'mixed' ? 'Mixte' : 'FR'}
+                                        </span>
+                                        {gameState.currentSyllableDifficulty && (
+                                            <span className="da-minijeux-info-pill" data-tone="acc">
+                                                <Sparkles size={12} aria-hidden="true" />
+                                                Palier {DIFFICULTY_LABELS[gameState.currentSyllableDifficulty] ?? gameState.currentSyllableDifficulty}
+                                            </span>
+                                        )}
+                                        {isSuddenDeath && (
+                                            <span className="da-minijeux-chip" data-tone="warn">Mort subite</span>
+                                        )}
+                                    </>
+                                ) : (
+                                    <span className="da-minijeux-muted">Lance la partie pour commencer</span>
+                                )}
+                            </div>
+
+                            {/* ALPHABET PROGRESS — visible pendant PLAYING */}
+                            {gameState.state === 'PLAYING' && myPlayer && (
+                                <div className="flex flex-col gap-1.5">
+                                    <div className="flex items-center justify-between px-1">
+                                        <span className="da-minijeux-kicker flex items-center gap-1.5">
+                                            <Sparkles size={10} className="da-minijeux-amber" aria-hidden="true" />
+                                            Bonus Vie
+                                        </span>
+                                        <span className="da-minijeux-kicker">
+                                            {myPlayer.alphabet?.length ?? 0}/26 lettres
+                                        </span>
+                                    </div>
+                                    <div className="da-minijeux-alphabet">
+                                        {"ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").map(char => (
+                                            <span
+                                                key={char}
+                                                className="da-minijeux-letter"
+                                                data-found={myPlayer?.alphabet?.includes(char) ? "true" : undefined}
+                                            >
+                                                {char}
+                                            </span>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+                    </footer>
+                )}
+
+                {/* --- CONFIGURATION MODAL (Host Only) --- */}
+                {showOptions && isHost && (
+                    <GameModal titleId="bomb-options-title" onClose={() => setShowOptions(false)}>
+                        <div className="da-minijeux-dialog-head">
+                            <h3 id="bomb-options-title" className="da-minijeux-dialog-title">
+                                <Settings size={18} aria-hidden="true" />
+                                Configuration
+                            </h3>
+                            <button
+                                type="button"
+                                onClick={() => setShowOptions(false)}
+                                className="da-minijeux-iconbtn"
+                                aria-label="Fermer la configuration"
+                            >
+                                <XCircle size={18} aria-hidden="true" />
+                            </button>
+                        </div>
+
+                        <div className="da-minijeux-dialog-body">
+                            {/* Solo Mode Toggle */}
+                            <div className="da-minijeux-settings-row">
+                                <div className="min-w-0">
+                                    <div className="da-minijeux-title flex items-center gap-1.5 text-xs">
+                                        <Bot size={14} aria-hidden="true" />
+                                        Mode Solo (Robot Crâ-Mée)
+                                    </div>
+                                    <div className="da-minijeux-kicker mt-0.5">
+                                        Permet de jouer seul contre un bot
+                                    </div>
+                                </div>
+                                <button
+                                    type="button"
+                                    role="switch"
+                                    aria-checked={!!gameState.config?.isSoloMode}
+                                    aria-label="Mode Solo"
+                                    onClick={(e) => {
+                                        e.preventDefault();
+                                        e.stopPropagation();
+                                        handleUpdateConfig({ isSoloMode: !gameState.config?.isSoloMode });
+                                    }}
+                                    className="da-minijeux-switch"
+                                >
+                                    <span />
+                                </button>
+                            </div>
+
+                            {/* Lives slider */}
+                            <div className="da-minijeux-field">
+                                <div className="da-minijeux-field-head">
+                                    <label htmlFor="bomb-starting-lives" className="da-minijeux-field-label">Vies de départ</label>
+                                    <span className="da-minijeux-field-value">
+                                        {gameState.config.startingLives}
+                                        <Heart size={12} fill="currentColor" aria-hidden="true" />
+                                    </span>
+                                </div>
+                                <input
+                                    id="bomb-starting-lives"
+                                    type="range"
+                                    min="1"
+                                    max="5"
+                                    value={gameState.config.startingLives}
+                                    onChange={(e) => {
+                                        e.stopPropagation();
+                                        handleUpdateConfig({ startingLives: parseInt(e.target.value, 10) });
+                                    }}
+                                    className="da-minijeux-range"
+                                />
+                            </div>
+
+                            {/* Turn time slider */}
+                            <div className="da-minijeux-field">
+                                <div className="da-minijeux-field-head">
+                                    <label htmlFor="bomb-turn-time" className="da-minijeux-field-label">Temps par tour</label>
+                                    <span className="da-minijeux-field-value">{gameState.config.turnTime}s</span>
+                                </div>
+                                <input
+                                    id="bomb-turn-time"
+                                    type="range"
+                                    min="5"
+                                    max="25"
+                                    value={gameState.config.turnTime}
+                                    onChange={(e) => {
+                                        e.stopPropagation();
+                                        handleUpdateConfig({ turnTime: parseInt(e.target.value, 10) });
+                                    }}
+                                    className="da-minijeux-range"
+                                />
+                            </div>
+
+                            {/* Mèche minimale transmise */}
+                            <div className="da-minijeux-field">
+                                <div className="da-minijeux-field-head">
+                                    <label htmlFor="bomb-min-turn" className="da-minijeux-field-label">Mèche minimale transmise</label>
+                                    <span className="da-minijeux-field-value">{gameState.config.minTurnDuration ?? 2}s</span>
+                                </div>
+                                <input
+                                    id="bomb-min-turn"
+                                    type="range"
+                                    min="1"
+                                    max="10"
+                                    value={gameState.config.minTurnDuration ?? 2}
+                                    onChange={(e) => {
+                                        e.stopPropagation();
+                                        handleUpdateConfig({ minTurnDuration: parseInt(e.target.value, 10) });
+                                    }}
+                                    className="da-minijeux-range"
+                                />
+                            </div>
+
+                            {/* Difficulté des syllabes */}
+                            <div className="da-minijeux-field">
+                                <span className="da-minijeux-field-label">Difficulté des syllabes</span>
+                                <div className="da-minijeux-choice-row" data-inline="true">
+                                    {[
+                                        { id: 'easy', label: 'Facile' },
+                                        { id: 'medium', label: 'Normal' },
+                                        { id: 'hard', label: 'Expert' },
+                                    ].map(level => (
+                                        <button
+                                            key={level.id}
+                                            type="button"
+                                            aria-pressed={gameState.config?.syllableDifficulty === level.id}
+                                            onClick={(e) => {
+                                                e.preventDefault();
+                                                e.stopPropagation();
+                                                handleUpdateConfig({ syllableDifficulty: level.id });
+                                            }}
+                                            className="da-minijeux-choice"
+                                        >
+                                            {level.label}
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+
+                            {/* Mort subite (temps réduit) */}
+                            <div className="flex flex-col gap-3">
+                                <div className="da-minijeux-settings-row">
+                                    <label htmlFor="bomb-sudden-death" className="da-minijeux-field-label">
+                                        Mort subite (temps réduit)
+                                    </label>
+                                    <button
+                                        id="bomb-sudden-death"
+                                        type="button"
+                                        role="switch"
+                                        aria-checked={!!gameState.config?.suddenDeathEnabled}
+                                        aria-label="Mort subite"
+                                        onClick={(e) => {
+                                            e.preventDefault();
+                                            e.stopPropagation();
+                                            handleUpdateConfig({ suddenDeathEnabled: !gameState.config?.suddenDeathEnabled });
+                                        }}
+                                        className="da-minijeux-switch"
+                                    >
+                                        <span />
+                                    </button>
+                                </div>
+                                {gameState.config?.suddenDeathEnabled && (
+                                    <div className="da-minijeux-field">
+                                        <div className="da-minijeux-field-head">
+                                            <label htmlFor="bomb-sudden-exchanges" className="da-minijeux-field-label">
+                                                Échanges avant réduction
+                                            </label>
+                                            <span className="da-minijeux-field-value">{gameState.config.suddenDeathExchanges}</span>
+                                        </div>
+                                        <input
+                                            id="bomb-sudden-exchanges"
+                                            type="range"
+                                            min="5"
+                                            max="40"
+                                            step="1"
+                                            value={gameState.config.suddenDeathExchanges}
+                                            onChange={(e) => {
+                                                e.stopPropagation();
+                                                handleUpdateConfig({ suddenDeathExchanges: parseInt(e.target.value, 10) });
+                                            }}
+                                            className="da-minijeux-range"
+                                        />
+                                    </div>
+                                )}
+                            </div>
+
+                            {/* Dictionary Mode */}
+                            <div className="da-minijeux-field">
+                                <span className="da-minijeux-field-label">Mode Dictionnaire</span>
+                                <div className="da-minijeux-choice-row">
+                                    {[
+                                        { id: 'dofus', label: 'Strict (Dofus Items & Mobs)' },
+                                        { id: 'mixed', label: 'Mixte (Dofus + Dictionnaire FR)' },
+                                        { id: 'fr', label: 'Général (FR Uniquement)' }
+                                    ].map(mode => (
+                                        <button
+                                            key={mode.id}
+                                            type="button"
+                                            aria-pressed={gameState.config?.dictionaryMode === mode.id}
+                                            onClick={(e) => {
+                                                e.preventDefault();
+                                                e.stopPropagation();
+                                                handleUpdateConfig({ dictionaryMode: mode.id });
+                                            }}
+                                            className="da-minijeux-choice"
+                                        >
+                                            {mode.label}
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="da-minijeux-dialog-foot">
+                            <button
+                                type="button"
+                                onClick={(e) => {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    setShowOptions(false);
+                                    handleStartGame();
+                                }}
+                                disabled={!allReady}
+                                className="da-minijeux-btn"
+                                data-variant="main"
+                                data-size="lg"
+                            >
+                                <Zap size={15} aria-hidden="true" />
+                                {allReady ? "Lancer l'Épreuve" : !hasEnoughPlayers ? "Attente de joueurs (ou Mode Solo)" : "En attente des joueurs"}
+                            </button>
+                            <button
+                                type="button"
+                                onClick={(e) => {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    setShowOptions(false);
+                                }}
+                                className="da-minijeux-btn"
+                                data-variant="ghost"
+                            >
+                                Fermer
+                            </button>
+                        </div>
+                    </GameModal>
+                )}
+
+                {/* --- AUDIO SETTINGS MODAL --- */}
+                {showAudioSettings && (
+                    <GameModal titleId="bomb-audio-title" onClose={() => setShowAudioSettings(false)}>
+                        <div className="da-minijeux-dialog-head">
+                            <h3 id="bomb-audio-title" className="da-minijeux-dialog-title">
+                                <Volume2 size={18} aria-hidden="true" />
+                                Audio
+                            </h3>
+                            <button
+                                type="button"
+                                onClick={() => setShowAudioSettings(false)}
+                                className="da-minijeux-iconbtn"
+                                aria-label="Fermer les paramètres audio"
+                            >
+                                <XCircle size={18} aria-hidden="true" />
+                            </button>
+                        </div>
+
+                        <div className="da-minijeux-dialog-body">
+                            {/* Master Volume */}
+                            <div className="da-minijeux-field">
+                                <div className="da-minijeux-field-head">
+                                    <label htmlFor="bomb-master-volume" className="da-minijeux-field-label">Volume Général</label>
+                                    <span className="da-minijeux-field-value">{Math.round(masterVolume * 100)}%</span>
+                                </div>
+                                <input
+                                    id="bomb-master-volume"
+                                    type="range"
+                                    min="0"
+                                    max="1"
+                                    step="0.05"
+                                    value={masterVolume}
+                                    onChange={(e) => setMasterVolume(parseFloat(e.target.value))}
+                                    className="da-minijeux-range"
+                                />
+                            </div>
+
+                            {/* Tick Volume specifically */}
+                            <div className="da-minijeux-field">
+                                <div className="da-minijeux-field-head">
+                                    <label htmlFor="bomb-tick-volume" className="da-minijeux-field-label">Volume du Tic-Tac</label>
+                                    <span className="da-minijeux-field-value">{Math.round(tickVolume * 100)}%</span>
+                                </div>
+                                <input
+                                    id="bomb-tick-volume"
+                                    type="range"
+                                    min="0"
+                                    max="1"
+                                    step="0.05"
+                                    value={tickVolume}
+                                    onChange={(e) => setTickVolume(parseFloat(e.target.value))}
+                                    className="da-minijeux-range"
+                                />
+                                <p className="da-minijeux-kicker">
+                                    Ajuste spécifiquement le bruit du temps qui s&apos;écoule.
+                                </p>
+                            </div>
+                        </div>
+
+                        <div className="da-minijeux-dialog-foot">
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setShowAudioSettings(false);
+                                    playTick();
+                                }}
+                                className="da-minijeux-btn"
+                                data-variant="main"
+                                data-size="lg"
+                            >
+                                Enregistrer
+                            </button>
+                        </div>
+                    </GameModal>
+                )}
+
+                {/* TUTORIAL MODAL */}
+                {showTutorial && (
+                    <GameModal titleId="bomb-tutorial-title" size="wide" onClose={() => setShowTutorial(false)}>
+                        <div className="da-minijeux-dialog-head">
+                            <h2 id="bomb-tutorial-title" className="da-minijeux-dialog-title">
+                                <HelpCircle size={24} aria-hidden="true" />
+                                Comment jouer ?
+                            </h2>
+                            <button
+                                type="button"
+                                onClick={() => setShowTutorial(false)}
+                                className="da-minijeux-iconbtn"
+                                aria-label="Fermer le tutoriel"
+                            >
+                                <span className="da-minijeux-kicker">Fermer</span>
+                                <XCircle size={18} aria-hidden="true" />
+                            </button>
+                        </div>
+                        <div className="da-minijeux-dialog-body">
+                            <div className="da-minijeux-tutor-grid">
+                                <div className="da-minijeux-tutor-card">
+                                    <h4>1. Le Principe</h4>
+                                    <p>Une syllabe s&apos;affiche au centre. Tu dois trouver un mot qui la contient avant que la bombe n&apos;explose !</p>
+                                </div>
+                                <div className="da-minijeux-tutor-card">
+                                    <h4>2. Lore Dofus</h4>
+                                    <p>Par défaut, seuls les mots issus du monde des Douze (mobs, items, maps) sont acceptés.</p>
+                                </div>
+                                <div className="da-minijeux-tutor-card">
+                                    <h4>3. Alphabet Bonus</h4>
+                                    <p>Utilise chaque lettre de l&apos;alphabet à travers tes mots pour gagner une <strong>Vie Bonus</strong> !</p>
+                                </div>
+                                <div className="da-minijeux-tutor-card">
+                                    <h4>4. Score et Mèche</h4>
+                                    <p>Chaque mot rapporte des points : base, longueur, rapidité, série et bonus Dofus. La bombe se transmet avec le temps restant : réponds vite pour garder de la mèche !</p>
+                                </div>
+                                <div className="da-minijeux-tutor-card">
+                                    <h4>5. Mode Solo</h4>
+                                    <p>Active le Robot pour t&apos;entraîner. Sa réussite suit la difficulté des syllabes ; le solo n&apos;entre pas au classement.</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div className="da-minijeux-dialog-foot">
+                            <button
+                                type="button"
+                                onClick={() => setShowTutorial(false)}
+                                className="da-minijeux-btn w-full sm:w-auto"
+                                data-variant="main"
+                                data-size="lg"
+                            >
+                                J&apos;ai compris !
+                            </button>
+                        </div>
+                    </GameModal>
+                )}
+            </div>
         </BombErrorBoundary>
     );
 }

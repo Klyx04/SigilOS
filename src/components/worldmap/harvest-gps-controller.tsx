@@ -112,25 +112,27 @@ export function HarvestGpsController({
     return (
         <AnimatePresence>
             <motion.div
+                data-da="wakfu"
+                data-block="emeraude"
                 initial={{ opacity: 0, y: 40, scale: 0.95 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: 40, scale: 0.95 }}
                 transition={{ duration: 0.2 }}
-                className="fixed bottom-8 left-1/2 -translate-x-1/2 z-[1000] flex items-center gap-3 p-2.5 px-4 bg-card/95 backdrop-blur-xl border border-emerald-500/40 rounded-2xl shadow-2xl shadow-emerald-500/20 text-foreground max-w-[calc(100vw-32px)] overflow-x-auto"
+                className="da-portal da-map-panel fixed bottom-8 left-1/2 z-[1000] flex max-w-[calc(100vw-32px)] -translate-x-1/2 items-center gap-3 overflow-x-auto px-4 py-2.5 text-foreground"
             >
                 {/* Zaap badge or Step Icon */}
-                <div className="flex items-center gap-2 pr-3 border-r border-border/50">
-                    <div className="w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shadow-inner">
-                        <Navigation className="w-5 h-5 animate-pulse" />
-                    </div>
-                    <div>
-                        <div className="text-[11px] font-bold text-emerald-400 flex items-center gap-1.5">
+                <div className="flex items-center gap-2 border-r border-border/50 pr-3">
+                    <span className="da-map-head-emblem">
+                        <Navigation className="h-5 w-5 animate-pulse" aria-hidden="true" />
+                    </span>
+                    <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-bold text-success">
                             <span>GPS OPTI-FARM</span>
-                            <span className="text-[10px] bg-emerald-500/20 px-1.5 py-0.2 rounded text-emerald-300 font-mono font-semibold">
+                            <span className="da-map-badge" data-tone="ok">
                                 {completedCount}/{totalSteps} récoltées
                             </span>
                         </div>
-                        <h4 className="text-xs font-semibold text-foreground truncate max-w-[130px]">
+                        <h4 className="da-map-row-title max-w-[130px]">
                             {circuit.zaapName}
                         </h4>
                     </div>
@@ -139,63 +141,63 @@ export function HarvestGpsController({
                 {/* Coords and Auto-Travel Button */}
                 <div className="flex items-center gap-1.5 px-1">
                     <button
+                        type="button"
                         onClick={copyTravelCommand}
-                        className={cn(
-                            "px-3 py-2 rounded-xl text-xs font-mono font-bold flex items-center gap-2 transition-all border",
-                            copied
-                                ? "bg-emerald-500 text-white border-emerald-400 scale-105"
-                                : "bg-muted/80 text-foreground border-border/60 hover:bg-muted hover:border-emerald-500/50"
-                        )}
+                        className="da-map-cta gap-2 font-mono"
+                        data-variant={copied ? "main" : undefined}
                         title="Cliquer pour copier /travel"
                     >
-                        <MapPin className="w-3.5 h-3.5 text-emerald-400" />
+                        <MapPin className="h-3.5 w-3.5 text-success" aria-hidden="true" />
                         <span>[{currentStep.x}, {currentStep.y}]</span>
-                        {isZaapStep && <span className="text-[10px] bg-primary/20 text-primary px-1 py-0.2 rounded font-sans">Zaap</span>}
-                        {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5 text-muted-foreground" />}
+                        {isZaapStep && <span className="da-map-badge">Zaap</span>}
+                        {copied ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : <Copy className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />}
                     </button>
 
                     {/* Bouton Récolté / Check */}
                     {onToggleStepCompleted && (
                         <button
+                            type="button"
                             onClick={toggleCurrentHarvested}
-                            className={cn(
-                                "px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all border shadow-sm",
-                                isStepHarvested
-                                    ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/50"
-                                    : "bg-primary text-primary-foreground hover:bg-primary/90 border-primary"
-                            )}
+                            className="da-map-cta"
+                            data-variant={isStepHarvested ? undefined : "main"}
                             title="Valider la récolte sur cette case (Espace)"
                         >
-                            <Check className="w-3.5 h-3.5" />
+                            <Check className="h-3.5 w-3.5" aria-hidden="true" />
                             <span>{isStepHarvested ? "Récolté" : "Valider"}</span>
                         </button>
                     )}
                 </div>
 
                 {/* Step Controllers */}
-                <div className="flex items-center gap-1 pl-2 border-l border-border/50">
+                <div className="flex items-center gap-1 border-l border-border/50 pl-2">
                     <button
+                        type="button"
                         onClick={prevStep}
                         title="Étape précédente (Flèche Gauche)"
-                        className="p-2 rounded-xl bg-muted/50 hover:bg-muted text-foreground transition-colors border border-border/40"
+                        aria-label="Étape précédente (Flèche Gauche)"
+                        className="da-map-icon-btn"
                     >
-                        <ChevronLeft className="w-4 h-4" />
+                        <ChevronLeft className="h-4 w-4" aria-hidden="true" />
                     </button>
 
                     <button
+                        type="button"
                         onClick={nextStep}
                         title="Étape suivante (Flèche Droite)"
-                        className="p-2 rounded-xl bg-muted/50 hover:bg-muted text-foreground transition-colors border border-border/40"
+                        aria-label="Étape suivante (Flèche Droite)"
+                        className="da-map-icon-btn"
                     >
-                        <ChevronRight className="w-4 h-4" />
+                        <ChevronRight className="h-4 w-4" aria-hidden="true" />
                     </button>
 
                     <button
+                        type="button"
                         onClick={onClose}
                         title="Arrêter le guidage GPS"
-                        className="p-2 rounded-xl text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors ml-1"
+                        aria-label="Arrêter le guidage GPS"
+                        className="da-map-icon-btn ml-1 text-danger hover:border-danger hover:text-danger"
                     >
-                        <X className="w-4 h-4" />
+                        <X className="h-4 w-4" aria-hidden="true" />
                     </button>
                 </div>
             </motion.div>

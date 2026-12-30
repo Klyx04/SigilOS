@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Bug, ExternalLink, Send } from "lucide-react";
+import { Bug, ExternalLink, MapPin, Send } from "lucide-react";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
@@ -9,6 +9,9 @@ import { Button } from "@/components/ui/button";
 import { submitQuestFeedbackAction } from "@/server/actions/feedback-actions";
 import { FEEDBACK_TYPES, FEEDBACK_LABELS, type FeedbackType } from "@/lib/feedback-types";
 import { useFeedbackScreenshotChannel } from "@/hooks/use-feedback-screenshot-channel";
+import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
+import { feedbackTriggerClass } from "@/lib/feedback-ui";
+import { FeedbackTypeIcon } from "@/components/feedback/feedback-type-icon";
 
 interface QuestFeedbackButtonProps {
     guildId: string;
@@ -18,7 +21,7 @@ interface QuestFeedbackButtonProps {
     targetSlug?: string;
     /** Variante visuelle compacte (coin) */
     compact?: boolean;
-    /** Classes custom pour uniformiser le rendu (ex: bandeau du guide) — remplace le style dégradé par défaut */
+    /** Classes custom pour uniformiser le rendu (ex: bandeau du guide) */
     className?: string;
     /** Étape/position calculée (ex: "Chapitre 3 · Quête X") ajoutée au retour envoyé */
     context?: string;
@@ -74,44 +77,42 @@ export function QuestFeedbackButton({ guildId, sourcePage, targetSlug, compact =
     return (
         <>
             <button
+                type="button"
                 onClick={() => setOpen(true)}
-                className={className
-                    ? `group inline-flex items-center gap-1.5 ${className}`
-                    : `group inline-flex items-center gap-2 rounded-xl font-black uppercase tracking-widest shadow-lg shadow-rose-500/20 ring-1 ring-inset ring-danger/60 transition-all ${
-                        compact
-                            ? "px-3 py-2 text-caption bg-gradient-to-r from-danger to-danger text-foreground hover:from-danger hover:to-danger "
-                            : "px-4 py-2.5 text-xs bg-gradient-to-r from-danger to-danger text-foreground hover:from-danger hover:to-danger "
-                    }`}
+                className={feedbackTriggerClass({ compact, iconOnly, className })}
                 title="Signaler un bug, proposer une amélioration ou un ajout"
+                aria-label={iconOnly ? "Signaler un bug, proposer une amélioration ou un ajout" : undefined}
             >
-                <Bug className={`${compact ? "w-3.5 h-3.5" : "w-4 h-4"} transition-transform group-hover:rotate-12`} />
-                {!iconOnly && <span className={className ? "whitespace-nowrap" : "hidden sm:inline"}>Signaler</span>}
-                {!iconOnly && !className && <span className="hidden sm:inline-block w-1.5 h-1.5 rounded-full bg-elevated animate-pulse ml-0.5" />}
+                <Bug className="h-4 w-4 shrink-0" aria-hidden="true" />
+                {!iconOnly && <span className="whitespace-nowrap">Signaler</span>}
             </button>
 
             <Dialog open={open} onOpenChange={(v) => { if (!v) close(); else setOpen(true); }}>
-                <DialogContent className="sm:max-w-[560px] bg-background/95 border-border rounded-2xl p-0 overflow-hidden">
-                    <DialogHeader className="p-5 border-b border-border bg-surface/30">
-                        <DialogTitle className="text-lg font-black text-foreground flex items-center gap-3 tracking-tight">
-                            <div className="p-2 rounded-xl bg-danger/10 border border-danger/20 text-danger">
-                                <Bug className="w-5 h-5" />
-                            </div>
+                <DialogContent
+                    {...DA_DASHBOARD_SCOPE}
+                    className="da-modal da-portal grid max-h-[calc(100dvh-2rem)] w-[min(calc(100vw-2rem),35rem)] grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-hidden p-0"
+                >
+                    <DialogHeader className="da-modal-head pr-10">
+                        <DialogTitle className="da-modal-title flex items-center gap-3">
+                            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border bg-surface">
+                                <Bug className="h-4 w-4" aria-hidden="true" />
+                            </span>
                             Faire un retour
                         </DialogTitle>
                     </DialogHeader>
 
-                    <div className="px-5 py-4 space-y-4 max-h-[60vh] overflow-y-auto">
-                        <p className="text-xs text-muted-foreground font-medium">
-                            Ton retour est transmis directement à l'équipe (tracker interne + Discord). Choisis une catégorie :
+                    <div className="da-modal-body min-h-0 space-y-4 overflow-y-auto">
+                        <p className="text-xs font-medium text-muted-foreground">
+                            Ton retour est transmis directement à l&apos;équipe (tracker interne + Discord). Choisis une catégorie :
                         </p>
 
                         {/* Étape calculée (overlay) */}
                         {context && (
-                            <div className="flex items-start gap-2.5 rounded-xl border border-border bg-surface/50 px-3 py-2">
-                                <span className="text-base leading-none">📍</span>
+                            <div className="flex items-start gap-2.5 rounded-lg border border-border bg-surface px-3 py-2">
+                                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                                 <div className="min-w-0">
-                                    <p className="text-caption font-black uppercase tracking-widest text-muted-foreground">Position</p>
-                                    <p className="text-xs font-medium text-foreground break-words">{context}</p>
+                                    <p className="text-caption font-semibold text-muted-foreground">Position</p>
+                                    <p className="break-words text-xs font-medium text-foreground">{context}</p>
                                 </div>
                             </div>
                         )}
@@ -124,14 +125,16 @@ export function QuestFeedbackButton({ guildId, sourcePage, targetSlug, compact =
                                 return (
                                     <button
                                         key={type}
+                                        type="button"
                                         onClick={() => setSelectedType(type)}
-                                        className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl border text-left transition-all ${
+                                        aria-pressed={active}
+                                        className={`flex min-h-11 items-center gap-3 rounded-lg border px-3 py-2 text-left transition-colors ${
                                             active
-                                                ? "border-info/50 bg-info/10 text-foreground"
-                                                : "border-border bg-surface text-foreground hover:border-border-strong hover:bg-surface"
+                                                ? "border-border-strong bg-elevated text-foreground"
+                                                : "border-border bg-surface text-foreground hover:border-border-strong hover:bg-elevated"
                                         }`}
                                     >
-                                        <span className="text-base">{meta.emoji}</span>
+                                        <FeedbackTypeIcon type={type} className="h-4 w-4 shrink-0 text-muted-foreground" />
                                         <span className="text-xs font-semibold">{meta.label}</span>
                                     </button>
                                 );
@@ -140,20 +143,22 @@ export function QuestFeedbackButton({ guildId, sourcePage, targetSlug, compact =
 
                         {/* Description */}
                         <div className="space-y-2">
-                            <label className="text-caption font-black uppercase tracking-widest text-muted-foreground">
+                            <label htmlFor="quest-feedback-description" className="text-caption font-semibold text-muted-foreground">
                                 Description
                             </label>
                             <Textarea
+                                id="quest-feedback-description"
                                 value={description}
+                                maxLength={2000}
                                 onChange={(e) => setDescription(e.target.value)}
                                 placeholder="Explique brièvement ton problème ou ton idée…"
-                                className="bg-surface/50 border-border text-foreground placeholder:text-muted-foreground min-h-[110px] resize-none focus-visible:ring-1 focus-visible:ring-ring/50"
+                                className="min-h-[110px] resize-none"
                             />
-                            <p className="text-caption text-muted-foreground text-right">{description.length}/2000</p>
+                            <p className="text-right text-caption text-muted-foreground">{description.length}/2000</p>
                         </div>
 
                         {!screenshotLoading && screenshotUrl && (
-                            <div className="rounded-xl border border-border bg-surface/50 px-3 py-2">
+                            <div className="rounded-lg border border-border bg-surface px-3 py-2">
                                 <p className="text-caption font-semibold text-foreground">Captures d&apos;écran</p>
                                 <p className="text-caption text-muted-foreground">
                                     Ce formulaire part sans pièce jointe. Pour joindre une capture, poste-la dans le salon des captures.
@@ -162,7 +167,7 @@ export function QuestFeedbackButton({ guildId, sourcePage, targetSlug, compact =
                                     href={screenshotUrl}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="mt-1 inline-flex items-center gap-1.5 text-caption font-semibold text-primary underline underline-offset-2"
+                                    className="mt-1 inline-flex min-h-11 items-center gap-1.5 text-caption font-semibold text-primary underline underline-offset-2"
                                 >
                                     <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
                                     Ouvrir le salon des captures
@@ -171,12 +176,17 @@ export function QuestFeedbackButton({ guildId, sourcePage, targetSlug, compact =
                         )}
                     </div>
 
-                    <DialogFooter className="px-5 py-4 border-t border-border bg-surface/30 flex gap-3 sm:justify-end">
-                        <Button type="button" variant="ghost" onClick={close} disabled={isPending} className="text-muted-foreground hover:text-foreground hover:bg-surface">
+                    <DialogFooter className="da-modal-foot flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                        <Button type="button" variant="ghost" onClick={close} disabled={isPending} className="min-h-11">
                             Annuler
                         </Button>
-                        <Button onClick={handleSubmit} disabled={isPending || !selectedType || !description.trim()} className="bg-info hover:bg-info text-info-foreground font-bold px-7  transition-all">
-                            <Send className="w-3.5 h-3.5 mr-2" />
+                        <Button
+                            type="button"
+                            onClick={handleSubmit}
+                            disabled={isPending || !selectedType || !description.trim()}
+                            className="min-h-11 gap-2 px-6"
+                        >
+                            <Send className="h-3.5 w-3.5" aria-hidden="true" />
                             {isPending ? "Envoi…" : "Envoyer"}
                         </Button>
                     </DialogFooter>

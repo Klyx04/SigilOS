@@ -31,20 +31,32 @@ export async function toggleBuildVote(guildId: string, buildId: string) {
         });
 
         if (existingVote) {
-            // Remove vote
-            await db.buildVote.delete({
-                where: { id: existingVote.id }
-            });
+            // Remove vote + compteur dénormalisé de la galerie (jamais sous 0).
+            await db.$transaction([
+                db.buildVote.delete({
+                    where: { id: existingVote.id }
+                }),
+                db.galleryBuild.updateMany({
+                    where: { guildId: guildConfig.id, buildId, votesCount: { gt: 0 } },
+                    data: { votesCount: { decrement: 1 } },
+                }),
+            ]);
             return { success: true, voted: false };
         } else {
-            // Add vote
-            await db.buildVote.create({
-                data: {
-                    buildId,
-                    userId: ctx.id,
-                    guildId: guildConfig.id
-                }
-            });
+            // Add vote + compteur dénormalisé de la galerie.
+            await db.$transaction([
+                db.buildVote.create({
+                    data: {
+                        buildId,
+                        userId: ctx.id,
+                        guildId: guildConfig.id
+                    }
+                }),
+                db.galleryBuild.updateMany({
+                    where: { guildId: guildConfig.id, buildId },
+                    data: { votesCount: { increment: 1 } },
+                }),
+            ]);
             return { success: true, voted: true };
         }
     } catch (error) {

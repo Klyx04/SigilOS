@@ -12,7 +12,8 @@ import {
 } from "@/components/ui/popover";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
-import { getUnreadNotifications, markAllAsRead, markAsRead, type Notification } from "@/server/actions/notification-actions";
+import { markAllAsRead, markAsRead, type Notification } from "@/server/actions/notification-actions";
+import { useUnreadNotifications } from "@/hooks/use-unread-notifications";
 import {
     buildNotificationFilters,
     notificationCategoryIcon,
@@ -20,6 +21,7 @@ import {
 } from "@/lib/notification-categories";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
 
 /**
  * Icônes de catégorie : la **source unique** vit dans `src/lib/notification-categories.ts`
@@ -85,65 +87,56 @@ export function NotificationThumb({ notification, size = 36 }: { notification: N
 }
 
 export function NotificationBell({ userId, guildId, mode = "popover", className }: { userId: string, guildId: string, mode?: "popover" | "simple", className?: string }) {
-    const [notifications, setNotifications] = useState<Notification[]>([]);
+    const {
+        notifications,
+        isLoading,
+        error,
+        refresh,
+        removeNotification,
+        clearNotifications,
+    } = useUnreadNotifications(guildId);
     const [activeCategory, setActiveCategory] = useState<NotificationFilterId>("ALL");
     const [isOpen, setIsOpen] = useState(false);
-    const [isLoading, setIsLoading] = useState(true);
+    const [actionError, setActionError] = useState<string | null>(null);
     const router = useRouter();
-    const lastCheckedRef = useRef<Date>(new Date());
+    const seenIdsRef = useRef<Set<string> | null>(null);
 
-    const fetchNotifications = async (isPolling = false) => {
-        const res = await getUnreadNotifications(guildId);
-        if (res.success && res.data) {
-            const fresh = res.data;
-            setNotifications(fresh);
+    // Un changement de guilde repart d'un état neuf (filtre + suivi des bulles).
+    useEffect(() => {
+        setActiveCategory("ALL");
+        setActionError(null);
+        seenIdsRef.current = null;
+    }, [guildId]);
 
-            if (isPolling) {
-                const newNotifs = fresh.filter(n => new Date(n.createdAt) > lastCheckedRef.current);
-                newNotifs.forEach(n => {
-                    // Freshness check: Only toast if created within last 60 seconds
-                    // Prevents spamming old unread notifications on remount/ref reset
-                    const diff = new Date().getTime() - new Date(n.createdAt).getTime();
-                    if (diff < 60000) {
-                        const icon = n.type === 'MISSION_VALIDATED' ? <Check className="w-4 h-4 text-success" /> :
-                            n.type === 'MISSION_REJECTED' ? <X className="w-4 h-4 text-danger" /> :
-                                <Info className="w-4 h-4 text-info" />;
+    // Toast des nouvelles notifications : le polling est porté par le hook partagé, on ne
+    // réagit ici qu'aux arrivées après le premier chargement (jamais au remontage).
+    useEffect(() => {
+        if (isLoading) return;
 
-                        toast(n.title, {
-                            description: n.message,
-                            icon: icon,
-                            duration: 5000,
-                        });
-                    }
+        const currentIds = new Set(notifications.map((n) => n.id));
+        if (seenIdsRef.current === null) {
+            seenIdsRef.current = currentIds;
+            return;
+        }
+
+        const fresh = notifications.filter((n) => !seenIdsRef.current!.has(n.id));
+        for (const n of fresh) {
+            seenIdsRef.current.add(n.id);
+            // Freshness check: Only toast if created within last 60 seconds
+            // Prevents spamming old unread notifications on remount/ref reset
+            const diff = new Date().getTime() - new Date(n.createdAt).getTime();
+            if (diff < 60000) {
+                const icon = n.type === 'MISSION_VALIDATED' ? <Check className="w-4 h-4 text-success" /> :
+                    n.type === 'MISSION_REJECTED' ? <X className="w-4 h-4 text-danger" /> :
+                        <Info className="w-4 h-4 text-info" />;
+                toast(n.title, {
+                    description: n.message,
+                    icon,
+                    duration: 5000,
                 });
-
-                if (newNotifs.length > 0) {
-                    const maxDate = newNotifs.reduce((acc, curr) => {
-                        const d = new Date(curr.createdAt);
-                        return d > acc ? d : acc;
-                    }, lastCheckedRef.current);
-                    lastCheckedRef.current = maxDate;
-                }
-            } else {
-                if (fresh.length > 0) {
-                    const maxDate = fresh.reduce((acc, curr) => {
-                        const d = new Date(curr.createdAt);
-                        return d > acc ? d : acc;
-                    }, new Date(0));
-                    if (maxDate > lastCheckedRef.current) {
-                        lastCheckedRef.current = maxDate;
-                    }
-                }
             }
         }
-        setIsLoading(false);
-    };
-
-    useEffect(() => {
-        fetchNotifications(false);
-        const interval = setInterval(() => fetchNotifications(true), 10000);
-        return () => clearInterval(interval);
-    }, []);
+    }, [notifications, isLoading]);
 
     const unreadCount = notifications.length;
 
@@ -160,7 +153,7 @@ export function NotificationBell({ userId, guildId, mode = "popover", className 
             <div className={cn("relative flex items-center justify-center w-full h-full", className)}>
                 <Bell className="h-5 w-5" />
                 {unreadCount > 0 && (
-                    <span className="absolute -top-1 -right-1 flex min-w-[1.125rem] h-4.5 px-1 items-center justify-center rounded-full bg-danger text-[10px] font-black text-danger-foreground ring-2 ring-background animate-in zoom-in duration-200">
+                    <span className="absolute -top-1 -right-1 flex min-w-[1.125rem] h-4.5 items-center justify-center rounded-[4px] bg-danger px-1 text-[10px] font-semibold text-danger-foreground ring-2 ring-background">
                         {unreadCount > 9 ? "9+" : unreadCount}
                     </span>
                 )}
@@ -170,15 +163,30 @@ export function NotificationBell({ userId, guildId, mode = "popover", className 
     }
 
     const handleMarkAllRead = async () => {
-        await markAllAsRead(guildId);
-        setNotifications([]);
+        setActionError(null);
+        const res = await markAllAsRead(guildId);
+        if (!res.success) {
+            // On ne vide PAS la pastille si l'action échoue.
+            const message = res.error ?? "Impossible de marquer les notifications comme lues.";
+            setActionError(message);
+            toast.error(message);
+            return;
+        }
+        clearNotifications();
         toast.success("Toutes les notifications marquées comme lues");
     };
 
     const handleNotificationClick = async (n: Notification) => {
+        setActionError(null);
         if (!n.read) {
-            await markAsRead(n.id, guildId);
-            setNotifications(prev => prev.filter(item => item.id !== n.id));
+            const res = await markAsRead(n.id, guildId);
+            if (res.success) {
+                removeNotification(n.id);
+            } else {
+                const message = res.error ?? "Mise à jour impossible.";
+                setActionError(message);
+                toast.error(message);
+            }
         }
         if (n.link) {
             router.push(n.link);
@@ -192,7 +200,7 @@ export function NotificationBell({ userId, guildId, mode = "popover", className 
                 <Button variant="ghost" size="icon" className={cn("relative text-muted-foreground hover:text-foreground transition-colors", className)}>
                     <Bell className="h-4 w-4" />
                     {unreadCount > 0 && (
-                        <span className="absolute -top-1 -right-1 z-10 flex min-w-[1rem] h-4 px-1 items-center justify-center rounded-full bg-danger text-[9px] font-black text-danger-foreground ring-2 ring-background animate-in zoom-in duration-200 shadow-sm">
+                        <span className="absolute -top-1 -right-1 z-10 flex min-w-[1rem] h-4 items-center justify-center rounded-[4px] bg-danger px-1 text-[9px] font-semibold text-danger-foreground ring-2 ring-background">
                             {unreadCount > 9 ? "9+" : unreadCount}
                         </span>
                     )}
@@ -200,28 +208,48 @@ export function NotificationBell({ userId, guildId, mode = "popover", className 
                 </Button>
             </PopoverTrigger>
             <PopoverContent
-                className="w-[min(calc(100vw-2rem),24rem)] p-0 overflow-hidden rounded-[4px] border border-border bg-popover shadow-2xl"
+                {...DA_DASHBOARD_SCOPE}
+                className="da-portal w-[min(calc(100vw-2rem),24rem)] max-h-[calc(100dvh-2rem)] p-0 overflow-hidden rounded-xl border border-border bg-popover shadow-none"
                 align="end"
                 side="bottom"
                 sideOffset={8}
                 collisionPadding={16}
                 avoidCollisions
             >
-                <div className="flex items-center justify-between px-4 py-3 border-b border-border bg-surface">
-                    <h4 className="font-bold text-xs uppercase tracking-widest text-foreground">Notifications</h4>
+                <div className="flex items-center justify-between border-b border-border bg-surface px-4 py-3">
+                    <h4 className="text-xs font-semibold uppercase tracking-wide text-foreground">Notifications</h4>
                     {unreadCount > 0 && (
-                        <Button variant="ghost" size="sm" className="h-auto px-2 py-1 text-caption font-black uppercase tracking-wider text-muted-foreground hover:text-primary transition-colors cursor-pointer" onClick={handleMarkAllRead}>
+                        <Button variant="ghost" size="sm" className="min-h-11 px-2 text-caption font-semibold text-muted-foreground transition-colors hover:text-foreground" onClick={handleMarkAllRead}>
                             Tout lu
-                            <Check className="ml-1 h-3 w-3" />
+                            <Check className="ml-1 h-3 w-3" aria-hidden="true" />
                         </Button>
                     )}
                 </div>
+
+                {(actionError || error) && (
+                    <div
+                        role="alert"
+                        className="flex items-center justify-between gap-2 border-b border-danger/30 bg-danger/10 px-3 py-2 text-caption text-danger"
+                    >
+                        <span className="min-w-0 truncate">{actionError ?? error}</span>
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setActionError(null);
+                                void refresh();
+                            }}
+                            className="shrink-0 underline underline-offset-2 hover:text-danger/80"
+                        >
+                            Réessayer
+                        </button>
+                    </div>
+                )}
 
                 {/* Filtres : **une seule rangée régulière** (grille de 3) et **uniquement les
                     catégories qui contiennent quelque chose** — « Toutes » + les non vides + la
                     catégorie active (`buildNotificationFilters`, source unique). Afficher huit
                     filtres à (0) dans trois rangées bancales ne renseignait personne. */}
-                <div className="grid grid-cols-3 gap-1.5 p-2 border-b border-border bg-surface/50">
+                <div className="grid grid-cols-3 gap-1.5 border-b border-border bg-surface p-2">
                     {filters.map((cat) => {
                         const count = cat.id === "ALL"
                             ? notifications.length
@@ -230,23 +258,25 @@ export function NotificationBell({ userId, guildId, mode = "popover", className 
                         return (
                             <button
                                 key={cat.id}
+                                type="button"
+                                aria-pressed={activeCategory === cat.id}
                                 onClick={() => setActiveCategory(cat.id)}
                                 className={cn(
-                                    "inline-flex items-center justify-center gap-1.5 px-2 py-1.5 rounded-[4px] text-caption font-bold transition-colors border min-w-0",
+                                    "inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-lg border px-2 py-1.5 text-caption font-semibold transition-colors",
                                     activeCategory === cat.id
-                                        ? "bg-info/15 text-info border-info/30"
-                                        : "bg-surface border-border text-muted-foreground hover:text-foreground hover:bg-elevated"
+                                        ? "border-border-strong bg-elevated text-foreground"
+                                        : "border-border bg-surface text-muted-foreground hover:bg-elevated hover:text-foreground"
                                 )}
                             >
                                 <CategoryIcon category={cat.id} />
                                 <span className="truncate">{cat.label}</span>
-                                <span className="text-caption opacity-60 tabular-nums">({count})</span>
+                                <span className="text-caption tabular-nums opacity-70">({count})</span>
                             </button>
                         );
                     })}
                 </div>
 
-                <ScrollArea className="h-[350px]">
+                <ScrollArea className="max-h-[min(350px,65dvh)]">
                     {isLoading ? (
                         <div className="p-12 text-center text-xs text-muted-foreground flex flex-col items-center gap-4">
                             <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
@@ -258,7 +288,7 @@ export function NotificationBell({ userId, guildId, mode = "popover", className 
                                 {/* eslint-disable-next-line @next/next/no-img-element */}
                                 <img src="/assets/dofus/game-icons/bell-off.png" alt="" aria-hidden="true" width={40} height={40} loading="lazy" className="object-contain opacity-80" />
                             </div>
-                            <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                            <p className="text-xs font-semibold text-muted-foreground">
                                 {activeCategory === "ALL" ? "Aucune notification" : "Aucune notification dans ce filtre"}
                             </p>
                             <p className="text-caption text-muted-foreground/70">
@@ -270,26 +300,27 @@ export function NotificationBell({ userId, guildId, mode = "popover", className 
                             {notifications
                                 .filter(n => activeCategory === "ALL" || n.category === activeCategory)
                                 .map((n) => (
-                                <div
+                                <button
                                     key={n.id}
-                                    className="p-3 hover:bg-elevated/50 cursor-pointer transition-colors flex items-start gap-3"
+                                    type="button"
+                                    className="flex min-h-11 w-full cursor-pointer items-start gap-3 p-3 text-left transition-colors hover:bg-elevated/50"
                                     onClick={() => handleNotificationClick(n)}
                                 >
                                     <NotificationThumb notification={n} size={36} />
-                                    <div className="space-y-1 overflow-hidden flex-1 min-w-0">
-                                        <p className="text-sm font-bold text-foreground leading-tight truncate">{n.title}</p>
-                                        <p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed">{n.message}</p>
-                                        <p className="text-caption text-muted-foreground font-mono pt-1">
+                                    <span className="space-y-1 overflow-hidden flex-1 min-w-0">
+                                        <span className="block truncate text-sm font-semibold leading-tight text-foreground">{n.title}</span>
+                                        <span className="block text-xs text-muted-foreground line-clamp-2 leading-relaxed">{n.message}</span>
+                                        <span className="block text-caption text-muted-foreground font-mono pt-1">
                                             {new Date(n.createdAt).toLocaleDateString("fr-FR")} à {new Date(n.createdAt).toLocaleTimeString("fr-FR", { hour: '2-digit', minute: '2-digit' })}
-                                        </p>
-                                    </div>
-                                </div>
+                                        </span>
+                                    </span>
+                                </button>
                             ))}
                         </div>
                     )}
                 </ScrollArea>
-                <div className="p-2 border-t border-border bg-surface">
-                    <Button variant="ghost" size="sm" className="w-full text-caption font-bold uppercase tracking-wider h-9 hover:bg-elevated hover:text-foreground transition-colors" asChild>
+                <div className="border-t border-border bg-surface p-2">
+                    <Button variant="ghost" size="sm" className="min-h-11 w-full text-caption font-semibold transition-colors hover:bg-elevated hover:text-foreground" asChild>
                         <Link href={`/dashboard/${guildId}/notifications`}>
                             Voir toutes les notifications
                         </Link>

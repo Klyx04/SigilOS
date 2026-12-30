@@ -1,0 +1,220 @@
+/* ── Décors saisonniers God (visibles au-dessus des barres z-50, sous les modales z-110) ── */
+
+.sigil-seasonal-layer {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 60;
+}
+
+.sigil-seasonal-ribbon {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+    opacity: 0.92;
+}
+
+.sigil-seasonal-ledge {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 10px;
+    opacity: 0.95;
+}
+
+.sigil-seasonal-glow {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 84px;
+    opacity: 0.22;
+}
+
+.sigil-seasonal-layer[data-intensity="ambient"] .sigil-seasonal-glow {
+    opacity: 0.34;
+    height: 118px;
+}
+
+/* Petit bonnet Nowel accroché discrètement en haut à gauche (inspiration gouache mate) */
+.sigil-seasonal-cap {
+    position: absolute;
+    top: -1px;
+    left: 6px;
+    width: 34px;
+    height: 28px;
+    transform: rotate(-14deg);
+    transform-origin: center top;
+    filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.35));
+}
+
+/* ── Preset : Nowel ─────────────────────────────────────────────────────── */
+.sigil-seasonal-layer[data-preset="nowel"] .sigil-seasonal-ribbon {
+    height: 3px;
+    background: linear-gradient(90deg, rgba(186, 230, 253, 0.5), rgba(240, 249, 255, 0.98), rgba(186, 230, 253, 0.5));
+}
+.sigil-seasonal-layer[data-preset="nowel"] .sigil-seasonal-ledge {
+    background:
+        radial-gradient(18px 9px at 14px 0, rgba(240, 249, 255, 0.92) 72%, transparent 74%),
+        radial-gradient(24px 10px at 56px 0, rgba(224, 242, 254, 0.88) 70%, transparent 72%),
+        radial-gradient(20px 8px at 104px 0, rgba(248, 250, 252, 0.9) 70%, transparent 72%);
+    background-size: 132px 12px;
+    background-repeat: repeat-x;
+}
+.sigil-seasonal-layer[data-preset="nowel"] .sigil-seasonal-glow {
+    background: radial-gradient(65% 100% at 50% 0%, rgba(186, 230, 253, 0.8), transparent 74%);
+}
+
+/* ── Preset : Halouine ──────────────────────────────────────────────────── */
+.sigil-seasonal-layer[data-preset="halouine"] .sigil-seasonal-ribbon {
+    background: linear-gradient(90deg, rgba(180, 83, 9, 0.45), rgba(251, 146, 60, 0.98), rgba(180, 83, 9, 0.45));
+}
+.sigil-seasonal-layer[data-preset="halouine"] .sigil-seasonal-ledge {
+    background:
+        radial-gradient(16px 7px at 20px 0, rgba(251, 146, 60, 0.55) 65%, transparent 68%),
+        radial-gradient(22px 8px at 78px 0, rgba(217, 119, 6, 0.48) 65%, transparent 68%);
+    background-size: 120px 10px;
+    background-repeat: repeat-x;
+}
+.sigil-seasonal-layer[data-preset="halouine"] .sigil-seasonal-glow {
+    background: radial-gradient(65% 100% at 50% 0%, rgba(234, 88, 12, 0.78), transparent 74%);
+}
+
+/* ── Preset : Printemps ─────────────────────────────────────────────────── */
+.sigil-seasonal-layer[data-preset="printemps"] .sigil-seasonal-ribbon {
+    background: linear-gradient(90deg, rgba(134, 239, 172, 0.45), rgba(249, 168, 212, 0.95), rgba(134, 239, 172, 0.45));
+}
+.sigil-seasonal-layer[data-preset="printemps"] .sigil-seasonal-ledge {
+    background:
+        radial-gradient(12px 6px at 18px 0, rgba(249, 168, 212, 0.65) 66%, transparent 69%),
+        radial-gradient(14px 6px at 66px 0, rgba(134, 239, 172, 0.55) 66%, transparent 69%);
+    background-size: 112px 10px;
+    background-repeat: repeat-x;
+}
+.sigil-seasonal-layer[data-preset="printemps"] .sigil-seasonal-glow {
+    background: radial-gradient(65% 100% at 50% 0%, rgba(249, 168, 212, 0.68), transparent 74%);
+}
+
+/* ── Preset : Été ───────────────────────────────────────────────────────── */
+.sigil-seasonal-layer[data-preset="ete"] .sigil-seasonal-ribbon {
+    background: linear-gradient(90deg, rgba(253, 224, 71, 0.42), rgba(251, 191, 36, 0.96), rgba(253, 224, 71, 0.42));
+}
+.sigil-seasonal-layer[data-preset="ete"] .sigil-seasonal-ledge {
+    background: none;
+}
+.sigil-seasonal-layer[data-preset="ete"] .sigil-seasonal-glow {
+    background: radial-gradient(70% 100% at 50% 0%, rgba(251, 191, 36, 0.72), transparent 74%);
+}
+
+/* ── Preset : Anniversaire ──────────────────────────────────────────────── */
+.sigil-seasonal-layer[data-preset="anniversaire"] .sigil-seasonal-ribbon {
+    background: linear-gradient(90deg, rgba(45, 212, 191, 0.55), rgba(251, 191, 36, 0.96), rgba(45, 212, 191, 0.55));
+}
+.sigil-seasonal-layer[data-preset="anniversaire"] .sigil-seasonal-ledge {
+    background:
+        conic-gradient(from 150deg at 50% 0, rgba(45, 212, 191, 0.75) 60deg, transparent 62deg) 0 0 / 64px 10px repeat-x,
+        conic-gradient(from 150deg at 50% 0, rgba(251, 191, 36, 0.8) 60deg, transparent 62deg) 32px 0 / 64px 10px repeat-x;
+}
+.sigil-seasonal-layer[data-preset="anniversaire"] .sigil-seasonal-glow {
+    background: radial-gradient(65% 100% at 50% 0%, rgba(251, 191, 36, 0.62), transparent 74%);
+}
+
+/* ── Particules dérivantes (nettes, taille variée, non bloquantes) ──────── */
+.sigil-seasonal-particle {
+    position: absolute;
+    top: -24px;
+    font-size: 14px;
+    line-height: 1;
+    opacity: 0;
+    user-select: none;
+    animation-name: sigil-seasonal-drift;
+    animation-timing-function: linear;
+    animation-iteration-count: infinite;
+    will-change: transform, opacity;
+}
+
+.sigil-seasonal-particle-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 9999px;
+    background: currentColor;
+    box-shadow: 0 0 6px currentColor;
+}
+
+.sigil-seasonal-layer[data-preset="nowel"] .sigil-seasonal-particle {
+    color: rgba(240, 249, 255, 0.94);
+    text-shadow: 0 0 6px rgba(186, 230, 253, 0.65);
+}
+html.light .sigil-seasonal-layer[data-preset="nowel"] .sigil-seasonal-particle {
+    color: rgba(14, 116, 144, 0.62);
+    text-shadow: none;
+}
+.sigil-seasonal-layer[data-preset="halouine"] .sigil-seasonal-particle {
+    color: rgba(251, 146, 60, 0.88);
+}
+.sigil-seasonal-layer[data-preset="printemps"] .sigil-seasonal-particle {
+    color: rgba(244, 114, 182, 0.88);
+}
+.sigil-seasonal-layer[data-preset="ete"] .sigil-seasonal-particle {
+    color: rgba(251, 191, 36, 0.86);
+}
+.sigil-seasonal-layer[data-preset="anniversaire"] .sigil-seasonal-particle {
+    color: rgba(45, 212, 191, 0.92);
+}
+.sigil-seasonal-layer[data-preset="anniversaire"] .sigil-seasonal-particle:nth-child(even) {
+    color: rgba(251, 191, 36, 0.95);
+}
+
+@keyframes sigil-seasonal-drift {
+    0% {
+        transform: translate3d(0, 0, 0) scale(var(--sigil-seasonal-scale, 1)) rotate(0deg);
+        opacity: 0;
+    }
+    8% {
+        opacity: var(--sigil-seasonal-alpha, 0.65);
+    }
+    88% {
+        opacity: var(--sigil-seasonal-alpha, 0.65);
+    }
+    100% {
+        transform: translate3d(var(--sigil-seasonal-sway, 20px), 106vh, 0) scale(var(--sigil-seasonal-scale, 1)) rotate(180deg);
+        opacity: 0;
+    }
+}
+
+/* Aperçu miniature à l'intérieur du panneau God */
+.sigil-seasonal-preview {
+    position: relative;
+    height: 44px;
+    overflow: hidden;
+    border-radius: 8px;
+}
+.sigil-seasonal-preview .sigil-seasonal-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+}
+.sigil-seasonal-preview .sigil-seasonal-glow {
+    height: 44px;
+}
+.sigil-seasonal-preview .sigil-seasonal-particle {
+    animation: none;
+    opacity: 0.78;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .sigil-seasonal-particle {
+        animation: none;
+        top: auto;
+        opacity: 0.32;
+    }
+    .sigil-seasonal-ribbon,
+    .sigil-seasonal-ledge,
+    .sigil-seasonal-cap {
+        opacity: 0.85;
+    }
+}

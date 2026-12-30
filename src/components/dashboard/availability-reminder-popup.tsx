@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { CalendarClock } from "lucide-react";
-import { getISOWeek, getYear } from "date-fns";
+import { getWeekKey } from "@/lib/planning-availability";
 import {
     Dialog,
     DialogContent,
@@ -24,8 +24,7 @@ import { dismissAvailabilityReminder } from "@/server/actions/profile-actions";
 const STORAGE_KEY = "sigil-availability-reminder-week";
 
 function currentWeekKey(): string {
-    const now = new Date();
-    return `${getYear(now)}-W${String(getISOWeek(now)).padStart(2, "0")}`;
+    return getWeekKey(new Date());
 }
 
 export function AvailabilityReminderPopup({ guildId, enabled }: { guildId: string; enabled: boolean }) {

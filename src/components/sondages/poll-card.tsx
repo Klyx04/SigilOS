@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 import { formatPollEnd } from "@/lib/poll-format";
 import { SCHEDULED_POLL_TAG } from "@/lib/polls/scheduling";
 import { POLL_SCHEDULED_TAG } from "@/lib/polls/ui";
-import { BarChart3, Clock, Users, Lock, CheckCircle2, XCircle, MessageSquare, ChevronRight, Crown, CalendarClock } from "lucide-react";
+import { BarChart3, Clock, Users, Lock, CheckCircle2, XCircle, ChevronRight, Crown, CalendarClock } from "lucide-react";
 import Link from "next/link";
 const POLL_CATEGORIES = ["SUGGESTION", "AMELIORATION", "EVENT", "MISSION", "AUTRE"] as const;
 type PollCategory = (typeof POLL_CATEGORIES)[number];
@@ -12,37 +12,15 @@ type PollCategory = (typeof POLL_CATEGORIES)[number];
 const POLL_STATUSES = ["DRAFT", "ACTIVE", "CLOSED", "CANCELLED"] as const;
 type PollStatus = (typeof POLL_STATUSES)[number];
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
+import { getPollCategoryIcon, getPollCategoryTone } from "./poll-category-icons";
 
-// Category styling config
-const CATEGORY_CONFIG: Record<PollCategory, {
-    label: string;
-    emoji: string;
-    color: string;
-    bgColor: string;
-    borderColor: string;
-    glowColor: string;
-}> = {
-    SUGGESTION: {
-        label: "Suggestion", emoji: "💡",
-        color: "text-info", bgColor: "bg-info/10",
-        borderColor: "border-info/30", glowColor: "rgba(6,182,212,0.4)",
-    },
-    AMELIORATION: {
-        label: "Amélioration", emoji: "🔧",
-        color: "text-success", bgColor: "bg-success/10",
-        borderColor: "border-success/30", glowColor: "rgba(16,185,129,0.4)",
-    },
-    EVENT: {
-        label: "Événement", emoji: "🎉",
-        color: "text-warning", bgColor: "bg-warning/10",
-        borderColor: "border-warning/30", glowColor: "rgba(245,158,11,0.4)",
-    },
-    MISSION: {
-        label: "Mission", emoji: "🎯",
-        color: "text-danger", bgColor: "bg-danger/10",
-        borderColor: "border-danger/30", glowColor: "rgba(244,63,94,0.4)",
-    },
-    AUTRE: { label: "Autre", emoji: "📁", color: "text-muted-foreground", bgColor: "bg-muted/10", borderColor: "border-border/20", glowColor: "rgba(161, 161, 170, 0.4)" },
+const CATEGORY_LABELS: Record<PollCategory, string> = {
+    SUGGESTION: "Suggestion",
+    AMELIORATION: "Amélioration",
+    EVENT: "Événement",
+    MISSION: "Mission",
+    AUTRE: "Autre",
 };
 
 const STATUS_CONFIG: Record<PollStatus, { label: string; color: string; icon: React.ElementType }> = {
@@ -84,7 +62,9 @@ interface PollCardProps {
 }
 
 export function PollCard({ poll, guildId }: PollCardProps) {
-    const cat = CATEGORY_CONFIG[poll.category];
+    const catLabel = CATEGORY_LABELS[poll.category] ?? "Autre";
+    const CatIcon = getPollCategoryIcon(poll.category);
+    const catTone = getPollCategoryTone(poll.category);
     const status = STATUS_CONFIG[poll.status];
     const StatusIcon = status.icon;
 
@@ -101,20 +81,16 @@ export function PollCard({ poll, guildId }: PollCardProps) {
     return (
         <div>
             <Link href={`/dashboard/${guildId}/sondages/${poll.id}`}>
-                <div className={cn(
-                    "group relative overflow-hidden rounded-2xl border transition-colors",
-                    "bg-surface/60 hover:bg-elevated/80 cursor-pointer",
-                    isActive ? cat.borderColor : "border-border",
-                )}>
+                <div
+                    className="da-sondages-card group relative overflow-hidden"
+                    data-active={isActive ? "true" : undefined}
+                >
 
                     {/* Header bar */}
-                    <div className={cn(
-                        "flex items-center justify-between px-6 py-3.5 border-b relative z-10",
-                        isActive ? "border-border" : "border-border",
-                    )}>
-                        <div className="flex items-center gap-2.5">
-                            <span className="text-lg">{cat.emoji}</span>
-                            <span className={cn("text-caption font-black uppercase tracking-[0.2em]", cat.color)}>{cat.label}</span>
+                    <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 border-b border-border relative z-10">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                            <CatIcon className={cn("w-4 h-4 shrink-0", catTone.text)} aria-hidden="true" />
+                            <span className={cn("text-caption font-semibold uppercase tracking-wide", catTone.text)}>{catLabel}</span>
                             {poll.isScheduled && (
                                 <span className={POLL_SCHEDULED_TAG}>
                                     <CalendarClock className="w-3 h-3" />
@@ -122,9 +98,9 @@ export function PollCard({ poll, guildId }: PollCardProps) {
                                 </span>
                             )}
                         </div>
-                        <div className="flex items-center gap-4">
+                        <div className="flex flex-wrap items-center gap-4">
                             {poll.allowMultipleVotes && (
-                                <span className="inline-flex items-center gap-1.5 text-caption font-bold uppercase tracking-wider text-info">
+                                <span className="inline-flex items-center gap-1.5 text-caption font-semibold uppercase tracking-wide text-info">
                                     <Users className="w-3.5 h-3.5" />
                                     Choix multiple
                                 </span>
@@ -135,13 +111,17 @@ export function PollCard({ poll, guildId }: PollCardProps) {
                                         <TooltipTrigger asChild>
                                             <Lock className="w-4 h-4 text-muted-foreground hover:text-muted-foreground transition-colors" />
                                         </TooltipTrigger>
-                                        <TooltipContent side="bottom" className="bg-surface border-border text-caption uppercase font-bold tracking-widest">
+                                        <TooltipContent
+                                            {...DA_DASHBOARD_SCOPE}
+                                            side="bottom"
+                                            className="da-portal bg-surface border-border text-caption font-semibold uppercase"
+                                        >
                                             Votes anonymes
                                         </TooltipContent>
                                     </Tooltip>
                                 </TooltipProvider>
                             )}
-                            <div className={cn("flex items-center gap-2 text-caption font-black uppercase tracking-widest", status.color)}>
+                            <div className={cn("flex items-center gap-2 text-caption font-semibold uppercase tracking-wide", status.color)}>
                                 <StatusIcon className="w-3.5 h-3.5" />
                                 {status.label}
                             </div>
@@ -149,21 +129,21 @@ export function PollCard({ poll, guildId }: PollCardProps) {
                     </div>
 
                     {/* Body */}
-                    <div className="px-6 py-7 space-y-7 relative z-10">
+                    <div className="px-5 py-6 space-y-6 relative z-10">
 
                         {poll.outcome && (
-                            <div className="flex items-center gap-2 px-3.5 py-1.5 w-fit rounded-full bg-success/10 border border-success/20">
+                            <div className="flex items-center gap-2 px-3 py-1.5 w-fit rounded-md bg-success/10 border border-success/20">
                                 <Crown className="w-3.5 h-3.5 text-success" />
-                                <span className="text-caption font-black uppercase tracking-widest text-success">Décision validée</span>
+                                <span className="text-caption font-semibold uppercase tracking-wide text-success">Décision validée</span>
                             </div>
                         )}
 
                         <div>
-                            <h3 className="text-foreground font-black text-2xl sm:text-3xl tracking-tight line-clamp-2 leading-[1.05] break-words whitespace-normal">
+                            <h3 className="da-title text-2xl sm:text-3xl line-clamp-2 leading-[1.05] break-words whitespace-normal">
                                 {poll.title}
                             </h3>
                             {poll.description && (
-                                <p className="text-muted-foreground text-sm mt-4 line-clamp-2 leading-relaxed font-medium max-w-[90%] break-words whitespace-normal">
+                                <p className="text-muted-foreground text-sm mt-3 line-clamp-2 leading-relaxed font-medium max-w-[90%] break-words whitespace-normal">
                                     {poll.description}
                                 </p>
                             )}
@@ -176,26 +156,30 @@ export function PollCard({ poll, guildId }: PollCardProps) {
                                 const isWinning = option._count.votes === maxVotes && totalVotes > 0;
                                 return (
                                     <div key={option.id} className="relative group/option">
-                                        <div className="flex items-center justify-between text-caption uppercase tracking-[0.2em] font-black mb-2.5 px-0.5 gap-3">
+                                        <div className="flex items-center justify-between text-caption uppercase tracking-wide font-semibold mb-2 px-0.5 gap-3">
                                             <span className={cn(
-                                                "break-words whitespace-normal min-w-0 flex-1 transition-all",
-                                                isWinning ? "text-foreground scale-105 origin-left" : "text-muted-foreground group-hover/option:text-muted-foreground"
+                                                "break-words whitespace-normal min-w-0 flex-1",
+                                                isWinning ? "text-foreground" : "text-muted-foreground group-hover/option:text-muted-foreground"
                                             )}>
                                                 {option.emoji && <span className="mr-2 text-sm opacity-80">{option.emoji}</span>}
                                                 {option.label}
                                             </span>
-                                            <span className={cn("tabular-nums font-black shrink-0", isWinning ? cat.color : "text-muted-foreground")}>
+                                            <span className={cn("tabular-nums font-semibold shrink-0", isWinning ? catTone.text : "text-muted-foreground")}>
                                                 {Math.round(percent)}%
                                             </span>
                                         </div>
-                                        <div className="h-1.5 rounded-full bg-surface border border-border overflow-hidden">
+                                        <div
+                                            role="progressbar"
+                                            aria-label={`Résultat pour ${option.label}`}
+                                            aria-valuemin={0}
+                                            aria-valuemax={100}
+                                            aria-valuenow={Math.round(percent)}
+                                            className="h-1.5 rounded-full bg-surface border border-border overflow-hidden"
+                                        >
                                             <div
-                                                className="h-full rounded-full"
+                                                className={cn("h-full rounded-full", isWinning ? catTone.bar : "bg-muted-foreground/50")}
                                                 style={{
                                                     width: `${percent}%`,
-                                                    background: isWinning
-                                                        ? cat.glowColor.replace("0.4", "1")
-                                                        : cat.glowColor.replace("0.4", "0.3"),
                                                     transition: "width 0.3s ease",
                                                 }}
                                             />
@@ -204,7 +188,7 @@ export function PollCard({ poll, guildId }: PollCardProps) {
                                 );
                             })}
                             {poll.options.length > 3 && (
-                                <p className="text-muted-foreground text-caption font-black uppercase tracking-widest text-center pt-2 opacity-60">
+                                <p className="text-muted-foreground text-caption font-semibold uppercase tracking-wide text-center pt-2 opacity-70">
                                     + {poll.options.length - 3} options supplémentaires
                                 </p>
                             )}
@@ -212,33 +196,29 @@ export function PollCard({ poll, guildId }: PollCardProps) {
                     </div>
 
                     {/* Footer */}
-                    <div className={cn(
-                        "flex items-center justify-between px-6 py-4 border-t relative z-10",
-                        "border-border bg-surface",
-                    )}>
-                        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-caption font-black uppercase tracking-widest text-muted-foreground">
+                    <div className="da-sondages-card-foot flex items-center justify-between gap-3 px-5 py-3.5 border-t border-border relative z-10">
+                        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-caption font-semibold uppercase tracking-wide text-muted-foreground min-w-0">
                             <span className="flex items-center gap-2">
-                                <span className="opacity-40">Par</span>
-                                <span className="text-muted-foreground">{poll.creatorName}</span>
+                                <span className="opacity-60">Par</span>
+                                <span className="text-muted-foreground break-words">{poll.creatorName}</span>
                             </span>
-                            <div className="flex items-center gap-5">
-                                <span className="flex items-center gap-2 text-muted-foreground border-l border-border pl-5 first:border-0 first:pl-0">
-                                    <Users className="w-3.5 h-3.5 opacity-50" />
-                                    {totalVotes} <span className="opacity-40 font-bold">votes</span>
+                            <div className="flex flex-wrap items-center gap-4">
+                                <span className="flex items-center gap-2 text-muted-foreground border-l border-border pl-4 first:border-0 first:pl-0">
+                                    <Users className="w-3.5 h-3.5 opacity-60" />
+                                    {totalVotes} <span className="opacity-60">votes</span>
                                 </span>
                                 {pollEnd && (
-                                    <span className="flex items-center gap-2 text-muted-foreground border-l border-border pl-5">
-                                        <Clock className="w-3.5 h-3.5 opacity-50" />
+                                    <span className="flex items-center gap-2 text-muted-foreground border-l border-border pl-4">
+                                        <Clock className="w-3.5 h-3.5 opacity-60" />
                                         {pollEnd.relative}
                                     </span>
                                 )}
                             </div>
                         </div>
-                        <ChevronRight className="w-5 h-5 text-foreground group-hover:text-muted-foreground transition-colors" />
+                        <ChevronRight className="w-5 h-5 shrink-0 text-foreground group-hover:text-muted-foreground transition-colors" />
                     </div>
                 </div>
             </Link>
         </div>
     );
 }
-

@@ -19,7 +19,7 @@ vi.mock("@/server/public-account", () => ({ getPublicSession: vi.fn() }));
 vi.mock("@/server/actions/user-actions", () => ({ getUserContext: vi.fn() }));
 vi.mock("@/server/god-notifications", () => ({ notifyGod: vi.fn() }));
 vi.mock("@/server/account-notifications", () => ({ createAccountNotification: vi.fn() }));
-vi.mock("@/server/actions/notification-actions", () => ({ createNotification: vi.fn() }));
+vi.mock("@/server/notifications/create", () => ({ createNotification: vi.fn() }));
 vi.mock("@/server/actions/super-admin-actions", () => ({ isSuperAdmin: vi.fn() }));
 vi.mock("@/server/feedback-ticket-service", () => ({
     appendMemberReply: vi.fn(() => []),
@@ -43,7 +43,7 @@ vi.mock("@/lib/prisma", () => ({ db: mockDb }));
 
 import { auth } from "@/auth";
 import { createAccountNotification } from "@/server/account-notifications";
-import { createNotification } from "@/server/actions/notification-actions";
+import { createNotification } from "@/server/notifications/create";
 import { isSuperAdmin } from "@/server/actions/super-admin-actions";
 import { notifyMemberFeedbackAction } from "@/server/actions/feedback-actions";
 

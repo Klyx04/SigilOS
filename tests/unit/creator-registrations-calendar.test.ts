@@ -30,7 +30,7 @@ vi.mock("@/server/discord", () => ({
   createForumPost: vi.fn(),
 }));
 vi.mock("@/server/calendar-service", () => ({ processRegistration: mockProcessRegistration }));
-vi.mock("@/server/actions/notification-actions", () => ({ createNotification: mockCreateNotification }));
+vi.mock("@/server/notifications/create", () => ({ createNotification: mockCreateNotification }));
 vi.mock("@/server/guild-activity-emit", () => ({ emitGuildActivity: mockEmitGuildActivity }));
 
 import { auth } from "@/auth";
@@ -189,7 +189,8 @@ describe("createCalendarEvent — inscrire des membres pendant la création", ()
       expect.stringContaining("événement"),
       expect.stringContaining("Sortie test"),
       "/dashboard/discord-g1/calendar",
-      "discord-g1"
+      "discord-g1",
+      "EVENT"
     );
   });
 

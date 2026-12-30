@@ -5,7 +5,9 @@ import { SONGES_BUTTON } from "@/lib/songes/ui";
 
 
 import { useState, useTransition, useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import { AnimatePresence } from "framer-motion";
+import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
 import {
     CheckCircle2,
     Circle,
@@ -199,32 +201,31 @@ export function RunCloseModal({
     const totalListCount = runParticipants.length + extraMembers.length;
     const isLoading = loadingMembers && allMembers.length === 0;
 
-    return (
+    if (typeof document === "undefined") return null;
+
+    return createPortal(
         <AnimatePresence>
             {isOpen && (
                 <div
-                   
-                   
-                   
-                    className="fixed inset-0 z-50 flex items-center justify-center p-4"
+                    {...DA_DASHBOARD_SCOPE}
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label="Clôturer la run Songes"
+                    className="da-portal da-songes-close-modal fixed inset-0 z-[100] flex items-center justify-center p-4"
                     onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
                 >
                     {/* Backdrop */}
-                    <div className="absolute inset-0 bg-background/80" />
+                    <div className="da-modal-scrim absolute inset-0" />
 
                     <div
-                       
-                       
-                       
-                       
-                        className="relative w-full max-w-md bg-background border border-border rounded-lg overflow-hidden"
+                        className="da-modal da-songes-modal relative w-full max-w-[min(30rem,calc(100vw-2rem))] max-h-[88dvh] overflow-hidden"
                         onClick={(e) => e.stopPropagation()}
                     >
                         {/* Filet supérieur (la couleur du palier vient de la donnée, jamais d'un halo) */}
                         <div className="absolute top-0 left-0 right-0 h-px bg-border" />
 
                         {/* Header */}
-                        <div className="p-6 pb-4 border-b border-border bg-surface/30">
+                        <div className="da-modal-head">
                             <div className="flex items-start justify-between gap-3">
                                 <div className="flex items-center gap-3">
                                     <div
@@ -237,11 +238,11 @@ export function RunCloseModal({
                                         <Moon className="w-5 h-5" style={{ color: accentColor }} />
                                     </div>
                                     <div>
-                                        <h2 className="text-base font-semibold text-foreground">
+                                        <h2 className="da-modal-title">
                                             Clôturer la Run
                                         </h2>
                                         <p
-                                            className="text-xs mt-0.5 font-semibold uppercase tracking-wider"
+                                            className="text-xs mt-0.5 font-semibold "
                                             style={{ color: accentColor }}
                                         >
                                             {diffConfig?.label ?? difficulty}
@@ -258,7 +259,7 @@ export function RunCloseModal({
                         </div>
 
                         {/* Body */}
-                        <div className="p-6 space-y-5 max-h-[60vh] overflow-y-auto">
+                        <div className="da-modal-body space-y-4">
 
                             {/* Loading state */}
                             {isLoading && (
@@ -314,7 +315,7 @@ export function RunCloseModal({
                                             className="w-2 h-2 rounded-full shrink-0"
                                             style={{ backgroundColor: accentColor }}
                                         />
-                                        <span className="text-caption uppercase tracking-wider font-bold text-muted-foreground">
+                                        <span className="text-caption font-bold text-muted-foreground">
                                             Barème — {diffConfig?.label}
                                         </span>
                                         <div className="flex items-center gap-1 ml-auto">
@@ -340,7 +341,7 @@ export function RunCloseModal({
                                     {/* Participants list */}
                                     {totalListCount > 0 && (
                                         <div className="space-y-2">
-                                            <p className="text-caption text-muted-foreground font-bold uppercase tracking-wider">
+                                            <p className="text-caption text-muted-foreground font-bold ">
                                                 Membres ({runParticipants.length} dans la run
                                                 {extraMembers.length > 0
                                                     ? ` + ${extraMembers.length} ajouté${extraMembers.length > 1 ? "s" : ""}`
@@ -452,7 +453,7 @@ export function RunCloseModal({
                                     {/* ── Add member manually (leader uniquement) ─────────── */}
                                     {!staffClosure && (
                                     <div className="pt-2 border-t border-border" ref={dropdownRef}>
-                                        <p className="text-caption text-muted-foreground font-bold uppercase tracking-wider mb-2 flex items-center gap-1.5">
+                                        <p className="text-caption text-muted-foreground font-bold mb-2 flex items-center gap-1.5">
                                             <UserPlus className="w-3 h-3" />
                                             Ajouter un participant hors-liste
                                         </p>
@@ -492,7 +493,7 @@ export function RunCloseModal({
                                                                     value={search}
                                                                     onChange={(e) => setSearch(e.target.value)}
                                                                     placeholder="Nom du membre…"
-                                                                    className="flex-1 bg-transparent text-sm text-foreground placeholder-slate-600 outline-none py-1"
+                                                                    className="flex-1 bg-transparent text-sm text-foreground placeholder:text-muted-foreground outline-none py-1"
                                                                 />
                                                             </div>
                                                         </div>
@@ -545,19 +546,19 @@ export function RunCloseModal({
                         </div>
 
                         {/* Footer */}
-                        <div className="px-6 pb-6 pt-4 flex flex-col sm:flex-row items-stretch sm:items-center gap-3 border-t border-border">
+                        <div className="da-modal-foot flex-col sm:flex-row items-stretch sm:items-center gap-2">
                             <Button
                                 variant="ghost"
                                 onClick={onClose}
                                 disabled={isPending}
-                                className={cn(SONGES_BUTTON.ghost, "flex-1 h-12 rounded-lg order-2 sm:order-1")}
+                                className={cn(SONGES_BUTTON.ghost, "flex-1 h-11 rounded-lg order-2 sm:order-1")}
                             >
                                 Annuler
                             </Button>
                             <Button
                                 onClick={handleConfirm}
                                 disabled={isPending || isLoading}
-                                className={cn(SONGES_BUTTON.close, "flex-1 h-12 uppercase tracking-wider text-caption rounded-lg order-1 sm:order-2")}
+                                className={cn(SONGES_BUTTON.close, "flex-1 h-11 text-caption rounded-lg order-1 sm:order-2")}
                             >
                                 {isPending ? (
                                     <>
@@ -575,6 +576,7 @@ export function RunCloseModal({
                     </div>
                 </div>
             )}
-        </AnimatePresence>
+        </AnimatePresence>,
+        document.body,
     );
 }

@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
 import { getUserContext } from "@/server/actions/user-actions";
 import { isModuleEnabled } from "@/server/actions/module-actions";
 import { listMarketReports, listWithdrawnMarketListings } from "@/server/actions/market-admin-actions";
@@ -38,12 +39,14 @@ export default async function MarketModerationPage({ params }: { params: Promise
         withdrawnRes.success && withdrawnRes.data ? JSON.parse(JSON.stringify(withdrawnRes.data)) : [];
 
     return (
-        <div className="space-y-6 pb-12">
+        <div {...DA_DASHBOARD_SCOPE} className="da-portal space-y-6 pb-12">
             <UnifiedModuleHeader
                 title="Modération du marché"
                 description="Dossiers de signalement, annonces retirées, retrait et restauration. Chaque décision est journalisée dans l'audit de l'annonce."
                 icon={ShieldAlert}
-                iconColor="#eab308"
+                sceneSrc="/assets/illustrations/marche/entete-marche.webp"
+                className="da-services-header da-marche-header"
+                gouache
                 backHref={`/dashboard/${guildId}/marche`}
                 backLabel="Marché"
                 compact

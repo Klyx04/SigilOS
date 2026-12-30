@@ -3,12 +3,11 @@ import { LadderClient } from "./_components/ladder-client";
 import { getUserContext } from "@/server/actions/user-actions";
 import AccessDenied from "@/components/access-denied";
 import { UnifiedModuleHeader } from "@/components/layout/unified-module-header";
-import { AuroraBackground } from "@/components/ui/aurora-background";
 import { isModuleEnabled } from "@/server/actions/module-actions";
 import { redirect } from "next/navigation";
-import { ActivitiesNav } from "@/components/layout/activities-nav";
 import { db } from "@/lib/prisma";
 import { ModuleTourReplayButton } from "@/components/tour/module-tour-replay-button";
+import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
 
 type Props = {
     params: Promise<{ guildId: string }>;
@@ -39,48 +38,47 @@ export default async function LadderPage({ params }: Props) {
     const vitrineMode = !!guildConfig?.missionVitrineMode;
 
     return (
-        <div className="relative min-h-[calc(100vh-4rem)] pb-12">
-            <AuroraBackground className="absolute inset-0 z-0 opacity-10 pointer-events-none" />
+        <div {...DA_DASHBOARD_SCOPE} className="da-portal da-ladder-page mx-auto max-w-6xl space-y-6 pb-12">
+            <div data-tour="ladder-header">
+                <UnifiedModuleHeader
+                    title="Classement de Guilde"
+                    description="Découvrez les membres les plus actifs et leur progression en jeu."
+                    imageSrc="/assets/dofus/game-icons/ranking-gold.png"
+                    backHref={`/dashboard/${guildId}`}
+                    actions={<ModuleTourReplayButton phase="ladder" />}
+                    gouache
+                    sceneSrc="/assets/landing/communaute-camp.webp"
+                    className="da-ladder-header"
+                />
+            </div>
 
-            <div className="relative z-10 max-w-6xl mx-auto space-y-8">
-                <div data-tour="ladder-header">
-                    <UnifiedModuleHeader
-                        title="Classement de Guilde"
-                        description="Découvrez les membres les plus actifs et leur progression en jeu."
-                        imageSrc="/assets/dofus/game-icons/ranking-gold.png"
-                        backHref={`/dashboard/${guildId}`}
-                        actions={<ModuleTourReplayButton phase="ladder" />}
+            {/* Main Client Module */}
+            <Suspense fallback={<LadderSkeleton />}>
+                <div data-tour="ladder-board">
+                    <LadderClient
+                        guildId={guildId}
+                        canValidate={user.canValidateMissions}
+                        hasPseudoIssue={user.hasPseudoIssue}
+                        pseudoDofus={user.pseudoDofus}
+                        vitrineMode={vitrineMode}
                     />
                 </div>
-
-                {/* Main Client Module */}
-                <Suspense fallback={<LadderSkeleton />}>
-                    <div data-tour="ladder-board">
-                        <LadderClient 
-                            guildId={guildId} 
-                            canValidate={user.canValidateMissions} 
-                            hasPseudoIssue={user.hasPseudoIssue}
-                            pseudoDofus={user.pseudoDofus}
-                            vitrineMode={vitrineMode}
-                        />
-                    </div>
-                </Suspense>
-            </div>
+            </Suspense>
         </div>
     );
 }
 
 function LadderSkeleton() {
     return (
-        <div className="space-y-8">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="space-y-6">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
                 {[...Array(3)].map((_, i) => (
-                    <div key={i} className="h-32 bg-surface border border-border rounded-2xl animate-pulse" />
+                    <div key={i} className="h-28 animate-pulse rounded-lg border border-border bg-surface" />
                 ))}
             </div>
             <div className="space-y-2">
                 {[...Array(5)].map((_, i) => (
-                    <div key={i} className="h-12 bg-surface border border-border rounded-lg animate-pulse" />
+                    <div key={i} className="h-14 animate-pulse rounded-lg border border-border bg-surface" />
                 ))}
             </div>
         </div>

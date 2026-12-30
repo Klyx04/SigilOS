@@ -59,12 +59,21 @@ describe("audit360-p1 — configuration plateforme exposée (CYB-01)", () => {
             forceDarkMode: true,
             maintenanceMode: true,
             autoOnboardingEnabled: false,
+            seasonalTheme: {
+                enabled: false,
+                preset: "none",
+                scope: "both",
+                intensity: "subtle",
+                startDate: null,
+                endDate: null,
+            },
         });
         expect(Object.keys(dto).sort()).toEqual([
             "autoOnboardingEnabled",
             "donationsEnabled",
             "forceDarkMode",
             "maintenanceMode",
+            "seasonalTheme",
         ]);
     });
 

@@ -35,7 +35,7 @@ vi.mock("@/server/discord", () => ({
   updateForumThreadName: vi.fn(),
 }));
 vi.mock("@/server/agenda-mirror-sync", () => ({ syncDjMirror: mockSyncMirror }));
-vi.mock("@/server/actions/notification-actions", () => ({ createNotification: mockCreateNotification }));
+vi.mock("@/server/notifications/create", () => ({ createNotification: mockCreateNotification }));
 
 import { addDjParticipantByCreator, createDjPost, createDjPosts } from "@/server/actions/dungeon-finder-actions";
 
@@ -127,7 +127,7 @@ describe("addDjParticipantByCreator — inscription par le créateur/admin", () 
       expect.stringContaining("groupe"),
       "/dashboard/guild-1/donjons-et-quetes",
       "guild-1",
-      undefined,
+      "DONJONS",
       null,
       "DUNGEON"
     );

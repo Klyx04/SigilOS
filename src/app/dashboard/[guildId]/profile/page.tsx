@@ -90,7 +90,7 @@ export default async function ProfilePage({ params, searchParams }: {
     const trialChecklist = trialChecklistResult?.success ? (trialChecklistResult.data ?? null) : null;
 
     return (
-        <div {...DA_DASHBOARD_SCOPE} className="da-portal da-profil-page space-y-6 pb-24">
+        <div {...DA_DASHBOARD_SCOPE} className="da-portal da-profil-page da-galerie-page space-y-6 pb-24">
             <div className="space-y-6">
                 <UnifiedModuleHeader
                     title="Mon Profil"

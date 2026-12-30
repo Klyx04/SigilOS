@@ -60,14 +60,14 @@ export function PollVoteSettings({
 
     return (
         <div className={cn("grid grid-cols-1 md:grid-cols-2 gap-4", className)}>
-            <div className="p-6 rounded-2xl bg-surface border border-border space-y-6">
+            <div className="da-sondages-panel p-5 rounded-lg bg-surface border border-border space-y-6">
                 <div className="flex items-center justify-between gap-3">
                     <div className="flex items-center gap-3 min-w-0">
-                        <div className="p-2.5 rounded-xl bg-info/10 shrink-0">
-                            <Users className="w-4 h-4 text-info" />
-                        </div>
+                        <span className="da-sondages-icon p-2.5 rounded-lg shrink-0">
+                            <Users className="w-4 h-4" />
+                        </span>
                         <div className="min-w-0">
-                            <p className="text-caption font-bold text-foreground uppercase tracking-tight">Votes multiples</p>
+                            <p className="text-caption font-semibold text-foreground uppercase tracking-tight">Votes multiples</p>
                             <p className="text-caption text-muted-foreground font-medium tracking-tight">Plusieurs choix possibles</p>
                         </div>
                     </div>
@@ -81,11 +81,11 @@ export function PollVoteSettings({
 
                 <div className="flex items-center justify-between gap-3">
                     <div className="flex items-center gap-3 min-w-0">
-                        <div className="p-2.5 rounded-xl bg-warning/10 shrink-0">
-                            <Clock className="w-4 h-4 text-warning" />
-                        </div>
+                        <span className="da-sondages-icon p-2.5 rounded-lg shrink-0">
+                            <Clock className="w-4 h-4" />
+                        </span>
                         <div className="min-w-0">
-                            <p className="text-caption font-bold text-foreground uppercase tracking-tight">Expiration</p>
+                            <p className="text-caption font-semibold text-foreground uppercase tracking-tight">Expiration</p>
                             <p className="text-caption text-muted-foreground font-medium tracking-tight">Fin automatique</p>
                         </div>
                     </div>
@@ -105,7 +105,7 @@ export function PollVoteSettings({
                             exit={{ opacity: 0, height: 0 }}
                             className="overflow-hidden"
                         >
-                            <div className="grid grid-cols-4 gap-2 p-1 rounded-xl bg-surface/80 border border-border mt-3">
+                            <div className="grid grid-cols-4 gap-2 p-1 rounded-lg bg-surface/80 border border-border mt-3">
                                 {choices.map((option) => (
                                     <button
                                         key={option.hours}
@@ -113,7 +113,7 @@ export function PollVoteSettings({
                                         onClick={() => onExpiryHoursChange(option.hours)}
                                         aria-pressed={expiryHours === option.hours}
                                         className={cn(
-                                            "relative py-3 rounded-lg text-caption font-bold uppercase tracking-widest transition-colors",
+                                            "da-sondages-btn relative min-h-11 py-2.5 rounded-lg text-caption font-semibold uppercase tracking-wide transition-colors",
                                             expiryHours === option.hours
                                                 ? "text-info"
                                                 : "text-muted-foreground hover:bg-surface"
@@ -126,8 +126,8 @@ export function PollVoteSettings({
                                                 transition={{ type: "spring", bounce: 0.2, duration: 0.6 }}
                                             />
                                         )}
-                                        <span className="relative z-10 flex flex-col items-center gap-1">
-                                            <span className="text-sm opacity-80">{option.emoji}</span>
+                                        <span className="relative z-10 flex items-center justify-center gap-1">
+                                            <Clock className="w-3.5 h-3.5 opacity-70" aria-hidden="true" />
                                             <span>{option.label}</span>
                                         </span>
                                     </button>
@@ -141,13 +141,13 @@ export function PollVoteSettings({
                 )}
             </div>
 
-            <div className="p-6 rounded-2xl bg-surface border border-border space-y-6">
+            <div className="da-sondages-panel p-5 rounded-lg bg-surface border border-border space-y-6">
                 <div className="flex items-center gap-3">
-                    <div className="p-2.5 rounded-xl bg-info/10 shrink-0">
-                        <Info className="w-4 h-4 text-info" />
-                    </div>
+                    <span className="da-sondages-icon p-2.5 rounded-lg shrink-0">
+                        <Info className="w-4 h-4" />
+                    </span>
                     <div className="min-w-0">
-                        <p className="text-caption font-bold text-foreground uppercase tracking-tight">Lien externe (Optionnel)</p>
+                        <p className="text-caption font-semibold text-foreground uppercase tracking-tight">Lien externe (Optionnel)</p>
                         <p className="text-caption text-muted-foreground font-medium tracking-tight">URL associée au sondage</p>
                     </div>
                 </div>
@@ -157,7 +157,7 @@ export function PollVoteSettings({
                     value={externalUrl}
                     onChange={(event) => onExternalUrlChange(event.target.value)}
                     aria-label="Lien externe associé au sondage"
-                    className="bg-background/40 border-border focus:border-info/30 text-foreground rounded-xl text-xs h-10 focus:outline-none"
+                    className="da-sondages-input bg-surface border-border text-foreground rounded-lg text-xs h-10 focus-visible:outline-none"
                 />
             </div>
         </div>

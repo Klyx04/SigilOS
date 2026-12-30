@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { ZoomIn } from "lucide-react";
 import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
 
 interface ProofThumbnailProps {
@@ -34,7 +35,7 @@ export function ProofThumbnail({ src, alt = "Preuve", size = "sm" }: ProofThumbn
                     className="absolute inset-0 h-full w-full object-cover"
                 />
                 <div className="absolute inset-0 flex items-center justify-center bg-foreground/0 transition-colors group-hover:bg-foreground/10">
-                    <span className="text-caption font-bold text-foreground opacity-0 group-hover:opacity-100">🔍</span>
+                    <ZoomIn className="h-4 w-4 text-foreground opacity-0 group-hover:opacity-100" aria-hidden="true" />
                 </div>
             </button>
 
@@ -42,8 +43,9 @@ export function ProofThumbnail({ src, alt = "Preuve", size = "sm" }: ProofThumbn
                 <DialogContent
                     {...DA_DASHBOARD_SCOPE}
                     overlayClassName="da-modal-scrim"
-                    className="da-modal da-portal w-[min(95vw,48rem)] max-w-2xl gap-0 p-2"
+                    className="da-modal da-portal max-h-[calc(100dvh-2rem)] w-[min(95vw,48rem)] max-w-2xl gap-0 overflow-hidden p-2"
                 >
+                    <DialogTitle className="sr-only">{alt}</DialogTitle>
                     <div className="relative aspect-video w-full">
                         <img
                             src={src}

@@ -37,6 +37,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         { url: `${baseUrl}/`, changeFrequency: "weekly", priority: 1 },
         { url: `${baseUrl}/modules`, changeFrequency: "weekly", priority: 0.9 },
         { url: `${baseUrl}/carte-du-monde`, changeFrequency: "weekly", priority: 0.9 },
+        { url: `${baseUrl}/sigil-guesser`, changeFrequency: "weekly", priority: 0.8 },
         // ⚠️ `/guides/rush-sylvestre` n'est **pas** ici : la page porte `noindex` tant que le
         // drapeau PUBLIC « En construction » est actif (`OptimizedGuide.isPublicUnderConstruction`).
         // Elle est publiée **conditionnellement** plus bas, à partir de cette même source de vérité —

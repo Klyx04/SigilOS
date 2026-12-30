@@ -6,6 +6,7 @@ import { useOverlayToast } from "@/components/rush/overlay-toast";
 import { cn } from "@/lib/utils";
 import { submitQuestFeedbackAction, submitVisitorFeedbackAction } from "@/server/actions/feedback-actions";
 import { FEEDBACK_TYPES, FEEDBACK_LABELS, type FeedbackType } from "@/lib/feedback-types";
+import { FeedbackTypeIcon } from "@/components/feedback/feedback-type-icon";
 import { useFeedbackScreenshotChannel } from "@/hooks/use-feedback-screenshot-channel";
 
 interface RushOverlayFeedbackPanelProps {
@@ -38,8 +39,8 @@ interface RushOverlayFeedbackPanelProps {
  * fenêtre principale. Compact par construction (overlay souvent étroit).
  *
  * Apparence : jetons de thème uniquement (l'overlay pose `.light` sur sa racine
- * en thème clair), rayon 6 px, filets, casse normale. Les emoji des catégories
- * viennent de `FEEDBACK_LABELS`, partagé avec le formulaire du dashboard.
+ * en thème clair), rayon 6 px, filets, casse normale. Les pictos des catégories
+ * viennent de `FeedbackTypeIcon`, partagé avec le formulaire du dashboard.
  */
 export function RushOverlayFeedbackPanel({
   guildId,
@@ -100,7 +101,7 @@ export function RushOverlayFeedbackPanel({
         type="button"
         aria-label="Fermer le formulaire de retour"
         onClick={onClose}
-        className="absolute inset-0 bg-black/70"
+        className="absolute inset-0 bg-background/80"
       />
 
       {/* Panneau */}
@@ -196,7 +197,7 @@ export function RushOverlayFeedbackPanel({
                           : "border-border bg-surface text-foreground hover:border-border-strong hover:bg-elevated"
                       )}
                     >
-                      <span className="shrink-0 text-sm" aria-hidden="true">{meta.emoji}</span>
+                      <FeedbackTypeIcon type={type} className="h-4 w-4 shrink-0 text-muted-foreground" />
                       <span className="text-[11px] font-medium leading-tight">{meta.label}</span>
                     </button>
                   );

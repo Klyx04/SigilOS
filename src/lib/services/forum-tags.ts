@@ -21,6 +21,8 @@ export const SERVICE_FORUM_TAG_KEYS = [
     "PASSAGE_DONJON",
     "FORGEMAGIE",
     "METIER",
+    "PACK",
+    "COMBAT_QUETE",
     "QUETE",
     "OCRE",
     "TUTORAT",
@@ -31,10 +33,12 @@ export type ServiceForumTagKey = (typeof SERVICE_FORUM_TAG_KEYS)[number];
 
 /** Libellés FR affichés dans les sélecteurs (jamais la clé brute). */
 export const SERVICE_FORUM_TAG_LABELS: Record<ServiceForumTagKey, string> = {
-    PASSAGE_DONJON: "Passage de donjon",
+    PASSAGE_DONJON: "Donjon",
     FORGEMAGIE: "Forgemagie",
-    METIER: "Métier / artisanat",
-    QUETE: "Quête",
+    METIER: "Métier",
+    PACK: "Pack",
+    COMBAT_QUETE: "Combat de quête",
+    QUETE: "Combat de quête / Dofus",
     OCRE: "Ocre",
     TUTORAT: "Tutorat",
     AUTRE: "Autre",

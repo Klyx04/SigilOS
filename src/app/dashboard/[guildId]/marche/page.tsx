@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
 import { redirect } from "next/navigation";
 import { getUserContext } from "@/server/actions/user-actions";
 import { isModuleEnabled } from "@/server/actions/module-actions";
@@ -41,13 +42,15 @@ export default async function MarketPage({ params }: { params: Promise<{ guildId
     const channelConfigured = !!guildConfig?.marketNotifyChannelId;
 
     return (
-        <div className="space-y-6 pb-12">
+        <div {...DA_DASHBOARD_SCOPE} className="da-portal space-y-6 pb-12">
             <div data-tour="marche-header">
                 <UnifiedModuleHeader
                     title="Marché"
                     description="Annonces d'équipements forgemagie et de lots de ressources entre membres. L'échange se conclut en jeu : SigilOS ne garantit pas la transaction."
                     icon={Store}
-                    iconColor="#eab308"
+                    sceneSrc="/assets/illustrations/marche/entete-marche.webp"
+                    className="da-services-header da-marche-header"
+                    gouache
                     backHref={`/dashboard/${guildId}`}
                     actions={<ModuleTourReplayButton phase="marche" />}
                 />

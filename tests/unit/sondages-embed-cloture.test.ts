@@ -19,8 +19,11 @@ import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 
 const POLL_ACTIONS = "src/server/actions/poll-actions.ts";
+const VOTE_CORE = "src/server/polls/poll-vote-core.ts";
+const AUTO_CLOSE_CORE = "src/server/polls/auto-close-core.ts";
 
 const source = () => readFileSync(POLL_ACTIONS, "utf8");
+const sourceOf = (path: string) => readFileSync(path, "utf8");
 
 /** Découpe une fonction par son en-tête et le prochain repère fourni. */
 const slice = (code: string, start: string, end: string): string => {
@@ -33,7 +36,9 @@ const slice = (code: string, start: string, end: string): string => {
 
 describe("sondages — clôture : l'embed de vote est supprimé", () => {
     it("① vote tardif sur un sondage expiré : fermeture conditionnelle + suppression de l'embed", () => {
-        const code = source();
+        // Le cœur du vote a été extrait hors `"use server"` (identité vérifiée côté
+        // serveur) : le verrou suit la source de vérité, il ne s'affaiblit pas.
+        const code = sourceOf(VOTE_CORE);
         const expiry = slice(code, "// Check expiry", "// Check existing vote on this option");
         expect(expiry).toContain("updateMany");
         expect(expiry).toContain('status: "ACTIVE"');
@@ -55,9 +60,13 @@ describe("sondages — clôture : l'embed de vote est supprimé", () => {
     });
 
     it("④ cron close-old-polls : l'embed est supprimé (non-régression)", () => {
-        const code = source();
-        const cron = slice(code, "export async function autoCloseExpiredPolls", "export async function getPolls");
+        const code = sourceOf(AUTO_CLOSE_CORE);
+        const from = code.indexOf("export async function autoCloseExpiredPolls");
+        expect(from, "fonction absente : autoCloseExpiredPolls").toBeGreaterThan(-1);
+        const cron = code.slice(from);
         expect(cron).toContain("select: { id: true, discordChannelId: true, discordMessageId: true }");
         expect(cron).toContain("deleteChannelMessage(t.discordChannelId, t.discordMessageId)");
+        expect(cron).toContain('status: "ACTIVE"');
+        expect(cron).toContain("take: AUTO_CLOSE_POLLS_BATCH_SIZE");
     });
 });

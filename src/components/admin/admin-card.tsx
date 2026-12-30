@@ -108,7 +108,7 @@ export function AdminCard({
                 } else {
                     toast.success(newState ? "Ajouté aux favoris" : "Retiré des favoris", {
                         description: title,
-                        icon: newState ? <Star className="w-4 h-4 text-warning fill-amber-400" /> : undefined,
+                        icon: newState ? <Star className="w-4 h-4 text-warning fill-current" /> : undefined,
                     });
                 }
             } catch {
@@ -122,7 +122,7 @@ export function AdminCard({
         <Link
             href={href}
             data-tour={tourId}
-            className="group p-4 rounded-xl border border-border bg-surface/50 hover:bg-surface hover:border-border-strong transition-colors flex flex-col justify-between gap-4 shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+            className="da-admin-card group p-4 flex flex-col justify-between gap-4 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background"
         >
             <div className="space-y-3">
                 <div className="flex items-center justify-between gap-2">

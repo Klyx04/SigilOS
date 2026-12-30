@@ -1,31 +1,11 @@
 import { getSystemAnnouncement } from "@/server/actions/announcement-actions";
+import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
 import { Info, AlertTriangle, Wrench } from "lucide-react";
 
 const typeConfig = {
-    info: {
-        icon: Info,
-        bg: "bg-info/10",
-        border: "border-info/20",
-        text: "text-info",
-        iconColor: "text-info",
-        glow: "",
-    },
-    warning: {
-        icon: AlertTriangle,
-        bg: "bg-warning/10",
-        border: "border-warning/20",
-        text: "text-warning",
-        iconColor: "text-warning",
-        glow: "",
-    },
-    maintenance: {
-        icon: Wrench,
-        bg: "bg-warning/10",
-        border: "border-warning/20",
-        text: "text-warning",
-        iconColor: "text-warning",
-        glow: "",
-    },
+    info: { icon: Info, label: "Information" },
+    warning: { icon: AlertTriangle, label: "Avertissement" },
+    maintenance: { icon: Wrench, label: "Maintenance" },
 };
 
 export async function AnnouncementBanner() {
@@ -34,22 +14,24 @@ export async function AnnouncementBanner() {
 
     const config = typeConfig[announcement.type] || typeConfig.info;
     const Icon = config.icon;
+    const tone = announcement.type in typeConfig ? announcement.type : "info";
 
     return (
         <div
-            className={`
-                mx-4 mt-4 px-5 py-3 rounded-xl border backdrop-blur-sm
-                ${config.bg} ${config.border} ${config.glow}
-                flex items-center gap-3 animate-in slide-in-from-top-2 fade-in duration-300
-            `}
+            {...DA_DASHBOARD_SCOPE}
+            data-tone={tone}
+            className="da-portal da-announcement-banner"
+            role="status"
+            aria-label={config.label}
         >
-            <Icon className={`w-4 h-4 ${config.iconColor} flex-shrink-0`} />
-            <p className={`text-sm font-medium ${config.text} flex-1`}>
-                {announcement.message}
-            </p>
+            <Icon className="da-announcement-icon h-4 w-4 shrink-0" aria-hidden="true" />
+            <p className="min-w-0 flex-1 text-sm font-medium">{announcement.message}</p>
             {announcement.expiresAt && (
-                <span className="text-caption text-muted-foreground font-mono whitespace-nowrap">
-                    ⏱ {new Date(announcement.expiresAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}
+                <span className="da-announcement-expiry">
+                    {new Date(announcement.expiresAt).toLocaleTimeString("fr-FR", {
+                        hour: "2-digit",
+                        minute: "2-digit",
+                    })}
                 </span>
             )}
         </div>

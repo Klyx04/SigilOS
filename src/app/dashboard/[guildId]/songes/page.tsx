@@ -6,7 +6,7 @@ import { CreateRunButton } from "@/components/songes/CreateRunButton";
 import { SongesGridSkeleton } from "@/components/songes/RunSkeletons";
 import AccessDenied from "@/components/access-denied";
 import { UnifiedModuleHeader } from "@/components/layout/unified-module-header";
-import { Sparkles } from "lucide-react";
+import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
 import { isModuleEnabled } from "@/server/actions/module-actions";
 import { redirect } from "next/navigation";
 import { BossGuideLauncher } from "@/components/songes/BossGuideLauncher";
@@ -46,14 +46,16 @@ export default async function SongesPage({
     const isDiscordConfigured = !!guildConfig?.songesNotifyChannelId;
 
     return (
-        <div className="space-y-6 pb-12">
+        <div {...DA_DASHBOARD_SCOPE} className="da-portal da-songes-page space-y-6 pb-12">
             <div data-tour="songes-header">
                 <UnifiedModuleHeader
                     title="Songes Infinis"
                     description="Suivez la progression des runs et rejoignez vos compagnons d'armes."
-                    icon={Sparkles}
-                    iconColor="#d946ef"
+                    imageSrc="/assets/dofus/modules/songes_run.png"
                     backHref={`/dashboard/${guildId}`}
+                    gouache
+                    sceneSrc="/assets/illustrations/songes/entete-songes.webp"
+                    className="da-songes-header"
                     actions={
                         <div className="flex flex-wrap items-center gap-2">
                             {/* Un SEUL contenant pour les outils : items alignés, filets entre eux

@@ -10,29 +10,23 @@ import { logger } from "@/lib/logger";
 // ---------------------------------------------------------------------------
 
 export const CATEGORY_LABELS = {
-    PASSAGE_DONJON: "Passage Donjon",
+    PASSAGE_DONJON: "Donjon",
     FORGEMAGIE: "Forgemagie",
     METIER: "Métier",
-    QUETE: "Quête",
+    PACK: "Pack",
+    COMBAT_QUETE: "Combat de quête",
+    QUETE: "Combat de quête / Dofus",
     OCRE: "Quête Ocre",
     TUTORAT: "Tutorat",
     AUTRE: "Autre",
-} as const;
-
-export const CATEGORY_EMOJIS = {
-    PASSAGE_DONJON: "⚔️",
-    FORGEMAGIE: "🔨",
-    METIER: "🛠️",
-    QUETE: "📜",
-    OCRE: "👑",
-    TUTORAT: "🎓",
-    AUTRE: "🔧",
 } as const;
 
 export const CATEGORY_COLORS_HEX = {
     PASSAGE_DONJON: 0x06b6d4,
     FORGEMAGIE: 0xf59e0b,
     METIER: 0x10b981,
+    PACK: 0x14b8a6,
+    COMBAT_QUETE: 0x8b5cf6,
     QUETE: 0x8b5cf6,
     OCRE: 0xeab308,
     TUTORAT: 0x3b82f6,
@@ -55,13 +49,4 @@ export const LOAN_STATUS_LABELS = {
     RETURNED: "Rendu",
     PARTIAL: "Partiel",
     CANCELLED: "Annulé",
-} as const;
-
-// ---------------------------------------------------------------------------
-// VAULT ACTIONS
-// ---------------------------------------------------------------------------
-
-export const VAULT_ACTION_LABELS = {
-    DEPOSIT: "Dépôt",
-    WITHDRAW: "Retrait",
 } as const;

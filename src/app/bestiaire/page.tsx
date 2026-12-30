@@ -21,6 +21,7 @@ import {
     isFilteredBestiaryCatalogParams,
     paginateBestiary,
     parseBestiaryCatalogSearchParams,
+    type BestiaryCatalogPage,
 } from "@/lib/bestiary-catalog";
 import { BestiaryFilters } from "./_components/bestiary-filters";
 import { BestiaryMonsterCard } from "./_components/bestiary-monster-card";

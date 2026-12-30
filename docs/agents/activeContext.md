@@ -45,11 +45,3 @@
 > **Preuves** : tests ciblés 8 fichiers / 101 verts (dont `essai-annulation` 11) ; `npx tsc --noEmit` 0 ; eslint ciblé 0 erreur ; suite complète 1 141 fichiers / 11 305 tests : 6 fichiers en échec (3 tests `ocr-health` + 3 modules non chargés) = `sharp` win32 absent du `node_modules` partagé (environnement, hors lot).
 > **Reste / ops** : PR → CI → merge `dev` → `deploy-beta <sha7>` ; contrôle bêta d'une alerte J-3 (ping réel) puis « Annuler l'essai » sur un membre en stand-by.
 
-## Session 30/12/2026 — **Ressources : icônes dans les filtres Encyclopédie, objectifs de quête nettoyés, fiche objet avec squelette de chargement** — branche `fix/encyclopedie-filtres-objectifs`
-
-> **Demandes user** : captures filtres Encyclopédie (icônes des panoplies côte à côte, icônes des caractéristiques), objectif brut `{npc,4199}`/`{item,19396}` dans la carte, et lenteur au clic sur une ressource.
-> **Mesures** : `GameCharacteristic.iconKey` (`tx_*`) et `GameItemSet.itemsIds` existent en base ; 234 types d'objets mais facette plafonnée à 80 ; 6 types de jetons d'objectif dans les données (`npc` 531, `monster` 560, `item` 186, `map`, `subarea`, `alteration` 10) ; aucune route `loading.tsx` sous `ressources/encyclopedie/[ankamaId]` et caches snapshot 10 min à froid.
-> **Fait** : ① `EncyclopediaSelect` accepte `icon`/`icons` (rendu `da-encyclo-select-icons`, 6 max) ; facettes `itemSets` enrichies des icônes locales des pièces, `characteristics` mappées via `statIconForCharacteristic` (dofus-stat-icons) ; tous les types exposés (plus de `take: 80`) ; ② `src/lib/quest-objective-text.ts` résout les jetons d'objectif (noms PNJ/objet/monstre/carte/sous-zone locaux, repli générique, aucun `{...}` résiduel) branché dans `getMapTileQuests` ; ③ `loading.tsx` squelette Gouache pour la fiche objet.
-> **Preuves** : 64 tests ciblés verts (`quest-objective-text`, `worldmap-tuile-quetes`, `ressources-*`, `encyclopedia-display`), `tsc` 0, eslint ciblé 0 erreur.
-> **Reste / ops** : PR → CI → merge `dev` → `deploy-beta <sha7>` ; le filtre Type n'a pas d'icônes locales de types (à siphonner si demandé) ; contrôle bêta filtres + objectifs + ouverture fiche.
-

@@ -20220,6 +20220,19 @@ body:has([data-pwa-install]) .support-orb {
   min-width: 0;
 }
 
+[data-da="wakfu"] .da-sk-self {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  justify-content: center;
+  min-width: 0;
+}
+
+[data-da="wakfu"] .da-sk-self .da-sk-seat {
+  width: 100%;
+  max-width: min(20rem, 100%);
+}
+
 [data-da="wakfu"] .da-sk-seat {
   display: flex;
   flex-direction: column;
@@ -20313,6 +20326,22 @@ body:has([data-pwa-install]) .support-orb {
 
 [data-da="wakfu"] .da-sk-stat[data-tone="suit"] {
   color: var(--da-ink);
+}
+
+[data-da="wakfu"] .da-sk-stat[data-suit="G"] {
+  border-color: var(--da-ok);
+}
+
+[data-da="wakfu"] .da-sk-stat[data-suit="Y"] {
+  border-color: var(--da-amber);
+}
+
+[data-da="wakfu"] .da-sk-stat[data-suit="B"] {
+  border-color: var(--da-acc2);
+}
+
+[data-da="wakfu"] .da-sk-stat[data-suit="K"] {
+  border-color: var(--da-ink);
 }
 
 [data-da="wakfu"] .da-sk-turn-tag {
@@ -20459,11 +20488,14 @@ body:has([data-pwa-install]) .support-orb {
   flex-direction: column;
   align-items: center;
   gap: .2rem;
-  width: 2.6rem;
+  width: auto;
+  min-width: 5.2rem;
+  max-width: 100%;
 }
 
 [data-da="wakfu"] .da-sk-pile .da-sk-card-img {
-  width: 100%;
+  width: 2.6rem;
+  max-width: 100%;
 }
 
 [data-da="wakfu"] .da-sk-pile[data-empty="true"] .da-sk-card-img {
@@ -20472,37 +20504,32 @@ body:has([data-pwa-install]) .support-orb {
 
 @media (min-width: 768px) {
   [data-da="wakfu"] .da-sk-stage {
-    display: grid;
-    place-items: center;
+    justify-content: center;
+    gap: .65rem;
     min-height: clamp(420px, 56svh, 580px);
-    padding: 0;
+    padding: .75rem;
   }
 
   [data-da="wakfu"] .da-sk-seats {
-    position: absolute;
-    inset: 0;
-    z-index: 2;
-    display: block;
+    grid-template-columns: repeat(var(--da-sk-seat-cols, 4), minmax(0, 1fr));
+    justify-items: center;
+    gap: .45rem;
+    width: 100%;
   }
 
   [data-da="wakfu"] .da-sk-seat {
-    position: absolute;
-    left: var(--da-sk-seat-x, 50%);
-    top: var(--da-sk-seat-y, 50%);
-    width: min(10.5rem, 25vw);
-    max-width: 11rem;
-    transform: translate(-50%, -50%);
-  }
-
-  [data-da="wakfu"] .da-sk-ghost-seat {
-    left: 14%;
-    top: 28%;
-    width: min(9.5rem, 23vw);
-    transform: translate(-50%, -50%);
+    width: 100%;
+    max-width: 10.5rem;
   }
 
   [data-da="wakfu"] .da-sk-center {
-    width: min(32rem, 50%);
+    align-self: center;
+    width: min(32rem, 100%);
+    margin: 0 auto;
+  }
+
+  [data-da="wakfu"] .da-sk-self .da-sk-seat {
+    max-width: min(22rem, 100%);
   }
 }
 

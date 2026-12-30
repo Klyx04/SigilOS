@@ -28,6 +28,7 @@ const COMPONENTS = [
     "src/components/games/skull-king/SkullKingScore.tsx",
     "src/components/games/skull-king/SkullKingAbilityPrompt.tsx",
     "src/components/games/skull-king/SkullKingCard.tsx",
+    "src/components/games/skull-king/SkullKingLeaveDialog.tsx",
 ] as const;
 
 function sampleView(): PlayerView {
@@ -228,9 +229,10 @@ describe("Le Roi des Crânes — page, socket et sécurité client", () => {
             "Déclarer Fuite",
             "Déclarer 0",
             "Déclarer 14",
-            "Plume d&apos;Émeraude",
-            "Coffre de Kamas",
-            "Carte des Songes",
+            // Les libellés des couleurs viennent désormais de la source unique suitNameFr.
+            'suitNameFr("G")',
+            'suitNameFr("Y")',
+            'suitNameFr("B")',
             "Mode spectateur",
         ]) {
             expect(game, needle).toContain(needle);

@@ -1,4 +1,5 @@
 import { Metadata } from "next";
+import { cache } from "react";
 import { headers } from "next/headers";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
@@ -16,7 +17,7 @@ import { bountyIdFromLegacySlug } from "@/lib/bounty";
 import { getMonsterStats, getDungeonMonsters } from "@/server/actions/game-data-actions";
 import { getBossDofensiveSpells, getDofensiveDungeonForBoss } from "@/server/actions/dofensive-actions";
 import { getAnomalyBossBattleMap, getAnomalyBossFamily } from "@/server/actions/anomaly-boss-actions";
-import { getBountyFiche } from "@/server/actions/bounty-actions";
+import { getBountyFiche, type BountyFichePayload } from "@/server/actions/bounty-actions";
 import { knownSpellIdsForMerge, mergeDofensiveSpells } from "@/lib/dofensive-spells";
 import { PublicBossDetailClient, type DungeonFamily } from "./_components/PublicBossDetailClient";
 import { getPublicLinkedQuests, getPublicDungeonAchievements } from "@/server/actions/public-boss-tabs-actions";
@@ -32,28 +33,37 @@ interface PageProps {
   params: Promise<{ dungeonId: string }>;
 }
 
-export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
-  const { dungeonId } = await params;
+/**
+ * Résolution **une seule fois par requête** (React `cache`) : `generateMetadata` et la page
+ * lisent le même donjon / titan / avis (mêmes requêtes SQL, plus de doublon metadata+page).
+ * Pour un avis, la ligne légère `bountyRow` garde les champs SEO exacts (dont `imageUrl` brute)
+ * tandis que `bounty` porte la fiche complète locale (`getBountyFiche`) partagée avec la page.
+ */
+const resolveBossEntity = cache(async (key: string) => {
   // Le segment d'URL accepte le **slug** (nom du boss, ex. `/boss/tournesol-affame`)
   // ou, en repli, l'identifiant historique (CUID) : les liens déjà publiés
   // (Discord, overlays) continuent de fonctionner — la page redirige alors en 308
   // vers l'URL canonique en slug (cf. `PublicBossDetailPage`).
-  const key = decodeURIComponent(dungeonId);
   const dungeon = await db.dungeon.findFirst({
     where: { OR: [{ slug: key }, { id: key }] },
-    select: { name: true, bossName: true, level: true, imageUrl: true, slug: true },
   });
   const titan = dungeon
     ? null
     : await db.titan.findFirst({
         where: { OR: [{ slug: key }, { id: key }] },
-        select: { name: true, level: true, imageUrl: true, zone: true, slug: true },
       });
-  // 🎯 Avis de recherche (3ᵉ repli) : la fiche publique `MonsterStat` est locale, on n'appelle
-  // qu'une lecture SQL pour le titre/description.
-  const bounty = dungeon || titan
-    ? null
-    : await db.bounty.findFirst({
+  // 🎯 Avis de recherche (3ᵉ repli) : lecture locale uniquement (ligne + fiche complète).
+  let bountyRow: {
+    name: string;
+    level: number;
+    imageUrl: string | null;
+    zoneName: string | null;
+    slug: string | null;
+  } | null = null;
+  let bounty: BountyFichePayload | null = null;
+  if (!dungeon && !titan) {
+    const [row, res] = await Promise.all([
+      db.bounty.findFirst({
         where: {
           isBountyMonster: true,
           // 🔁 3ᵉ clé possible : une ANCIENNE URL d'avis `nom-<idDofusDB>` (forme abandonnée le
@@ -66,7 +76,19 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
           ],
         },
         select: { name: true, level: true, imageUrl: true, zoneName: true, slug: true },
-      });
+      }),
+      getBountyFiche(key),
+    ]);
+    bountyRow = row;
+    bounty = res?.success ? res.data! : null;
+  }
+  return { dungeon, titan, bounty, bountyRow };
+});
+
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  const { dungeonId } = await params;
+  const key = decodeURIComponent(dungeonId);
+  const { dungeon, titan, bountyRow: bounty } = await resolveBossEntity(key);
 
   const { getServerI18n } = await import("@/lib/i18n/server");
   const { t, locale } = await getServerI18n();
@@ -168,18 +190,11 @@ export default async function PublicBossDetailPage({ params }: PageProps) {
   const { getServerI18n } = await import("@/lib/i18n/server");
   const [userContext, { t, locale }] = await Promise.all([getUserContext(), getServerI18n()]);
 
-  const dungeon = await db.dungeon.findFirst({
-    where: { OR: [{ slug: key }, { id: key }] },
-  });
-  const titan = dungeon
-    ? null
-    : await db.titan.findFirst({ where: { OR: [{ slug: key }, { id: key }] } });
-
   // 🎯 Chantier « Avis de recherche » — **3ᵉ repli** (Dungeon → Titan → Avis), même logique que
   // les Titans : un avis n'a ni salle ni carte Dofensive, mais il a une fiche SIPHONNÉE
   // (`Bounty` + `MonsterStat` + carte de repli déclarée) ⇒ **aucun appel réseau** ici.
-  const bountyRes = dungeon || titan ? null : await getBountyFiche(key);
-  const bounty = bountyRes?.success ? bountyRes.data! : null;
+  // Résolution partagée avec `generateMetadata` via React `cache`.
+  const { dungeon, titan, bounty } = await resolveBossEntity(key);
 
   if (!dungeon && !titan && !bounty) {
     notFound();

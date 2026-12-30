@@ -1,4 +1,5 @@
 import { getUpcomingAlmanax, type AlmanaxItem } from "@/server/actions/resources-actions";
+import { cache } from "react";
 import { getAppBaseUrl } from "@/lib/utils";
 import { Metadata } from "next";
 import { headers } from "next/headers";
@@ -14,12 +15,18 @@ import { buildAlmanaxTitle } from "@/lib/seo";
 
 export const revalidate = 3600; // Cache ISR 1h
 
+/**
+ * Déduplication par requête : `generateMetadata` et la page lisent la même liste une seule
+ * fois (React `cache`), le cache court de `getUpcomingAlmanax` couvrant les requêtes suivantes.
+ */
+const loadUpcomingAlmanax = cache((locale: string) => getUpcomingAlmanax(locale));
+
 export async function generateMetadata(): Promise<Metadata> {
     const { t, locale } = await getServerI18n();
     const dateLocale = locale === "en" ? "en-US" : "fr-FR";
     let dateLabel: string | null = null;
     try {
-        const today = (await getUpcomingAlmanax(locale))[0];
+        const today = (await loadUpcomingAlmanax(locale))[0];
         const day = today?.date?.slice(0, 10);
         if (day && /^\d{4}-\d{2}-\d{2}$/.test(day)) {
             dateLabel = new Intl.DateTimeFormat(dateLocale, {
@@ -60,7 +67,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function AlmanaxPublicPage() {
     const { t, locale } = await getServerI18n();
-    const almanaxList = await getUpcomingAlmanax(locale);
+    const almanaxList = await loadUpcomingAlmanax(locale);
     const session = await auth();
 
     const { getUserContext } = await import("@/server/actions/user-actions");

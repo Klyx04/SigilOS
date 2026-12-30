@@ -7,6 +7,7 @@ import { PublicHeader } from "@/components/layout/public-header";
 import { GalacticFooter } from "@/components/layout/galactic-footer";
 import { DaWakfuFilters } from "@/components/da/DaWakfuFilters";
 import { PublicGuesserClient } from "./_components/PublicGuesserClient";
+import { PublicGuesserCommunity } from "./_components/PublicGuesserCommunity";
 
 const BASE_URL = `${getAppBaseUrl()}/sigil-guesser`;
 
@@ -15,7 +16,7 @@ export const metadata: Metadata = {
         absolute: "Sigil-Guesser Dofus : le jeu de géolocalisation | SigilOS",
     },
     description:
-        "Jouez au Sigil-Guesser : devinez la carte HD du Monde des Douze en 5 manches. Mode Normal (30 s) ou Spécial multi-mondes (10 s), gratuit et sans compte.",
+        "Jouez au Sigil-Guesser : devinez la carte HD du Monde des Douze en 5 manches. Mode Normal (30 s) ou Spécial multi-mondes (10 s), salons publics jusqu'à 8 joueurs et classement public séparé, gratuit et sans compte.",
     alternates: {
         canonical: BASE_URL,
     },
@@ -26,7 +27,7 @@ export const metadata: Metadata = {
     openGraph: {
         title: "Sigil-Guesser — Le jeu de géolocalisation Dofus | SigilOS",
         description:
-            "Devinez où se trouve chaque tuile HD : 5 manches en mode Normal (30 s) ou Spécial multi-mondes (10 s). Gratuit, sans compte, sans classement public.",
+            "Devinez où se trouve chaque tuile HD : 5 manches en mode Normal (30 s) ou Spécial multi-mondes (10 s). Gratuit, sans compte, salons publics et classement public séparé.",
         url: BASE_URL,
         siteName: "SigilOS",
         locale: "fr_FR",
@@ -44,7 +45,7 @@ export const metadata: Metadata = {
         card: "summary_large_image",
         title: "Sigil-Guesser — Le jeu de géolocalisation Dofus | SigilOS",
         description:
-            "Devinez la carte du Monde des Douze en 5 manches : mode Normal 30 s ou Spécial multi-mondes 10 s. Gratuit et sans compte.",
+            "Devinez la carte du Monde des Douze en 5 manches : mode Normal 30 s ou Spécial multi-mondes 10 s. Salons publics et classement public, gratuit et sans compte.",
         images: [`${getAppBaseUrl()}/assets/worldmap/astrub-apercu.webp`],
     },
 };
@@ -81,7 +82,7 @@ export default async function SigilGuesserPublicPage() {
             "@type": ["WebApplication", "Game"],
             name: "Sigil-Guesser — Devinez la carte du Monde des Douze",
             description:
-                "Jeu de géolocalisation Dofus gratuit et sans compte : 5 manches en mode Normal (30 s, Monde des Douze) ou Spécial (10 s, multi-mondes) pour retrouver la tuile HD sur la carte interactive.",
+                "Jeu de géolocalisation Dofus gratuit et sans compte : 5 manches en mode Normal (30 s, Monde des Douze) ou Spécial (10 s, multi-mondes), salons publics jusqu'à 8 joueurs et classement public séparé des classements de guilde.",
             url: BASE_URL,
             applicationCategory: "GameApplication",
             operatingSystem: "Web",
@@ -112,6 +113,7 @@ export default async function SigilGuesserPublicPage() {
             />
             <main className="flex-1">
                 <PublicGuesserClient />
+                <PublicGuesserCommunity />
             </main>
             <GalacticFooter />
         </div>

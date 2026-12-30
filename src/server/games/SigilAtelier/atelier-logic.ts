@@ -126,6 +126,16 @@ function isUsableIcon(iconUrl: string): boolean {
 }
 
 /**
+ * Une partie de l'Atelier n'est classée que si au moins deux joueurs humains y
+ * ont participé : le solo (entraînement, y compris face à un bot s'il en existait
+ * un jour) reste hors classement, comme Sigil-Bomb et Sigil-Guesser.
+ */
+export function isRankedAtelierMatch(humanPlayersCount: number): boolean {
+    if (!Number.isFinite(humanPlayersCount)) return false;
+    return Math.trunc(humanPlayersCount) > 1;
+}
+
+/**
  * Score serveur borné : `1000 * temps restant / temps total` (arrondi) + bonus
  * de bonne réponse. Une mauvaise réponse vaut 0. Le temps est borné à `[0, total]`.
  */

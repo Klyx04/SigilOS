@@ -4,9 +4,20 @@ import { WorldMapService } from "./WorldMapService";
 import { logger } from "@/lib/logger";
 import { sealRoundMapId } from "@/lib/geoguesser-round-token";
 import { computeCumulativeAverage } from "@/lib/mini-games-ladder";
+import {
+    parseGuestActorId,
+    sanitizePublicGuestPseudo,
+} from "@/lib/public-guesser-guest";
+import { publicGuesserRetentionCutoff } from "@/lib/public-guesser-ladder";
 
 type GameState = "LOBBY" | "COUNTDOWN" | "IN_PROGRESS" | "RESULT" | "FINISHED";
 type GameMode = "NORMAL" | "SPECIAL";
+export type GeoguesserRoomScope = "guild" | "public";
+
+/** Durées de vie courtes des salons publics (nettoyage par le manager). */
+export const PUBLIC_ROOM_LOBBY_TTL_MS = 30 * 60 * 1000;
+export const PUBLIC_ROOM_MAX_TTL_MS = 2 * 60 * 60 * 1000;
+const MAX_SPECTATORS = 8;
 
 interface Player {
     id: string; // Socket ID
@@ -32,6 +43,8 @@ interface Player {
 export class GeoguesserRoom {
     public id: string;
     public guildId: string;
+    public readonly scope: GeoguesserRoomScope;
+    private readonly createdAt: number = Date.now();
     private maxRounds: number = 5;
     private timePerRound: number = 30; // secondes
     private difficulty = "easy" as const;
@@ -52,10 +65,28 @@ export class GeoguesserRoom {
 
     constructor(private io: Server, config: any) {
         this.id = String(config.id);
-        this.guildId = String(config.guildId);
+        this.scope = config?.scope === "public" ? "public" : "guild";
+        // Un salon public n'a jamais de guildId (scope validé serveur).
+        this.guildId = this.scope === "public" ? "" : String(config.guildId);
         if (config.maxRounds !== undefined) this.setMaxRounds(Number(config.maxRounds));
         if (config.timePerRound !== undefined) this.setTimePerRound(Number(config.timePerRound));
         if (config.gameMode === "NORMAL" || config.gameMode === "SPECIAL") this.setGameMode(config.gameMode);
+    }
+
+    public getScope(): GeoguesserRoomScope {
+        return this.scope;
+    }
+
+    public getCreatedAt(): number {
+        return this.createdAt;
+    }
+
+    /** Un salon public expire vite : 30 min en lobby, 2 h au grand maximum. */
+    public isExpired(now: number = Date.now()): boolean {
+        if (this.scope !== "public") return false;
+        const age = now - this.createdAt;
+        if (this.state === "LOBBY") return age > PUBLIC_ROOM_LOBBY_TTL_MS;
+        return age > PUBLIC_ROOM_MAX_TTL_MS;
     }
 
     private emitToAll(event: string, data?: any) {
@@ -135,6 +166,10 @@ export class GeoguesserRoom {
             if (!playerObj.isSpectator && activePlayers >= 8) {
                 return false;
             }
+            const spectators = this.players.filter(p => p.isSpectator).length;
+            if (playerObj.isSpectator && spectators >= MAX_SPECTATORS) {
+                return false;
+            }
 
             const newPlayer: Player = {
                 id: socket.id,
@@ -204,7 +239,8 @@ export class GeoguesserRoom {
         const revealed = this.state === "RESULT" || this.state === "FINISHED";
         const basePayload = {
             id: this.id,
-            guildId: this.guildId,
+            scope: this.scope,
+            ...(this.scope === "guild" ? { guildId: this.guildId } : {}),
             state: this.state,
             hostId: this.getEffectiveHostId(), // Utiliser l'hôte effectif pour le sync
             currentRound: this.currentRound,
@@ -252,7 +288,9 @@ export class GeoguesserRoom {
 
             this.io.to(p.id).emit("geoguesser:state:sync", {
                 ...basePayload,
-                participants: tailoredParticipants
+                participants: tailoredParticipants,
+                // Identité de jeu du destinataire (jamais un socket.id) pour l'UI hôte/soi-même.
+                youUserId: String(p.userId)
             });
         });
     }
@@ -274,14 +312,17 @@ export class GeoguesserRoom {
             p.guessesCount = 0;
         });
 
-        // Update DB status (use updateMany to avoid P2025 if session was already deleted)
-        try {
-            await db.geoguesserSession.updateMany({
-                where: { id: this.id },
-                data: { status: 'IN_PROGRESS', targetMapIds: this.targetMapIds }
-            });
-        } catch (e) {
-            logger.error(`[GeoRoom:${this.id}] ❌ Erreur DB status START:`, { error: e });
+        // Update DB status only for guild rooms — un salon public n'écrit jamais
+        // dans les tables de guilde.
+        if (this.scope === "guild") {
+            try {
+                await db.geoguesserSession.updateMany({
+                    where: { id: this.id },
+                    data: { status: 'IN_PROGRESS', targetMapIds: this.targetMapIds }
+                });
+            } catch (e) {
+                logger.error(`[GeoRoom:${this.id}] ❌ Erreur DB status START:`, { error: e });
+            }
         }
 
         // START COUNTDOWN instead of round 1
@@ -414,8 +455,29 @@ export class GeoguesserRoom {
         this.clearEndGameTimeout();
         this.currentMapToken = null;
         this.timeLeft = 0;
-        this.syncState();
 
+        if (this.scope === "public") {
+            // Persistance avant l'annonce FINISHED : le classement public est à jour
+            // quand le client rafraîchit le tableau à la fin de la partie.
+            await this.persistPublicScores();
+            this.syncState();
+        } else {
+            this.syncState();
+            await this.persistGuildScores();
+        }
+
+        this.endGameTimeout = setTimeout(() => {
+            this.endGameTimeout = null;
+            if (this.state === "FINISHED") {
+                this.state = "LOBBY";
+                this.syncState();
+            }
+        }, 30000);
+        this.endGameTimeout.unref?.();
+    }
+
+    /** Persistance guilde historique — jamais appelée pour un salon public. */
+    private async persistGuildScores() {
         // Update DB status to FINISHED (use updateMany to avoid P2025 if session was already deleted)
         try {
             const updated = await db.geoguesserSession.updateMany({
@@ -511,15 +573,86 @@ export class GeoguesserRoom {
         } catch (e) {
             logger.error(`[GeoRoom:${this.id}] ❌ Erreur DB status END:`, { error: e });
         }
+    }
 
-        this.endGameTimeout = setTimeout(() => {
-            this.endGameTimeout = null;
-            if (this.state === "FINISHED") {
-                this.state = "LOBBY";
-                this.syncState();
+    /**
+     * Persistance du classement public séparé : uniquement les invités vérifiés
+     * (`guest:<id>`), jamais de guilde, parties multi (≥ 2 joueurs) uniquement.
+     * Purge opportuniste bornée des scores/rangs publics de plus de 90 jours.
+     */
+    private async persistPublicScores() {
+        const validPlayers = this.players.filter(
+            (p) => !p.isSpectator && parseGuestActorId(p.userId) !== null,
+        );
+        logger.info(`[GeoRoom:${this.id}] Fin de partie publique`, {
+            players: validPlayers.length,
+            scope: this.scope,
+        });
+        if (validPlayers.length <= 1) return;
+
+        for (const p of validPlayers) {
+            const guestId = parseGuestActorId(p.userId);
+            if (!guestId) continue;
+            const pseudo = sanitizePublicGuestPseudo(p.userName);
+            const gameAvgDistance =
+                (p.guessesCount ?? 0) > 0
+                    ? (p.totalDistance ?? 0) / p.guessesCount
+                    : (p.lastGuess?.distance || 0);
+            try {
+                await db.publicGuesserScore.create({
+                    data: {
+                        guestId,
+                        pseudo,
+                        score: p.score,
+                        distance: gameAvgDistance,
+                        gameMode: this.gameMode,
+                    },
+                });
+                const rank = await db.publicGuesserRank.upsert({
+                    where: { guestId },
+                    create: {
+                        guestId,
+                        pseudo,
+                        bestScore: p.score,
+                        totalPoints: p.score,
+                        gamesPlayed: 1,
+                        avgDistance: gameAvgDistance,
+                    },
+                    update: {
+                        pseudo,
+                        totalPoints: { increment: p.score },
+                        gamesPlayed: { increment: 1 },
+                    },
+                });
+                const nextAvgDistance = computeCumulativeAverage(
+                    rank.avgDistance ?? 0,
+                    Math.max(0, (rank.gamesPlayed ?? 1) - 1),
+                    gameAvgDistance,
+                );
+                const patch: { avgDistance: number; bestScore?: number } = {
+                    avgDistance: nextAvgDistance,
+                };
+                if (p.score > rank.bestScore) patch.bestScore = p.score;
+                await db.publicGuesserRank.update({
+                    where: { id: rank.id },
+                    data: patch,
+                });
+            } catch (err) {
+                logger.error(`[GeoRoom:${this.id}] Erreur persistance score public`, { error: err });
             }
-        }, 30000);
-        this.endGameTimeout.unref?.();
+        }
+
+        try {
+            const cutoff = publicGuesserRetentionCutoff();
+            await db.publicGuesserScore.deleteMany({
+                where: { createdAt: { lt: cutoff } },
+            });
+            await db.publicGuesserRank.deleteMany({
+                where: { updatedAt: { lt: cutoff } },
+            });
+        } catch (err) {
+            logger.warn(`[GeoRoom:${this.id}] Purge des scores publics échouée`, { error: err });
+        }
     }
 
     private startTimer(onTimeout: () => void) {
@@ -560,6 +693,7 @@ export class GeoguesserRoom {
         this.stopTimer();
         this.clearEndGameTimeout();
         logger.info(`[GeoRoom:${this.id}] 🔥 Salle détruite.`);
+        if (this.scope !== "guild") return;
         try {
             // SECURITY: Delete session data instead of leaving finished records
             await db.geoguesserSession.deleteMany({

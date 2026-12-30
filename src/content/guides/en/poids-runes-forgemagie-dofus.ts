@@ -1,17 +1,17 @@
 export const guide = {
     slug: "poids-runes-forgemagie-dofus",
-    title: "Dofus Rune Weight Guide: Table & Sink FM",
+    title: "Dofus Rune Weight Guide: Table, Sink & Dracorunes",
     description:
-        "Official reference table for rune weights (PWR), sink rules (reliquat), calculating overmaging, 1% SC exo mages, and transcendence runes on Dofus Unity.",
+        "Dofus rune weights (PWR), sink FM rules, overmaging, 1% SC exo mages, transcendence and 3.8 Dracorunes: full table and smithmagic examples on Dofus Unity.",
     publishedAt: "2026-08-17",
-    updatedAt: "2026-12-22",
+    updatedAt: "2026-12-30",
     draft: false,
     badgeColor: "amber",
     body: `
         <div class="callout callout-tip">
-            <strong>Dofus Unity Update (Modern Smithmagic Interface)</strong>
+            <strong>Dofus Unity 3.8 Update (Modern Smithmagic Interface)</strong>
             <p>
-                In Dofus Unity, <strong>the remaining sink (puits) displays directly inside the smithmagic interface</strong> in real time. Keeping manual notes on scratchpads is no longer required. However, understanding how sink is produced, consumed, and preserved remains the essential skill to master perfect rolls, overmaging, and exotic mages.
+                In Dofus Unity, <strong>the remaining sink (puits) displays directly inside the smithmagic interface</strong> in real time. Keeping manual notes on scratchpads is no longer required. However, understanding how sink is produced, consumed, and preserved remains the essential skill to master perfect rolls, overmaging, and exotic mages. The <strong>Dracorunes</strong> added in 3.8 are detailed in section 5.
             </p>
         </div>
 
@@ -151,7 +151,7 @@ export const guide = {
                     <!-- RUNES MAJEURES -->
                     <tr>
                         <td>
-                            <img src="/images/guides/fm/rune_ga_pa.png" alt="" class="class-icon" />
+                            <img src="/images/guides/fm/rune_ga_pa.png" alt="AP rune" class="class-icon" />
                             <strong>Action Point (Ga PA)</strong>
                         </td>
                         <td>+1 AP (100)</td>
@@ -162,7 +162,7 @@ export const guide = {
                     </tr>
                     <tr>
                         <td>
-                            <img src="/images/guides/fm/rune_ga_pme.png" alt="" class="class-icon" />
+                            <img src="/images/guides/fm/rune_ga_pme.png" alt="MP rune" class="class-icon" />
                             <strong>Movement Point (Ga PME)</strong>
                         </td>
                         <td>+1 MP (90)</td>
@@ -173,7 +173,7 @@ export const guide = {
                     </tr>
                     <tr>
                         <td>
-                            <img src="/images/guides/fm/rune_po.png" alt="" class="class-icon" />
+                            <img src="/images/guides/fm/rune_po.png" alt="Range rune" class="class-icon" />
                             <strong>Range (PO)</strong>
                         </td>
                         <td>+1 Range (51)</td>
@@ -186,7 +186,7 @@ export const guide = {
                     <!-- INVO & DO -->
                     <tr>
                         <td>
-                            <img src="/images/guides/fm/rune_invo.png" alt="" class="class-icon" />
+                            <img src="/images/guides/fm/rune_invo.png" alt="Summon rune" class="class-icon" />
                             <strong>Summons</strong>
                         </td>
                         <td>+1 Invo (30)</td>
@@ -197,7 +197,7 @@ export const guide = {
                     </tr>
                     <tr>
                         <td>
-                            <img src="/images/guides/fm/rune_do.png" alt="" class="class-icon" />
+                            <img src="/images/guides/fm/rune_do.png" alt="Flat damage rune" class="class-icon" />
                             <strong>Flat Damage</strong>
                         </td>
                         <td>+1 Do (20)</td>
@@ -208,7 +208,7 @@ export const guide = {
                     </tr>
                     <tr>
                         <td>
-                            <img src="/images/guides/fm/rune_do_per.png" alt="" class="class-icon" />
+                            <img src="/images/guides/fm/rune_do_per.png" alt="% damage rune" class="class-icon" />
                             <strong>% Spell, Weapon, Ranged, Melee Damage</strong>
                         </td>
                         <td>+1% Do (15)</td>
@@ -219,7 +219,7 @@ export const guide = {
                     </tr>
                     <tr>
                         <td>
-                            <img src="/images/guides/fm/rune_re_per_di_me.png" alt="" class="class-icon" />
+                            <img src="/images/guides/fm/rune_re_per_di_me.png" alt="% Ranged and Melee resistance rune" class="class-icon" />
                             <strong>% Ranged, Melee Resistance</strong>
                         </td>
                         <td>+1% Res (15)</td>
@@ -230,7 +230,7 @@ export const guide = {
                     </tr>
                     <tr>
                         <td>
-                            <img src="/images/guides/fm/rune_soin.png" alt="" class="class-icon" />
+                            <img src="/images/guides/fm/rune_soin.png" alt="Healing rune" class="class-icon" />
                             <strong>Heals</strong>
                         </td>
                         <td>+1 Heal (10)</td>
@@ -241,7 +241,7 @@ export const guide = {
                     </tr>
                     <tr>
                         <td>
-                            <img src="/images/guides/fm/rune_cri.png" alt="" class="class-icon" />
+                            <img src="/images/guides/fm/rune_cri.png" alt="Critical hit rune" class="class-icon" />
                             <strong>% Critical Hit</strong>
                         </td>
                         <td>+1% Crit (10)</td>
@@ -254,7 +254,7 @@ export const guide = {
                     <!-- RETRAIT & ESQUIVE -->
                     <tr>
                         <td>
-                            <img src="/images/guides/fm/rune_ret_pa.png" alt="" class="class-icon" />
+                            <img src="/images/guides/fm/rune_ret_pa.png" alt="AP and MP reduction rune" class="class-icon" />
                             <strong>AP &amp; MP Reduction</strong>
                         </td>
                         <td>+1 Red (7)</td>
@@ -265,7 +265,7 @@ export const guide = {
                     </tr>
                     <tr>
                         <td>
-                            <img src="/images/guides/fm/rune_esq_pa.png" alt="" class="class-icon" />
+                            <img src="/images/guides/fm/rune_esq_pa.png" alt="AP and MP parry rune" class="class-icon" />
                             <strong>AP &amp; MP Parry</strong>
                         </td>
                         <td>+1 Parry (7)</td>
@@ -278,7 +278,7 @@ export const guide = {
                     <!-- RESISTANCES & DOMMAGES ELEMENTAIRES -->
                     <tr>
                         <td>
-                            <img src="/images/guides/fm/rune_prc_re.png" alt="" class="class-icon" />
+                            <img src="/images/guides/fm/rune_prc_re.png" alt="% elemental resistance rune" class="class-icon" />
                             <strong>% Elemental Resistances</strong>
                         </td>
                         <td>+1% Res (6)</td>
@@ -289,7 +289,7 @@ export const guide = {
                     </tr>
                     <tr>
                         <td>
-                            <img src="/images/guides/fm/rune_do_elements.png" alt="" class="class-icon" />
+                            <img src="/images/guides/fm/rune_do_elements.png" alt="Elemental damage rune" class="class-icon" />
                             <strong>Elemental, Crit, Pushback Damage</strong>
                         </td>
                         <td>+1 Do (5)</td>
@@ -300,7 +300,7 @@ export const guide = {
                     </tr>
                     <tr>
                         <td>
-                            <img src="/images/guides/fm/rune_renv.png" alt="" class="class-icon" />
+                            <img src="/images/guides/fm/rune_renv.png" alt="Reflected damage rune" class="class-icon" />
                             <strong>Reflected Damage</strong>
                         </td>
                         <td>+1 Refl (5)</td>
@@ -311,7 +311,7 @@ export const guide = {
                     </tr>
                     <tr>
                         <td>
-                            <img src="/images/guides/fm/rune_chasse.png" alt="" class="class-icon" />
+                            <img src="/images/guides/fm/rune_chasse.png" alt="Hunting weapon rune" class="class-icon" />
                             <strong>Hunting Weapon</strong>
                         </td>
                         <td>+1 Hunt (5)</td>
@@ -324,7 +324,7 @@ export const guide = {
                     <!-- CARACTERISTIQUES MOYENNES -->
                     <tr>
                         <td>
-                            <img src="/images/guides/fm/rune_fui_tac.png" alt="" class="class-icon" />
+                            <img src="/images/guides/fm/rune_fui_tac.png" alt="Dodge and Lock rune" class="class-icon" />
                             <strong>Dodge &amp; Lock</strong>
                         </td>
                         <td>+1 (4)</td>
@@ -335,7 +335,7 @@ export const guide = {
                     </tr>
                     <tr>
                         <td>
-                            <img src="/images/guides/fm/rune_sa.png" alt="" class="class-icon" />
+                            <img src="/images/guides/fm/rune_sa.png" alt="Wisdom rune" class="class-icon" />
                             <strong>Wisdom</strong>
                         </td>
                         <td>+1 Wis (3)</td>
@@ -346,7 +346,7 @@ export const guide = {
                     </tr>
                     <tr>
                         <td>
-                            <img src="/images/guides/fm/rune_prospe.png" alt="" class="class-icon" />
+                            <img src="/images/guides/fm/rune_prospe.png" alt="Prospecting rune" class="class-icon" />
                             <strong>Prospecting</strong>
                         </td>
                         <td>+1 PP (3)</td>
@@ -359,7 +359,7 @@ export const guide = {
                     <!-- PUISSANCE & RESISTANCES FIXES -->
                     <tr>
                         <td>
-                            <img src="/images/guides/fm/rune_pui.png" alt="" class="class-icon" />
+                            <img src="/images/guides/fm/rune_pui.png" alt="Power rune" class="class-icon" />
                             <strong>Power &amp; Trap Power</strong>
                         </td>
                         <td>+1 Pwr (2)</td>
@@ -370,7 +370,7 @@ export const guide = {
                     </tr>
                     <tr>
                         <td>
-                            <img src="/images/guides/fm/rune_re.png" alt="" class="class-icon" />
+                            <img src="/images/guides/fm/rune_re.png" alt="Fixed resistance rune" class="class-icon" />
                             <strong>Fixed, Crit, Pushback Resistances</strong>
                         </td>
                         <td>+1 Res (2)</td>
@@ -383,7 +383,7 @@ export const guide = {
                     <!-- STATS ELEMENTAIRES -->
                     <tr>
                         <td>
-                            <img src="/images/guides/fm/rune_elements.png" alt="" class="class-icon" />
+                            <img src="/images/guides/fm/rune_elements.png" alt="Strength, Intelligence, Chance and Agility runes" class="class-icon" />
                             <strong>Strength, Intelligence, Chance, Agility</strong>
                         </td>
                         <td>+1 (1)</td>
@@ -396,7 +396,7 @@ export const guide = {
                     <!-- STATS SOUS-UNITAIRES -->
                     <tr>
                         <td>
-                            <img src="/images/guides/fm/rune_vi.png" alt="" class="class-icon" />
+                            <img src="/images/guides/fm/rune_vi.png" alt="Vitality rune" class="class-icon" />
                             <strong>Vitality</strong>
                         </td>
                         <td>+5 Vit (1)</td>
@@ -407,7 +407,7 @@ export const guide = {
                     </tr>
                     <tr>
                         <td>
-                            <img src="/images/guides/fm/rune_pod.png" alt="" class="class-icon" />
+                            <img src="/images/guides/fm/rune_pod.png" alt="Pods rune" class="class-icon" />
                             <strong>Pods</strong>
                         </td>
                         <td>+10 Pod (2.5)</td>
@@ -418,7 +418,7 @@ export const guide = {
                     </tr>
                     <tr>
                         <td>
-                            <img src="/images/guides/fm/rune_ini.png" alt="" class="class-icon" />
+                            <img src="/images/guides/fm/rune_ini.png" alt="Initiative rune" class="class-icon" />
                             <strong>Initiative</strong>
                         </td>
                         <td>+10 Ini (1)</td>
@@ -477,7 +477,118 @@ export const guide = {
             </p>
         </div>
 
-        <h2>5. The 3 Item Profiles in Smithmagic</h2>
+        <h2>5. Dracorunes (3.8 Update)</h2>
+        <p>
+            Since update 3.8 “The Awakening of the Bellaphones”, <strong>Dracorunes</strong> transform an item's characteristics or resistances. Unlike regular runes, they add no points: they <strong>convert the current roll</strong> of the item (not the maximum of its range), with <strong>100% success</strong> and <strong>one Dracorune per item</strong>. A “draconized” item can no longer be modified: always apply it last.
+        </p>
+
+        <div class="my-6 p-5 rounded-xl border border-border bg-surface">
+            <p class="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-4">
+                The 6 Dracorunes — convert without adding points
+            </p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
+                <div class="p-4 rounded-xl border border-border bg-muted/30 flex flex-col gap-2">
+                    <div class="flex items-center gap-2">
+                        <img src="/module-dofus/Dofus_Emeraude.png" alt="Emerald Dracorune" class="class-icon" />
+                        <strong class="text-foreground text-sm">Emerald Dracorune</strong>
+                    </div>
+                    <p class="text-muted-foreground text-xs leading-relaxed m-0">
+                        Converts the elemental characteristic and damage to <strong>Air</strong>: Agility and Air damage, at 100% of the current roll.
+                    </p>
+                </div>
+                <div class="p-4 rounded-xl border border-border bg-muted/30 flex flex-col gap-2">
+                    <div class="flex items-center gap-2">
+                        <img src="/module-dofus/Dofus_Turquoise.png" alt="Turquoise Dracorune" class="class-icon" />
+                        <strong class="text-foreground text-sm">Turquoise Dracorune</strong>
+                    </div>
+                    <p class="text-muted-foreground text-xs leading-relaxed m-0">
+                        Converts the elemental characteristic and damage to <strong>Water</strong>: Chance and Water damage, at 100% of the current roll.
+                    </p>
+                </div>
+                <div class="p-4 rounded-xl border border-border bg-muted/30 flex flex-col gap-2">
+                    <div class="flex items-center gap-2">
+                        <img src="/module-dofus/Dofus_Pourpre.png" alt="Crimson Dracorune" class="class-icon" />
+                        <strong class="text-foreground text-sm">Crimson Dracorune</strong>
+                    </div>
+                    <p class="text-muted-foreground text-xs leading-relaxed m-0">
+                        Converts the elemental characteristic and damage to <strong>Fire</strong>: Intelligence and Fire damage, at 100% of the current roll.
+                    </p>
+                </div>
+                <div class="p-4 rounded-xl border border-border bg-muted/30 flex flex-col gap-2">
+                    <div class="flex items-center gap-2">
+                        <img src="/module-dofus/Dofus_Ocre.png" alt="Ochre Dracorune" class="class-icon" />
+                        <strong class="text-foreground text-sm">Ochre Dracorune</strong>
+                    </div>
+                    <p class="text-muted-foreground text-xs leading-relaxed m-0">
+                        Converts the elemental characteristic and damage to <strong>Earth</strong>: Strength and Earth damage, at 100% of the current roll.
+                    </p>
+                </div>
+                <div class="p-4 rounded-xl border border-border bg-muted/30 flex flex-col gap-2">
+                    <div class="flex items-center gap-2">
+                        <img src="/module-dofus/Dofus_Ivoire.png" alt="Ivory Dracorune" class="class-icon" />
+                        <strong class="text-foreground text-sm">Ivory Dracorune</strong>
+                    </div>
+                    <p class="text-muted-foreground text-xs leading-relaxed m-0">
+                        Converts flat and % elemental resistances to an element not yet present: <strong>Fire, Water, Earth, Air or Neutral</strong>, chosen freely, at 100%.
+                    </p>
+                </div>
+                <div class="p-4 rounded-xl border border-border bg-muted/30 flex flex-col gap-2">
+                    <div class="flex items-center gap-2">
+                        <img src="/module-dofus/Dofus_Ebene.png" alt="Ebony Dracorune" class="class-icon" />
+                        <strong class="text-foreground text-sm">Ebony Dracorune</strong>
+                    </div>
+                    <p class="text-muted-foreground text-xs leading-relaxed m-0">
+                        Merges positive elements into <strong>Power</strong> and <strong>damage</strong>: 70% of the highest line in each category, never the sum.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <div class="callout callout-warning">
+            <strong>Conditions, exclusions and pitfalls to know</strong>
+            <p>
+                Dracorunes do not work like ordinary runes: several official rules govern their application.
+            </p>
+            <ul class="mt-2 space-y-1 text-xs">
+                <li><strong>Final and unique:</strong> one Dracorune per item, 100% success, then the item can no longer be modified (nor smithmaged). It can still be used on an exo, over or already transcended item.</li>
+                <li><strong>Target element forbidden if already present:</strong> an item that already has Air damage refuses the Emerald Dracorune. Remove that line with standard smithmagic first, then apply the Dracorune.</li>
+                <li><strong>Negative values:</strong> elemental Dracorunes and Ivory can move a negative line to another element; the Ebony Dracorune keeps penalties in place and ignores them in its calculation.</li>
+                <li><strong>Ivory Dracorune:</strong> it never touches Critical, Pushback, Melee or Ranged resistance. Flat and percentage resistances of the same element are converted together.</li>
+                <li><strong>Dracorune not possible:</strong> items from the <strong>Rhineetle</strong>, <strong>Borealis</strong> and <strong>Nocturnowl</strong> sets refuse any Dracorune (official clarification of December 2, 2026). Potions, engravings and smithmagic shards are not eligible either.</li>
+                <li><strong>How to obtain:</strong> only from <strong>Zuhul</strong>, Titan guardian of the Source, as a rare drop. Strengthening him with resources from Source dungeons in Advanced Mode increases the drop rate of all Dracorunes and guarantees the fragment matching his strengthening; <strong>50 fragments</strong> of the same type can be fused at the <strong>crusher</strong> to create a Dracorune. Application uses the smithmagic profession matching the item, under the usual level requirements.</li>
+            </ul>
+        </div>
+
+        <h3>Worked examples based on the current roll</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 my-4 text-xs">
+            <div class="p-4 rounded-xl border border-border bg-surface flex flex-col gap-2">
+                <strong class="text-foreground text-sm">Elemental: Ochre on a Chance roll</strong>
+                <p class="text-muted-foreground text-xs leading-relaxed m-0">
+                    An item with <strong>80 Chance</strong> and <strong>12 Water damage</strong>, with no Earth, becomes with an Ochre Dracorune: <strong>80 Strength</strong> and <strong>12 Earth damage</strong>. The value is kept at 100%; only the element changes.
+                </p>
+            </div>
+            <div class="p-4 rounded-xl border border-border bg-surface flex flex-col gap-2">
+                <strong class="text-foreground text-sm">Ebony: 70% of the highest line</strong>
+                <p class="text-muted-foreground text-xs leading-relaxed m-0">
+                    An item with <strong>100 Strength</strong>, <strong>10 Earth damage</strong>, <strong>50 Chance</strong> and <strong>5 Water damage</strong> becomes with an Ebony Dracorune: <strong>70 Power</strong> and <strong>7 damage</strong>. It uses the highest characteristic (100 × 70%) and the highest damage line (10 × 70%), never the sum.
+                </p>
+            </div>
+            <div class="p-4 rounded-xl border border-border bg-surface flex flex-col gap-2">
+                <strong class="text-foreground text-sm">Ivory: moving a resistance</strong>
+                <p class="text-muted-foreground text-xs leading-relaxed m-0">
+                    An item with <strong>12% Fire resistance</strong> and <strong>20 flat Fire resistance</strong> can become, with an Ivory Dracorune, <strong>12% Air resistance</strong> and <strong>20 flat Air resistance</strong> if Air is still absent.
+                </p>
+            </div>
+        </div>
+
+        <div class="callout callout-tip">
+            <strong>In what order should you apply a Dracorune?</strong>
+            <p>
+                Finish your standard smithmagic first (perfect rolls, overmaging, exos, then transcendence if eligible): the Dracorune is applied last and permanently locks the item. Check the current roll and compatibility before applying it, because a wrong target or an excluded item cannot be undone. To compare the price of a rune or an already draconized item, also read our <a href="/guides/guide-brisage-rentabilite-runes">rune crushing and profitability guide</a>.
+            </p>
+        </div>
+
+        <h2>6. The 3 Item Profiles in Smithmagic</h2>
         <p>
             Depending on native characteristics, optimal smithmagic approaches differ:
         </p>
@@ -503,7 +614,7 @@ export const guide = {
             </div>
         </div>
 
-        <h2>6. Profession XP Formula</h2>
+        <h2>7. Profession XP Formula</h2>
         <p>
             Experience awarded per smithmagic attempt scales directly with item level and rune weight:
         </p>
@@ -514,7 +625,7 @@ export const guide = {
             To progress cost-effectively to level 200: focus on runes with density between 3 and 5 (Wisdom, Dodge, Lock, Elemental Damage) and upgrade your training item every 15 to 20 profession levels. See also our <a href="/guides/guide-brisage-rentabilite-runes">rune crushing profitability guide</a>.
         </p>
 
-        <h2>7. Frequently Asked Questions</h2>
+        <h2>8. Frequently Asked Questions</h2>
         <h3>What is the chance of landing an exotic Ga PA rune?</h3>
         <p>On an item without native AP, the Critical Success rate of a Ga PA rune is fixed at <strong>1%</strong> per attempt (100 attempts on average, with high variance). Profession level does not boost this rate.</p>
 
@@ -526,5 +637,11 @@ export const guide = {
 
         <h3>Is the rune weight table identical between Dofus Retro and Dofus 3?</h3>
         <p>No: several modern stats (Elemental Damage, AP/MP Reduction &amp; Parry, % Spell/Melee/Range Damage, Transcendence) do not exist or carry different weights in Dofus Retro. This guide targets <strong>Dofus 3 (Unity)</strong>.</p>
+
+        <h3>Can a Dracorune be applied to an exo, over or transcended item?</h3>
+        <p>Yes: Dracorunes accept items that are already exotic-maged, overmaged or transcended, provided they follow the exclusions (Rhineetle, Borealis, Nocturnowl) and do not already have the target element. One Dracorune per item, and the item can no longer be modified afterwards: always apply it last.</p>
+
+        <h3>Do Dracorunes work on the Rhineetle, Borealis and Nocturnowl sets?</h3>
+        <p>No. Those three sets display the status “Dracorune not possible” and refuse any Dracorune. This restriction was officially added on December 2, 2026 to prevent their single-element builds from becoming universal.</p>
     `,
 };

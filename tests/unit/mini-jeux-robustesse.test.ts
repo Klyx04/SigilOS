@@ -15,7 +15,7 @@ const m = vi.hoisted(() => ({
         del: vi.fn(),
     },
     dbMock: {
-        userProfile: { findFirst: vi.fn() },
+        userProfile: { findFirst: vi.fn(), findMany: vi.fn() },
         platformConfig: { findUnique: vi.fn(), upsert: vi.fn(), update: vi.fn() },
         miniGameStatus: { findUnique: vi.fn(), findMany: vi.fn(), upsert: vi.fn() },
         geoguesserRank: { findMany: vi.fn(), upsert: vi.fn(), update: vi.fn() },
@@ -23,7 +23,7 @@ const m = vi.hoisted(() => ({
         bombRank: { findMany: vi.fn(), upsert: vi.fn(), update: vi.fn() },
         bombScore: { groupBy: vi.fn(), create: vi.fn() },
         geoguesserSession: { updateMany: vi.fn(), deleteMany: vi.fn() },
-        geoguesserSessionPlayer: { updateMany: vi.fn() },
+        geoguesserSessionPlayer: { updateMany: vi.fn(), deleteMany: vi.fn() },
         guildConfig: { findUnique: vi.fn() },
         notification: { create: vi.fn() },
     },
@@ -116,11 +116,20 @@ beforeEach(() => {
         discordNickname: "Joueur",
         user: { name: "Joueur", image: null },
     });
+    m.dbMock.userProfile.findMany.mockImplementation(async ({ where }: any) =>
+        (where?.userId?.in ?? []).map((userId: string) => ({
+            userId,
+            pseudoDofus: null,
+            discordNickname: null,
+            user: { name: null, image: null },
+        })),
+    );
     m.dbMock.platformConfig.findUnique.mockResolvedValue(null);
     m.dbMock.miniGameStatus.findUnique.mockResolvedValue(null);
     m.dbMock.geoguesserSession.updateMany.mockResolvedValue({ count: 0 });
     m.dbMock.geoguesserSession.deleteMany.mockResolvedValue({ count: 0 });
     m.dbMock.geoguesserSessionPlayer.updateMany.mockResolvedValue({ count: 0 });
+    m.dbMock.geoguesserSessionPlayer.deleteMany.mockResolvedValue({ count: 1 });
     m.dbMock.geoguesserScore.create.mockResolvedValue({});
     m.dbMock.geoguesserRank.update.mockResolvedValue({});
     m.dbMock.guildConfig.findUnique.mockResolvedValue(null);

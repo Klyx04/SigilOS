@@ -5,8 +5,8 @@ import { createPortal } from 'react-dom';
 import dynamic from 'next/dynamic';
 import {
     Map as MapIcon, Loader2, Target, Eye, EyeOff, Trophy,
-    Clock, ZoomIn, Compass, ChevronDown, ChevronLeft, ChevronRight, Plus, Minus, Users, Trash2, X, CheckCircle2, Copy,
-    Crown, Play, Palette, Smartphone, HelpCircle, LogOut, RotateCcw, Flag, Rocket, Bomb, Lock, Shield, Mic, Zap, MapPin, FileText, Pickaxe, Hammer
+    Clock, ZoomIn, Compass, ChevronDown, ChevronLeft, ChevronRight, Plus, Minus, Users, Trash2, X, CheckCircle2,
+    Crown, Palette, Smartphone, HelpCircle, LogOut, RotateCcw, Flag, Rocket, Bomb, Lock, Shield, Mic, Zap, MapPin, FileText, Pickaxe, Hammer, Medal
 } from 'lucide-react';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { MemberAvatar } from '@/components/shared/member-avatar';
@@ -37,6 +37,7 @@ import { buildGuesserRoomShareUrl } from "@/lib/mini-game-room-link";
 import type { NpcTileTarget } from "./NpcTileModal";
 import { ARENA_GAMES, type ArenaGameId } from "@/lib/games/arena-registry";
 import { ArenaGameCard, ArenaGameIcon } from "@/components/games/arena/ArenaGameCard";
+import { GeoguesserSessionLobby } from "@/components/worldmap/GeoguesserSessionLobby";
 import { MiniGameTutorial } from "@/components/games/tutorial/MiniGameTutorial";
 import { useMiniGameTutorial } from "@/components/games/tutorial/useMiniGameTutorial";
 import type { TutorialGameId } from "@/lib/games/tutorials";
@@ -167,7 +168,7 @@ export default function InteractiveMapV2({
     // UI States
     const [showDebugGrid, setShowDebugGrid] = useState(false);
     const [zoneHighlight, setZoneHighlight] = useState((initialZoneIds?.length ?? 0) > 0);
-    const [isFullscreen, setIsFullscreen] = useState(false);
+
     const [selectedPosition, setSelectedPosition] = useState<any>(null);
     const [selectedDungeon, setSelectedDungeon] = useState<Dungeon[] | null>(null);
     const [triggerCenterPosition, setTriggerCenterPosition] = useState<{ x: number, y: number } | null>(
@@ -733,7 +734,6 @@ export default function InteractiveMapV2({
 
     // Plein écran automatique pendant les parties (Sigil Guesser & Bomb)
     const applyFullscreen = useCallback((fs: boolean) => {
-        setIsFullscreen(fs);
         const el = getFullscreenEl();
         if (el) {
             el.classList.toggle('worldmap-fullscreen', fs);
@@ -779,7 +779,6 @@ export default function InteractiveMapV2({
     // après fermeture (vue « par-dessus la navbar »).
     useEffect(() => {
         return () => {
-            setIsFullscreen(false);
             ['worldmap-page', 'mini-games-page', 'sigil-bomb-page'].forEach((id) => {
                 const el = document.getElementById(id);
                 if (el) {
@@ -929,17 +928,6 @@ export default function InteractiveMapV2({
 
         newSocket.on("bomb:room:list", (rooms) => setBombRooms(rooms || []));
 
-        newSocket.on("geoguesser:player:joined", (data: any) => {
-            if (data.userId !== currentUserId) {
-                if (data.isSpectator) {
-                    toast.info(`${data.userName} regarde la partie`);
-                } else {
-                    toast.success(`${data.userName} a rejoint le salon !`);
-                }
-                fetchLobbiesRef.current();
-            }
-        });
-
         newSocket.on("geoguesser:state:sync", (state) => {
             if (!state || isLeavingSession) return;
 
@@ -1073,11 +1061,15 @@ export default function InteractiveMapV2({
             }
         });
 
-        newSocket.on("geoguesser:player:joined", (data) => {
+        newSocket.on("geoguesser:player:joined", (data: any) => {
             if (data.userId !== currentUserIdRef.current && activeTab === 'games') {
-                const msg = data.isSpectator ? `${data.userName} regarde votre partie.` : `${data.userName} a rejoint le salon.`;
-                toast.info(msg);
-                if (data.isSpectator) playSoundEffect('ding'); // Subtle ping
+                if (data.isSpectator) {
+                    toast.info(`${data.userName} regarde la partie`);
+                    playSoundEffect('ding');
+                } else {
+                    toast.success(`${data.userName} a rejoint le salon !`);
+                }
+                fetchLobbiesRef.current();
             }
         });
 
@@ -1306,13 +1298,16 @@ export default function InteractiveMapV2({
             return;
         }
 
-        if (!isSoloMode && (activeSession.participants?.length || 0) < 2) {
+        const activePlayers = activeSession.participants?.filter((p: any) => !p.isSpectator && p.isConnected !== false) || [];
+        if (!isSoloMode && activePlayers.length < 2) {
             toast.error("Un second joueur est requis pour lancer en multi !");
             return;
         }
 
         socket.emit('geoguesser:game:start', {
             maxRounds: activeSession.maxRounds,
+            timePerRound: activeSession.timePerRound,
+            gameMode: activeSession.gameMode,
             difficulty: 'easy'
         });
         toast.success("C'est parti !");
@@ -1598,48 +1593,6 @@ export default function InteractiveMapV2({
             {/* Main Content Area (Map or Game) */}
             <div className="flex-1 relative flex overflow-hidden">
                 {activeTab === 'games' && gamePhase !== 'idle' && <ForceFullscreen />}
-
-                {/* HUD + Quitter + Croix en plein écran pendant une partie */}
-                {activeTab === 'games' && gamePhase !== 'idle' && isFullscreen && activeSession && (
-                    <>
-                        <div className="fixed top-4 left-1/2 -translate-x-1/2 z-[10001] pointer-events-auto">
-                            <GeoguesserHUD
-                                round={activeSession.currentRound || 1}
-                                maxRounds={activeSession.maxRounds || 5}
-                                timeLeft={timeLeft}
-                                score={score}
-                                gamePhase={gamePhase as any}
-                                participants={activeSession.participants}
-                                spectators={activeSession.participants?.filter((p: any) => p.isSpectator)}
-                                currentUserId={currentUserId}
-                                hasGuessed={activeSession.participants?.find((p: any) => p.userId === currentUserId)?.hasGuessed}
-                                onReportMap={handleReportMap}
-                            />
-                        </div>
-                        <div className="fixed top-4 right-4 z-[10001] flex items-center gap-2">
-                            <button
-                                type="button"
-                                onClick={() => setHelpGameId("guesser")}
-                                className="px-4 py-2.5 rounded-full bg-surface/90 border border-border text-foreground font-bold uppercase text-xs flex items-center gap-2 transition-colors cursor-pointer"
-                                title="Comment jouer ?"
-                                aria-label="Comment jouer ?"
-                            >
-                                <HelpCircle size={16} />
-                                Comment jouer ?
-                            </button>
-                            <button
-                                onClick={handleLeaveSession}
-                                className="px-4 py-2.5 rounded-full bg-danger/90 border border-danger text-danger-foreground font-bold uppercase text-xs  flex items-center gap-2  hover:bg-danger transition-colors cursor-pointer"
-                                title="Quitter la partie"
-                                aria-label="Quitter la partie"
-                            >
-                                <LogOut size={16} />
-                                Quitter la partie
-                            </button>
-                        </div>
-                    </>
-                )}
-
 
                 {/*  MODE SIGIL GUESSER - ACTIVE GAMEPLAY */}
                 {activeTab === 'games' && gamePhase === 'playing' && (
@@ -2430,79 +2383,101 @@ export default function InteractiveMapV2({
                     </div>
                 )}
 
-                {/* Game HUD Overlay - Portaled to Header */}
-                {activeTab === 'games' && gamePhase !== 'idle' && activeSession && (
-                    <>
-                        {typeof document !== 'undefined' && document.getElementById('sigil-geoguesser-header-hud') ? (
-                            createPortal(
-                                <GeoguesserHUD
-                                    round={activeSession.currentRound || 1}
-                                    maxRounds={activeSession.maxRounds || 5}
-                                    timeLeft={timeLeft}
-                                    score={score}
-                                    gamePhase={gamePhase}
-                                    spectators={activeSession.participants?.filter((p: any) => p.isSpectator)}
-                                    onReportMap={handleReportMap}
-                                />,
-                                document.getElementById('sigil-geoguesser-header-hud')!
-                            )
-                        ) : (
-                            <div className="absolute top-4 sm:top-10 left-1/2 -translate-x-1/2 z-[700] pointer-events-none w-full sm:w-auto px-4 sm:px-0">
-                                <GeoguesserHUD
-                                    round={activeSession.currentRound || 1}
-                                    maxRounds={activeSession.maxRounds || 5}
-                                    timeLeft={timeLeft}
-                                    score={score}
-                                    gamePhase={gamePhase}
-                                    spectators={activeSession.participants?.filter((p: any) => p.isSpectator)}
-                                    onReportMap={handleReportMap}
-                                />
-                            </div>
-                        )}
-
-                        {/* QUITTER LA PARTIE BUTTON - Portaled to Header */}
-                        {typeof document !== 'undefined' && document.getElementById('sigil-geoguesser-header-actions') ? (
-                            createPortal(
-                                <div className="flex flex-wrap items-center gap-2">
-                                    <button
-                                        type="button"
-                                        onClick={() => setHelpGameId("guesser")}
-                                        className="px-4 py-2 sm:px-5 sm:py-2.5 rounded-lg sm:rounded-xl bg-surface border border-border text-foreground font-bold uppercase text-caption sm:text-xs transition-all flex items-center gap-2 hover:border-success"
-                                    >
-                                        <HelpCircle size={16} />
-                                        <span>Comment jouer ?</span>
-                                    </button>
-                                    <button
-                                        onClick={handleLeaveSession}
-                                        className="px-4 py-2 sm:px-6 sm:py-3 rounded-lg sm:rounded-xl bg-danger hover:bg-danger/90 text-danger-foreground font-bold uppercase text-caption sm:text-xs  border-b-[4px] border-border/20 transition-all flex items-center gap-2  active:translate-y-1 active:border-b-0 "
-                                    >
-                                        <LogOut size={16} />
-                                        <span>Quitter la partie</span>
-                                    </button>
-                                </div>,
-                                document.getElementById('sigil-geoguesser-header-actions')!
-                            )
-                        ) : (
-                            <div className="absolute top-4 left-4 sm:top-6 sm:left-8 pointer-events-auto z-[800] flex flex-col gap-2">
-                                <button
-                                    onClick={handleLeaveSession}
-                                    className="px-5 py-3 sm:px-8 sm:py-4 rounded-xl sm:rounded-lg bg-danger hover:bg-danger/90 text-danger-foreground font-bold uppercase text-caption sm:text-xs  border-b-[4px] sm:border-b-[8px] border-border/20 transition-all flex items-center gap-3  active:translate-y-1 active:border-b-0 "
-                                >
-                                    <LogOut size={18} className="sm:w-5 sm:h-5" />
-                                    <span>Quitter la partie</span>
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={() => setHelpGameId("guesser")}
-                                    className="px-5 py-3 sm:px-6 sm:py-3.5 rounded-xl sm:rounded-lg bg-surface hover:bg-elevated border border-border text-foreground font-bold uppercase text-caption sm:text-xs transition-all flex items-center gap-3"
-                                >
-                                    <HelpCircle size={18} className="sm:w-5 sm:h-5" />
-                                    <span>Comment jouer ?</span>
-                                </button>
-                            </div>
-                        )}
-                    </>
-                )}
+                {/* Game HUD + actions de partie : une seule source de vérité.
+                    En page Mini-Jeux, HUD et boutons sont portés dans les ancres du
+                    header (flux normal, à côté de Documentation/Tutoriel). Hors header
+                    (autre contexte), une seule barre de repli porte HUD + actions. */}
+                {activeTab === 'games' && gamePhase !== 'idle' && activeSession && (() => {
+                    const hudTarget = typeof document !== 'undefined'
+                        ? document.getElementById('sigil-geoguesser-header-hud')
+                        : null;
+                    const actionsTarget = typeof document !== 'undefined'
+                        ? document.getElementById('sigil-geoguesser-header-actions')
+                        : null;
+                    const hud = (
+                        <GeoguesserHUD
+                            round={activeSession.currentRound || 1}
+                            maxRounds={activeSession.maxRounds || 5}
+                            timeLeft={timeLeft}
+                            score={score}
+                            gamePhase={gamePhase}
+                            participants={activeSession.participants}
+                            spectators={activeSession.participants?.filter((p: any) => p.isSpectator)}
+                            currentUserId={currentUserId}
+                            hasGuessed={activeSession.participants?.find((p: any) => p.userId === currentUserId)?.hasGuessed}
+                            onReportMap={handleReportMap}
+                        />
+                    );
+                    return (
+                        <>
+                            {hudTarget ? createPortal(hud, hudTarget) : null}
+                            {actionsTarget ? (
+                                createPortal(
+                                    <div className="da-minijeux-guesser-session-actions">
+                                        <button
+                                            type="button"
+                                            onClick={() => setHelpGameId("guesser")}
+                                            className="da-minijeux-btn"
+                                            data-variant="ghost"
+                                            title="Comment jouer ?"
+                                            aria-label="Comment jouer ?"
+                                        >
+                                            <HelpCircle size={16} aria-hidden="true" />
+                                            <span>Comment jouer ?</span>
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={handleLeaveSession}
+                                            className="da-minijeux-btn"
+                                            data-variant="danger"
+                                            title="Quitter la partie"
+                                            aria-label="Quitter la partie"
+                                        >
+                                            <LogOut size={16} aria-hidden="true" />
+                                            <span>Quitter la partie</span>
+                                        </button>
+                                    </div>,
+                                    actionsTarget
+                                )
+                            ) : (
+                                <div className="absolute top-4 left-4 right-4 z-[800] flex flex-wrap items-start justify-between gap-2 pointer-events-none">
+                                    {!hudTarget && (
+                                        <div className="pointer-events-auto min-w-0 max-w-full">{hud}</div>
+                                    )}
+                                    <div className="da-minijeux-guesser-session-actions pointer-events-auto">
+                                        <button
+                                            type="button"
+                                            onClick={handleLeaveSession}
+                                            className="da-minijeux-btn"
+                                            data-variant="danger"
+                                            title="Quitter la partie"
+                                            aria-label="Quitter la partie"
+                                        >
+                                            <LogOut size={18} aria-hidden="true" />
+                                            <span>Quitter la partie</span>
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => setHelpGameId("guesser")}
+                                            className="da-minijeux-btn"
+                                            data-variant="ghost"
+                                            title="Comment jouer ?"
+                                            aria-label="Comment jouer ?"
+                                        >
+                                            <HelpCircle size={18} aria-hidden="true" />
+                                            <span>Comment jouer ?</span>
+                                        </button>
+                                    </div>
+                                </div>
+                            )}
+                            {!hudTarget && actionsTarget ? (
+                                <div className="absolute top-4 left-1/2 -translate-x-1/2 z-[800] pointer-events-none w-[min(100%-2rem,32rem)]">
+                                    <div className="pointer-events-auto">{hud}</div>
+                                </div>
+                            ) : null}
+                        </>
+                    );
+                })()}
 
                 {/* Result Screen Full Overlay (Inter-round) */}
                 <AnimatePresence>
@@ -2511,111 +2486,90 @@ export default function InteractiveMapV2({
                             initial={{ opacity: 0 }}
                             animate={{ opacity: 1 }}
                             exit={{ opacity: 0 }}
-                            className="absolute inset-0 z-[1100] bg-background/60  pointer-events-auto flex flex-col items-center justify-center p-4 md:p-8"
+                            style={{ zIndex: 1100 }}
+                            className="da-minijeux-guesser-session-overlay pointer-events-auto"
                         >
-                        <motion.div
-                            initial={{ y: 50, opacity: 0, scale: 0.95 }}
-                            animate={{ y: 0, opacity: 1, scale: 1 }}
-                            className="w-full h-full max-h-full max-w-[1600px] bg-elevated/95  border border-border rounded-lg md:rounded-lg  p-4 sm:p-6 md:p-10 pointer-events-auto relative overflow-y-auto overflow-x-hidden flex flex-col custom-scrollbar"
-                        >
-                                <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-success/[0.03] rounded-full  -translate-y-1/2 translate-x-1/4 pointer-events-none" />
-
-                                {/* Header: More compact for horizontal layout */}
-                                <div className="flex items-center justify-between mb-8 gap-6 border-b border-border pb-8 relative z-10">
-                                    <div className="flex items-center gap-5">
-                                        <div className="w-14 h-14 rounded-lg bg-success/10 flex items-center justify-center text-success border border-success/20 ">
-                                            <Trophy size={28} />
+                            <motion.div
+                                initial={{ y: 30, opacity: 0 }}
+                                animate={{ y: 0, opacity: 1 }}
+                                className="da-minijeux-guesser-session-panel max-h-full overflow-y-auto pointer-events-auto custom-scrollbar"
+                            >
+                                <div className="da-minijeux-guesser-session-head">
+                                    <div className="da-minijeux-guesser-session-head-copy">
+                                        <div className="da-minijeux-guesser-session-icon">
+                                            <Trophy size={22} aria-hidden="true" />
                                         </div>
-                                        <div>
-                                            <div className="flex items-center gap-3 mb-1">
-                                                <h3 className="text-foreground font-bold text-3xl uppercase  leading-none tracking-tighter">Round {activeSession.currentRound}</h3>
-                                                <span className={`px-3 py-1 rounded-full text-caption font-bold uppercase tracking-wider ${activeSession.state === 'IN_PROGRESS' ? 'bg-warning/20 text-warning' : 'bg-success/20 text-success'}`}>
+                                        <div className="min-w-0">
+                                            <div className="flex flex-wrap items-center gap-2">
+                                                <h3 className="da-minijeux-guesser-session-title">Round {activeSession.currentRound}</h3>
+                                                <span className="da-minijeux-chip" data-tone={activeSession.state === 'IN_PROGRESS' ? 'warn' : 'ok'}>
                                                     {activeSession.state === 'IN_PROGRESS' ? 'En attente des joueurs' : 'Terminé'}
                                                 </span>
                                             </div>
-                                            <p className="text-muted-foreground text-caption font-bold uppercase tracking-wide ">Analyse des Précisions Géographiques</p>
+                                            <p className="da-minijeux-kicker">Analyse des Précisions Géographiques</p>
                                         </div>
                                     </div>
-
-                                    <div className="flex items-center gap-6 flex-wrap">
-                                        <div className={cn(
-                                            "px-5 py-3 rounded-lg border flex flex-col items-center min-w-[110px] transition-colors",
-                                            timeLeft <= 3 ? "bg-warning/15 border-warning/30" : "bg-surface border-border"
-                                        )}>
-                                            <span className="text-muted-foreground text-caption font-bold uppercase tracking-wide mb-1">Prochaine map dans</span>
-                                            <span className={cn(
-                                                "font-bold text-3xl leading-none tabular-nums",
-                                                timeLeft <= 3 ? "text-warning animate-pulse" : "text-foreground"
-                                            )}>
-                                                {timeLeft}s
-                                            </span>
+                                    <div className="da-minijeux-guesser-session-actions-row">
+                                        <div className="da-minijeux-guesser-timer-chip" data-urgent={timeLeft <= 3 ? 'true' : undefined}>
+                                            <span className="da-minijeux-kicker">Prochaine map dans</span>
+                                            <strong>{timeLeft}s</strong>
                                         </div>
                                         {(activeSession.hostId === currentUserId || isSoloMode) ? (
-                                            <motion.button
-                                                whileHover={{ scale: 1.02, y: -2 }}
-                                                whileTap={{ scale: 0.98 }}
+                                            <button
+                                                type="button"
                                                 onClick={handleNextRound}
-                                                className="px-8 py-4 rounded-lg bg-success text-success-foreground font-bold uppercase text-xs  transition-all flex items-center gap-3 border-b-4 border-success"
+                                                className="da-minijeux-btn"
+                                                data-variant="ok"
                                             >
                                                 <span>Suivant</span>
-                                                <ChevronRight size={18} />
-                                            </motion.button>
+                                                <ChevronRight size={18} aria-hidden="true" />
+                                            </button>
                                         ) : (
-                                            <div className="px-5 py-4 rounded-lg bg-surface border border-border flex items-center gap-2 text-muted-foreground text-caption font-bold uppercase tracking-wider">
-                                                <Loader2 size={14} className="animate-spin text-success" />
-                                                <span>En attente de l'hôte...</span>
-                                            </div>
+                                            <span className="da-minijeux-chip">
+                                                <Loader2 size={14} className="animate-spin" aria-hidden="true" />
+                                                En attente de l&apos;hôte...
+                                            </span>
                                         )}
                                         <button
                                             type="button"
                                             onClick={handleLeaveSession}
-                                            className="px-6 py-4 rounded-lg bg-danger hover:bg-danger/90 text-danger-foreground font-bold uppercase text-xs transition-all flex items-center gap-2 active:scale-95"
+                                            className="da-minijeux-btn"
+                                            data-variant="danger"
                                             title="Quitter la partie"
                                             aria-label="Quitter la partie"
                                         >
-                                            <LogOut size={16} />
+                                            <LogOut size={16} aria-hidden="true" />
                                             <span>Quitter la partie</span>
                                         </button>
                                     </div>
                                 </div>
 
-                                <div className="flex flex-col xl:flex-row gap-6 md:gap-10 min-h-min relative z-10">
-                                    {/* Left Side: Result Analysis & Comparison */}
-                                    <div className="flex-1 flex flex-col gap-6">
+                                <div className="da-minijeux-guesser-result-grid">
+                                    <div className="flex min-w-0 flex-col gap-3">
                                         {guessResult && (
                                             <>
-                                                <div className="p-4 sm:p-6 rounded-lg sm:rounded-lg bg-surface border border-border flex flex-col sm:flex-row sm:items-center gap-4 sm:justify-between overflow-hidden relative group shrink-0">
-                                                    <div className="flex items-center gap-4 sm:gap-6 relative z-10">
-                                                        <div className="w-12 h-12 sm:w-16 sm:h-16 rounded-xl sm:rounded-lg bg-success/10 flex items-center justify-center border border-success/20 shrink-0">
-                                                            <Target className="text-success w-6 h-6 sm:w-8 sm:h-8" />
-                                                        </div>
-                                                        <div>
-                                                            <div className="text-success/80 text-caption sm:text-caption font-bold uppercase tracking-[0.2em] mb-1 ">Score Précision</div>
-                                                            <div className="text-foreground font-bold text-3xl sm:text-4xl  flex items-baseline gap-2 sm:gap-3">
-                                                                {Math.round(guessResult.distance)} Maps
-                                                                <span className="text-success/40 text-caption sm:text-body font-bold uppercase tracking-wide break-words leading-tight">de distance</span>
-                                                            </div>
-                                                        </div>
+                                                <div className="da-minijeux-guesser-result-score">
+                                                    <div className="flex min-w-0 flex-wrap items-center gap-3">
+                                                        <span className="da-minijeux-guesser-session-icon">
+                                                            <Target size={18} aria-hidden="true" />
+                                                        </span>
+                                                        <span className="min-w-0">
+                                                            <span className="da-minijeux-kicker block">Score Précision</span>
+                                                            <strong>{Math.round(guessResult.distance)} Maps</strong>
+                                                            <span className="da-minijeux-muted"> de distance</span>
+                                                        </span>
                                                     </div>
-
-                                                    {/* Points gagnés au round */}
-                                                    <div className="flex flex-col sm:items-end justify-center shrink-0 border-t sm:border-t-0 sm:border-l border-border pt-3 sm:pt-0 sm:pl-6">
-                                                        <div className="text-muted-foreground text-caption font-bold uppercase tracking-wide ">Gain du Round</div>
-                                                        <div className="text-success font-bold text-2xl sm:text-3xl  flex items-baseline gap-1.5">
-                                                            +{(guessResult.guess?.score || 0).toLocaleString()}
-                                                            <span className="text-caption text-success/60 font-bold uppercase">pts</span>
-                                                        </div>
+                                                    <div className="flex flex-col sm:items-end">
+                                                        <span className="da-minijeux-kicker">Gain du Round</span>
+                                                        <strong>+{(guessResult.guess?.score || 0).toLocaleString()} <small className="da-minijeux-kicker">pts</small></strong>
                                                     </div>
                                                 </div>
 
-                                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6 shrink-0">
+                                                <div className="da-minijeux-guesser-result-cards">
                                                     {/* Your Choice */}
-                                                    <div className="flex flex-col gap-2 sm:gap-3 h-full">
-                                                        <div className="flex items-center justify-between px-2">
-                                                            <div className="text-caption font-bold text-muted-foreground uppercase tracking-[0.2em]  flex items-center gap-2">
-                                                                <div className="w-1.5 h-1.5 rounded-full bg-success" />
-                                                                Ton Choix
-                                                            </div>
+                                                    <div className="da-minijeux-guesser-result-card">
+                                                        <div className="da-minijeux-guesser-result-card-head">
+                                                            <span className="da-minijeux-kicker">Ton Choix</span>
                                                             {(() => {
                                                                 const me = activeSession.participants?.find((p: any) =>
                                                                     String(p.userId) === String(currentUserId) ||
@@ -2628,7 +2582,7 @@ export default function InteractiveMapV2({
                                                                     const sa = subAreasById.get(mObj?.subAreaId);
                                                                     const saName = sa ? (typeof sa.name === 'string' ? sa.name : sa.name?.fr || sa.name?.en || "") : "";
                                                                     return (
-                                                                        <span className="text-caption font-bold text-success/70 uppercase tracking-wide  truncate max-w-[150px]">
+                                                                        <span className="da-minijeux-chip">
                                                                             {saName ? `${saName} · ` : ""} [{mObj?.x || 0}, {mObj?.y || 0}]
                                                                         </span>
                                                                     );
@@ -2636,7 +2590,7 @@ export default function InteractiveMapV2({
                                                                 return null;
                                                             })()}
                                                         </div>
-                                                        <div className="flex-1 min-h-[120px] sm:min-h-[200px] bg-surface rounded-lg sm:rounded-lg border border-border overflow-hidden  relative group">
+                                                        <div className="da-minijeux-guesser-result-image">
                                                             {(() => {
                                                                 const me = activeSession.participants?.find((p: any) =>
                                                                     String(p.userId) === String(currentUserId) ||
@@ -2646,12 +2600,9 @@ export default function InteractiveMapV2({
                                                                 const mId = bestGuess?.mapId;
 
                                                                 if (mId) {
-                                                                    // #182 fix: si la map cliquée est souterraine (outdoor=false),
-                                                                    // on cherche une map outdoor aux mêmes coordonnées pour l'image HD
                                                                     const mObj = allMapsById.get(Number(mId));
                                                                     let displayMapId = Number(mId);
                                                                     if (mObj && !mObj.outdoor) {
-                                                                        // Cherche une map outdoor à la même position (x, y, worldMap)
                                                                         for (const [id, m] of allMapsById) {
                                                                             if (m.outdoor && m.x === mObj.x && m.y === mObj.y && m.worldMap === mObj.worldMap) {
                                                                                 displayMapId = id;
@@ -2661,69 +2612,50 @@ export default function InteractiveMapV2({
                                                                     }
                                                                     return <img
                                                                         src={`/game-data/hd_maps/${displayMapId}.webp`}
-                                                                        className="w-full h-full object-cover transition-transform group- duration-300"
                                                                         alt="Ton choix"
+                                                                        loading="lazy"
+                                                                        decoding="async"
                                                                         onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }}
                                                                     />;
-                                                                } else if (bestGuess) {
+                                                                }
+                                                                if (bestGuess) {
                                                                     return (
-                                                                        <div className="w-full h-full flex items-center justify-center flex-col gap-4 bg-background/50">
-                                                                            <div className="w-12 h-12 rounded-full border-2 border-success/20 flex items-center justify-center">
-                                                                                <MapIcon className="text-success/50" size={24} />
-                                                                            </div>
-                                                                            <div className="text-center">
-                                                                                <span className="text-caption uppercase font-bold  tracking-wide text-success/50">Position Validée</span>
-                                                                                <p className="text-caption font-mono text-muted-foreground mt-1">[{bestGuess.x}, {bestGuess.y}]</p>
-                                                                            </div>
-                                                                        </div>
-                                                                    );
-                                                                } else {
-                                                                    return (
-                                                                        <div className="w-full h-full flex items-center justify-center flex-col gap-4 text-foreground/10">
-                                                                            <div className="w-12 h-12 rounded-full border-2 border-dashed border-border flex items-center justify-center">
-                                                                                <div className="w-2 h-2 rounded-full bg-surface" />
-                                                                            </div>
-                                                                            <span className="text-caption uppercase font-bold  tracking-wide">Aucune décision prise</span>
+                                                                        <div className="flex flex-col items-center gap-2 p-4 text-center">
+                                                                            <MapIcon size={24} aria-hidden="true" />
+                                                                            <span className="da-minijeux-kicker">Position validée</span>
+                                                                            <span className="da-minijeux-muted">[{bestGuess.x}, {bestGuess.y}]</span>
                                                                         </div>
                                                                     );
                                                                 }
+                                                                return (
+                                                                    <div className="flex flex-col items-center gap-2 p-4 text-center">
+                                                                        <span className="da-minijeux-kicker">Aucune décision prise</span>
+                                                                    </div>
+                                                                );
                                                             })()}
-                                                            <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-background/60 to-transparent pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity" />
                                                         </div>
                                                     </div>
 
                                                     {/* Solution */}
-                                                    <div className="flex flex-col gap-3 h-full">
-                                                        <div className="flex items-center justify-between px-2">
-                                                            <div className="text-caption font-bold text-danger/60 uppercase tracking-[0.2em]  flex items-center gap-2">
-                                                                <div className="w-1.5 h-1.5 rounded-full bg-danger " />
-                                                                La Solution
-                                                            </div>
-                                                            <div className="flex items-center gap-2">
+                                                    <div className="da-minijeux-guesser-result-card">
+                                                        <div className="da-minijeux-guesser-result-card-head">
+                                                            <span className="da-minijeux-kicker">La Solution</span>
+                                                            <span className="da-minijeux-chip" data-tone="warn">
                                                                 {(() => {
                                                                     const cRound = activeSession.currentRound || 1;
                                                                     const tId = activeSession.currentMapId || (activeSession.targetMapIds && activeSession.targetMapIds[cRound - 1]);
                                                                     const targetMapObj = allMapsById.get(Number(tId));
                                                                     const subArea = targetMapObj ? subAreasById.get(targetMapObj.subAreaId) : null;
                                                                     const subAreaName = subArea ? (typeof subArea.name === 'string' ? subArea.name : subArea.name?.fr || subArea.name?.en || "") : "Zone Inconnue";
-                                                                    
-                                                                    return (
-                                                                        <>
-                                                                            <span className="text-caption font-bold text-danger uppercase tracking-wide  bg-danger/10 px-2 py-0.5 rounded-md border border-danger/20">
-                                                                                [{targetMapObj?.x || 0}, {targetMapObj?.y || 0}]
-                                                                            </span>
-                                                                            <span className="text-caption font-bold text-danger/60 uppercase tracking-wide ">
-                                                                                {subAreaName}
-                                                                            </span>
-                                                                        </>
-                                                                    );
+                                                                    return <>[{targetMapObj?.x || 0}, {targetMapObj?.y || 0}] · {subAreaName}</>;
                                                                 })()}
-                                                            </div>
+                                                            </span>
                                                         </div>
-                                                        <div className="flex-1 min-h-[120px] sm:min-h-[200px] bg-surface rounded-lg sm:rounded-lg border border-danger/20 overflow-hidden  relative group ring-1 ring-danger/10">
+                                                        <div className="da-minijeux-guesser-result-image" data-tone="target">
                                                             {activeSession.state !== 'IN_PROGRESS' ? (
                                                                 <>
                                                                     <button
+                                                                        type="button"
                                                                         onClick={() => {
                                                                             const cRound = activeSession.currentRound || 1;
                                                                             const mId = activeSession.currentMapId || (activeSession.targetMapIds && activeSession.targetMapIds[cRound - 1]);
@@ -2738,28 +2670,25 @@ export default function InteractiveMapV2({
                                                                                 toast.success("Carte signalée !");
                                                                             }
                                                                         }}
-                                                                        className="absolute top-4 right-4 z-[500] flex items-center gap-2 px-4 py-2 rounded-xl bg-danger hover:bg-danger text-danger-foreground font-bold uppercase tracking-wide  text-caption border border-danger/50  transition-all active:scale-95 group"
+                                                                        className="da-minijeux-btn absolute top-2 right-2 z-[500]"
+                                                                        data-variant="danger"
                                                                     >
-                                                                        <Flag size={12} className="group-hover:rotate-12 transition-transform" />
+                                                                        <Flag size={12} aria-hidden="true" />
                                                                         Signaler cette Map
                                                                     </button>
                                                                     <img
                                                                         src={`/game-data/hd_maps/${targetMapId}.webp`}
-                                                                        className="w-full h-full object-cover transition-transform group- duration-300"
                                                                         alt="Solution"
+                                                                        loading="lazy"
+                                                                        decoding="async"
                                                                     />
-                                                                    <div className="absolute inset-0 bg-danger/5 pointer-events-none" />
-                                                                    <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-danger/40 to-transparent pointer-events-none" />
-                                                                    {/* Watermark mask for solution preview */}
-                                                                    <div className="absolute bottom-0 right-0 w-28 h-10 bg-gradient-to-tl from-background/95 via-background/60 to-transparent rounded-br-2xl pointer-events-none z-10" />
                                                                 </>
                                                             ) : (
-                                                                <div className="w-full h-full flex flex-col items-center justify-center gap-4 bg-background/50  px-6">
-                                                                    <div className="w-12 h-12 border-4 border-danger/20 border-t-danger rounded-full animate-spin" />
-                                                                    <p className="text-danger/50 text-caption font-bold uppercase  tracking-wide text-center">
-                                                                        Analyse en cours...<br />
-                                                                        La solution sera révélée dès que tout le monde aura joué.
-                                                                    </p>
+                                                                <div className="flex flex-col items-center gap-2 p-4 text-center">
+                                                                    <Loader2 size={22} className="animate-spin" aria-hidden="true" />
+                                                                    <span className="da-minijeux-kicker">
+                                                                        Analyse en cours... La solution sera révélée dès que tout le monde aura joué.
+                                                                    </span>
                                                                 </div>
                                                             )}
                                                         </div>
@@ -2769,138 +2698,107 @@ export default function InteractiveMapV2({
                                         )}
                                     </div>
 
-                                    {/* Right Side: Leaderboard & Geographic Analysis */}
-                                    <div className="w-full lg:w-[450px] xl:w-[550px] flex flex-col pt-2 lg:pt-0 gap-6">
-                                        {(() => {
-                                            const currentRound = activeSession.currentRound || 1;
-                                            const targetId = activeSession.currentMapId || (activeSession.targetMapIds && activeSession.targetMapIds[currentRound - 1]);
-                                            const targetMap = allMapsById.get(Number(targetId));
-                                            const targetWorldId = targetMap?.worldMap || 1;
-                                            const targetWorld = worldMap.worlds?.find(w => w.id === targetWorldId);
-                                            const worldMaps = worldMap.maps?.filter(m => m.worldMap === targetWorldId) || [];
-                                            
-                                            // Get me for the personal line drawing
-                                            const me = activeSession.participants?.find((p: any) => String(p.userId) === String(currentUserId));
-                                            const myGuess = guessResult?.guess || me?.lastGuess;
-
-                                            return (
-                                                <div className="h-[350px] xl:h-[450px] shrink-0 bg-surface rounded-lg border border-border overflow-hidden relative group ">
-                                                    {targetWorld && (
-                                                        <LeafletMapCore
-                                                            activeWorld={targetWorld}
-                                                            selectedWorldId={targetWorldId}
-                                                            activeMaps={worldMaps}
-                                                            mapsByCoords={new Map()} 
-                                                            subAreasById={subAreasById}
-                                                            dungeonsByMapId={dungeonsByMapId}
-                                                            groupedDungeons={[]}
-                                                            showDebugGrid={false}
-                                                            showGameOverlays={true}
-                                                            selectedPosition={null}
-                                                            setSelectedPosition={() => {}}
-                                                            setSelectedDungeon={() => {}}
-                                                            isMiniMap={true}
-                                                            guessResult={{ 
-                                                                target: targetMap,
-                                                                guess: myGuess
-                                                            }}
-                                                            participants={activeSession.participants}
-                                                            currentUserId={currentUserId}
-                                                            isSpectator={true}
-                                                            hideUI={true}
-                                                            interactive={true}
-                                                        />
-                                                    )}
-                                                    
-                                                    {/* Legend Overlay for the map */}
-                                                    <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-background/60 to-transparent pointer-events-none" />
-                                                    <div className="absolute top-4 left-4 z-[1000] flex items-center gap-2 px-3 py-1.5 bg-background/60  rounded-xl border border-border">
-                                                        <div className="w-1.5 h-1.5 rounded-full bg-success animate-pulse" />
-                                                        <span className="text-caption font-bold text-muted-foreground uppercase  tracking-wide">Analyse Géographique</span>
-                                                    </div>
-                                                    
-                                                    <div className="absolute bottom-4 left-4 z-[1000] flex items-center gap-3">
-                                                        <div className="flex items-center gap-1.5">
-                                                            <div className="w-2 h-2 rounded-full bg-danger" />
-                                                            <span className="text-caption font-bold text-muted-foreground uppercase ">Solution</span>
-                                                        </div>
-                                                        <div className="flex items-center gap-1.5">
-                                                            <div className="w-2 h-2 rounded-full bg-success" />
-                                                            <span className="text-caption font-bold text-muted-foreground uppercase ">Ton Choix</span>
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                            );
-                                        })()}
-
-                                        <div className="flex flex-col flex-1 min-h-0 bg-surface border border-border rounded-xl p-4">
-                                            <div className="flex items-center justify-between mb-5 px-4 shrink-0">
-                                                <div className="text-muted-foreground text-caption font-bold uppercase tracking-wide ">Classement Round</div>
-                                                <div className="px-3 py-1 bg-elevated rounded-lg text-muted-foreground text-caption font-bold  tracking-wide">
-                                                    {activeSession.participants?.filter((p: any) => !p.isSpectator).length} / 8 JOUEURS
-                                                </div>
-                                            </div>
-
-                                            <div className="flex-1 space-y-3 overflow-y-auto pr-2 custom-scrollbar">
-                                            {activeSession.participants?.filter((p: any) => !p.isSpectator).sort((a: any, b: any) => (b.lastGuess?.score || 0) - (a.lastGuess?.score || 0)).map((p: any, i: number) => {
-                                                const dist = p.lastGuess?.distance ? Math.round(p.lastGuess.distance) : null;
-                                                const isMe = p.userId === currentUserId;
+                                    {/* Right Side: Map & Leaderboard */}
+                                    <div className="flex min-w-0 flex-col gap-3">
+                                        <div className="da-minijeux-guesser-map-panel h-[260px] sm:h-[330px]">
+                                            {(() => {
+                                                const currentRound = activeSession.currentRound || 1;
+                                                const targetId = activeSession.currentMapId || (activeSession.targetMapIds && activeSession.targetMapIds[currentRound - 1]);
+                                                const targetMap = allMapsById.get(Number(targetId));
+                                                const targetWorldId = targetMap?.worldMap || 1;
+                                                const targetWorld = worldMap.worlds?.find(w => w.id === targetWorldId);
+                                                const worldMaps = worldMap.maps?.filter(m => m.worldMap === targetWorldId) || [];
+                                                const me = activeSession.participants?.find((p: any) => String(p.userId) === String(currentUserId));
+                                                const myGuess = guessResult?.guess || me?.lastGuess;
+                                                if (!targetWorld) return null;
                                                 return (
-                                                    <motion.div
-                                                        initial={{ opacity: 0, x: 20 }}
-                                                        animate={{ opacity: 1, x: 0 }}
-                                                        transition={{ delay: i * 0.05 }}
-                                                        key={p.userId}
-                                                        className={`flex items-center justify-between p-4 rounded-xl border transition-all ${isMe ? 'bg-success/10 border-success/30 ' : 'bg-surface border-border hover:bg-surface'}`}
-                                                    >
-                                                        <div className="flex items-center gap-4">
-                                                            <div className="relative shrink-0">
-                                                                <div className="w-12 h-12 rounded-lg bg-surface border border-border flex items-center justify-center overflow-hidden">
-                                                                    <MemberAvatar
-                                                                        src={p.userAvatar}
-                                                                        name={p.userName}
-                                                                        fallbackClassName="bg-elevated text-foreground/10 font-bold text-caption uppercase"
-                                                                    />
-                                                                </div>
-                                                                <div className={`absolute -top-1.5 -left-1.5 w-6 h-6 rounded-lg flex items-center justify-center text-caption font-bold   z-10 ${i === 0 ? 'bg-warning text-warning-foreground ' : i === 1 ? 'bg-surface text-warning-foreground' : i === 2 ? 'bg-warning text-warning-foreground' : 'bg-surface text-warning-foreground/40'}`}>
-                                                                    {i + 1}
-                                                                </div>
-                                                            </div>
-
-                                                            <div className="flex flex-col min-w-0">
-                                                                <span className={`text-xs font-bold uppercase tracking-tight  truncate max-w-[120px] ${isMe ? 'text-success' : 'text-foreground/80'}`}>
-                                                                    {p.userName}
-                                                                </span>
-                                                                <div className="flex items-center gap-2">
-                                                                    {dist !== null ? (
-                                                                        <span className="text-caption font-bold text-warning  leading-none">{dist} <span className="text-caption opacity-40 uppercase">Maps</span></span>
-                                                                    ) : (
-                                                                        <span className="text-caption font-bold text-foreground/10 uppercase tracking-wide ">Absent</span>
-                                                                    )}
-                                                                </div>
-                                                            </div>
-                                                        </div>
-
-                                                        <div className="flex flex-col items-end gap-0.5">
-                                                            <div className="flex items-center gap-2">
-                                                                <span className={`font-bold text-2xl  leading-none ${isMe ? 'text-success' : 'text-foreground'} ${(p.lastGuess?.score || 0) > 4000 ? 'text-warning ' : ''}`}>
-                                                                    +{p.lastGuess?.score || 0}
-                                                                </span>
-                                                                {i === 0 && <img src="/assets/dofus/game-icons/crown.png" alt="1er" className="w-3.5 h-3.5 object-contain" />}
-                                                            </div>
-                                                            {p.lastGuess?.mapId && (
-                                                                <span className="text-caption font-bold text-muted-foreground uppercase tracking-[0.1em]  truncate max-w-[90px]">
-                                                                    {subAreasById.get(allMapsById.get(p.lastGuess.mapId)?.subAreaId)?.name?.fr || "Zone Cache"}
-                                                                </span>
-                                                            )}
-                                                        </div>
-                                                    </motion.div>
+                                                    <LeafletMapCore
+                                                        activeWorld={targetWorld}
+                                                        selectedWorldId={targetWorldId}
+                                                        activeMaps={worldMaps}
+                                                        mapsByCoords={new Map()}
+                                                        subAreasById={subAreasById}
+                                                        dungeonsByMapId={dungeonsByMapId}
+                                                        groupedDungeons={[]}
+                                                        showDebugGrid={false}
+                                                        showGameOverlays={true}
+                                                        selectedPosition={null}
+                                                        setSelectedPosition={() => {}}
+                                                        setSelectedDungeon={() => {}}
+                                                        isMiniMap={true}
+                                                        guessResult={{
+                                                            target: targetMap,
+                                                            guess: myGuess
+                                                        }}
+                                                        participants={activeSession.participants}
+                                                        currentUserId={currentUserId}
+                                                        isSpectator={true}
+                                                        hideUI={true}
+                                                        interactive={true}
+                                                    />
                                                 );
-                                            })}
+                                            })()}
+                                            <span className="da-minijeux-chip absolute top-2 left-2 z-[1000]">
+                                                Analyse Géographique
+                                            </span>
+                                            <div className="absolute bottom-2 left-2 z-[1000] flex flex-wrap items-center gap-2">
+                                                <span className="da-minijeux-chip">
+                                                    <span className="inline-block h-2 w-2 rounded-sm" style={{ background: 'var(--da-warn)' }} />
+                                                    Solution
+                                                </span>
+                                                <span className="da-minijeux-chip">
+                                                    <span className="inline-block h-2 w-2 rounded-sm" style={{ background: 'var(--da-ok)' }} />
+                                                    Ton Choix
+                                                </span>
+                                            </div>
+                                        </div>
+
+                                        <div className="da-minijeux-guesser-result-panel">
+                                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                                <span className="da-minijeux-kicker">Classement Round</span>
+                                                <span className="da-minijeux-chip">
+                                                    {activeSession.participants?.filter((p: any) => !p.isSpectator).length} / 8 joueurs
+                                                </span>
+                                            </div>
+                                            <ul className="da-minijeux-guesser-leaderboard" aria-label="Classement du round">
+                                                {activeSession.participants?.filter((p: any) => !p.isSpectator).sort((a: any, b: any) => (b.lastGuess?.score || 0) - (a.lastGuess?.score || 0)).map((p: any, i: number) => {
+                                                    const dist = p.lastGuess?.distance ? Math.round(p.lastGuess.distance) : null;
+                                                    const isMe = p.userId === currentUserId;
+                                                    return (
+                                                        <li
+                                                            key={p.userId}
+                                                            className="da-minijeux-guesser-leaderboard-row"
+                                                            data-me={isMe ? 'true' : 'false'}
+                                                            data-rank={i + 1 <= 3 ? String(i + 1) : undefined}
+                                                        >
+                                                            <span className="da-minijeux-guesser-leaderboard-rank">{i + 1}</span>
+                                                            <span className="da-minijeux-guesser-lobby-avatar">
+                                                                <MemberAvatar
+                                                                    src={p.userAvatar}
+                                                                    name={p.userName}
+                                                                    alt=""
+                                                                    fallbackClassName="da-minijeux-guesser-lobby-avatar-fallback"
+                                                                />
+                                                            </span>
+                                                            <span className="da-minijeux-guesser-leaderboard-name">
+                                                                {p.userName}
+                                                                <span className="da-minijeux-kicker block">
+                                                                    {dist !== null ? `${dist} Maps` : 'Absent'}
+                                                                    {p.lastGuess?.mapId
+                                                                        ? ` · ${subAreasById.get(allMapsById.get(p.lastGuess.mapId)?.subAreaId)?.name?.fr || "Zone cachée"}`
+                                                                        : ""}
+                                                                </span>
+                                                            </span>
+                                                            <span className="da-minijeux-guesser-leaderboard-score">
+                                                                +{p.lastGuess?.score || 0}
+                                                            </span>
+                                                        </li>
+                                                    );
+                                                })}
+                                            </ul>
                                         </div>
                                     </div>
                                 </div>
-                            </div>
                             </motion.div>
                         </motion.div>
                     )}
@@ -2913,63 +2811,74 @@ export default function InteractiveMapV2({
                             initial={{ opacity: 0 }}
                             animate={{ opacity: 1 }}
                             exit={{ opacity: 0 }}
-                            className="absolute inset-0 z-[2000] bg-background/90  flex items-center justify-center p-4 md:p-8 overflow-y-auto"
+                            style={{ zIndex: 2000 }}
+                            className="da-minijeux-guesser-session-overlay"
                         >
                             <motion.div
-                                initial={{ scale: 0.9, y: 20 }}
+                                initial={{ scale: 0.95, y: 20 }}
                                 animate={{ scale: 1, y: 0 }}
-                                className="max-w-2xl w-full bg-elevated border border-border rounded-xl md:rounded-lg p-6 md:p-12  flex flex-col items-center my-auto"
+                                className="da-minijeux-guesser-session-panel items-center text-center"
+                                data-narrow="true"
                             >
-                                <div className="w-16 h-16 md:w-24 md:h-24 rounded-lg md:rounded-lg bg-info/5 flex items-center justify-center mb-4 md:mb-8 shrink-0">
-                                    <img src="/assets/dofus/game-icons/trophy-1.png" alt="Partie terminée" className="w-10 h-10 md:w-14 md:h-14 object-contain" />
+                                <div className="da-minijeux-guesser-session-icon">
+                                    <Trophy size={22} aria-hidden="true" />
+                                </div>
+                                <div>
+                                    <p className="da-minijeux-kicker">Stats Globales SigilGuesser</p>
+                                    <h2 className="da-minijeux-guesser-session-title">Partie Terminée</h2>
                                 </div>
 
-                                <h2 className="text-foreground font-bold text-2xl md:text-5xl uppercase  tracking-tighter mb-2 text-center">Partie Terminée</h2>
-                                <p className="text-muted-foreground font-bold uppercase tracking-wide text-caption md:text-caption mb-6 md:mb-12 ">Stats Globales SigilGuesser</p>
-
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-8 w-full mb-6 md:mb-12">
-                                    <div className="p-4 md:p-8 rounded-lg md:rounded-lg bg-info/5 border border-info/10 flex flex-col items-center">
-                                        <span className="text-info text-caption md:text-caption font-bold uppercase tracking-wide mb-1 md:mb-2">Score Total</span>
-                                        <span className="text-foreground font-bold text-2xl md:text-4xl  tracking-tight">{score}</span>
+                                <div className="da-minijeux-guesser-summary-stats w-full">
+                                    <div className="da-minijeux-guesser-summary-stat">
+                                        <span className="da-minijeux-kicker">Score Total</span>
+                                        <strong>{score}</strong>
                                     </div>
-                                    <div className="p-4 md:p-8 rounded-lg md:rounded-lg bg-success/5 border border-success/10 flex flex-col items-center">
-                                        <span className="text-success text-caption md:text-caption font-bold uppercase tracking-wide mb-1 md:mb-2">Résultat</span>
-                                        <span className="text-foreground font-bold text-2xl md:text-4xl  tracking-tight">Fin</span>
+                                    <div className="da-minijeux-guesser-summary-stat">
+                                        <span className="da-minijeux-kicker">Résultat</span>
+                                        <strong>Fin</strong>
                                     </div>
                                 </div>
 
-                                <div className="w-full space-y-3 mb-12 max-h-60 overflow-y-auto pr-2 scrollbar-hide">
+                                <ul className="da-minijeux-guesser-leaderboard w-full max-h-60 overflow-y-auto" aria-label="Classement final">
                                     {activeSession.participants?.filter((p: any) => !p.isSpectator).sort((a: any, b: any) => b.score - a.score).map((p: any, i: number) => (
-                                        <div key={p.userId} className={`flex items-center gap-4 p-4 rounded-lg border ${p.userId === currentUserId ? 'bg-info/10 border-info/30' : 'bg-surface border-border'}`}>
-                                            <div className={`w-8 h-8 rounded-lg flex items-center justify-center font-bold  ${i === 0 ? 'bg-warning text-warning-foreground' : i === 1 ? 'bg-surface text-warning-foreground' : i === 2 ? 'bg-warning text-warning-foreground' : 'bg-surface text-warning-foreground/40'}`}>
-                                                {i + 1}
-                                            </div>
-                                            <div className="w-10 h-10 rounded-xl bg-surface border border-border flex items-center justify-center overflow-hidden">
+                                        <li
+                                            key={p.userId}
+                                            className="da-minijeux-guesser-leaderboard-row"
+                                            data-me={p.userId === currentUserId ? 'true' : 'false'}
+                                            data-rank={i + 1 <= 3 ? String(i + 1) : undefined}
+                                        >
+                                            <span className="da-minijeux-guesser-leaderboard-rank">{i + 1}</span>
+                                            <span className="da-minijeux-guesser-lobby-avatar">
                                                 <MemberAvatar
                                                     src={p.userAvatar}
                                                     name={p.userName}
-                                                    fallbackClassName="text-muted-foreground font-bold text-xs"
+                                                    alt=""
+                                                    fallbackClassName="da-minijeux-guesser-lobby-avatar-fallback"
                                                 />
-                                            </div>
-                                            <div className="flex flex-col">
-                                                <span className="text-foreground font-bold text-xs uppercase ">{p.userName}</span>
-                                            </div>
-                                            <div className="ml-auto text-foreground font-bold ">{p.score} <span className="text-caption text-muted-foreground font-normal">pts</span> </div>
-                                        </div>
+                                            </span>
+                                            <span className="da-minijeux-guesser-leaderboard-name">{p.userName}</span>
+                                            <span className="da-minijeux-guesser-leaderboard-score">{p.score} pts</span>
+                                        </li>
                                     ))}
-                                </div>
+                                </ul>
 
-                                <div className="flex gap-4">
+                                <div className="da-minijeux-guesser-summary-actions">
                                     <button
+                                        type="button"
                                         onClick={handleReplay}
-                                        className="px-10 py-5 rounded-lg bg-success text-success-foreground font-bold uppercase text-sm    hover:scale-[1.05] transition-all active:scale-[0.98] flex items-center gap-2"
+                                        className="da-minijeux-btn"
+                                        data-variant="ok"
                                     >
-                                        <RotateCcw size={18} />
+                                        <RotateCcw size={18} aria-hidden="true" />
                                         Rejouer
                                     </button>
                                     <button
+                                        type="button"
                                         onClick={handleLeaveSession}
-                                        className="px-10 py-5 rounded-lg bg-info text-info-foreground font-bold uppercase text-sm    hover:scale-[1.05] transition-all active:scale-[0.98]"
+                                        className="da-minijeux-btn"
+                                        data-variant="ghost"
+                                        title="Quitter la partie"
+                                        aria-label="Quitter la partie"
                                     >
                                         Retour au Menu
                                     </button>
@@ -3292,32 +3201,47 @@ export default function InteractiveMapV2({
                                                 <p className="da-minijeux-arena-kicker">Chargement du Panthéon...</p>
                                             </div>
                                         ) : ladder.length > 0 ? (
-                                            ladder.map((entry, index) => (
-                                                <div
-                                                    key={entry.userId || entry.id}
-                                                    className="da-minijeux-arena-ladder-row"
-                                                    data-first={index === 0 ? 'true' : 'false'}
-                                                >
-                                                    <div className="flex min-w-0 items-center gap-3">
-                                                        <span className="da-minijeux-arena-rank">
+                                            ladder.map((entry, index) => {
+                                                const rank = index + 1;
+                                                const role = ARENA_GAMES.find((game) => game.id === ladderGame)?.ladderRole ?? "";
+                                                return (
+                                                    <div
+                                                        key={`${entry.userId || entry.id || entry.userName || 'rang'}-${index}`}
+                                                        className="da-minijeux-arena-ladder-row"
+                                                        data-first={index === 0 ? 'true' : 'false'}
+                                                        data-rank={rank <= 3 ? String(rank) : undefined}
+                                                    >
+                                                        <span
+                                                            className="da-minijeux-arena-rank"
+                                                            data-rank={rank <= 3 ? String(rank) : undefined}
+                                                            aria-label={`Rang ${rank}`}
+                                                        >
                                                             {index === 0 ? (
-                                                                <img src="/assets/dofus/game-icons/crown.png" alt="1er" loading="lazy" decoding="async" />
+                                                                <img src="/assets/dofus/game-icons/crown.png" alt="" loading="lazy" decoding="async" />
+                                                            ) : index < 3 ? (
+                                                                <Medal size={15} aria-hidden="true" />
                                                             ) : (
-                                                                index + 1
+                                                                rank
                                                             )}
+                                                        </span>
+                                                        <span className="da-minijeux-arena-avatar">
+                                                            <MemberAvatar
+                                                                src={entry.userAvatar}
+                                                                name={entry.userName}
+                                                                alt=""
+                                                                fallbackClassName="da-minijeux-arena-avatar-fallback"
+                                                            />
                                                         </span>
                                                         <div className="min-w-0">
                                                             <span className="da-minijeux-arena-ladder-name">{entry.userName}</span>
-                                                            <span className="da-minijeux-arena-ladder-sub">
-                                                                {ARENA_GAMES.find((game) => game.id === ladderGame)?.ladderRole ?? ""}
-                                                            </span>
+                                                            <span className="da-minijeux-arena-ladder-sub">{role}</span>
                                                         </div>
+                                                        <span className="da-minijeux-arena-ladder-score">
+                                                            {entry.bestScore || 0} pts
+                                                        </span>
                                                     </div>
-                                                    <span className="da-minijeux-arena-ladder-score">
-                                                        {entry.bestScore || 0} pts
-                                                    </span>
-                                                </div>
-                                            ))
+                                                );
+                                            })
                                         ) : (
                                             <div className="da-minijeux-arena-ladder-empty">
                                                 <Trophy size={36} aria-hidden="true" />
@@ -3336,246 +3260,20 @@ export default function InteractiveMapV2({
 
                 {/* --- ACTIVE SESSION LOBBY --- */}
                 {activeSession && activeTab === 'games' && gamePhase === 'idle' && (
-                    <div className="absolute inset-0 z-[950] bg-background/80  flex items-center justify-center p-4 md:p-6 overflow-hidden">
-                        <motion.div
-                            initial={{ opacity: 0, scale: 0.95 }}
-                            animate={{ opacity: 1, scale: 1 }}
-                            className="max-w-6xl w-full h-full md:max-h-full md:aspect-video bg-elevated border border-border rounded-lg md:rounded-lg flex flex-col md:flex-row  overflow-hidden relative"
-                        >
-                            {/* Lobby Sidebar */}
-                            <div className="w-full md:w-80 h-1/2 md:h-full border-b md:border-b-0 md:border-r border-border p-6 md:p-10 bg-background/40 flex flex-col justify-between relative shrink-0">
-                                <div className="absolute top-0 left-0 w-full h-full bg-gradient-to-b from-success/5 to-transparent pointer-events-none" />
-                                <div className="relative z-10">
-                                    <div className="flex items-center gap-3 mb-8">
-                                        <div className="w-3 h-3 rounded-full bg-success " />
-                                        <h2 className="text-foreground font-bold text-3xl uppercase  leading-none tracking-tight">Salon</h2>
-                                    </div>
-
-                                    {!isSoloMode && (
-                                        <div className="mb-8">
-                                            <span className="text-muted-foreground text-caption font-bold uppercase tracking-[0.2em] block mb-3 pl-1">Invitation</span>
-                                            <button
-                                                onClick={() => {
-                                                    const url = buildGuesserRoomShareUrl(window.location.origin, guildId, activeSession.id);
-                                                    navigator.clipboard.writeText(url);
-                                                    toast.success("Lien copié !");
-                                                }}
-                                                className="group flex items-center gap-3 px-5 py-4 rounded-lg bg-surface border border-border hover:bg-elevated hover:border-success/30 transition-all w-full"
-                                            >
-                                                <Copy size={14} className="text-success" />
-                                                <span className="text-muted-foreground font-bold text-caption uppercase truncate">Copié le lien</span>
-                                            </button>
-                                        </div>
-                                    )}
-
-                                    <div className="space-y-6 flex-1 overflow-y-auto pr-2 custom-scrollbar">
-                                        <div className="flex flex-wrap gap-2">
-                                            <div className="px-4 py-2 bg-success/10 border border-success/20 rounded-xl text-success text-caption font-bold uppercase ">
-                                                {isSoloMode ? "Mode Solo" : `${activeSession.participants?.filter((p: any) => !p.isSpectator).length || 0} / 8 Joueurs`}
-                                            </div>
-                                            <div className="px-4 py-2 bg-info/10 border border-info/20 rounded-xl text-info text-caption font-bold uppercase  flex items-center gap-2">
-                                                {(activeSession.gameMode === 'SPECIAL') ? 'Mode Spécial' : 'Mode Normal'}
-                                                {(activeSession.gameMode === 'SPECIAL') && <Clock size={10} className="text-info" />}
-                                            </div>
-                                        </div>
-                                        {activeSession.hostId === currentUserId && (
-                                            <div className="space-y-6">
-                                                <div className="pt-6 border-t border-border">
-                                                    <span className="text-muted-foreground text-caption font-bold uppercase tracking-[0.2em] block mb-4 pl-1">Rounds</span>
-                                                    <div className="grid grid-cols-4 gap-2">
-                                                        {[3, 5, 10, 20].map(r => (
-                                                            <button
-                                                                key={r}
-                                                                onClick={(e) => {
-                                                                    e.stopPropagation();
-                                                                    socket?.emit("geoguesser:room:settings", { maxRounds: r });
-                                                                    setActiveSession({ ...activeSession, maxRounds: r });
-                                                                }}
-                                                                className={`py-2 rounded-xl text-caption font-bold transition-colors ${activeSession.maxRounds === r ? 'bg-success text-success-foreground' : 'bg-surface text-foreground/70 hover:bg-elevated'}`}
-                                                            >
-                                                                {r}
-                                                            </button>
-                                                        ))}
-                                                    </div>
-                                                </div>
-                                                <div className="pt-6 border-t border-border">
-                                                    <span className="text-muted-foreground text-caption font-bold uppercase tracking-[0.2em] block mb-4 pl-1">Mode de Jeu</span>
-                                                    <div className="grid grid-cols-2 gap-2">
-                                                        <button
-                                                            onClick={(e) => {
-                                                                e.stopPropagation();
-                                                                const m = 'NORMAL';
-                                                                socket?.emit("geoguesser:room:settings", { gameMode: m });
-                                                                setActiveSession({ ...activeSession, gameMode: m });
-                                                            }}
-                                                            className={`py-3 rounded-xl text-caption font-bold uppercase transition-colors ${(!activeSession.gameMode || activeSession.gameMode === 'NORMAL') ? 'bg-info text-info-foreground' : 'bg-surface text-foreground/70 hover:bg-elevated'}`}
-                                                        >
-                                                            Normal
-                                                        </button>
-                                                        <button
-                                                            onClick={(e) => {
-                                                                e.stopPropagation();
-                                                                const m = 'SPECIAL';
-                                                                socket?.emit("geoguesser:room:settings", { gameMode: m });
-                                                                setActiveSession({ ...activeSession, gameMode: m });
-                                                            }}
-                                                            className={`py-3 rounded-xl text-caption font-bold uppercase transition-colors ${activeSession.gameMode === 'SPECIAL' ? 'bg-info text-info-foreground' : 'bg-surface text-foreground/70 hover:bg-elevated'}`}
-                                                        >
-                                                            Spécial
-                                                        </button>
-                                                    </div>
-                                                    {activeSession.gameMode === 'SPECIAL' && (
-                                                        <motion.p
-                                                            initial={{ opacity: 0, x: -10 }}
-                                                            animate={{ opacity: 1, x: 0 }}
-                                                            className="mt-4 text-caption text-warning font-bold uppercase  tracking-[0.2em] pl-1 flex items-center gap-2"
-                                                        >
-                                                            <Clock size={10} className="animate-bounce" />
-                                                            Défi : 10 secondes par round
-                                                        </motion.p>
-                                                    )}
-                                                </div>
-                                            </div>
-                                        )}
-                                    </div>
-                                </div>
-
-                                <div className="flex items-center gap-2 mt-6">
-                                    <button
-                                        onClick={handleLeaveSession}
-                                        className="flex-1 py-5 rounded-lg bg-danger/10 text-danger font-bold uppercase text-caption  hover:bg-danger hover:text-danger-foreground transition-all border border-danger/10  active:scale-95 flex items-center justify-center gap-2"
-                                    >
-                                        <LogOut size={14} />
-                                        <span>{activeSession.hostId === currentUserId ? 'Dissoudre' : 'Quitter'}</span>
-                                    </button>
-                                </div>
-                            </div>
- 
-                             {/* Player List */}
-                            <div className="flex-1 p-6 lg:p-10 flex flex-col relative bg-background h-full overflow-hidden">
-                                <div className="flex flex-col sm:flex-row items-center justify-between mb-6 gap-4 border-b border-border pb-6 shrink-0">
-                                    <div className="flex flex-col w-full sm:w-auto">
-                                        <h3 className="text-muted-foreground font-bold uppercase text-caption tracking-wide">Participants connectés</h3>
-                                        <div className="flex items-center gap-2 mt-1">
-                                            <div className="w-1.5 h-1.5 rounded-full bg-success animate-pulse" />
-                                            <span className="text-success/60 text-caption font-bold uppercase tracking-wide ">
-                                                {activeSession.participants?.filter((p: any) => !p.isSpectator).length || 0} / 8 Places occupées
-                                            </span>
-                                        </div>
-                                    </div>
-                                    {((activeSession.hostId === currentUserId) || isSoloMode) && (
-                                        <button
-                                            onClick={handleStartRoomGame}
-                                            disabled={!isSoloMode && (activeSession.participants?.filter((p: any) => !p.isSpectator).length || 0) < 2}
-                                            className={cn(
-                                                "w-full sm:w-auto px-10 py-4 rounded-lg text-foreground font-bold uppercase text-xs sm:text-sm   transition-all active:scale-95 flex items-center justify-center gap-3 border shrink-0",
-                                                (!isSoloMode && (activeSession.participants?.filter((p: any) => !p.isSpectator).length || 0) < 2)
-                                                    ? "bg-elevated border-border opacity-50 cursor-not-allowed grayscale"
-                                                    : "bg-success border-success hover:-translate-y-1"
-                                            )}
-                                        >
-                                            <Play size={16} fill="currentColor" className="shrink-0" />
-                                            <span className="truncate">{(!isSoloMode && (activeSession.participants?.filter((p: any) => !p.isSpectator).length || 0) < 2) ? "Attente de joueurs" : "Lancer l'Épreuve"}</span>
-                                        </button>
-                                    )}
-                                </div>
-
-                                {/* Spectators Section */}
-                                {activeSession.participants?.filter((p: any) => p.isSpectator && p.isConnected).length > 0 && (
-                                    <div className="mb-8 flex items-center gap-4 bg-success/5 border border-success/20 p-4 rounded-xl animate-in fade-in slide-in-from-top-2 duration-300">
-                                        <div className="flex flex-col shrink-0 pr-4 border-r border-success/10">
-                                            <span className="text-success font-bold uppercase text-caption tracking-wide mb-0.5 mt-0.5">
-                                                En observation
-                                            </span>
-                                            <span className="text-success/40 text-caption font-bold uppercase  whitespace-nowrap">
-                                                {activeSession.participants?.filter((p: any) => p.isSpectator && p.isConnected).length} spectateur(s)
-                                            </span>
-                                        </div>
-                                        <div className="flex items-center -space-x-3 overflow-hidden">
-                                            {activeSession.participants?.filter((p: any) => p.isSpectator && p.isConnected).map((s: any) => (
-                                                <div 
-                                                    key={s.id} 
-                                                    className="relative group shrink-0"
-                                                    title={`${s.userName} regarde la partie`}
-                                                >
-                                                    <div className="w-10 h-10 rounded-lg border-2 border-background bg-surface flex items-center justify-center overflow-hidden  hover:-translate-y-1 transition-all z-10 hover:z-20 relative ">
-                                                        <MemberAvatar
-                                                            src={s.userAvatar}
-                                                            name={s.userName}
-                                                            fallbackClassName="text-muted-foreground font-bold text-caption uppercase "
-                                                        />
-                                                        <div className="absolute inset-0 bg-success/10" />
-                                                    </div>
-                                                </div>
-                                            ))}
-                                        </div>
-                                        <div className="flex-1 text-right">
-                                            <span className="text-success/30 text-caption font-bold uppercase  tracking-tighter">Ils guettent vos faits et gestes...</span>
-                                        </div>
-                                    </div>
-                                )}
-
-                                <div className="flex-1 overflow-y-auto grid grid-cols-2 gap-4 auto-rows-max pr-4 custom-scrollbar">
-                                    {activeSession.participants?.filter((p: any) => !p.isSpectator).map((p: any) => (
-                                        <motion.div
-                                            initial={{ opacity: 0, x: -10 }}
-                                            animate={{ opacity: 1, x: 0 }}
-                                            key={p.userId}
-                                            className="p-6 rounded-lg bg-surface border border-border flex items-center gap-5 hover:bg-surface hover:border-success/30 transition-all group"
-                                        >
-                                            <div className="w-14 h-14 rounded-lg bg-gradient-to-br from-success/20 to-success/5 flex items-center justify-center border border-success/20 group- transition-transform overflow-hidden">
-                                                <MemberAvatar
-                                                    src={p.userAvatar}
-                                                    name={p.userName}
-                                                    fallbackClassName="text-success font-bold text-lg "
-                                                />
-                                            </div>
-                                            <div className="flex flex-col">
-                                                <div className="flex items-center gap-2">
-                                                    <span className="text-foreground font-bold text-sm uppercase  tracking-tight">{p.userName}</span>
-                                                </div>
-                                                {p.userId === activeSession.hostId && (
-                                                    <span className="text-success text-caption font-bold uppercase tracking-wide mt-1 flex items-center gap-2">
-                                                        <Crown size={10} /> Maitre du Salon
-                                                    </span>
-                                                )}
-                                            </div>
-                                        </motion.div>
-                                    ))}
-
-                                    {(!isSoloMode && Array.from({ length: Math.max(0, 8 - (activeSession.participants?.filter((p: any) => !p.isSpectator).length || 0)) }).map((_, i) => (
-                                        <div key={`empty-${i}`} className="p-6 rounded-lg bg-surface border border-dashed border-border flex items-center gap-5 opacity-40">
-                                            <div className="w-14 h-14 rounded-lg border border-dashed border-border flex items-center justify-center">
-                                                <div className="w-2 h-2 rounded-full bg-surface" />
-                                            </div>
-                                            <div className="flex flex-col">
-                                                <span className="text-muted-foreground font-bold uppercase text-caption tracking-wide ">Libre</span>
-                                            </div>
-                                        </div>
-                                    )))}
-                                </div>
- 
-                                 {/* Mobile Start Button (Sticky at the bottom for accessibility) */}
-                                {((activeSession.hostId === currentUserId) || isSoloMode) && (
-                                    <div className="md:hidden pt-6 shrink-0 mt-auto border-t border-border">
-                                        <button
-                                            onClick={handleStartRoomGame}
-                                            disabled={!isSoloMode && (activeSession.participants?.filter((p: any) => !p.isSpectator).length || 0) < 2}
-                                            className={cn(
-                                                "w-full py-5 rounded-lg text-foreground font-bold uppercase text-sm   transition-all active:scale-95 flex items-center justify-center gap-4 border",
-                                                (!isSoloMode && (activeSession.participants?.filter((p: any) => !p.isSpectator).length || 0) < 2)
-                                                    ? "bg-elevated border-border opacity-50 grayscale cursor-not-allowed"
-                                                    : "bg-success border-success"
-                                            )}
-                                        >
-                                            <Play size={20} fill="currentColor" />
-                                            <span>Lancer l'Épreuve</span>
-                                        </button>
-                                    </div>
-                                )}
-                            </div>
-                        </motion.div>
-                    </div>
+                    <GeoguesserSessionLobby
+                        session={activeSession}
+                        currentUserId={currentUserId}
+                        isSoloMode={isSoloMode}
+                        shareUrl={typeof window !== 'undefined' ? buildGuesserRoomShareUrl(window.location.origin, guildId, activeSession.id) : ''}
+                        onUpdateSettings={(patch) => {
+                            if (!socket || !activeSession) return;
+                            socket.emit('geoguesser:room:settings', patch);
+                            setActiveSession({ ...activeSession, ...patch });
+                        }}
+                        onStart={handleStartRoomGame}
+                        onLeave={handleLeaveSession}
+                        onOpenHelp={() => setHelpGameId("guesser")}
+                    />
                 )}
 
                 {/* #126 : popup « un joueur a quitté » en partie à 2 joueurs (le tour continue) */}
@@ -3588,24 +3286,25 @@ export default function InteractiveMapV2({
                             transition={{ duration: 0.25 }}
                             className="fixed inset-x-0 top-6 z-[2600] flex justify-center px-4 pointer-events-none"
                         >
-                            <div className="pointer-events-auto bg-elevated border border-warning/30 rounded-lg px-5 py-4  flex items-center gap-4 max-w-lg w-full">
-                                <div className="w-10 h-10 rounded-full bg-warning/15 border border-warning/30 flex items-center justify-center shrink-0">
-                                    <Users size={18} className="text-warning" />
+                            <div className="da-minijeux-guesser-notice pointer-events-auto">
+                                <div className="da-minijeux-guesser-notice-icon">
+                                    <Users size={18} aria-hidden="true" />
                                 </div>
                                 <div className="min-w-0 flex-1">
-                                    <p className="text-sm font-bold text-foreground">
+                                    <p className="da-minijeux-ink text-sm font-bold">
                                         {playerLeftNotice} a quitté la partie
                                     </p>
-                                    <p className="text-caption text-muted-foreground mt-0.5">
+                                    <p className="da-minijeux-muted text-xs">
                                         Le tour en cours continue — les prochaines maps partent quand même.
                                     </p>
                                 </div>
                                 <button
+                                    type="button"
                                     onClick={() => setPlayerLeftNotice(null)}
-                                    className="shrink-0 w-8 h-8 rounded-lg bg-surface text-muted-foreground hover:bg-elevated hover:text-foreground flex items-center justify-center"
+                                    className="da-minijeux-iconbtn"
                                     aria-label="Fermer"
                                 >
-                                    <X size={14} />
+                                    <X size={14} aria-hidden="true" />
                                 </button>
                             </div>
                         </motion.div>
@@ -3619,30 +3318,29 @@ export default function InteractiveMapV2({
                             initial={{ opacity: 0 }}
                             animate={{ opacity: 1 }}
                             exit={{ opacity: 0 }}
-                            className="absolute inset-0 z-[2500] bg-background/80  flex items-center justify-center"
+                            style={{ zIndex: 2500 }}
+                            className="da-minijeux-guesser-session-overlay"
                         >
                             <motion.div
                                 key={timeLeft}
-                                initial={{ scale: 0.5, opacity: 0 }}
+                                initial={{ scale: 0.85, opacity: 0 }}
                                 animate={{ scale: 1, opacity: 1 }}
-                                exit={{ scale: 1.5, opacity: 0 }}
-                                transition={{ duration: 0.5, ease: "backOut" }}
-                                className="flex flex-col items-center"
+                                exit={{ scale: 1.15, opacity: 0 }}
+                                transition={{ duration: 0.3 }}
+                                className="da-minijeux-guesser-session-panel items-center text-center"
+                                data-narrow="true"
                             >
-                                <span className="text-[180px] font-bold  text-success  leading-none">
-                                    {timeLeft}
-                                </span>
-                                <span className="text-muted-foreground font-bold uppercase tracking-wide text-xl mt-4 ">
-                                    Préparez-vous
-                                </span>
+                                <span className="da-minijeux-guesser-countdown-num">{timeLeft}</span>
+                                <span className="da-minijeux-kicker">Préparez-vous</span>
                                 <button
                                     type="button"
                                     onClick={handleLeaveSession}
-                                    className="mt-8 px-6 py-3 rounded-lg bg-danger hover:bg-danger/90 text-danger-foreground font-bold uppercase text-caption transition-all flex items-center gap-2 active:scale-95"
+                                    className="da-minijeux-btn"
+                                    data-variant="danger"
                                     title="Quitter la partie"
                                     aria-label="Quitter la partie"
                                 >
-                                    <LogOut size={16} />
+                                    <LogOut size={16} aria-hidden="true" />
                                     <span>Quitter la partie</span>
                                 </button>
                             </motion.div>
@@ -3658,46 +3356,49 @@ export default function InteractiveMapV2({
                             animate={{ opacity: 1 }}
                             exit={{ opacity: 0 }}
                             onClick={() => setShowRules(false)}
-                            className="fixed inset-0 z-[3000] bg-background/90  flex items-center justify-center p-8"
+                            style={{ zIndex: 3000 }}
+                            className="da-minijeux-guesser-session-overlay"
+                            role="dialog"
+                            aria-modal="true"
+                            aria-label="Règles du SigilGuesser"
                         >
                             <motion.div
-                                initial={{ scale: 0.9, y: 30 }}
+                                initial={{ scale: 0.95, y: 20 }}
                                 animate={{ scale: 1, y: 0 }}
-                                exit={{ scale: 0.9, y: 30 }}
+                                exit={{ scale: 0.95, y: 20 }}
                                 onClick={e => e.stopPropagation()}
-                                className="max-w-xl w-full bg-elevated border border-border rounded-lg p-12 relative overflow-hidden"
+                                className="da-minijeux-guesser-session-panel"
+                                data-narrow="true"
                             >
-                                <div className="absolute top-0 right-0 w-32 h-32 bg-info/10 rounded-full  pointer-events-none" />
-                                <h2 className="text-foreground font-bold text-4xl uppercase  mb-8 tracking-tighter">Règles du SigilGuesser</h2>
-                                <div className="space-y-6">
+                                <h2 className="da-minijeux-guesser-session-title">Règles du SigilGuesser</h2>
+                                <div className="flex flex-col gap-3">
                                     {[
                                         { t: "Objectif", d: "Trouvez l'emplacement exact de l'image affichée sur la carte." },
                                         { t: "Précision", d: "Plus vous êtes proche du point d'origine, plus vous gagnez de points (max 1000)." },
                                         { t: "Temps", d: "Vous avez un temps limité par round pour valider votre position." },
                                         { t: "Multi-Mondes", d: "Attention ! La cible peut être sur Incarnam, Pandala ou d'autres mondes." }
                                     ].map((rule, i) => (
-                                        <div key={i} className="flex gap-5">
-                                            <div className="w-8 h-8 rounded-lg bg-info/10 flex items-center justify-center text-info font-bold  shrink-0">
-                                                {i + 1}
-                                            </div>
-                                            <div>
-                                                <h4 className="text-foreground font-bold text-xs uppercase  mb-1">{rule.t}</h4>
-                                                <p className="text-muted-foreground text-caption font-medium leading-relaxed">{rule.d}</p>
+                                        <div key={rule.t} className="flex gap-3">
+                                            <span className="da-minijeux-guesser-leaderboard-rank">{i + 1}</span>
+                                            <div className="min-w-0">
+                                                <h4 className="da-minijeux-kicker">{rule.t}</h4>
+                                                <p className="da-minijeux-muted text-xs">{rule.d}</p>
                                             </div>
                                         </div>
                                     ))}
                                 </div>
                                 <button
+                                    type="button"
                                     onClick={() => setShowRules(false)}
-                                    className="mt-12 w-full py-5 rounded-lg bg-surface text-muted-foreground font-bold uppercase text-xs  hover:bg-elevated hover:text-foreground transition-all border border-border"
+                                    className="da-minijeux-btn w-full"
+                                    data-variant="ghost"
                                 >
-                                    J'ai compris
+                                    J&apos;ai compris
                                 </button>
                             </motion.div>
                         </motion.div>
                     )}
                 </AnimatePresence>
-
 
                 {/* Perfect Guess Celebration Overlay */}
                 <AnimatePresence>
@@ -3706,77 +3407,31 @@ export default function InteractiveMapV2({
                             initial={{ opacity: 0 }}
                             animate={{ opacity: 1 }}
                             exit={{ opacity: 0 }}
-                            className="fixed inset-0 z-[2000] pointer-events-none flex items-center justify-center overflow-hidden"
+                            style={{ zIndex: 2000 }}
+                            className="da-minijeux-guesser-session-overlay pointer-events-none"
                         >
-                            {/* Particles/Confetti */}
-                            {Array.from({ length: 20 }).map((_, i) => (
-                                <motion.div
-                                    key={i}
-                                    initial={{ 
-                                        x: 0, 
-                                        y: 0, 
-                                        opacity: 1, 
-                                        scale: 0 
-                                    }}
-                                    animate={{ 
-                                        x: ((i % 5) - 2) * 240, 
-                                        y: ((i % 4) - 2) * 300, 
-                                        opacity: 0, 
-                                        scale: (i % 3) + 1,
-                                        rotate: i * 18
-                                    }}
-                                    transition={{ duration: 3, ease: "easeOut" }}
-                                    className="absolute w-4 h-4 rounded-sm bg-success "
-                                />
-                            ))}
-
                             <motion.div
-                                initial={{ scale: 0, rotate: -20, y: 150 }}
-                                animate={{ 
-                                    scale: [0, 1.25, 1], 
-                                    rotate: [20, -5, 0],
-                                    y: 0
-                                }}
-                                exit={{ scale: 0, opacity: 0, y: 100 }}
-                                className="bg-elevated/95  border-4 border-success/50 rounded-lg px-24 py-20 flex flex-col items-center gap-10  relative"
+                                initial={{ scale: 0.92, y: 12 }}
+                                animate={{ scale: 1, y: 0 }}
+                                exit={{ scale: 0.95, opacity: 0 }}
+                                className="da-minijeux-guesser-session-panel items-center text-center pointer-events-auto"
+                                data-narrow="true"
                             >
-                                {/* Bouton fermer — ferme la célébration immédiatement */}
+                                <div className="da-minijeux-guesser-session-icon">
+                                    <Trophy size={22} aria-hidden="true" />
+                                </div>
+                                <h2 className="da-minijeux-guesser-session-title">MAP EXACTE !</h2>
+                                <p className="da-minijeux-chip" data-tone="ok">+250 PTS BONUS</p>
+                                <p className="da-minijeux-kicker">LE GÉNIE D&apos;AMAKNA</p>
                                 <button
+                                    type="button"
                                     onClick={() => setShowPerfectCelebration(false)}
-                                    className="absolute top-5 right-5 z-10 w-12 h-12 rounded-full bg-surface border border-border-strong text-success-foreground flex items-center justify-center hover:bg-success hover:text-success-foreground hover:border-success  active:scale-90 pointer-events-auto transition-all"
+                                    className="da-minijeux-iconbtn"
                                     title="Fermer"
                                     aria-label="Fermer la célébration"
                                 >
-                                    <X size={24} />
+                                    <X size={18} aria-hidden="true" />
                                 </button>
-                                <motion.div
-                                    animate={{ 
-                                        scale: [1, 1.15, 1],
-                                        rotate: [0, 8, -8, 0]
-                                    }}
-                                    transition={{ repeat: Infinity, duration: 1.8, ease: "easeInOut" }}
-                                    className="w-40 h-40 rounded-full bg-success flex items-center justify-center text-success-foreground "
-                                >
-                                    <Sparkles size={80} />
-                                </motion.div>
-                                
-                                <div className="text-center">
-                                    <h1 className="text-7xl font-bold text-foreground uppercase  tracking-tighter mb-3 ">
-                                        MAP EXACTE !
-                                    </h1>
-                                    <p className="text-success font-bold text-2xl uppercase tracking-wide animate-pulse">
-                                        +250 PTS BONUS
-                                    </p>
-                                </div>
-
-                                <motion.div
-                                    animate={{ y: [0, -12, 0] }}
-                                    transition={{ repeat: Infinity, duration: 1.5 }}
-                                    className="flex items-center gap-4 bg-surface border border-border px-8 py-4 rounded-full "
-                                >
-                                    <Trophy className="text-warning" size={32} />
-                                    <span className="text-foreground font-bold text-2xl  tracking-tight">LE GÉNIE D'AMAKNA</span>
-                                </motion.div>
                             </motion.div>
                         </motion.div>
                     )}
@@ -3798,7 +3453,4 @@ export default function InteractiveMapV2({
     );
 }
 
-const Sparkles = ({ size }: { size: number }) => (
-    <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/><path d="M5 3v4"/><path d="M19 17v4"/><path d="M3 5h4"/><path d="M17 19h4"/></svg>
-);
 

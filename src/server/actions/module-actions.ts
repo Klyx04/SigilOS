@@ -30,7 +30,6 @@ const UpdateModulesSchema = z.object({
     // Fonctionnalités
     missions: z.boolean(),
     songes: z.boolean(),
-    ocre: z.boolean(),
     ladder: z.boolean(),
     // Outils
     services: z.boolean(),
@@ -125,7 +124,6 @@ async function readGuildModules(discordGuildId: string): Promise<CachedGuildModu
             calendar: dbModules.calendar ?? DEFAULT_MODULES.calendar,
             missions: dbModules.missions ?? DEFAULT_MODULES.missions,
             songes: dbModules.songes ?? DEFAULT_MODULES.songes,
-            ocre: dbModules.ocre ?? DEFAULT_MODULES.ocre,
             ladder: dbModules.ladder ?? DEFAULT_MODULES.ladder,
             services: dbModules.services ?? DEFAULT_MODULES.services,
             donjons: dbModules.donjons ?? DEFAULT_MODULES.donjons,

@@ -320,6 +320,7 @@
 
 | `harnais-discord` | Harnais — règle scopée `docs/agents/rules/06-discord.md`, skill `discord-api`, §0 de `docs/agents/discord-module.md` : « une donnée absente n'est pas une impossibilité » | 24/10/2026 |
 | `PROD-MIGRATIONS` | Prod — ordre des migrations réparé (`add_component_stats` altérait une table créée un mois plus tard) : **32 migrations** appliquées, 6 conteneurs `Healthy` en Node 24.22.1, `api/health` 200 | 22/10/2026 |
+| `OCRE-PROFIL-METAMOB` | Quête Ocre — module retiré (RBAC/nav/tour, colonne Prisma conservée), gestion + registre Metamob dans l'onglet profil `?tab=ocre`, `/quete-ocre` redirigé, API Metamob revérifiée — verrou `ocre-profil-metamob` | 30/12/2026 |
 
 
 ## 6. Archives et mémoire froide

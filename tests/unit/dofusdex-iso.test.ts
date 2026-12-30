@@ -638,7 +638,7 @@ describe("DofusDex ISO — fiche, drapeaux et arbre", () => {
         expect(page).toContain("metamobProfileUrl(user.metamobPseudo)");
         expect(page).toContain("Profil Metamob");
         expect(page).toContain("Suivi Ocre");
-        expect(page).toContain("/quete-ocre");
+        expect(page).toContain("profile?tab=ocre");
         const card = codeOnly(read("src/components/dofus-quests/DofusGemCard.tsx"));
         expect(card).not.toContain('dofus.slug === "ocre"');
         expect(card).toContain("/quetes-dofus/${dofus.slug}");

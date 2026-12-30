@@ -200,7 +200,6 @@ export default async function MemberProfilePage({
                 isSuperAdmin={viewerContext.isSuperAdmin}
                 isAdmin={profile.discordInfo?.isAdmin || false}
                 permissions={{
-                    canViewOcre: viewerContext.canViewOcre,
                     canViewSonges: viewerContext.canViewSonges,
                     canViewLadder: viewerContext.canViewLadder,
                     canManualSyncLadder: viewerContext.canManualSyncLadder,
@@ -210,7 +209,7 @@ export default async function MemberProfilePage({
             />
             )}
 
-            {viewerContext.canViewOcre && vue !== "essai" && (
+            {viewerContext.isMember && vue !== "essai" && (
                 <ArchiMatchingWidget
                     guildId={guildId}
                     profileId={profile.id}

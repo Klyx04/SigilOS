@@ -34,7 +34,6 @@ export const SETTINGS_TAB_MODULES: Record<string, string> = {
     calendrier: "calendar",
     donjons: "donjons",
     missions: "missions",
-    metamob: "ocre",
     gallery: "gallery",
     services: "services",
     annuaire: "roster",

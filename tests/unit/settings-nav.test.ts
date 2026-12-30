@@ -9,7 +9,7 @@ import { getVisibleSettingsNav, SETTINGS_TAB_MODULES } from "@/lib/settings-nav"
  */
 const GROUPS = [
     { title: "Guilde", items: [{ id: "dofus" }, { id: "annuaire", module: "roster" }] },
-    { title: "Par Module", items: [{ id: "missions", module: "missions" }, { id: "metamob", module: "ocre" }] },
+    { title: "Par Module", items: [{ id: "missions", module: "missions" }, { id: "gallery", module: "gallery" }] },
 ];
 
 describe("getVisibleSettingsNav", () => {
@@ -20,23 +20,24 @@ describe("getVisibleSettingsNav", () => {
 
     it("retire les items dont le module est OFF et les groupes vidés", () => {
         const visible = getVisibleSettingsNav(GROUPS, {
-            roster: false, missions: false, ocre: true,
+            roster: false, missions: false, gallery: true,
         });
         expect(visible.map((g) => g.title)).toEqual(["Guilde", "Par Module"]);
         expect(visible[0].items.map((i) => i.id)).toEqual(["dofus"]);
-        expect(visible[1].items.map((i) => i.id)).toEqual(["metamob"]);
+        expect(visible[1].items.map((i) => i.id)).toEqual(["gallery"]);
     });
 
     it("retire un groupe entièrement masqué", () => {
         const visible = getVisibleSettingsNav(GROUPS, {
-            roster: true, missions: false, ocre: false,
+            roster: true, missions: false, gallery: false,
         });
         expect(visible.map((g) => g.title)).toEqual(["Guilde"]);
     });
 
     it("SETTINGS_TAB_MODULES couvre les onglets liés à un module", () => {
         expect(SETTINGS_TAB_MODULES["missions"]).toBe("missions");
-        expect(SETTINGS_TAB_MODULES["metamob"]).toBe("ocre");
+        // L'onglet Metamob/Quête Ocre est désormais structurel (plus de module `ocre`).
+        expect(SETTINGS_TAB_MODULES["metamob"]).toBeUndefined();
         expect(SETTINGS_TAB_MODULES["gallery"]).toBe("gallery");
         expect(SETTINGS_TAB_MODULES["dofus"]).toBeUndefined();
     });

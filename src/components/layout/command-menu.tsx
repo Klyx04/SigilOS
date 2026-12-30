@@ -120,7 +120,6 @@ export function CommandMenu({ guildId, user }: CommandMenuProps) {
         { title: "Missions hebdomadaires", href: `/dashboard/${guildId}/missions`, icon: ScrollText, category: "Progression", color: "text-warning", bg: "bg-warning/10", border: "border-warning/20" },
         { title: "Songes Infinis", href: `/dashboard/${guildId}/songes`, icon: Sparkles, category: "Progression", color: "text-warning", bg: "bg-warning/10", border: "border-warning/20" },
         { title: "Donjons & Quêtes", href: `/dashboard/${guildId}/donjons-et-quetes`, icon: Trophy, category: "Progression", color: "text-warning", bg: "bg-warning/10", border: "border-warning/20" },
-        { title: "Quête Ocre", href: `/dashboard/${guildId}/quete-ocre`, icon: Trophy, category: "Progression", color: "text-warning", bg: "bg-warning/10", border: "border-warning/20" },
         
         { title: "Galerie de Stuff", href: `/dashboard/${guildId}/stuff-hub`, icon: Sparkles, category: "Outils", color: "text-success", bg: "bg-success/10", border: "border-success/20" },
         { title: "Services & Artisans", href: `/dashboard/${guildId}/services`, icon: Sparkles, category: "Outils", color: "text-success", bg: "bg-success/10", border: "border-success/20" },

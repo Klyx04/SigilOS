@@ -250,7 +250,7 @@ vivent dans `docs/plans/PLAN-REFONTE-OBJECTIF-DOFUS.md` §4.4.
   succès/blocs avec objectifs (masqués dans un `<details>` si `hideObjectives`), quêtes jouables
   avec drapeaux « Quête de donjon » / « Quête de groupe », PNJ et objectifs non-quêtes. L'Ocre
   n'est plus redirigé : sa fiche garde ses quêtes et pointe vers le profil Metamob de la personne
-  (et vers `/quete-ocre` pour le suivi des archimonstres).
+  (et vers `/profile?tab=ocre` pour le suivi des archimonstres).
 - **Parcours guidé façon Rush (18/12/2026)** :
   - `src/lib/dofus-prereq.ts` — évaluation pure ET/OU de `questPrereqs` (un prérequis inconnu
     hors DofusDex ne verrouille jamais), cascade `cascadeBlockedDependents` et prochaine quête

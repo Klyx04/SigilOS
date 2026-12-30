@@ -44,7 +44,6 @@ const MODULE_NAMES: Record<string, string> = {
     songes: "Songes Infinis",
     "donjons-et-quetes": "Donjons & Quêtes",
     "succes": "Succès",
-    "quete-ocre": "Quête Ocre",
     ladder: "Classement",
     services: "Services & Artisans",
     ressources: "Ressources",

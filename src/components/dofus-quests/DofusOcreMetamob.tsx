@@ -149,7 +149,7 @@ function MetamobProgressView({ guildId, username, onUnlink }: { guildId: string;
                     <div className="flex items-center gap-2">
                         <div className="text-sm font-black text-foreground italic truncate">{username}</div>
                         <a 
-                            href={`/dashboard/${guildId}/quete-ocre`} 
+                            href={`/dashboard/${guildId}/profile?tab=ocre`}
                             className="p-1 rounded-lg bg-surface border border-border hover:bg-surface transition-colors"
                         >
                             <Crown className="w-3 h-3 text-warning" />

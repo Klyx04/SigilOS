@@ -8,7 +8,6 @@ import type { ModuleKey } from "@/lib/module-types";
 import {
     Swords,
     Star,
-    Flame,
     CalendarDays,
     Trophy,
     BookOpen,
@@ -56,7 +55,6 @@ export const MODULE_DOFUS_ASSETS: Partial<Record<ModuleKey, string>> = {
     commandes: "chat.png",
     missions: "guildatons.png",
     songes: "songes_run.png",
-    ocre: "dofus_ocre.png",
     ladder: "ladder.png",
     succes: "success.png",
     encyclopedie: "bestiary.png",
@@ -164,15 +162,6 @@ export const MODULE_GROUPS: ModuleGroup[] = [
                 color: "text-info",
                 bgColor: "bg-info/10",
                 borderColor: "border-info/30",
-            },
-            {
-                key: "ocre",
-                label: "Quête Ocre",
-                description: "Suivi de la quête Ocre via Metamob. Matching automatique des doublons et partenaires d'échange.",
-                icon: Flame,
-                color: "text-warning",
-                bgColor: "bg-warning/10",
-                borderColor: "border-warning/30",
             },
             {
                 key: "ladder",

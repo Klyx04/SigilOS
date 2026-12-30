@@ -30,7 +30,7 @@ export const MODULE_ROUTES: Record<string, ModuleRoute> = {
     // Guides membres
     "introduction":                    { label: "Accueil Dashboard",           href: "/home" },
     "missions":                        { label: "Missions de Guilde",          href: "/missions" },
-    "quete-ocre":                      { label: "Quête Ocre",                  href: "/quete-ocre" },
+    "quete-ocre":                      { label: "Quête Ocre",                  href: "/profile?tab=ocre" },
     "ladder":                          { label: "Ladder de Guilde",            href: "/ladder" },
     "succes":                          { label: "Succès & Avis",               href: "/succes" },
     "encyclopedie":                    { label: "Encyclopédie",                href: "/encyclopedie" },
@@ -137,7 +137,6 @@ export const MODULE_DOC_COVERAGE: Record<string, ModuleDocCoverage> = {
     // Fonctionnalités
     missions: { member: "missions", staff: "admin-missions" },
     songes: { member: "songes", staff: "admin-songes" },
-    ocre: { member: "quete-ocre" },
     ladder: { member: "ladder" },
     succes: { member: "succes" },
     encyclopedie: { member: "encyclopedie" },

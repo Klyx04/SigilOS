@@ -2,7 +2,6 @@
 
 import { AlertCircle, Crown, EyeOff, Info, ExternalLink } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
-import { MetamobLink } from "@/components/profile/metamob-link";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { OcreSyncButton } from "@/components/ocre/ocre-sync-button";
@@ -74,15 +73,6 @@ export function NotLinkedState({
                     <p className="text-muted-foreground max-w-md mx-auto">
                         Pour synchroniser votre progression et trouver des partenaires d'échange, liez votre compte Metamob (V2).
                     </p>
-                </div>
-
-                <div className="bg-surface/50 backdrop-blur-sm border border-border rounded-3xl p-1 shadow-2xl overflow-hidden">
-                    <MetamobLink 
-                        guildId={guildId}
-                        metamobPseudo={metamobPseudo}
-                        metamobVerified={metamobVerified}
-                        metamobLastSync={metamobLastSync}
-                    />
                 </div>
 
                 <Card className="bg-info/5 border-info/20 rounded-2xl">

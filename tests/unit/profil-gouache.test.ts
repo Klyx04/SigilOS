@@ -67,7 +67,7 @@ describe("profil — coque d'onglets épurée et performante", () => {
         const tabs = [...bento.matchAll(/TabsContent value="([a-z]+)"/g)].map((m) => m[1]);
         expect(new Set(tabs).size).toBe(tabs.length);
         expect(tabs.sort()).toEqual(
-            ["dofusdex", "equipement", "personnages", "planning", "presentation", "reglages", "skins", "synthese"].sort(),
+            ["dofusdex", "equipement", "ocre", "personnages", "planning", "presentation", "reglages", "skins", "synthese"].sort(),
         );
         expect(bento).not.toContain("animate-in");
         expect(bento).not.toContain("backdrop-blur");
@@ -77,7 +77,7 @@ describe("profil — coque d'onglets épurée et performante", () => {
     it("les onglets lourds sont chargés à la demande (code-splitting)", () => {
         const bento = codeOnly(BENTO);
         expect(bento).toContain('dynamic from "next/dynamic"');
-        for (const component of ["SkinLibrary", "BuildsCard", "AltPseudos", "ProfileDofusTab", "UserSettings", "SuccessSync"]) {
+        for (const component of ["SkinLibrary", "BuildsCard", "AltPseudos", "ProfileDofusTab", "ProfileOcreTab", "UserSettings", "SuccessSync"]) {
             expect(bento, `import dynamique absent : ${component}`).toMatch(
                 new RegExp(`const ${component} = dynamic\\(\\(\\) => import\\("./(?:[a-z-]+)"\\)\\.then\\(\\(m\\) => m\\.${component}\\)`),
             );

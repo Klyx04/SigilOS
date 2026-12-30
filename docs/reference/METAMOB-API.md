@@ -12,12 +12,23 @@ description: API Metamob — routes, auth, erreurs, pagination, matches et veill
 > Dernière mesure : **21/12/2026** (doc officielle `help/api` — bornes des réglages/quantités/
 > trades, `official_id`, `features`, propositions d'échange ; mesures précédentes 20/12/2026,
 > 11/11/2026 + changelogs 04/11 et 09/11).
+>
+> **Vérification 30/12/2026** : doc `help/api` et changelogs (28/11, 30/11, 09/12) relus ; le
+> script local `scripts/check-metamob-api.mjs` a répondu **401** (la clé du `.env` local est
+> invalide/expirée — aucune mesure live fiable). Vérification statique + tests mockés ;
+> écarts code↔doc corrigés le même jour : `creator` / `username` Kralove **nullable**,
+> pagination complète des quêtes (max 200/page), `limit` max **50** sur matches/conversations,
+> `status=all` non envoyé (seules `wanted`/`offered` sont documentées, l'absence = tout),
+> clés stockées **déchiffrées** avant tout appel, repli privé avec réglages de quête,
+> détection Ocre par `quest_type.slug`, clé API traitée comme **opaque** (pas de format 64-hex).
 
 ## 1. Base, auth, erreurs
 
 - Base : `https://www.metamob.fr/api`
 - Auth : `Authorization: Bearer <clé>` sur **toutes** les requêtes.
-- Clé : `Settings → API Key` (`https://www.metamob.fr/settings#api`), opaque, jamais loguée.
+- Clé : `Settings → API Key` (`https://www.metamob.fr/settings#api`), **opaque** (aucun format
+  64-hex imposé), jamais loguée. Toute lecture d'une quête d'un autre membre se fait avec une clé
+  déchiffrée (clé propriétaire, ou clé du demandeur en repli pour la route publique).
 - Erreurs (format unifié depuis le 04/11/2026) :
   `{ "status": 404, "error": 404, "messages": { "error": "..." } }`
   400 · 401 · 403 · 404 · 429 · 500 · 503.
@@ -118,7 +129,13 @@ Réponse (forme) :
   `want`/`offer` reflètent ce qui est réellement offert/cherché après mode, seuils, overrides
   et filtres de type.
 - `GET .../matches` : le partenaire expose `quest.parallel_quests` (exemple doc : 8) ;
-  `min_parallel_quests` filtre côté partenaire (défaut 1).
+  `min_parallel_quests` filtre côté partenaire (défaut 1). `limit` max **50** (défaut 20).
+- `GET /v1/users/{username}/quests/{slug}` et `/v1/quests/{slug}/monsters` : `limit` max **200** ;
+  une quête Ocre dépasse ce seuil → **paginer toutes les pages** (`offset`) avant de compter
+  possédés/manquants. `GET /v1/quests/{slug}` donne les réglages complets (mêmes bornes) et sert
+  de repli quand la quête est privée (`show_trades: false`).
+- Kralove : `creator`, `participants[].username` et `messages[].username` peuvent être `null`
+  (compte banni, bloqué ou supprimé) ; le schéma client les accepte.
 
 ## 5. Changements récents à connaître
 
@@ -136,6 +153,10 @@ Réponse (forme) :
   **SigilOS** : lecture tolérante des nouveaux champs, seuils/quantités bornés à 0–99,
   sélecteur « quêtes en parallèle » 1–10 (6–8 disponibles), `trade_offer`/`trade_want`
   envoyés avec `null` préservé.
+- **28–30/11 et 09/12/2026** : `GET /v1/me/unread`, `updated_since` sur `/v1/trade-proposals`,
+  `updated_at` par proposition, envoi de messages/propositions limité aux conversations existantes
+  (doc à jour). SigilOS reste en **lecture seule** côté propositions ; le client tolère les
+  champs actuels et dépréciés.
 
 ## 6. Veille (une fois par mois, sans hook)
 

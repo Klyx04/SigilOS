@@ -13,7 +13,6 @@ import {
     normalizeEncyclopediaFilters,
     paginateEncyclopediaItems,
     sortEncyclopediaItems,
-    matchesEncyclopediaCharacteristic,
     type EncyclopediaFilters,
 } from "@/lib/ressources/encyclopedia-search";
 import { FALLBACK_ITEM_ICON_URL, resolveLocalItemIconUrl } from "@/lib/ressources/item-icon-url";
@@ -197,9 +196,19 @@ function itemIconUrl(ankamaId: number, updatedAt?: Date | string | null): string
 }
 
 let facetsCache: { data: EncyclopediaFacets; expiresAt: number } | null = null;
+let facetsInFlight: Promise<EncyclopediaFacets> | null = null;
 const FACETS_TTL_MS = 10 * 60 * 1000;
 
 async function loadFacets(): Promise<EncyclopediaFacets> {
+    if (facetsCache && facetsCache.expiresAt > Date.now()) return facetsCache.data;
+    if (facetsInFlight) return facetsInFlight;
+    facetsInFlight = buildFacets().finally(() => {
+        facetsInFlight = null;
+    });
+    return facetsInFlight;
+}
+
+async function buildFacets(): Promise<EncyclopediaFacets> {
     if (facetsCache && facetsCache.expiresAt > Date.now()) return facetsCache.data;
     try {
         const [typesRows, itemSets, characteristics] = await Promise.all([
@@ -262,6 +271,72 @@ async function loadFacets(): Promise<EncyclopediaFacets> {
         logger.warn("[encyclopedia] facettes indisponibles", { error: String(error) });
         return { types: [], itemSets: [], characteristics: [] };
     }
+}
+
+// ─── Index inverse caractéristique → objets (construit une fois, cache 10 min, single-flight) ──
+
+let characteristicIndexCache: { map: Map<number, Set<number>>; expiresAt: number } | null = null;
+let characteristicIndexInFlight: Promise<Map<number, Set<number>>> | null = null;
+
+// Mesure locale (2026-12) : 21 886 objets actifs, caractéristique la plus commune
+// (id 11) = 2 612 objets. Sous ce seuil on garde un seul `IN` ; au-delà on découpe en
+// lots bornés pour ne jamais approcher la limite de paramètres PostgreSQL (~32k).
+const CHARACTERISTIC_ID_CHUNK_SIZE = 2000;
+const CHARACTERISTIC_ID_IN_LIMIT = 5000;
+
+async function getCharacteristicItemIndex(): Promise<Map<number, Set<number>>> {
+    if (characteristicIndexCache && characteristicIndexCache.expiresAt > Date.now()) {
+        return characteristicIndexCache.map;
+    }
+    if (characteristicIndexInFlight) return characteristicIndexInFlight;
+    characteristicIndexInFlight = buildCharacteristicItemIndex().finally(() => {
+        characteristicIndexInFlight = null;
+    });
+    return characteristicIndexInFlight;
+}
+
+/**
+ * Index inverse `caractéristique → ankamaIds` : requête slim (sans colonnes lourdes),
+ * construite une fois puis mise en cache, pour remplacer le scan complet de la recherche.
+ */
+async function buildCharacteristicItemIndex(): Promise<Map<number, Set<number>>> {
+    if (characteristicIndexCache && characteristicIndexCache.expiresAt > Date.now()) {
+        return characteristicIndexCache.map;
+    }
+    const map = new Map<number, Set<number>>();
+    try {
+        const rows = await db.gameItem.findMany({
+            where: { isDeprecated: false },
+            select: { ankamaId: true, nativeEffects: true },
+            orderBy: { ankamaId: "asc" },
+        });
+        for (const row of rows) {
+            const effects = row.nativeEffects;
+            if (!Array.isArray(effects)) continue;
+            const seen = new Set<number>();
+            for (const effect of effects) {
+                if (!effect || typeof effect !== "object") continue;
+                const characteristic = Number((effect as Record<string, unknown>).characteristic);
+                if (!Number.isSafeInteger(characteristic) || characteristic <= 0 || seen.has(characteristic)) {
+                    continue;
+                }
+                seen.add(characteristic);
+                let ids = map.get(characteristic);
+                if (!ids) {
+                    ids = new Set<number>();
+                    map.set(characteristic, ids);
+                }
+                ids.add(row.ankamaId);
+            }
+        }
+    } catch (error) {
+        // Échec transitoire : ne jamais mettre en cache une Map vide 10 min.
+        // Le single-flight est libéré par `finally`, la requête suivante retente.
+        logger.warn("[encyclopedia] index caractéristiques indisponible", { error: String(error) });
+        return map;
+    }
+    characteristicIndexCache = { map, expiresAt: Date.now() + FACETS_TTL_MS };
+    return map;
 }
 
 const boundedNumericInput = (min: number, max: number) =>
@@ -338,7 +413,6 @@ export async function searchEncyclopediaItems(
             priceNpc: true,
             hasRecipe: true,
             updatedAt: true,
-            nativeEffects: true,
         } as const;
 
         const orderBy = (() => {
@@ -392,33 +466,64 @@ export async function searchEncyclopediaItems(
         let pageSize = filters.pageSize;
         let totalPages = 1;
 
+        let matchingIds: number[] | null = null;
         if (filters.characteristicId !== null) {
-            // Filtre par caractéristique : les effets natifs sont un JSON array ; on
-            // charge les candidats déjà bornés par les filtres Prisma puis on filtre en
-            // mémoire (exhaustif, aucun SQL JSON fragile).
-            const candidates = await db.gameItem.findMany({
-                where: where as never,
-                select,
-                orderBy: orderBy as never,
-                take: 25000,
-            });
-            const filtered = candidates.filter((item) =>
-                matchesEncyclopediaCharacteristic(item.nativeEffects, filters.characteristicId),
+            // Filtre par caractéristique : l'index inverse donne les ankamaIds concernés,
+            // puis Prisma compte/trie/pagine la requête combinée aux autres filtres.
+            const index = await getCharacteristicItemIndex();
+            matchingIds = [...(index.get(filters.characteristicId) ?? [])];
+            if (matchingIds.length === 0) {
+                const emptyPaged = paginateEncyclopediaItems([], filters.page, filters.pageSize);
+                page = emptyPaged.page;
+                pageSize = emptyPaged.pageSize;
+                totalPages = emptyPaged.totalPages;
+                total = 0;
+                items = [];
+                const facets = await loadFacets();
+                return {
+                    success: true,
+                    data: { items, total, page, pageSize, totalPages, facets },
+                };
+            }
+            if (matchingIds.length <= CHARACTERISTIC_ID_IN_LIMIT) {
+                where.ankamaId = { in: matchingIds };
+            }
+        }
+
+        if (matchingIds !== null && matchingIds.length > CHARACTERISTIC_ID_IN_LIMIT) {
+            // Caractéristique très commune : lots bornés (count + findMany ordonné par lot),
+            // fusion puis pagination de la page demandée — jamais d'IN géant.
+            const chunks: number[][] = [];
+            for (let i = 0; i < matchingIds.length; i += CHARACTERISTIC_ID_CHUNK_SIZE) {
+                chunks.push(matchingIds.slice(i, i + CHARACTERISTIC_ID_CHUNK_SIZE));
+            }
+            const counts = await Promise.all(
+                chunks.map((chunk) =>
+                    db.gameItem.count({ where: { ...where, ankamaId: { in: chunk } } as never }),
+                ),
             );
-            const sorted = sortEncyclopediaItems(
-                filtered.map((item) => ({
-                    ...item,
-                    updatedAt: item.updatedAt ?? null,
-                })),
-                filters.sort,
-            );
-            const paged = paginateEncyclopediaItems(sorted, page, pageSize);
-            // `nativeEffects` n'est utile qu'au filtrage : jamais sérialisé dans le résumé.
-            items = paged.items.map(mapSummary);
-            total = paged.total;
-            page = paged.page;
-            pageSize = paged.pageSize;
-            totalPages = paged.totalPages;
+            const count = counts.reduce((sum, value) => sum + value, 0);
+            const pagedCount = paginateEncyclopediaItems(new Array(count).fill(0), filters.page, filters.pageSize);
+            page = pagedCount.page;
+            pageSize = pagedCount.pageSize;
+            totalPages = pagedCount.totalPages;
+            total = count;
+            const skip = (page - 1) * pageSize;
+            const rows = count > 0
+                ? await Promise.all(
+                      chunks.map((chunk) =>
+                          db.gameItem.findMany({
+                              where: { ...where, ankamaId: { in: chunk } } as never,
+                              select,
+                              orderBy: orderBy as never,
+                              take: skip + pageSize,
+                          }),
+                      ),
+                  ).then((perChunk) =>
+                      sortEncyclopediaItems(perChunk.flat(), filters.sort).slice(skip, skip + pageSize),
+                  )
+                : [];
+            items = rows.map(mapSummary);
         } else {
             const count = await db.gameItem.count({ where: where as never });
             const pagedCount = paginateEncyclopediaItems(new Array(count).fill(0), filters.page, filters.pageSize);
@@ -427,13 +532,15 @@ export async function searchEncyclopediaItems(
             totalPages = pagedCount.totalPages;
             total = count;
             const skip = (page - 1) * pageSize;
-            const rows = await db.gameItem.findMany({
-                where: where as never,
-                select,
-                orderBy: orderBy as never,
-                skip,
-                take: pageSize,
-            });
+            const rows = count > 0
+                ? await db.gameItem.findMany({
+                      where: where as never,
+                      select,
+                      orderBy: orderBy as never,
+                      skip,
+                      take: pageSize,
+                  })
+                : [];
             items = rows.map(mapSummary);
         }
 
@@ -678,24 +785,59 @@ export async function getEncyclopediaItemDetail(
         });
         if (!item || item.isDeprecated) return { success: true, data: null };
 
-        const referential = toMarketStatReferentialInput(await loadMarketReferential());
-        const natives = enrichNativeEffects(resolveNativeEffects(item as never) ?? [], referential);
+        const loadItemSet = async (): Promise<EncyclopediaItemDetail["itemSet"]> => {
+            if (item.itemSetId === null || item.itemSetId === undefined || item.itemSetId <= 0) return null;
+            const set = await db.gameItemSet.findUnique({
+                where: { id: item.itemSetId },
+                select: { id: true, name: true, itemCount: true, itemsIds: true, tiers: true },
+            });
+            if (!set) return null;
+            const pieceRows = Array.isArray(set.itemsIds) && set.itemsIds.length > 0
+                ? await db.gameItem.findMany({
+                      where: { ankamaId: { in: set.itemsIds } },
+                      select: { ankamaId: true, name: true, level: true, iconUrl: true, typeName: true, updatedAt: true },
+                  })
+                : [];
+            const byId = new Map(pieceRows.map((row) => [row.ankamaId, row]));
+            return {
+                id: set.id,
+                name: set.name,
+                itemCount: set.itemCount,
+                tiers: set.tiers,
+                pieces: [...set.itemsIds]
+                    .map((id) => byId.get(id))
+                    .filter((row): row is NonNullable<typeof row> => Boolean(row))
+                    .map((row) => ({
+                        ankamaId: row.ankamaId,
+                        name: row.name,
+                        level: row.level,
+                        iconUrl: itemIconUrl(row.ankamaId, row.updatedAt),
+                        typeName: row.typeName,
+                    })),
+            };
+        };
 
         const [
+            marketReferential,
             usageIndex,
             dropIndex,
             achievementSummaries,
             questSummaries,
             recipeCatalogEntry,
             npcShopSummaries,
+            itemSet,
         ] = await Promise.all([
+            loadMarketReferential(),
             getItemUsageIndex(),
             getItemDropIndex(),
             getItemAchievementRewards(ankamaId),
             getItemQuestRewards(ankamaId),
             getRecipeCatalogEntry(ankamaId),
             getItemNpcShops(ankamaId),
+            loadItemSet(),
         ]);
+        const referential = toMarketStatReferentialInput(marketReferential);
+        const natives = enrichNativeEffects(resolveNativeEffects(item as never) ?? [], referential);
 
         // Recette : snapshot client prioritaire (métier/compétence), repli fiche locale.
         const rawRecipe = item.recipe as
@@ -725,13 +867,6 @@ export async function getEncyclopediaItemDetail(
                       }))
                       .filter((entry) => Number.isFinite(entry.ankamaId) && entry.ankamaId > 0);
         const ingredientIds = canonicalIngredients.map((entry) => entry.ankamaId);
-        const ingredientRows = ingredientIds.length
-            ? await db.gameItem.findMany({
-                  where: { ankamaId: { in: ingredientIds } },
-                  select: { ankamaId: true, name: true, iconUrl: true, level: true, updatedAt: true },
-              })
-            : [];
-        const ingredientById = new Map(ingredientRows.map((row) => [row.ankamaId, row]));
 
         const recipeJobName =
             recipeCatalogEntry?.jobName ||
@@ -739,10 +874,51 @@ export async function getEncyclopediaItemDetail(
             (typeof rawRecipe?.job?.id === "number" ? `Métier #${rawRecipe.job.id}` : null);
         const resolvedRecipeJob = recipeJobName ? resolveMetierJob(recipeJobName) : null;
         const recipeHasData = canonicalIngredients.length > 0 || Boolean(recipeCatalogEntry);
-        const artisans =
+
+        const drops = dropIndex.get(ankamaId) ?? [];
+        const usageEntries = filtersUniqueUsage(usageIndex.get(ankamaId) ?? []);
+        const orderedDrops = [...drops].sort((a, b) => b.percent - a.percent).slice(0, 80);
+
+        const limitedAchievementSummaries = achievementSummaries.slice(0, 20);
+        const limitedQuestSummaries = questSummaries.slice(0, 20);
+        const limitedNpcShopSummaries = npcShopSummaries.slice(0, 30);
+        const referencedItemIds = new Set<number>();
+        for (const summary of limitedAchievementSummaries) {
+            for (const entry of summary.items) referencedItemIds.add(entry.ankamaId);
+        }
+        for (const summary of limitedQuestSummaries) {
+            for (const entry of summary.items) referencedItemIds.add(entry.ankamaId);
+        }
+        for (const shop of limitedNpcShopSummaries) {
+            for (const entry of shop.items) referencedItemIds.add(entry.ankamaId);
+            if (shop.tokenItemId) referencedItemIds.add(shop.tokenItemId);
+        }
+        for (const entry of usageEntries) {
+            for (const ingredient of entry.ingredients) referencedItemIds.add(ingredient.ankamaId);
+        }
+
+        // Les trois lectures restantes sont indépendantes : une seule salve parallèle.
+        const [ingredientRows, referencedItemRows, artisans] = await Promise.all([
+            ingredientIds.length
+                ? db.gameItem.findMany({
+                      where: { ankamaId: { in: ingredientIds } },
+                      select: { ankamaId: true, name: true, iconUrl: true, level: true, updatedAt: true },
+                  })
+                : Promise.resolve([]),
+            referencedItemIds.size
+                ? db.gameItem.findMany({
+                      where: { ankamaId: { in: [...referencedItemIds] } },
+                      select: { ankamaId: true, name: true, updatedAt: true },
+                  })
+                : Promise.resolve([]),
             recipeHasData && resolvedRecipeJob
-                ? await listGuildArtisansForMetier(guildId, resolvedRecipeJob.name, { limit: 12 })
-                : [];
+                ? listGuildArtisansForMetier(guildId, resolvedRecipeJob.name, { limit: 12 })
+                : Promise.resolve([]),
+        ]);
+        const ingredientById = new Map(ingredientRows.map((row) => [row.ankamaId, row]));
+        const referencedItemById = new Map(
+            referencedItemRows.map((row) => [row.ankamaId, row]),
+        );
         const recipe = recipeHasData
             ? {
                   jobName: resolvedRecipeJob?.name || recipeJobName,
@@ -769,37 +945,6 @@ export async function getEncyclopediaItemDetail(
                   })),
               }
             : null;
-
-        const drops = dropIndex.get(ankamaId) ?? [];
-        const usageEntries = filtersUniqueUsage(usageIndex.get(ankamaId) ?? []);
-        const orderedDrops = [...drops].sort((a, b) => b.percent - a.percent).slice(0, 80);
-
-        const limitedAchievementSummaries = achievementSummaries.slice(0, 20);
-        const limitedQuestSummaries = questSummaries.slice(0, 20);
-        const limitedNpcShopSummaries = npcShopSummaries.slice(0, 30);
-        const referencedItemIds = new Set<number>();
-        for (const summary of limitedAchievementSummaries) {
-            for (const entry of summary.items) referencedItemIds.add(entry.ankamaId);
-        }
-        for (const summary of limitedQuestSummaries) {
-            for (const entry of summary.items) referencedItemIds.add(entry.ankamaId);
-        }
-        for (const shop of limitedNpcShopSummaries) {
-            for (const entry of shop.items) referencedItemIds.add(entry.ankamaId);
-            if (shop.tokenItemId) referencedItemIds.add(shop.tokenItemId);
-        }
-        for (const entry of usageEntries) {
-            for (const ingredient of entry.ingredients) referencedItemIds.add(ingredient.ankamaId);
-        }
-        const referencedItemRows = referencedItemIds.size
-            ? await db.gameItem.findMany({
-                  where: { ankamaId: { in: [...referencedItemIds] } },
-                  select: { ankamaId: true, name: true, updatedAt: true },
-              })
-            : [];
-        const referencedItemById = new Map(
-            referencedItemRows.map((row) => [row.ankamaId, row]),
-        );
         const resolveRewardItem = (itemId: number, quantity: number) => {
             const local = referencedItemById.get(itemId);
             return {
@@ -889,40 +1034,6 @@ export async function getEncyclopediaItemDetail(
                     items: shop.items.map((entry) => resolveRewardItem(entry.ankamaId, entry.quantity)),
                 };
             });
-
-        // Panoplie + pièces
-        let itemSet: EncyclopediaItemDetail["itemSet"] = null;
-        if (item.itemSetId !== null && item.itemSetId !== undefined && item.itemSetId > 0) {
-            const set = await db.gameItemSet.findUnique({
-                where: { id: item.itemSetId },
-                select: { id: true, name: true, itemCount: true, itemsIds: true, tiers: true },
-            });
-            if (set) {
-                const pieceRows = Array.isArray(set.itemsIds) && set.itemsIds.length > 0
-                    ? await db.gameItem.findMany({
-                          where: { ankamaId: { in: set.itemsIds } },
-                          select: { ankamaId: true, name: true, level: true, iconUrl: true, typeName: true, updatedAt: true },
-                      })
-                    : [];
-                const byId = new Map(pieceRows.map((row) => [row.ankamaId, row]));
-                itemSet = {
-                    id: set.id,
-                    name: set.name,
-                    itemCount: set.itemCount,
-                    tiers: set.tiers,
-                    pieces: [...set.itemsIds]
-                        .map((id) => byId.get(id))
-                        .filter((row): row is NonNullable<typeof row> => Boolean(row))
-                        .map((row) => ({
-                            ankamaId: row.ankamaId,
-                            name: row.name,
-                            level: row.level,
-                            iconUrl: itemIconUrl(row.ankamaId, row.updatedAt),
-                            typeName: row.typeName,
-                        })),
-                };
-            }
-        }
 
         return {
             success: true,

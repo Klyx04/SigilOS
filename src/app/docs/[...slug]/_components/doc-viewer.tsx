@@ -11,6 +11,7 @@ import { DocBreadcrumbs } from "@/components/doc/doc-breadcrumbs";
 import { DocPagination } from "@/components/doc/doc-pagination";
 import { getModuleRoute } from "@/lib/docs-modules";
 import { getDocMeta } from "@/lib/doc-meta";
+import { DocMetaIcon } from "@/components/doc/doc-meta-icon";
 
 export function DocViewer({
     content,
@@ -110,10 +111,7 @@ export function DocViewer({
 
                     <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
                         <div className="da-docs-icon-tile" aria-hidden="true">
-                            {(() => {
-                                const DocIcon = getDocMeta(slug ?? "").icon;
-                                return <DocIcon className="h-5 w-5" />;
-                            })()}
+                            <DocMetaIcon meta={getDocMeta(slug ?? "")} className="h-5 w-5" />
                         </div>
                         <div className="min-w-0 flex-1">
                             <p className="da-docs-kicker">{breadcrumbs?.[0]?.label ?? "Documentation"}</p>

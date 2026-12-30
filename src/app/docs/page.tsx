@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import Link from "next/link";
 import { ArrowRight, BookOpen } from "lucide-react";
 import { getDocMeta, CATEGORY_META } from "@/lib/doc-meta";
+import { DocMetaIcon } from "@/components/doc/doc-meta-icon";
 import { DOC_CATEGORY_ORDER } from "@/lib/docs-modules";
 import { JsonLd } from "@/components/shared/json-ld";
 import { DocsSearch } from "@/components/doc/docs-search";
@@ -96,7 +97,6 @@ export default async function DocsHubPage() {
                         const catMeta = CATEGORY_META[category] || {
                             icon: BookOpen
                         };
-                        const CategoryIcon = catMeta.icon;
                         const docsList = groupedDocs[category];
 
                         return (
@@ -105,7 +105,7 @@ export default async function DocsHubPage() {
                                 <div className="da-docs-cat-head">
                                     <div className="flex min-w-0 items-center gap-2.5">
                                         <div className="da-docs-icon-tile da-docs-icon-tile-sm" aria-hidden="true">
-                                            <CategoryIcon className="h-4 w-4" />
+                                            <DocMetaIcon meta={catMeta} className="h-4 w-4" fallback={BookOpen} />
                                         </div>
                                         <h2 className="da-docs-cat-title">{category}</h2>
                                     </div>
@@ -118,7 +118,6 @@ export default async function DocsHubPage() {
                                 <ul className="flex-1">
                                     {docsList.map(doc => {
                                         const docMeta = getDocMeta(doc.slug);
-                                        const DocIcon = docMeta.icon;
 
                                         return (
                                             <li key={doc.id}>
@@ -126,7 +125,7 @@ export default async function DocsHubPage() {
                                                     href={`/docs/${doc.slug}`}
                                                     className="da-docs-row"
                                                 >
-                                                    <DocIcon className="da-docs-row-icon h-4 w-4" aria-hidden="true" />
+                                                    <DocMetaIcon meta={docMeta} className="da-docs-row-icon h-4 w-4" fallback={BookOpen} />
                                                     <span className="da-docs-row-label">
                                                         {doc.title}
                                                     </span>

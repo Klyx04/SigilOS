@@ -33,7 +33,7 @@ import {
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { signOut } from "next-auth/react";
-import { Users, Settings, LogOut } from "lucide-react";
+import { User, Settings, LogOut } from "lucide-react";
 import { GamesLiveWidget } from "@/components/shared/GamesLiveWidget";
 import { Suspense, use, useState } from "react";
 
@@ -290,10 +290,10 @@ export function TopNav({ sidebarProps, userId, events = [], eventsPromise }: Top
                                     className="da-topnav-userbtn flex min-w-0 items-center gap-3 rounded-xl px-2 py-1 outline-none transition-colors hover:bg-surface"
                                 >
                                     <div className="hidden min-w-0 max-w-[7rem] flex-col items-end leading-tight lg:flex xl:max-w-[12rem]">
-                                        <span className="w-full truncate text-right text-xs font-bold text-foreground group-hover:text-foreground transition-colors">
+                                        <span className="w-full truncate text-right text-xs font-bold text-foreground group-hover:text-foreground transition-colors" title={sidebarProps.user.name}>
                                             {sidebarProps.user.name}
                                         </span>
-                                        <span className="w-full truncate text-right text-caption text-muted-foreground font-medium">
+                                        <span className="w-full truncate text-right text-caption text-muted-foreground font-medium" title={sidebarProps.user.roleName || "Membre"}>
                                             {sidebarProps.user.roleName || "Membre"}
                                         </span>
                                     </div>
@@ -308,7 +308,7 @@ export function TopNav({ sidebarProps, userId, events = [], eventsPromise }: Top
                             <DropdownMenuContent
                                 data-da="wakfu"
                                 data-block="emeraude"
-                                className="da-portal da-side-menu w-52 bg-background border border-border rounded-xl p-1"
+                                className="da-portal da-side-menu w-[min(15rem,calc(100vw-1rem))] bg-background border border-border rounded-xl p-1"
                                 align="end"
                                 sideOffset={8}
                             >
@@ -316,17 +316,27 @@ export function TopNav({ sidebarProps, userId, events = [], eventsPromise }: Top
                                     Mon Compte
                                 </DropdownMenuLabel>
                                 <DropdownMenuSeparator className="bg-surface" />
-                                <DropdownMenuItem asChild className="focus:bg-surface focus:text-foreground data-[highlighted]:bg-surface data-[highlighted]:text-foreground cursor-pointer rounded-lg px-3 py-2.5 transition-colors">
-                                    <Link href={`/dashboard/${sidebarProps.guildId}/profile`} className="flex items-center gap-2.5 text-xs font-medium text-foreground hover:text-foreground">
-                                        <Users className="w-4 h-4 text-muted-foreground" />
-                                        <span>Mon Profil</span>
+                                <DropdownMenuItem asChild className="focus:bg-elevated focus:text-foreground data-[highlighted]:bg-elevated data-[highlighted]:text-foreground cursor-pointer rounded-lg px-3 py-2.5 transition-colors">
+                                    <Link href={`/dashboard/${sidebarProps.guildId}/profile`} className="flex min-w-0 items-center gap-2.5">
+                                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border bg-surface text-muted-foreground">
+                                            <User className="h-4 w-4" aria-hidden="true" />
+                                        </span>
+                                        <span className="min-w-0">
+                                            <span className="block truncate text-xs font-semibold text-foreground">Mon Profil</span>
+                                            <span className="block truncate text-caption text-muted-foreground">Ma fiche, mes builds et mon activité</span>
+                                        </span>
                                     </Link>
                                 </DropdownMenuItem>
                                 
-                                <DropdownMenuItem asChild className="focus:bg-surface focus:text-foreground data-[highlighted]:bg-surface data-[highlighted]:text-foreground cursor-pointer rounded-lg px-3 py-2.5 transition-colors">
-                                    <Link href={`/dashboard/${sidebarProps.guildId}/profile?tab=settings`} className="flex items-center gap-2.5 text-xs font-medium text-foreground hover:text-foreground">
-                                        <Settings className="w-4 h-4 text-muted-foreground" />
-                                        <span>Réglages</span>
+                                <DropdownMenuItem asChild className="focus:bg-elevated focus:text-foreground data-[highlighted]:bg-elevated data-[highlighted]:text-foreground cursor-pointer rounded-lg px-3 py-2.5 transition-colors">
+                                    <Link href={`/dashboard/${sidebarProps.guildId}/profile?tab=settings`} className="flex min-w-0 items-center gap-2.5">
+                                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border bg-surface text-muted-foreground">
+                                            <Settings className="h-4 w-4" aria-hidden="true" />
+                                        </span>
+                                        <span className="min-w-0">
+                                            <span className="block truncate text-xs font-semibold text-foreground">Réglages</span>
+                                            <span className="block truncate text-caption text-muted-foreground">Préférences, compte et notifications</span>
+                                        </span>
                                     </Link>
                                 </DropdownMenuItem>
                                 
@@ -334,9 +344,9 @@ export function TopNav({ sidebarProps, userId, events = [], eventsPromise }: Top
                                 
                                 <DropdownMenuItem 
                                     onClick={() => signOut()} 
-                                    className="text-danger focus:text-danger focus:bg-danger/10 cursor-pointer rounded-lg px-3 py-2.5 transition-colors flex items-center gap-2.5 text-xs font-medium"
+                                    className="text-danger focus:text-danger focus:bg-danger/10 data-[highlighted]:bg-danger/10 cursor-pointer rounded-lg px-3 py-2.5 transition-colors flex items-center gap-2.5 text-xs font-medium"
                                 >
-                                    <LogOut className="w-4 h-4" />
+                                    <LogOut className="w-4 h-4" aria-hidden="true" />
                                     <span>Déconnexion</span>
                                 </DropdownMenuItem>
                             </DropdownMenuContent>

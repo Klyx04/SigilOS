@@ -1,5 +1,6 @@
-import { Copy, ExternalLink } from "lucide-react";
+import { Copy } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { SourceLinkIcon } from "@/components/ui/source-link-icon";
 import { toast } from "sonner";
 import type { DofusbookCharacteristicRow, DofusbookItem, DofusbookPreviewData } from "@/lib/dofusbook-utils";
 import type { CappedPoints } from "@/lib/dofus-caps";
@@ -113,7 +114,7 @@ export function BuildTab({
                         rel="noopener noreferrer"
                         className="w-full h-10 bg-surface/80 text-foreground hover:bg-elevated rounded-[4px] text-center text-label font-semibold transition-colors flex items-center justify-center gap-2 border border-border"
                     >
-                        Ouvrir sur Dofusbook <ExternalLink className="w-4 h-4 text-muted-foreground" />
+                        <SourceLinkIcon url={url} className="w-4 h-4 object-contain" fallbackClassName="w-4 h-4 text-muted-foreground" /> Ouvrir sur Dofusbook
                     </a>
                 </div>
 

@@ -2,8 +2,10 @@
 
 import { useState } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { ExternalLink, Eye, Loader2, Pencil, RefreshCw, Share2, Star, Trash2 } from "lucide-react";
+import { Eye, Loader2, Pencil, RefreshCw, Star, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { DiscordIcon } from "@/components/shared/icons";
+import { SourceLinkIcon } from "@/components/ui/source-link-icon";
 import { DOFUS_CLASSES, resolveDofusClassId } from "@/lib/dofus-assets";
 import { brandIconForUrl } from "@/lib/source-icons";
 import { getNumericClassId } from "@/components/gallery/gallery-filters";
@@ -176,7 +178,7 @@ export function GallerySkinCard({ skin, isOwner, shareConfigured, voting, sharin
                             title={shareConfigured ? "Partager sur Discord" : "Salon de partage non configuré"}
                             aria-label="Partager ce look sur Discord"
                         >
-                            {sharing ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Share2 className="h-4 w-4" aria-hidden="true" />}
+                            {sharing ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <DiscordIcon className="h-4 w-4" />}
                         </button>
                     )}
                     <a
@@ -187,7 +189,7 @@ export function GallerySkinCard({ skin, isOwner, shareConfigured, voting, sharin
                         title="Voir la source"
                         aria-label="Voir la source du look"
                     >
-                        <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                        <SourceLinkIcon url={skin.url} className="h-4 w-4 object-contain" fallbackClassName="h-4 w-4" />
                     </a>
                 </span>
             </div>

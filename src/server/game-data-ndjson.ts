@@ -4,9 +4,9 @@
  * sans charger tout un dataset en mémoire.
  */
 
-import { createReadStream } from "fs";
-import { compose } from "stream";
-import { createGunzip } from "zlib";
+import { createReadStream } from "node:fs";
+import { compose } from "node:stream";
+import { createGunzip } from "node:zlib";
 
 const MAX_JSON_LINE_BYTES = 4 * 1024 * 1024;
 

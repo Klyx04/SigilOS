@@ -109,18 +109,20 @@ export default function MemberManagement({
             onValueChange={(value) => setActiveTab(value as MembersTab)}
             className="space-y-6"
         >
-            <TabsList className="h-auto w-full gap-1 rounded-lg border border-border-strong bg-surface p-1 sm:w-fit">
-                {visibleTabs.map((tab) => (
-                    <TabsTrigger
-                        key={tab.id}
-                        value={tab.id}
-                        className="gap-2 rounded-md px-3 py-1.5 text-xs data-[state=active]:bg-accent-soft data-[state=active]:text-accent"
-                    >
-                        <GameIcon src={tab.icon} className="h-3.5 w-3.5" />
-                        {tab.label}
-                    </TabsTrigger>
-                ))}
-            </TabsList>
+            <div className="-mx-1 max-w-full overflow-x-auto px-1 pb-1">
+                <TabsList className="h-auto w-max max-w-none flex-nowrap gap-1 rounded-lg border border-border-strong bg-surface p-1">
+                    {visibleTabs.map((tab) => (
+                        <TabsTrigger
+                            key={tab.id}
+                            value={tab.id}
+                            className="gap-2 rounded-md px-3 py-1.5 text-xs data-[state=active]:bg-accent-soft data-[state=active]:text-accent"
+                        >
+                            <GameIcon src={tab.icon} className="h-3.5 w-3.5" />
+                            {tab.label}
+                        </TabsTrigger>
+                    ))}
+                </TabsList>
+            </div>
 
             <TabsContent value="membres" className="space-y-6">
                 <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">

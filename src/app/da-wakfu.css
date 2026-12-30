@@ -13332,15 +13332,21 @@ html.light [data-da="wakfu"].da-ressources-header .da-title { text-shadow: none;
   color: var(--da-ink);
 }
 .da-ressources-tabs-wrap {
-  display: flex;
-  justify-content: center;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  padding-bottom: 2px;
 }
 .da-ressources-tabs {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+  width: max-content;
+  max-width: none;
+  margin-inline: auto;
   gap: 5px;
-  height: auto;
+  height: auto !important;
   padding: 6px;
   border: 1.5px solid var(--da-line);
   border-radius: 10px 5px 10px 5px;
@@ -14910,6 +14916,160 @@ html.light [data-da="wakfu"].da-public .da-public-hero-title { text-shadow: none
 }
 .da-overlay-encyclo .da-encyclo-client .font-black { font-weight: 700; }
 
+/* Overlay Encyclopédie V2 — filtres, cartes et fiche en Gouache compacte */
+.da-overlay-encyclo .da-overlay-tabs button[aria-selected="true"] {
+  position: relative;
+}
+.da-overlay-encyclo .da-overlay-tabs button[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  bottom: 2px;
+  height: 2px;
+  background: var(--da-acc2);
+  pointer-events: none;
+}
+.da-overlay-encyclo .da-encyclo-client input:not([type="checkbox"]):not([type="radio"]) {
+  border: 1.5px solid var(--da-line);
+  border-radius: 8px 4px 8px 4px;
+  background: var(--da-field);
+  color: var(--da-ink);
+}
+.da-overlay-encyclo .da-encyclo-search-input {
+  height: 38px;
+  padding-left: 30px;
+  padding-right: 28px;
+  font-size: 12px;
+  font-family: var(--da-font-text);
+}
+.da-overlay-encyclo .da-encyclo-search-input::placeholder {
+  color: var(--da-muted);
+}
+.da-overlay-encyclo .da-encyclo-search-input:focus {
+  border-color: var(--da-acc2);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--da-acc) 25%, transparent);
+  outline: none;
+}
+.da-overlay-encyclo .da-encyclo-search-wrap > svg {
+  left: 10px;
+  width: 14px;
+  height: 14px;
+  color: var(--da-muted);
+}
+.da-overlay-encyclo .da-encyclo-search-clear {
+  right: 8px;
+}
+.da-overlay-encyclo .da-encyclo-search-clear svg {
+  width: 14px;
+  height: 14px;
+}
+.da-overlay-encyclo .da-encyclo-count {
+  color: var(--da-muted);
+  font-family: var(--da-font-mono);
+  font-size: 10px;
+  font-weight: 600;
+}
+.da-overlay-encyclo .da-encyclo-levels {
+  gap: 4px;
+  padding-top: 6px;
+  border-top: 1px dashed color-mix(in srgb, var(--da-line) 55%, transparent);
+}
+.da-overlay-encyclo .da-encyclo-levels-label {
+  color: var(--da-muted);
+  font-family: var(--da-font-mono);
+  font-size: 10px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.da-overlay-encyclo .da-encyclo-level-chip {
+  position: relative;
+  min-height: 28px;
+  padding: 3px 8px;
+  border: 1.5px solid var(--da-line);
+  border-radius: 7px 3px 7px 3px;
+  background: var(--da-field);
+  color: var(--da-muted);
+  font-family: var(--da-font-text);
+  font-size: 10px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color .15s, background-color .15s, color .15s;
+}
+.da-overlay-encyclo .da-encyclo-level-chip:hover {
+  border-color: var(--da-acc2);
+  background: color-mix(in srgb, var(--da-acc2) 14%, var(--da-card));
+  color: var(--da-ink);
+}
+.da-overlay-encyclo .da-encyclo-level-chip[aria-pressed="true"] {
+  border-color: var(--da-acc2);
+  background: color-mix(in srgb, var(--da-acc2) 20%, var(--da-card));
+  color: var(--da-ink);
+}
+.da-overlay-encyclo .da-encyclo-level-chip[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  left: 3px;
+  right: 3px;
+  bottom: 2px;
+  height: 2px;
+  background: var(--da-acc2);
+  pointer-events: none;
+}
+.da-overlay-encyclo .da-encyclo-level-chip:focus-visible {
+  outline: 2px solid var(--da-acc);
+  outline-offset: 2px;
+}
+.da-overlay-encyclo .da-encyclo-boss-grid {
+  gap: 8px;
+}
+.da-overlay-encyclo .da-encyclo-boss-card {
+  border: 1.5px solid var(--da-line);
+  border-radius: 9px 5px 9px 5px;
+  background: var(--da-card);
+  color: var(--da-ink);
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--da-outline) 45%, transparent);
+  overflow: hidden;
+  transition: border-color .15s, background-color .15s;
+}
+.da-overlay-encyclo .da-encyclo-boss-card:hover {
+  border-color: var(--da-acc2);
+  background: color-mix(in srgb, var(--da-acc2) 10%, var(--da-card));
+}
+.da-overlay-encyclo .da-encyclo-boss-card[data-active="true"] {
+  border-color: var(--da-acc2);
+  background: color-mix(in srgb, var(--da-acc2) 14%, var(--da-card));
+}
+.da-overlay-encyclo .da-encyclo-boss-card:focus-visible {
+  outline: 2px solid var(--da-acc);
+  outline-offset: 2px;
+}
+.da-overlay-encyclo .da-encyclo-boss-card > div:first-child {
+  background: color-mix(in srgb, var(--da-field) 55%, var(--da-card));
+}
+.da-overlay-encyclo .da-encyclo-boss-card > div:last-child {
+  padding: 6px 8px;
+  border-top: 1px solid var(--da-line);
+}
+.da-overlay-encyclo .da-encyclo-level-badge {
+  border: 1px solid var(--da-line);
+  border-radius: 5px 2px 5px 2px;
+  background: var(--da-panel);
+  color: var(--da-ink);
+  font-family: var(--da-font-mono);
+  font-size: 9px;
+}
+.da-overlay-encyclo .da-encyclo-type-badge {
+  border-radius: 5px 2px 5px 2px;
+  font-size: 9px;
+}
+.da-overlay-encyclo .da-encyclo-detail {
+  padding: 10px;
+  border: 1.5px solid var(--da-line);
+  border-radius: 10px 6px 10px 6px;
+  background: var(--da-card);
+}
+
 /* ── 9. Simulateur (SpellRangeGrid) — habillage Gouache ─────────────────────────── */
 [data-da="wakfu"] .da-sim { color: var(--da-ink); }
 [data-da="wakfu"] .da-sim.da-sim-frame {
@@ -15543,16 +15703,20 @@ html.light [data-da="wakfu"] .da-profil-hero::before {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  padding: 10px;
+  border: 1.5px solid var(--da-line);
+  border-radius: 8px 4px 8px 4px;
+  background: var(--da-field);
 }
 [data-da="wakfu"].da-galerie-page .da-galerie-paperdoll {
   display: grid;
   grid-template-columns: var(--da-slot) minmax(0, 1fr) var(--da-slot);
   align-items: stretch;
   gap: 10px;
-  padding: 10px;
-  border: 1.5px solid var(--da-line);
-  border-radius: 8px 4px 8px 4px;
-  background: var(--da-field);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
 }
 [data-da="wakfu"].da-galerie-page .da-galerie-paperdoll-col {
   display: grid;
@@ -15600,7 +15764,7 @@ html.light [data-da="wakfu"] .da-profil-hero::before {
   grid-template-columns: repeat(6, var(--da-slot));
   justify-content: space-between;
   gap: var(--da-gap);
-  padding: 0 11.5px;
+  padding: 0;
 }
 [data-da="wakfu"].da-galerie-page .da-galerie-gear-item {
   display: grid;
@@ -16018,12 +16182,6 @@ html.light [data-da="wakfu"] .da-profil-hero::before {
   box-shadow: 0 2px 0 color-mix(in srgb, var(--da-outline, var(--border-strong)) 35%, transparent);
 }
 
-/* ── Notifications, centre, signalements, changelog, soutien ─────────────── */
-[data-da="wakfu"].da-notif-page .da-notif-panel,
-[data-da="wakfu"].da-changelog-page .da-changelog-entry,
-[data-da="wakfu"].da-notif-account .da-notif-item,
-[data-da="wakfu"].da-notif-account .da-notif-empty,
-[data-da="wakfu"].da-stale-panel .da-notif-panel {
 /* ═══ Documentation — passation DA Gouache Wakfu ═══════════════════════════
    Lot D-4 : hub /docs, article, drawer contextuel et console God /god/docs.
    Que des tokens --da-* : panneaux en planches, filets francs, accent en
@@ -16045,51 +16203,6 @@ html.light [data-da="wakfu"] .da-profil-hero::before {
   border-radius: 10px 5px 10px 5px;
   background: var(--da-card);
   color: var(--da-ink);
-  box-shadow: 0 2px 0 color-mix(in srgb, var(--da-outline) 70%, transparent);
-}
-[data-da="wakfu"].da-notif-page .da-notif-item,
-[data-da="wakfu"].da-notif-page .da-notif-empty {
-  border: 1.5px solid var(--da-line);
-  border-radius: 10px 5px 10px 5px;
-  background: var(--da-card);
-  color: var(--da-ink);
-}
-[data-da="wakfu"].da-notif-page .da-notif-chip {
-  border: 1.5px solid var(--da-line);
-  background: var(--da-field);
-  color: var(--da-muted);
-}
-[data-da="wakfu"].da-notif-page .da-notif-chip:hover {
-  border-color: var(--da-acc2);
-  color: var(--da-ink);
-}
-[data-da="wakfu"].da-notif-page .da-notif-chip[aria-pressed="true"] {
-  border-color: var(--da-outline);
-  background: var(--da-card);
-  color: var(--da-ink);
-  box-shadow: 0 2px 0 color-mix(in srgb, var(--da-outline) 70%, transparent);
-}
-[data-da="wakfu"].da-notif-account .da-notif-item {
-  background: var(--da-card);
-}
-[data-da="wakfu"].da-notif-account .da-notif-item:focus-within {
-  border-color: var(--da-acc2);
-}
-[data-da="wakfu"].da-changelog-page .da-changelog-entry {
-  background: var(--da-card);
-}
-.support-orb {
-  bottom: max(1rem, env(safe-area-inset-bottom));
-  right: max(1rem, env(safe-area-inset-right));
-}
-.support-orb .da-btn {
-  min-height: 44px;
-  text-decoration: none;
-}
-body:has([data-sonner-toast]) .support-orb,
-body:has([data-pwa-install]) .support-orb {
-  display: none;
-}
   box-shadow: 0 3px 0 color-mix(in srgb, var(--da-outline) 38%, transparent);
 }
 
@@ -17688,6 +17801,380 @@ body:has([data-pwa-install]) .support-orb {
   .da-guesser-landing .animate-spin {
     animation: none;
   }
+}
+
+/* ── Notifications, centre, signalements, changelog, soutien ─────────────── */
+[data-da="wakfu"].da-notif-page .da-notif-panel,
+[data-da="wakfu"].da-changelog-page .da-changelog-entry,
+[data-da="wakfu"].da-notif-account .da-notif-item,
+[data-da="wakfu"].da-notif-account .da-notif-empty,
+[data-da="wakfu"].da-stale-panel .da-notif-panel {
+  border: 1.5px solid var(--da-line);
+  border-radius: 10px 5px 10px 5px;
+  background: var(--da-card);
+  color: var(--da-ink);
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--da-outline) 38%, transparent);
+}
+[data-da="wakfu"].da-notif-page .da-notif-item,
+[data-da="wakfu"].da-notif-page .da-notif-empty {
+  border: 1.5px solid var(--da-line);
+  border-radius: 10px 5px 10px 5px;
+  background: var(--da-card);
+  color: var(--da-ink);
+}
+[data-da="wakfu"].da-notif-page .da-notif-chip {
+  border: 1.5px solid var(--da-line);
+  background: var(--da-field);
+  color: var(--da-muted);
+}
+[data-da="wakfu"].da-notif-page .da-notif-chip:hover {
+  border-color: var(--da-acc2);
+  color: var(--da-ink);
+}
+[data-da="wakfu"].da-notif-page .da-notif-chip[aria-pressed="true"] {
+  border-color: var(--da-outline);
+  background: var(--da-card);
+  color: var(--da-ink);
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--da-outline) 70%, transparent);
+}
+[data-da="wakfu"].da-notif-account .da-notif-item {
+  background: var(--da-card);
+}
+[data-da="wakfu"].da-notif-account .da-notif-item:focus-within {
+  border-color: var(--da-acc2);
+}
+[data-da="wakfu"].da-changelog-page .da-changelog-entry {
+  background: var(--da-card);
+}
+.support-orb {
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  right: max(1rem, env(safe-area-inset-right));
+}
+.support-orb .da-btn {
+  min-height: 44px;
+  text-decoration: none;
+}
+body:has([data-sonner-toast]) .support-orb,
+body:has([data-pwa-install]) .support-orb {
+  display: none;
+}
+
+/* ── Modale « Membres en vacances » (dashboard staff) ───────────────────── */
+/* ── Modale recherche globale (Ctrl+K) ──────────────────────────────────── */
+.da-command-modal {
+  color: var(--da-ink);
+}
+.da-command-input {
+  min-height: 56px;
+  background: var(--da-card);
+}
+.da-command-input input {
+  color: var(--da-ink);
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+.da-command-input input::placeholder {
+  color: var(--da-muted);
+}
+.da-command-kbd {
+  display: inline-flex;
+  align-items: center;
+  min-height: 22px;
+  padding: 0 6px;
+  border: 1px solid var(--da-line);
+  border-radius: 4px;
+  background: var(--da-field);
+  color: var(--da-muted);
+  font-family: var(--da-font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.da-command-group-heading {
+  display: block;
+  padding: 6px 8px 4px;
+  color: var(--da-acc-ink);
+  font-family: var(--da-font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+.da-command-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  margin: 2px 0;
+  padding: 6px 8px;
+  border: 1.5px solid transparent;
+  border-radius: 8px 5px 8px 5px;
+  cursor: pointer;
+}
+.da-command-item[data-selected="true"] {
+  border-color: var(--da-line);
+  background: var(--da-field);
+}
+.da-command-icon {
+  display: inline-flex;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid var(--da-line);
+  border-radius: 7px 4px 7px 4px;
+  background: var(--da-field);
+}
+.da-command-foot {
+  background: var(--da-card);
+}
+
+/* ── Changelog public : entrée, méta, contenu riche ────────────────────── */
+[data-da="wakfu"].da-changelog-page .da-changelog-entry {
+  padding: clamp(1rem, 2.4vw, 1.5rem);
+}
+[data-da="wakfu"].da-changelog-page .da-changelog-meta {
+  padding-bottom: 10px;
+  border-bottom: 1.5px solid var(--da-line);
+}
+.da-changelog-version,
+.da-changelog-cat {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 26px;
+  padding: 2px 8px;
+  border: 1.5px solid var(--da-line);
+  border-radius: 6px 4px 6px 4px;
+  font-family: var(--da-font-mono);
+  font-size: 11px;
+  font-weight: 700;
+}
+.da-changelog-version {
+  border-color: var(--da-outline);
+  background: var(--da-acc);
+  color: var(--da-on);
+}
+.da-changelog-cat {
+  background: var(--da-field);
+  color: var(--da-muted);
+}
+.da-changelog-date {
+  color: var(--da-muted);
+  font-family: var(--da-font-mono);
+  font-size: 11px;
+}
+[data-da="wakfu"].da-changelog-page .da-changelog-title {
+  margin: 14px 0 10px;
+  color: var(--da-ink);
+  font-family: var(--da-font-title);
+  font-size: clamp(1.25rem, 2.5vw, 1.65rem);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: .01em;
+}
+.da-changelog-body {
+  min-width: 0;
+}
+.da-changelog-content {
+  color: var(--da-ink);
+  font-family: var(--da-font-text);
+  font-size: .9rem;
+  line-height: 1.65;
+}
+.da-changelog-content > :first-child { margin-top: 0; }
+.da-changelog-content > :last-child { margin-bottom: 0; }
+.da-changelog-content h1,
+.da-changelog-content h2,
+.da-changelog-content h3,
+.da-changelog-content h4 {
+  margin: 1.25rem 0 .5rem;
+  color: var(--da-ink);
+  font-family: var(--da-font-title);
+  font-weight: 700;
+  line-height: 1.15;
+}
+.da-changelog-content h1 { font-size: 1.35rem; }
+.da-changelog-content h2 {
+  padding-bottom: .35rem;
+  border-bottom: 1.5px solid var(--da-line);
+  font-size: 1.15rem;
+}
+.da-changelog-content h3 { font-size: 1rem; }
+.da-changelog-content p { margin: .55rem 0; }
+.da-changelog-content strong { color: var(--da-ink); font-weight: 700; }
+.da-changelog-content em { font-style: italic; }
+.da-changelog-content ul,
+.da-changelog-content ol {
+  margin: .55rem 0;
+  padding-left: 1.35rem;
+}
+.da-changelog-content ul { list-style: disc; }
+.da-changelog-content ol { list-style: decimal; }
+.da-changelog-content li { margin: .22rem 0; }
+.da-changelog-content a {
+  color: var(--da-acc-ink);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.da-changelog-content code {
+  padding: 1px 5px;
+  border: 1px solid var(--da-line);
+  border-radius: 4px;
+  background: var(--da-field);
+  color: var(--da-ink);
+  font-family: var(--da-font-mono);
+  font-size: .82em;
+}
+.da-changelog-content pre {
+  margin: .75rem 0;
+  padding: .8rem;
+  overflow-x: auto;
+  border: 1.5px solid var(--da-line);
+  border-radius: 8px 4px 8px 4px;
+  background: var(--da-field);
+  color: var(--da-ink);
+  font-family: var(--da-font-mono);
+  font-size: .8rem;
+}
+.da-changelog-content pre code {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.da-changelog-content blockquote {
+  margin: .75rem 0;
+  padding: .35rem 0 .35rem .9rem;
+  border-left: 3px solid var(--da-acc2);
+  color: var(--da-muted);
+}
+.da-changelog-content hr {
+  margin: 1rem 0;
+  border: 0;
+  border-top: 1.5px solid var(--da-line);
+}
+.da-changelog-content img {
+  display: block;
+  max-width: 100%;
+  max-height: 380px;
+  margin: .75rem auto;
+  border: 1.5px solid var(--da-line);
+  border-radius: 8px 4px 8px 4px;
+  object-fit: contain;
+}
+.da-changelog-content table {
+  display: block;
+  max-width: 100%;
+  margin: .75rem 0;
+  overflow-x: auto;
+  border-collapse: collapse;
+  font-size: .82rem;
+}
+.da-changelog-content th,
+.da-changelog-content td {
+  padding: .35rem .55rem;
+  border: 1px solid var(--da-line);
+  text-align: left;
+}
+.da-changelog-content th {
+  background: var(--da-field);
+  color: var(--da-ink);
+  font-weight: 700;
+}
+.da-changelog-content .callout {
+  margin: .75rem 0;
+  padding: .75rem;
+  border: 1.5px solid var(--da-line);
+  border-radius: 8px 4px 8px 4px;
+  background: var(--da-field);
+}
+
+.da-vacation-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.da-vacation-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px;
+  border: 1.5px solid var(--da-line);
+  border-radius: 8px 5px 8px 5px;
+  background: var(--da-field);
+  color: var(--da-ink);
+}
+.da-vacation-avatar {
+  display: flex;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border: 1.5px solid var(--da-outline);
+  border-radius: 7px 4px 7px 4px;
+  background: var(--da-card);
+  color: var(--da-muted);
+  font-family: var(--da-font-mono);
+  font-size: 11px;
+  font-weight: 700;
+}
+.da-vacation-name {
+  display: block;
+  overflow: hidden;
+  color: var(--da-ink);
+  font-family: var(--da-font-text);
+  font-size: 13px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.da-vacation-period {
+  display: block;
+  overflow: hidden;
+  margin-top: 1px;
+  color: var(--da-muted);
+  font-family: var(--da-font-text);
+  font-size: 11.5px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ── Badge live de la barre du haut (bouton + modale Gouache) ───────────── */
+[data-da="wakfu"] .da-live-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 3px 10px 3px 4px;
+  border: 1.5px solid var(--da-outline);
+  border-radius: 9px 5px 9px 5px;
+  background: var(--da-field);
+  color: var(--da-ink);
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--da-outline) 55%, transparent);
+  transition: border-color .15s, background-color .15s, color .15s;
+}
+[data-da="wakfu"] .da-live-badge:hover {
+  border-color: var(--da-acc2);
+  background: var(--da-panel);
+  color: var(--da-acc-ink);
+}
+[data-da="wakfu"] .da-live-badge-dot {
+  background: var(--da-warn);
+  box-shadow: 0 0 0 2px var(--da-field);
+}
+[data-da="wakfu"] .da-live-dialog .da-live-row {
+  border: 1.5px solid transparent;
+  border-radius: 8px 5px 8px 5px;
+}
+[data-da="wakfu"] .da-live-dialog .da-live-row:hover {
+  border-color: var(--da-line);
+  background: var(--da-field);
 }
 
 /* ── Sigil-Guesser public — salons publics & classement séparé ─────────────── */

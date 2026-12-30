@@ -1,5 +1,6 @@
-import { AlertTriangle, ExternalLink, Users } from "lucide-react";
+import { AlertTriangle, Users } from "lucide-react";
 import NextImage from "next/image";
+import { SourceLinkIcon } from "@/components/ui/source-link-icon";
 import { cn } from "@/lib/utils";
 import { DO_TAGS } from "@/lib/dofus-tags";
 import { TagWithIcons } from "@/components/gallery/gallery-filters";
@@ -17,6 +18,7 @@ import { SpriteGround } from "@/components/dofus/sprite-ground";
 /** Miniature du build (paperdoll Duffus compacte + stats clés + variante). */
 export function PreviewCard({
     title,
+    url,
     className,
     tags,
     data,
@@ -38,6 +40,7 @@ export function PreviewCard({
     poCapped,
 }: {
     title?: string;
+    url?: string;
     className?: string;
     tags: string[];
     data: DofusbookPreviewData | null;
@@ -179,6 +182,11 @@ export function PreviewCard({
                                 Lvl {data?.level || "???"}
                             </span>
                             <p className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider truncate">{resolvedClassName}</p>
+                            {url && (
+                                <span className="ml-auto flex h-6 w-6 shrink-0 items-center justify-center rounded-[4px] border border-border bg-surface" title="Source Dofusbook">
+                                    <SourceLinkIcon url={url} className="h-3.5 w-3.5 object-contain" fallbackClassName="hidden" />
+                                </span>
+                            )}
                         </div>
                     </div>
                 </div>
@@ -245,7 +253,7 @@ export function PreviewCard({
                             </div>
                         ) : (
                             <div className="absolute inset-0 flex flex-col items-center justify-center">
-                                <ExternalLink className="w-5 h-5 text-muted-foreground opacity-60" />
+                                <SourceLinkIcon url={url} className="w-5 h-5 object-contain opacity-60" fallbackClassName="w-5 h-5 text-muted-foreground opacity-60" />
                             </div>
                         )}
                     </TooltipProvider>

@@ -2,7 +2,9 @@
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { Trash2, Pause, Play, Swords, MessageSquare, Gamepad2, Star, CloudOff, Send, Clock, Hammer } from "lucide-react";
+import { Trash2, Pause, Play, Swords, Star, CloudOff, Send, Clock, Hammer } from "lucide-react";
+import { DiscordIcon } from "@/components/shared/icons";
+import { GameIcon } from "@/components/shared/game-icon";
 import { type ServiceListingWithProfile } from "@/server/actions/service-actions";
 import { CATEGORY_LABELS } from "@/server/actions/services-constants";
 import { deleteServiceListing, toggleServiceStatus, republishServiceListing } from "@/server/actions/service-actions";
@@ -482,12 +484,12 @@ export const ServiceCard = memo(function ServiceCard({ listing, guildId, current
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
                     {listing.contactMethod.includes("Discord") && (
                         <span className="flex items-center gap-1.5">
-                            <MessageSquare className="h-3 w-3" aria-hidden="true" /> Discord
+                            <DiscordIcon className="h-3 w-3" /> Discord
                         </span>
                     )}
                     {listing.contactMethod.includes("En jeu") && (
                         <span className="flex items-center gap-1.5">
-                            <Gamepad2 className="h-3 w-3" aria-hidden="true" /> En jeu
+                            <GameIcon src="/assets/dofus/modules/character.png" className="h-3 w-3" /> En jeu
                         </span>
                     )}
                     {!listing.contactMethod.includes("Discord") && !listing.contactMethod.includes("En jeu") && (

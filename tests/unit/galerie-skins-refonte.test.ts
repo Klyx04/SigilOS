@@ -40,7 +40,8 @@ describe("Galerie Skins — modale détail", () => {
         const modal = read(MODAL);
         expect(modal).toContain("brandIconForUrl");
         expect(modal).toContain("Partager sur Discord");
-        expect(modal).toContain("DISCORD_PATH");
+        expect(modal).toContain('from "@/components/shared/icons"');
+        expect(modal).toContain("<DiscordIcon");
         expect(existsSync(path.join(ROOT, "public/assets/brands/barbofus.png"))).toBe(true);
         expect(read("src/lib/source-icons.ts")).toContain('barbofus: { src: "/assets/brands/barbofus.png"');
         expect(read("src/lib/source-icons.ts")).toContain('host.includes("barbofus")');

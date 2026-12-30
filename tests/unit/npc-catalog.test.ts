@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import {
     buildNpcCatalog,
+    enrichRushActivityTags,
+    findUniqueNpcByName,
     getNpcCatalogEntry,
     getNpcQuests,
     getNpcShops,
@@ -259,6 +261,43 @@ describe("annuaire PNJ — règles pures", () => {
         expect(searchNpcCatalog(index, "nom duplique", 1).map((npc) => npc.id)).toEqual([9998]);
         expect(searchNpcCatalog(index, "a").length).toBeLessThanOrEqual(15);
         expect(searchNpcCatalog(index, "  ")).toEqual([]);
+    });
+
+    it("enrichit les tags Rush depuis le nom unique ou le donneur des quêtes liées", () => {
+        expect(findUniqueNpcByName(index, "Mériana")?.id).toBe(2205);
+        expect(findUniqueNpcByName(index, "Nom dupliqué")).toBeNull();
+
+        expect(enrichRushActivityTags(index, [{ type: "npc", name: "Mériana" }], []))
+            .toEqual([{ type: "npc", name: "Mériana", npcId: 2205 }]);
+        expect(enrichRushActivityTags(index, [], [18]))
+            .toEqual([{ type: "npc", name: "Wogew l'hewmite", npcId: 196 }]);
+        // Homonyme sans contexte : jamais deviné.
+        expect(enrichRushActivityTags(index, [{ type: "npc", name: "Nom dupliqué" }], []))
+            .toEqual([{ type: "npc", name: "Nom dupliqué" }]);
+        // Un tag déjà lié reste intact ; un tag non-PNJ est conservé.
+        const kept = enrichRushActivityTags(index, [{ type: "item", name: "Bois" }], [18]);
+        expect(kept).toEqual([
+            { type: "item", name: "Bois" },
+            { type: "npc", name: "Wogew l'hewmite", npcId: 196 },
+        ]);
+        expect(enrichRushActivityTags(index, [], [999999])).toEqual([]);
+        // Un tag déjà lié garde son id (jamais réécrit par une résolution par nom).
+        expect(enrichRushActivityTags(index, [{ type: "npc", name: "Mériana", npcId: 447 }], []))
+            .toEqual([{ type: "npc", name: "Mériana", npcId: 447 }]);
+        // Séquence sans tags ni quête : aucun faux PNJ.
+        expect(enrichRushActivityTags(index, undefined, undefined)).toEqual([]);
+
+        const ambiguous = buildNpcCatalog({
+            npcs: [
+                { id: 1, name: "Homonyme", look: "{}", gender: 0 },
+                { id: 2, name: "Homonyme", look: "{}", gender: 0 },
+            ],
+            quests: [{ id: 5, name: "Q5", start_position: [{ map_id: 1, npc_id: 2 }] }],
+            maps: [{ id: 1, sub_area_id: 1 }],
+            subareas: [{ id: 1, name: "Z", area_id: 1, area_name: "A" }],
+        });
+        expect(enrichRushActivityTags(ambiguous, [{ type: "npc", name: "Homonyme" }], [5]))
+            .toEqual([{ type: "npc", name: "Homonyme", npcId: 2 }]);
     });
 
     it("tolère des datasets vides ou malformés sans planter", () => {

@@ -459,3 +459,76 @@ export function getNpcShops(index: NpcCatalogIndex, npcId: number): NpcShopSumma
 export function getNpcsBySubarea(index: NpcCatalogIndex, subareaId: number): number[] {
     return index.npcsBySubarea.get(subareaId) ?? [];
 }
+
+/** PNJ dont le nom est unique dans l'annuaire — `null` si absent ou homonyme (jamais deviné). */
+export function findUniqueNpcByName(
+    index: NpcCatalogIndex,
+    name: string | null | undefined,
+): NpcCatalogEntry | null {
+    const target = typeof name === "string" ? name.trim() : "";
+    if (!target) return null;
+    let match: NpcCatalogEntry | null = null;
+    for (const entry of index.byId.values()) {
+        if (entry.name !== target) continue;
+        if (match) return null;
+        match = entry;
+    }
+    return match;
+}
+
+/**
+ * Enrichit les tags d'activité d'une séquence Rush avec le PNJ local :
+ *  - tag `npc` existant sans `npcId` → id résolu par nom unique, sinon par le donneur des
+ *    `questDbIds` de la séquence (désambiguïsation contextuelle, jamais devinée) ;
+ *  - aucun tag `npc` → ajouté depuis le donneur (`start_position`) de la première quête liée.
+ * Les tags existants sont préservés ; aucune quête sans donneur n'ajoute de faux PNJ.
+ */
+export function enrichRushActivityTags(
+    index: NpcCatalogIndex,
+    rawTags: unknown,
+    questDbIds: unknown,
+): unknown[] {
+    const tags: Record<string, unknown>[] = [];
+    if (Array.isArray(rawTags)) {
+        for (const raw of rawTags) {
+            const tag = toRecord(raw);
+            if (tag) tags.push({ ...tag });
+        }
+    }
+    const questIds: number[] = [];
+    if (Array.isArray(questDbIds)) {
+        for (const raw of questDbIds) {
+            const id = toPositiveInt(raw);
+            if (id) questIds.push(id);
+        }
+    }
+    const givers: QuestNpcRef[] = [];
+    for (const questId of questIds) {
+        for (const ref of index.npcsByQuest.get(questId) ?? []) {
+            if (ref.known && ref.name && ref.roles.includes("giver")) givers.push(ref);
+        }
+    }
+
+    const npcIndex = tags.findIndex((tag) => tag.type === "npc");
+    if (npcIndex >= 0) {
+        const tag = tags[npcIndex];
+        const existingId = toPositiveInt(tag.npcId);
+        if (existingId) {
+            tag.npcId = existingId;
+        } else {
+            const name = toText(tag.name);
+            const unique = findUniqueNpcByName(index, name);
+            if (unique) {
+                tag.npcId = unique.id;
+            } else if (name) {
+                const contextual = givers.find((ref) => ref.name === name);
+                if (contextual) tag.npcId = contextual.npcId;
+            }
+        }
+        return tags;
+    }
+
+    const giver = givers[0];
+    if (giver) tags.push({ type: "npc", name: giver.name, npcId: giver.npcId });
+    return tags;
+}

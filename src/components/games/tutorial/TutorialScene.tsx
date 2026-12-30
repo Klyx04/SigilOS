@@ -21,9 +21,11 @@ import type {
     AtelierIngredientDemo,
     BombSyllableDemo,
     GuesserPinDemo,
+    SkullTrickDemo,
     TutorialDemo as TutorialDemoData,
     TutorialScene as TutorialSceneId,
 } from "@/lib/games/tutorials/types";
+import { cardAssetUrl } from "@/lib/games/skull-king/protocol";
 
 /**
  * Illustrations originales (CSS/SVG + pictos Lucide, aucune image IA ni artwork
@@ -95,6 +97,34 @@ function SceneArt({ scene }: { scene: TutorialSceneId }) {
         "atelier-lobby": {
             icon: <Users size={46} aria-hidden="true" />,
             label: "Échauffez l'établi en équipe",
+        },
+        "skull-bid": {
+            icon: <Target size={46} aria-hidden="true" />,
+            label: "Annonce le nombre exact de plis",
+        },
+        "skull-suits": {
+            icon: <Compass size={46} aria-hidden="true" />,
+            label: "Quatre couleurs, Pavillon du Roi à l'atout",
+        },
+        "skull-cycle": {
+            icon: <Sparkles size={46} aria-hidden="true" />,
+            label: "Pirate > Sirène > Roi des Crânes > Pirate",
+        },
+        "skull-trick": {
+            icon: <Trophy size={46} aria-hidden="true" />,
+            label: "Qui remporte le pli ?",
+        },
+        "skull-advanced": {
+            icon: <Zap size={46} aria-hidden="true" />,
+            label: "Kraken, Baleine blanche, Butin et pouvoirs",
+        },
+        "skull-score": {
+            icon: <Clock size={46} aria-hidden="true" />,
+            label: "20 par pli réussi, -10 par écart",
+        },
+        "skull-lobby": {
+            icon: <Users size={46} aria-hidden="true" />,
+            label: "Salon de guilde, bots et presets",
         },
     };
     const current = art[scene];
@@ -257,9 +287,60 @@ function GuesserPinDemoView({ demo }: { demo: GuesserPinDemo }) {
     );
 }
 
+function SkullTrickDemoView({ demo }: { demo: SkullTrickDemo }) {
+    const [picked, setPicked] = useState<number | null>(null);
+    const isCorrect = picked !== null && picked === demo.correctIndex;
+    const winning = demo.cards[demo.correctIndex];
+    return (
+        <div className="da-mg-demo" data-demo="skull-trick">
+            <p className="da-mg-demo-prompt">{demo.prompt}</p>
+            <div className="da-mg-demo-cards" role="group" aria-label="Choisis la carte gagnante">
+                {demo.cards.map((card, index) => (
+                    <button
+                        key={card.cardId}
+                        type="button"
+                        className="da-mg-demo-card"
+                        aria-label={card.label}
+                        aria-pressed={picked === index}
+                        data-correct={
+                            picked === index
+                                ? index === demo.correctIndex
+                                    ? "true"
+                                    : "false"
+                                : undefined
+                        }
+                        onClick={() => setPicked(index)}
+                    >
+                        <img
+                            src={cardAssetUrl(card.cardId, 280)}
+                            alt=""
+                            loading="lazy"
+                            decoding="async"
+                        />
+                        <span>{card.label}</span>
+                    </button>
+                ))}
+            </div>
+            <p
+                className="da-mg-demo-feedback"
+                role="status"
+                aria-live="polite"
+                data-correct={picked !== null ? (isCorrect ? "true" : "false") : undefined}
+            >
+                {picked !== null
+                    ? isCorrect
+                        ? `Bien joué ! ${demo.explanation}`
+                        : `Non : ${demo.cards[picked].label} ne remporte pas ce pli. ${winning ? `${winning.label} gagne : ` : ""}${demo.explanation}`
+                    : "Clique sur une carte pour tester le cycle des personnages."}
+            </p>
+        </div>
+    );
+}
+
 export function TutorialDemo({ demo }: { demo: TutorialDemoData }) {
     if (demo.kind === "bomb-syllable") return <BombSyllableDemoView demo={demo} />;
     if (demo.kind === "atelier-ingredient") return <AtelierIngredientDemoView demo={demo} />;
+    if (demo.kind === "skull-trick") return <SkullTrickDemoView demo={demo} />;
     return <GuesserPinDemoView demo={demo} />;
 }
 

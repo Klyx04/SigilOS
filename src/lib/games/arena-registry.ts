@@ -4,9 +4,9 @@
  * les cartes, onglets du Panthéon et boutons « Comment jouer ? » suivent.
  */
 
-export type ArenaGameId = "guesser" | "bomb" | "atelier";
+export type ArenaGameId = "guesser" | "bomb" | "atelier" | "skullking";
 
-export type ArenaIconName = "target" | "bomb" | "hammer" | "plus" | "compass";
+export type ArenaIconName = "target" | "bomb" | "hammer" | "plus" | "compass" | "crown";
 
 export type ArenaAction =
     | {
@@ -37,6 +37,8 @@ export type ArenaGameDef = {
     ladderLabel: string;
     ladderRole: string;
     ladderEmptyMessage?: string;
+    /** `false` : jeu amical sans Panthéon DB pour l'instant (onglet classement masqué). */
+    hasLadder?: boolean;
     tutorialGameId: ArenaGameId;
     actions: ArenaAction[];
 };
@@ -80,6 +82,30 @@ export const ARENA_GAMES: readonly ArenaGameDef[] = [
                 label: "Créer un Salon",
                 icon: "plus",
                 buildHref: (guildId) => `/dashboard/${guildId}/mini-jeux/sigil-bomb`,
+            },
+        ],
+    },
+    {
+        id: "skullking",
+        title: "Le Roi des Crânes",
+        badge: "Stratégie",
+        icon: "crown",
+        tagline: "« Annonce tes plis, défie le Roi des Crânes »",
+        description:
+            "Le jeu de plis à contrat exact de la guilde : mise sur le nombre exact de plis que tu remporteras, retourne la table avec le Kraken, la Baleine blanche ou le Butin et deviens corsaire redouté.",
+        maintenanceFallback: "Le Roi des Crânes est momentanément indisponible.",
+        ladderLabel: "Roi des Crânes",
+        ladderRole: "Corsaire",
+        ladderEmptyMessage:
+            "Les parties amicales du Roi des Crânes ne sont pas encore classées (bientôt au Panthéon)...",
+        hasLadder: false,
+        tutorialGameId: "skullking",
+        actions: [
+            {
+                kind: "link",
+                label: "Créer un Salon",
+                icon: "crown",
+                buildHref: (guildId) => `/dashboard/${guildId}/mini-jeux/skull-king`,
             },
         ],
     },

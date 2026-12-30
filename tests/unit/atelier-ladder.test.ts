@@ -525,7 +525,9 @@ describe("Atelier — Panthéon branché et DA Gouache", () => {
         expect(arena).toContain("getAtelierLadder");
         expect(arena).toContain("ARENA_GAMES");
         expect(arena).toContain("ArenaGameIcon");
-        expect(registry).toContain('export type ArenaGameId = "guesser" | "bomb" | "atelier"');
+        expect(registry).toContain(
+            'export type ArenaGameId = "guesser" | "bomb" | "atelier" | "skullking"',
+        );
         expect(registry).toContain('ladderLabel: "Atelier"');
         expect(registry).toContain('tutorialGameId: "atelier"');
         expect(registry).toContain("première partie classée (2 joueurs ou plus)");

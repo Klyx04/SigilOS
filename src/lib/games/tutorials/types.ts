@@ -4,7 +4,7 @@
  * (aucun texte de tutoriel en dur dans un composant).
  */
 
-export type TutorialGameId = "guesser" | "bomb" | "atelier";
+export type TutorialGameId = "guesser" | "bomb" | "atelier" | "skullking";
 
 export type TutorialStepKind = "narrative" | "interactive" | "tip";
 
@@ -24,7 +24,14 @@ export type TutorialScene =
     | "atelier-recipe"
     | "atelier-options"
     | "atelier-score"
-    | "atelier-lobby";
+    | "atelier-lobby"
+    | "skull-bid"
+    | "skull-suits"
+    | "skull-cycle"
+    | "skull-trick"
+    | "skull-advanced"
+    | "skull-score"
+    | "skull-lobby";
 
 export type BombSyllableDemo = {
     kind: "bomb-syllable";
@@ -52,7 +59,19 @@ export type GuesserPinDemo = {
     }[];
 };
 
-export type TutorialDemo = BombSyllableDemo | AtelierIngredientDemo | GuesserPinDemo;
+export type SkullTrickDemo = {
+    kind: "skull-trick";
+    prompt: string;
+    cards: { cardId: string; label: string }[];
+    correctIndex: number;
+    explanation: string;
+};
+
+export type TutorialDemo =
+    | BombSyllableDemo
+    | AtelierIngredientDemo
+    | GuesserPinDemo
+    | SkullTrickDemo;
 
 export type TutorialStep = {
     id: string;

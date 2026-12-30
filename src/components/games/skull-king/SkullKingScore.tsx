@@ -1,0 +1,300 @@
+"use client";
+
+import React from "react";
+import Link from "next/link";
+import { Bot, Crown, Play, RotateCcw, Trophy } from "lucide-react";
+import type { BonusLine, RoundScoreBreakdown } from "@/lib/games/skull-king";
+import type { PlayerView } from "@/lib/games/skull-king/view";
+import {
+    classAvatarUrl,
+    type SkullKingLobbyPlayerMessage,
+} from "@/lib/games/skull-king/protocol";
+import {
+    MiniGameButton,
+    MiniGameChip,
+    MiniGamePanel,
+} from "@/components/games/shell/MiniGamePrimitives";
+
+const BONUS_LABELS: Record<BonusLine["kind"], string> = {
+    fourteenStandard: "14 couleur capturé",
+    fourteenTrump: "14 noir (atout) capturé",
+    mermaidByPirate: "Sirène capturée par un Pirate",
+    pirateBySkullKing: "Pirate capturé par le Roi des Crânes",
+    skullKingByMermaid: "Roi des Crânes capturé par une Sirène",
+    secondCaptured: "Second capturé",
+    eightCaptured: "8 de saison capturé",
+    sevenCaptured: "7 de saison capturé",
+    lootAlliance: "Alliance de Butin",
+    davyCreatures: "Créature au Casier de Davy Jones",
+};
+
+const OUTCOME_LABELS: Record<RoundScoreBreakdown["outcome"], string> = {
+    exact: "Mise exacte",
+    glancing: "À un pli près",
+    miss: "Mise ratée",
+};
+
+function playerFor(view: PlayerView, seat: number) {
+    return view.players.find((player) => player.seat === seat);
+}
+
+function playerName(view: PlayerView, seat: number): string {
+    return playerFor(view, seat)?.name ?? `Siège ${seat + 1}`;
+}
+
+function avatarFor(
+    view: PlayerView,
+    seat: number,
+    lobbyPlayers: SkullKingLobbyPlayerMessage[],
+): { isBot: boolean; avatar: string } {
+    const player = playerFor(view, seat);
+    const lobby = player
+        ? lobbyPlayers.find((entry) => entry.id === player.id)
+        : undefined;
+    return {
+        isBot: Boolean(player?.isBot),
+        avatar: lobby?.avatar || classAvatarUrl(seat),
+    };
+}
+
+function formatSigned(value: number): string {
+    return `${value > 0 ? "+" : ""}${value}`;
+}
+
+export function SkullKingRoundScore({
+    view,
+    lobbyPlayers,
+    busy,
+    canAct,
+    onContinue,
+}: {
+    view: PlayerView;
+    lobbyPlayers: SkullKingLobbyPlayerMessage[];
+    busy: boolean;
+    canAct: boolean;
+    onContinue: () => void;
+}) {
+    const scores = view.roundScore ?? [];
+    const isFinalRound = view.round >= view.totalRounds;
+    return (
+        <MiniGamePanel strong className="da-sk-score-panel">
+            <div className="da-sk-section-head">
+                <div>
+                    <p className="da-sk-kicker">Fin de manche</p>
+                    <h2 className="da-sk-section-title">
+                        Score de la manche {view.round} · {view.cardsDealt} carte
+                        {view.cardsDealt > 1 ? "s" : ""} distribuée
+                        {view.cardsDealt > 1 ? "s" : ""}
+                    </h2>
+                </div>
+                <MiniGameChip tone="acc">{view.config.scoringMode === "rascal" ? "Rascal" : "Classique"}</MiniGameChip>
+            </div>
+
+            <div className="da-sk-score-list" aria-live="polite">
+                {scores.map((breakdown) => {
+                    const visual = avatarFor(view, breakdown.seat, lobbyPlayers);
+                    const player = playerFor(view, breakdown.seat);
+                    return (
+                        <article
+                            key={breakdown.seat}
+                            className="da-sk-score-card"
+                            data-me={
+                                view.self && breakdown.seat === view.self.seat ? "true" : undefined
+                            }
+                        >
+                            <header className="da-sk-score-card-head">
+                                <span className="da-sk-avatar">
+                                    {visual.isBot ? (
+                                        <span className="da-sk-avatar-bot" aria-hidden="true">
+                                            <Bot size={18} />
+                                        </span>
+                                    ) : (
+                                        <img src={visual.avatar} alt="" loading="lazy" decoding="async" />
+                                    )}
+                                </span>
+                                <div className="da-sk-score-card-identity">
+                                    <h3>{playerName(view, breakdown.seat)}</h3>
+                                    <span className="da-sk-muted">
+                                        {OUTCOME_LABELS[breakdown.outcome]}
+                                        {breakdown.stance === "cannonball" ? " · Cannonball" : ""}
+                                    </span>
+                                </div>
+                                <span
+                                    className="da-sk-score-total"
+                                    data-tone={breakdown.total >= 0 ? "ok" : "warn"}
+                                >
+                                    {formatSigned(breakdown.total)}
+                                </span>
+                            </header>
+                            <dl className="da-sk-score-grid">
+                                <div>
+                                    <dt>Mise</dt>
+                                    <dd>{breakdown.bid}</dd>
+                                </div>
+                                <div>
+                                    <dt>Plis</dt>
+                                    <dd>{breakdown.tricksWon}</dd>
+                                </div>
+                                <div>
+                                    <dt>Base</dt>
+                                    <dd>{formatSigned(breakdown.base)}</dd>
+                                </div>
+                                <div>
+                                    <dt>Bonus</dt>
+                                    <dd>{formatSigned(breakdown.bonusTotal)}</dd>
+                                </div>
+                                <div>
+                                    <dt>Pari</dt>
+                                    <dd>{formatSigned(breakdown.sideBet)}</dd>
+                                </div>
+                                <div>
+                                    <dt>Cumul</dt>
+                                    <dd>{player?.score ?? 0}</dd>
+                                </div>
+                            </dl>
+                            {breakdown.bonusLines.length > 0 ? (
+                                <ul className="da-sk-bonus-list">
+                                    {breakdown.bonusLines.map((line, index) => (
+                                        <li key={`${line.kind}-${index}`}>
+                                            <span>{BONUS_LABELS[line.kind]}</span>
+                                            <strong
+                                                data-tone={line.points >= 0 ? "ok" : "warn"}
+                                            >
+                                                {formatSigned(line.points)}
+                                            </strong>
+                                        </li>
+                                    ))}
+                                </ul>
+                            ) : null}
+                        </article>
+                    );
+                })}
+            </div>
+
+            <div className="da-sk-score-actions">
+                {canAct ? (
+                    <MiniGameButton variant="main" disabled={busy} onClick={onContinue}>
+                        <Play size={15} aria-hidden="true" />
+                        {isFinalRound ? "Voir le classement" : "Manche suivante"}
+                    </MiniGameButton>
+                ) : (
+                    <p className="da-sk-muted">
+                        En attente d&apos;un joueur pour lancer la suite...
+                    </p>
+                )}
+            </div>
+        </MiniGamePanel>
+    );
+}
+
+export function SkullKingGameEnd({
+    view,
+    lobbyPlayers,
+    guildId,
+    isHost,
+    isSpectator,
+    busy,
+    onRematch,
+    onLeave,
+}: {
+    view: PlayerView;
+    lobbyPlayers: SkullKingLobbyPlayerMessage[];
+    guildId: string;
+    isHost: boolean;
+    isSpectator: boolean;
+    busy: boolean;
+    onRematch: () => void;
+    onLeave: () => void;
+}) {
+    const ranking = [...view.players].sort(
+        (a, b) => b.score - a.score || a.seat - b.seat,
+    );
+    const winnerSeats = new Set(view.winnerSeats ?? []);
+    const winners = ranking.filter((player) => winnerSeats.has(player.seat));
+    const shared = winners.length > 1;
+
+    return (
+        <MiniGamePanel strong className="da-sk-end-panel">
+            <div className="da-sk-section-head">
+                <div>
+                    <p className="da-sk-kicker">Fin de la traversée</p>
+                    <h2 className="da-sk-section-title">
+                        {shared
+                            ? "Victoire partagée !"
+                            : winners[0]
+                              ? `${winners[0].name} remporte la partie !`
+                              : "Partie terminée"}
+                    </h2>
+                </div>
+                <MiniGameChip tone="amber">
+                    <Trophy size={13} aria-hidden="true" />
+                    {view.round} manches
+                </MiniGameChip>
+            </div>
+
+            <div className="da-sk-ranking" aria-live="polite">
+                {ranking.map((player, index) => {
+                    const visual = avatarFor(view, player.seat, lobbyPlayers);
+                    const isWinner = winnerSeats.has(player.seat);
+                    return (
+                        <div
+                            key={player.id}
+                            className="da-sk-ranking-row"
+                            data-winner={isWinner ? "true" : undefined}
+                            data-me={
+                                view.self && player.seat === view.self.seat ? "true" : undefined
+                            }
+                        >
+                            <span className="da-sk-rank">{index + 1}</span>
+                            <span className="da-sk-avatar">
+                                {visual.isBot ? (
+                                    <span className="da-sk-avatar-bot" aria-hidden="true">
+                                        <Bot size={18} />
+                                    </span>
+                                ) : (
+                                    <img src={visual.avatar} alt="" loading="lazy" decoding="async" />
+                                )}
+                            </span>
+                            <span className="da-sk-ranking-name">
+                                {player.name}
+                                {isWinner ? (
+                                    <span className="da-sk-mini-tag" data-tone="host">
+                                        <Crown size={11} aria-hidden="true" />
+                                        {shared ? "Vainqueur ex æquo" : "Vainqueur"}
+                                    </span>
+                                ) : null}
+                                {player.isBot ? (
+                                    <span className="da-sk-mini-tag" data-tone="bot">
+                                        Bot
+                                    </span>
+                                ) : null}
+                            </span>
+                            <span className="da-sk-ranking-score">{player.score} pts</span>
+                        </div>
+                    );
+                })}
+            </div>
+
+            <div className="da-sk-score-actions">
+                {isHost ? (
+                    <MiniGameButton variant="main" disabled={busy} onClick={onRematch}>
+                        <RotateCcw size={15} aria-hidden="true" />
+                        Rejouer
+                    </MiniGameButton>
+                ) : !isSpectator ? (
+                    <p className="da-sk-muted">En attente de l&apos;hôte pour relancer une partie.</p>
+                ) : null}
+                <Link
+                    href={`/dashboard/${guildId}/mini-jeux`}
+                    className="da-minijeux-btn"
+                    data-variant="ghost"
+                >
+                    Retour à l&apos;Arène
+                </Link>
+                <MiniGameButton variant="ghost" onClick={onLeave}>
+                    Quitter le salon
+                </MiniGameButton>
+            </div>
+        </MiniGamePanel>
+    );
+}

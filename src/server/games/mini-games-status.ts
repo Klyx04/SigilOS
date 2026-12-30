@@ -5,13 +5,14 @@ import { logger } from "@/lib/logger";
  * Identifiants de jeu utilisés par `MiniGameStatus.gameId` (God + UI).
  * Ne pas confondre avec les noms de classe (`SigilGuesser` / `SigilBomb`).
  */
-export type MiniGameId = "guesser" | "bomb" | "atelier";
+export type MiniGameId = "guesser" | "bomb" | "atelier" | "skullking";
 
 export const MINI_GAME_IDS = {
     GUESSER: "guesser",
     BOMB: "bomb",
     // Pas de ligne `MiniGameStatus` requise : l'absence de statut vaut « actif ».
     ATELIER: "atelier",
+    SKULLKING: "skullking",
 } as const satisfies Record<string, MiniGameId>;
 
 export const MINI_GAME_STATUS_CACHE_TTL_MS = 30_000;

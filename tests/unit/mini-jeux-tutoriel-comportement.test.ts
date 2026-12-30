@@ -284,6 +284,38 @@ describe("MiniGameTutorial — comportement accessible", () => {
         expect(dialog()?.querySelector(".da-mg-demo-feedback")?.textContent).toContain("Bien joué");
     });
 
+    it("anime la micro-démo Skull King (mini-pli Pirate / Sirène / Roi des Crânes)", () => {
+        mount(
+            React.createElement(MiniGameTutorial, {
+                gameId: "skullking",
+                open: true,
+                onClose: () => {},
+                viewerKey: "local",
+                persist: false,
+            }),
+        );
+        expect(dialog()?.textContent).toContain("Étape 1/7");
+        key(document.activeElement!, "ArrowRight");
+        key(document.activeElement!, "ArrowRight");
+        key(document.activeElement!, "ArrowRight");
+        expect(dialog()?.textContent).toContain("Étape 4/7");
+        const feedback = dialog()?.querySelector(".da-mg-demo-feedback");
+        expect(feedback?.getAttribute("role")).toBe("status");
+        expect(feedback?.getAttribute("aria-live")).toBe("polite");
+        const wrong = Array.from(dialog()!.querySelectorAll("button")).find((button) =>
+            button.getAttribute("aria-label")?.includes("Pirate"),
+        );
+        const right = Array.from(dialog()!.querySelectorAll("button")).find((button) =>
+            button.getAttribute("aria-label")?.includes("Sirène"),
+        );
+        expect(wrong && right).toBeTruthy();
+        click(wrong!);
+        expect(feedback?.textContent).toContain("ne remporte pas ce pli");
+        click(right!);
+        expect(feedback?.textContent).toContain("Bien joué");
+        expect(feedback?.textContent?.toLowerCase()).toContain("sirène");
+    });
+
     it("coupe les transitions et passe en qualité basse avec reduced-motion", () => {
         const matchMedia = vi.fn().mockReturnValue({
             matches: true,

@@ -20114,6 +20114,7 @@ body:has([data-pwa-install]) .support-orb {
 }
 
 [data-da="wakfu"] .da-sk-avatar {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -20124,6 +20125,33 @@ body:has([data-pwa-install]) .support-orb {
   border: 1.5px solid var(--da-line);
   border-radius: 9px 5px 9px 5px;
   background: var(--da-field);
+}
+
+[data-da="wakfu"] .da-sk-turn-ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+  pointer-events: none;
+}
+
+[data-da="wakfu"] .da-sk-turn-ring-track {
+  fill: none;
+  stroke: var(--da-line);
+  stroke-width: 3;
+}
+
+[data-da="wakfu"] .da-sk-turn-ring-value {
+  fill: none;
+  stroke: var(--da-acc);
+  stroke-width: 3;
+  stroke-linecap: round;
+  transition: stroke-dashoffset .25s linear;
+}
+
+[data-da="wakfu"] .da-sk-turn-ring[data-urgent="true"] .da-sk-turn-ring-value {
+  stroke: var(--da-warn);
 }
 
 [data-da="wakfu"] .da-sk-avatar img {
@@ -20310,6 +20338,10 @@ body:has([data-pwa-install]) .support-orb {
   background: var(--da-amber-soft);
 }
 
+[data-da="wakfu"] .da-sk-stat[data-tone="bid"][data-bid-revealed="true"] {
+  animation: da-sk-bid-flip .4s ease-out both;
+}
+
 [data-da="wakfu"] .da-sk-stat[data-tone="tricks"] {
   color: var(--da-acc-ink);
 }
@@ -20403,7 +20435,11 @@ body:has([data-pwa-install]) .support-orb {
   align-items: center;
   gap: .15rem;
   max-width: 5.6rem;
-  animation: da-sk-card-play .24s ease-out both;
+  animation: da-sk-card-play-seat .3s cubic-bezier(.2, .8, .2, 1) both;
+}
+
+[data-da="wakfu"] .da-sk-trick-card[data-origin="self"] {
+  animation-name: da-sk-card-play-self;
 }
 
 [data-da="wakfu"] .da-sk-trick-card-img {
@@ -20433,6 +20469,9 @@ body:has([data-pwa-install]) .support-orb {
 }
 
 [data-da="wakfu"] .da-sk-trick-card-decl {
+  display: inline-flex;
+  align-items: center;
+  gap: .2rem;
   color: var(--da-amber-ink);
 }
 
@@ -20441,11 +20480,25 @@ body:has([data-pwa-install]) .support-orb {
 }
 
 [data-da="wakfu"] .da-sk-trick-card[data-winner="true"] {
-  animation: da-sk-card-play .24s ease-out both, da-sk-winner-flash .55s ease-out both;
+  animation: da-sk-card-play-seat .3s cubic-bezier(.2, .8, .2, 1) both,
+    da-sk-winner-flash .55s ease-out .95s both;
+}
+
+[data-da="wakfu"] .da-sk-trick-card[data-origin="self"][data-winner="true"] {
+  animation-name: da-sk-card-play-self, da-sk-winner-flash;
 }
 
 [data-da="wakfu"] .da-sk-trick-card[data-removed="true"] {
   opacity: .45;
+}
+
+[data-da="wakfu"] .da-sk-trick-card[data-collecting="true"] {
+  animation: da-sk-collect-seat .4s ease-in both;
+  pointer-events: none;
+}
+
+[data-da="wakfu"] .da-sk-trick[data-collect-dir="self"] .da-sk-trick-card[data-collecting="true"] {
+  animation-name: da-sk-collect-self;
 }
 
 [data-da="wakfu"] .da-sk-trick-empty {
@@ -20472,6 +20525,48 @@ body:has([data-pwa-install]) .support-orb {
 
 [data-da="wakfu"] .da-sk-trick-outcome[data-winner="true"] {
   color: var(--da-ok);
+}
+
+[data-da="wakfu"] .da-sk-effect {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: .35rem;
+  padding: .5rem;
+  border: 1.5px solid var(--da-outline);
+  border-radius: 10px 5px 10px 5px;
+  background: color-mix(in srgb, var(--da-card) 92%, transparent);
+  pointer-events: none;
+  animation: da-sk-effect-in .7s ease-out both;
+}
+
+[data-da="wakfu"] .da-sk-effect[data-kind="kraken"] {
+  border-color: var(--da-warn);
+}
+
+[data-da="wakfu"] .da-sk-effect[data-kind="whale"] {
+  border-color: var(--da-acc2);
+}
+
+[data-da="wakfu"] .da-sk-effect[data-kind="skull"] {
+  border-color: var(--da-amber);
+}
+
+[data-da="wakfu"] .da-sk-effect .da-sk-card-img {
+  width: 3.4rem;
+}
+
+[data-da="wakfu"] .da-sk-effect-label {
+  color: var(--da-ink);
+  font: 700 12px/1.3 var(--da-font-title);
+  letter-spacing: .03em;
+  text-align: center;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
 }
 
 [data-da="wakfu"] .da-sk-suit-row,
@@ -20601,6 +20696,10 @@ body:has([data-pwa-install]) .support-orb {
 }
 
 [data-da="wakfu"] .da-sk-hand-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .15rem;
   width: clamp(3.6rem, 10vw, 5.3rem);
   min-width: 44px;
   padding: 0;
@@ -20608,7 +20707,12 @@ body:has([data-pwa-install]) .support-orb {
   border-radius: 10px 5px 10px 5px;
   background: transparent;
   cursor: pointer;
+  touch-action: manipulation;
   transition: transform .14s ease, border-color .14s ease, background-color .14s ease;
+}
+
+[data-da="wakfu"] .da-sk-hand-card[data-playable="true"] {
+  touch-action: none;
 }
 
 [data-da="wakfu"] .da-sk-hand-card .da-sk-card-img {
@@ -20618,6 +20722,31 @@ body:has([data-pwa-install]) .support-orb {
 [data-da="wakfu"] .da-sk-hand-card[data-playable="false"] {
   opacity: .55;
   cursor: default;
+}
+
+[data-da="wakfu"] .da-sk-hand-card[data-playable="false"][data-selectable="true"] {
+  opacity: .78;
+  cursor: pointer;
+}
+
+[data-da="wakfu"] .da-sk-hand-card[data-selectable="true"]:hover:not(:disabled),
+[data-da="wakfu"] .da-sk-hand-card[data-selectable="true"]:focus-visible {
+  transform: translateY(-6px);
+  border-color: var(--da-acc2);
+}
+
+[data-da="wakfu"] .da-sk-hand[data-dealing="true"] .da-sk-hand-card {
+  animation: da-sk-deal .26s ease-out both;
+  animation-delay: calc(var(--da-sk-deal-i, 0) * var(--da-sk-deal-step, 70ms));
+}
+
+[data-da="wakfu"] .da-sk-hand-reason {
+  display: block;
+  max-width: 100%;
+  color: var(--da-warn);
+  font: 700 9px/1.2 var(--da-font-text);
+  text-align: center;
+  overflow-wrap: anywhere;
 }
 
 [data-da="wakfu"] .da-sk-hand-card[data-playable="true"]:hover:not(:disabled),
@@ -20644,6 +20773,15 @@ body:has([data-pwa-install]) .support-orb {
   [data-da="wakfu"] .da-sk-hand-card[data-playable="true"]:hover:not(:disabled) {
     transform: translateY(-10px);
   }
+}
+
+[data-da="wakfu"] .da-sk-hand-card[data-dragging="true"],
+[data-da="wakfu"] .da-sk-hand-card[data-dragging="true"]:hover:not(:disabled),
+[data-da="wakfu"] .da-sk-hand-card[data-dragging="true"]:focus-visible {
+  z-index: 1;
+  transform: translateY(var(--da-sk-drag-y, 0px));
+  border-color: var(--da-amber);
+  transition: none;
 }
 
 [data-da="wakfu"] .da-sk-declare {
@@ -20970,14 +21108,113 @@ body:has([data-pwa-install]) .support-orb {
   }
 }
 
-@keyframes da-sk-card-play {
+@keyframes da-sk-card-play-seat {
   from {
     opacity: 0;
-    transform: translateY(-14px) scale(.94);
+    transform: translateY(-46px) scale(.9);
   }
   to {
     opacity: 1;
     transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes da-sk-card-play-self {
+  from {
+    opacity: 0;
+    transform: translateY(60px) scale(.9);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes da-sk-deal {
+  from {
+    opacity: 0;
+    transform: translateY(-16px) translateX(10px) scale(.94);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) translateX(0) scale(1);
+  }
+}
+
+@keyframes da-sk-bid-flip {
+  0% {
+    opacity: 0;
+    transform: rotateX(-80deg) scale(.92);
+  }
+  100% {
+    opacity: 1;
+    transform: rotateX(0deg) scale(1);
+  }
+}
+
+@keyframes da-sk-collect-seat {
+  to {
+    opacity: 0;
+    transform: translateY(-64px) scale(.62);
+  }
+}
+
+@keyframes da-sk-collect-self {
+  to {
+    opacity: 0;
+    transform: translateY(64px) scale(.62);
+  }
+}
+
+@keyframes da-sk-effect-in {
+  0% {
+    opacity: 0;
+    transform: scale(.94);
+  }
+  15% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  80% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(.98);
+  }
+}
+
+@keyframes da-sk-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes da-sk-fade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes da-sk-fade-hold {
+  0% {
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
   }
 }
 
@@ -21009,11 +21246,47 @@ body:has([data-pwa-install]) .support-orb {
   transform: none;
 }
 
-[data-da="wakfu"] .da-sk-root[data-reduced="true"] *,
-[data-da="wakfu"] .da-sk-root[data-reduced="true"] *::before,
-[data-da="wakfu"] .da-sk-root[data-reduced="true"] *::after {
-  animation: none !important;
-  transition: none !important;
+[data-da="wakfu"] .da-sk-root[data-reduced="true"] .da-sk-trick-card,
+[data-da="wakfu"] .da-sk-root[data-reduced="true"] .da-sk-trick-card[data-winner="true"] {
+  animation: da-sk-fade-in .3s ease-out both;
+}
+
+[data-da="wakfu"] .da-sk-root[data-reduced="true"] .da-sk-trick-card[data-collecting="true"],
+[data-da="wakfu"] .da-sk-root[data-reduced="true"] .da-sk-trick[data-collect-dir] .da-sk-trick-card[data-collecting="true"] {
+  animation: da-sk-fade-out .4s ease-out both;
+}
+
+[data-da="wakfu"] .da-sk-root[data-reduced="true"] .da-sk-hand[data-dealing="true"] .da-sk-hand-card {
+  animation: da-sk-fade-in .3s ease-out both;
+  animation-delay: calc(var(--da-sk-deal-i, 0) * var(--da-sk-deal-step, 70ms));
+}
+
+[data-da="wakfu"] .da-sk-root[data-reduced="true"] .da-sk-stat[data-bid-revealed="true"] {
+  animation: da-sk-fade-in .4s ease-out both;
+}
+
+[data-da="wakfu"] .da-sk-root[data-reduced="true"] .da-sk-effect {
+  animation: da-sk-fade-hold .7s ease-out both;
+}
+
+[data-da="wakfu"] .da-sk-root[data-reduced="true"] .da-sk-trick-card-img {
+  animation: none;
+}
+
+[data-da="wakfu"] .da-sk-root[data-reduced="true"] .da-sk-hand-card {
+  transition: border-color .14s ease, background-color .14s ease;
+}
+
+[data-da="wakfu"] .da-sk-root[data-reduced="true"] .da-sk-hand-card[data-selectable="true"]:hover:not(:disabled),
+[data-da="wakfu"] .da-sk-root[data-reduced="true"] .da-sk-hand-card[data-selectable="true"]:focus-visible,
+[data-da="wakfu"] .da-sk-root[data-reduced="true"] .da-sk-hand-card[data-selected="true"],
+[data-da="wakfu"] .da-sk-root[data-reduced="true"] .da-sk-preset:hover:not(:disabled),
+[data-da="wakfu"] .da-sk-root[data-reduced="true"] .da-sk-bid-btn:hover:not(:disabled) {
+  transform: none;
+}
+
+[data-da="wakfu"] .da-sk-root[data-reduced="true"] .da-sk-turn-ring-value {
+  transition: none;
 }
 
 [data-da="wakfu"] .da-sk-timer {
@@ -21107,11 +21380,47 @@ body:has([data-pwa-install]) .support-orb {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  [data-da="wakfu"] .da-sk-root *,
-  [data-da="wakfu"] .da-sk-root *::before,
-  [data-da="wakfu"] .da-sk-root *::after {
-    animation: none !important;
-    transition: none !important;
+  [data-da="wakfu"] .da-sk-root .da-sk-trick-card,
+  [data-da="wakfu"] .da-sk-root .da-sk-trick-card[data-winner="true"] {
+    animation: da-sk-fade-in .3s ease-out both;
+  }
+
+  [data-da="wakfu"] .da-sk-root .da-sk-trick-card[data-collecting="true"],
+  [data-da="wakfu"] .da-sk-root .da-sk-trick[data-collect-dir] .da-sk-trick-card[data-collecting="true"] {
+    animation: da-sk-fade-out .4s ease-out both;
+  }
+
+  [data-da="wakfu"] .da-sk-root .da-sk-hand[data-dealing="true"] .da-sk-hand-card {
+    animation: da-sk-fade-in .3s ease-out both;
+    animation-delay: calc(var(--da-sk-deal-i, 0) * var(--da-sk-deal-step, 70ms));
+  }
+
+  [data-da="wakfu"] .da-sk-root .da-sk-stat[data-bid-revealed="true"] {
+    animation: da-sk-fade-in .4s ease-out both;
+  }
+
+  [data-da="wakfu"] .da-sk-root .da-sk-effect {
+    animation: da-sk-fade-hold .7s ease-out both;
+  }
+
+  [data-da="wakfu"] .da-sk-root .da-sk-trick-card-img {
+    animation: none;
+  }
+
+  [data-da="wakfu"] .da-sk-root .da-sk-hand-card {
+    transition: border-color .14s ease, background-color .14s ease;
+  }
+
+  [data-da="wakfu"] .da-sk-root .da-sk-hand-card[data-selectable="true"]:hover:not(:disabled),
+  [data-da="wakfu"] .da-sk-root .da-sk-hand-card[data-selectable="true"]:focus-visible,
+  [data-da="wakfu"] .da-sk-root .da-sk-hand-card[data-selected="true"],
+  [data-da="wakfu"] .da-sk-root .da-sk-preset:hover:not(:disabled),
+  [data-da="wakfu"] .da-sk-root .da-sk-bid-btn:hover:not(:disabled) {
+    transform: none;
+  }
+
+  [data-da="wakfu"] .da-sk-root .da-sk-turn-ring-value {
+    transition: none;
   }
 }
 

@@ -86,6 +86,8 @@ export const SKULL_KING_DEFAULT_TIMINGS: SkullKingTimings = Object.freeze({
 });
 
 export const SKULL_KING_DEFAULT_TRICK_PAUSE_MS = 1_800;
+/** Retournement simultané des mises (400 ms) puis lecture (1,5 s) avant les plis. */
+export const SKULL_KING_DEFAULT_BID_REVEAL_PAUSE_MS = 1_900;
 export const SKULL_KING_DEFAULT_DISCONNECT_GRACE_MS = 60_000;
 export const SKULL_KING_BOT_DELAY_MIN_MS = 800;
 export const SKULL_KING_BOT_DELAY_MAX_MS = 1_400;
@@ -187,6 +189,8 @@ export interface SkullKingRoomOptions {
     now?: () => number;
     /** Pause d'affichage du dernier pli en TRICK_RESOLVE (ms) ; 0 dans les tests synchrones. */
     trickPauseMs?: number;
+    /** Pause de révélation des mises en BID_REVEAL (ms, fixe : non mise à l'échelle du rythme) ; 0 dans les tests synchrones. */
+    bidRevealPauseMs?: number;
     /** Durées de base injectables (ms, avant facteur de rythme). */
     timings?: Partial<SkullKingTimings>;
     /** Grâce après déconnexion en partie avant remplacement par un bot (ms). */
@@ -260,6 +264,7 @@ export class SkullKingRoom {
     private readonly botDelayOption: number | null;
     private readonly now: () => number;
     private readonly trickPauseMs: number;
+    private readonly bidRevealPauseMs: number;
     private readonly disconnectGraceMs: number;
     private readonly timings: SkullKingTimings;
     private readonly sockets = new Map<string, AttachedSocket>();
@@ -309,6 +314,10 @@ export class SkullKingRoom {
         this.trickPauseMs = Math.max(
             0,
             Math.trunc(options.trickPauseMs ?? SKULL_KING_DEFAULT_TRICK_PAUSE_MS),
+        );
+        this.bidRevealPauseMs = Math.max(
+            0,
+            Math.trunc(options.bidRevealPauseMs ?? SKULL_KING_DEFAULT_BID_REVEAL_PAUSE_MS),
         );
         this.disconnectGraceMs = Math.max(
             0,
@@ -1147,6 +1156,7 @@ export class SkullKingRoom {
                 state.phase === "BID_REVEAL" &&
                 !(state.config.scoringMode === "rascal" && state.config.cannonball)
             ) {
+                if (this.bidRevealPauseMs > 0) break;
                 this.game = applyAction(
                     state,
                     { type: "BEGIN_TRICKS", playerId: state.hostPlayerId },
@@ -1344,19 +1354,25 @@ export class SkullKingRoom {
 
         switch (state.phase) {
             case "BIDDING": {
-                const deadlineAt = anchor(`bid:${state.round}`) + this.timings.bidMs * factor;
-                this.activeTimer = { kind: "bid", deadlineAt, seat: null };
+                const durationMs = this.timings.bidMs * factor;
+                const deadlineAt = anchor(`bid:${state.round}`) + durationMs;
+                this.activeTimer = { kind: "bid", deadlineAt, seat: null, durationMs };
                 armPhase(() => this.handleBidTimeout(), deadlineAt);
                 if (this.pickBotActor(state)) armBot(this.botDelay());
                 break;
             }
             case "BID_REVEAL": {
                 if (state.config.scoringMode === "rascal" && state.config.cannonball) {
-                    const deadlineAt =
-                        anchor(`stance:${state.round}`) + this.timings.abilityMs * factor;
-                    this.activeTimer = { kind: "ability", deadlineAt, seat: null };
+                    const durationMs = this.timings.abilityMs * factor;
+                    const deadlineAt = anchor(`stance:${state.round}`) + durationMs;
+                    this.activeTimer = { kind: "ability", deadlineAt, seat: null, durationMs };
                     armPhase(() => this.handleStanceTimeout(), deadlineAt);
                     if (this.pickBotActor(state)) armBot(this.botDelay());
+                } else if (this.bidRevealPauseMs > 0) {
+                    const deadlineAt =
+                        anchor(`reveal:${state.round}`) + this.bidRevealPauseMs;
+                    this.activeTimer = null;
+                    armTrick(() => this.handleBidRevealTimeout(), deadlineAt - this.now());
                 }
                 break;
             }
@@ -1368,7 +1384,12 @@ export class SkullKingRoom {
                 if (!roomPlayer) break;
                 if (this.isBotControlled(roomPlayer)) {
                     const delay = this.botDelay();
-                    this.activeTimer = { kind: "card", deadlineAt: now + delay, seat: enginePlayer.seat };
+                    this.activeTimer = {
+                        kind: "card",
+                        deadlineAt: now + delay,
+                        seat: enginePlayer.seat,
+                        durationMs: delay,
+                    };
                     armBot(delay);
                     break;
                 }
@@ -1378,14 +1399,14 @@ export class SkullKingRoom {
                     break;
                 }
                 const reserveMs = Math.max(0, roomPlayer.reserveMs);
+                const durationMs = this.timings.cardMs * factor + reserveMs;
                 const deadlineAt =
-                    anchor(`card:${state.version}:${enginePlayer.seat}`) +
-                    this.timings.cardMs * factor +
-                    reserveMs;
+                    anchor(`card:${state.version}:${enginePlayer.seat}`) + durationMs;
                 this.activeTimer = {
                     kind: "card",
                     deadlineAt,
                     seat: enginePlayer.seat,
+                    durationMs,
                     reserveMs,
                 };
                 armPhase(() => this.handleCardTimeout(), deadlineAt);
@@ -1401,7 +1422,12 @@ export class SkullKingRoom {
                 );
                 if (roomPlayer && this.isBotControlled(roomPlayer)) {
                     const delay = this.botDelay();
-                    this.activeTimer = { kind: "ability", deadlineAt: now + delay, seat: prompt.playerId };
+                    this.activeTimer = {
+                        kind: "ability",
+                        deadlineAt: now + delay,
+                        seat: prompt.playerId,
+                        durationMs: delay,
+                    };
                     armBot(delay);
                     break;
                 }
@@ -1409,9 +1435,14 @@ export class SkullKingRoom {
                     this.activeTimer = null;
                     break;
                 }
-                const deadlineAt =
-                    anchor(`ability:${state.version}`) + this.timings.abilityMs * factor;
-                this.activeTimer = { kind: "ability", deadlineAt, seat: prompt.playerId };
+                const durationMs = this.timings.abilityMs * factor;
+                const deadlineAt = anchor(`ability:${state.version}`) + durationMs;
+                this.activeTimer = {
+                    kind: "ability",
+                    deadlineAt,
+                    seat: prompt.playerId,
+                    durationMs,
+                };
                 armPhase(() => this.handleAbilityTimeout(), deadlineAt);
                 break;
             }
@@ -1422,8 +1453,9 @@ export class SkullKingRoom {
                 break;
             }
             case "ROUND_SCORING": {
-                const deadlineAt = anchor(`score:${state.round}`) + this.timings.scoreMs * factor;
-                this.activeTimer = { kind: "score", deadlineAt, seat: null };
+                const durationMs = this.timings.scoreMs * factor;
+                const deadlineAt = anchor(`score:${state.round}`) + durationMs;
+                this.activeTimer = { kind: "score", deadlineAt, seat: null, durationMs };
                 armPhase(() => this.handleScoreTimeout(), deadlineAt);
                 break;
             }
@@ -1520,6 +1552,40 @@ export class SkullKingRoom {
                 roomId: this.id,
                 code: error instanceof SkullKingError ? error.code : "UNKNOWN",
             });
+            this.retryTimers();
+            return;
+        }
+        this.finalizeStateChange(previousEventCount);
+    }
+
+    private handleBidRevealTimeout(): void {
+        const state = this.game;
+        if (this.destroyed || !state || state.phase !== "BID_REVEAL") return;
+        if (state.config.scoringMode === "rascal" && state.config.cannonball) return;
+        const previousEventCount = state.events.length;
+        try {
+            const next = applyAction(
+                state,
+                { type: "BEGIN_TRICKS", playerId: state.hostPlayerId },
+                this.rng,
+            );
+            if (next === state || next.phase === "BID_REVEAL") {
+                logger.warn("[SkullKing] Ouverture des plis après révélation sans effet", {
+                    roomId: this.id,
+                });
+                this.phaseKey = null;
+                this.phaseStartedAt = null;
+                this.retryTimers();
+                return;
+            }
+            this.game = next;
+        } catch (error) {
+            logger.warn("[SkullKing] Ouverture des plis après révélation ignorée", {
+                roomId: this.id,
+                code: error instanceof SkullKingError ? error.code : "UNKNOWN",
+            });
+            this.phaseKey = null;
+            this.phaseStartedAt = null;
             this.retryTimers();
             return;
         }

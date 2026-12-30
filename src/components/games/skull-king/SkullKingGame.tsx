@@ -13,6 +13,8 @@ import {
     LogOut,
     RotateCcw,
     Users,
+    Volume2,
+    VolumeX,
 } from "lucide-react";
 import { buildWsUrl } from "@/lib/socket-utils";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
@@ -26,10 +28,19 @@ import {
     type SkullKingConfig,
 } from "@/lib/games/skull-king";
 import {
+    cardBlockReasonLabel,
+    getCardPlayability,
     getPlayableCardIdsFromView,
     getRequiredDeclaration,
     type CardDeclarationField,
 } from "@/lib/games/skull-king/client-playable";
+import {
+    dealAnimationMs,
+    dealStaggerMs,
+    isPlayCardDrag,
+    resolutionEffectKind,
+    timerRemainingMs,
+} from "@/lib/games/skull-king/ui";
 import type { PlayerView } from "@/lib/games/skull-king/view";
 import {
     type BotLevel,
@@ -61,7 +72,7 @@ import {
     safeCardLabel,
     safeCardName,
 } from "./SkullKingCard";
-import { SkullKingTable, phaseLabel } from "./SkullKingTable";
+import { SkullKingTable, SuitIcon, phaseLabel } from "./SkullKingTable";
 import { SkullKingLeaveDialog } from "./SkullKingLeaveDialog";
 import {
     SkullKingRoomBrowser,
@@ -70,6 +81,7 @@ import {
 } from "./SkullKingLobby";
 import { SkullKingAbilityPrompt, type SkullKingAbilityIntent } from "./SkullKingAbilityPrompt";
 import { SkullKingGameEnd, SkullKingRoundScore } from "./SkullKingScore";
+import { useSkullKingSound } from "./useSkullKingSound";
 
 function seatPlayerName(view: PlayerView, seat: number): string {
     if (view.ghost && view.ghost.seat === seat) return "Le Fantôme de Barbe-Grise";
@@ -265,6 +277,7 @@ export default function SkullKingGame({
     initialSpectate?: boolean;
 }) {
     const reducedMotion = useReducedMotion();
+    const { muted, toggleMuted, play: playSound } = useSkullKingSound();
     const [socket, setSocket] = useState<Socket | null>(null);
     const [connected, setConnected] = useState(false);
     const [state, setState] = useState<SkullKingStateMessage | null>(null);
@@ -285,9 +298,26 @@ export default function SkullKingGame({
         ...DEFAULT_SKULL_KING_CONFIG,
     });
     const [presetId, setPresetId] = useState<SkullKingPresetId | null>("classique");
+    const [dealing, setDealing] = useState(false);
+    const [dragCardId, setDragCardId] = useState<string | null>(null);
+    const [dragY, setDragY] = useState(0);
     const stateRef = useRef<SkullKingStateMessage | null>(null);
     const actionSeqRef = useRef(0);
     const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const dealKeyRef = useRef<string | null>(null);
+    const dragRef = useRef<{
+        cardId: string;
+        pointerId: number;
+        startX: number;
+        startY: number;
+    } | null>(null);
+    const suppressClickTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const suppressClickRef = useRef<string | null>(null);
+    const previousTurnRef = useRef(false);
+    const titleBaseRef = useRef<string | null>(null);
+    const lastTickSecondRef = useRef<number | null>(null);
+    const resolutionSoundReadyRef = useRef(false);
+    const resolutionSoundKeyRef = useRef<string | null>(null);
     const initialJoinRef = useRef<{ roomId: string; spectate: boolean } | null>(
         initialRoomId ? { roomId: initialRoomId, spectate: initialSpectate } : null,
     );
@@ -356,7 +386,10 @@ export default function SkullKingGame({
             setActiveRoom(payload && typeof payload.roomId === "string" ? payload : null);
         });
         s.on("skullking:event", (payload: SkullKingEventPayload) => {
-            if (payload?.event) setLastEvent(payload.event);
+            if (!payload?.event) return;
+            setLastEvent(payload.event);
+            if (payload.event.type === "CARD_PLAYED") playSound("card");
+            else if (payload.event.type === "BIDS_REVEALED") playSound("flip");
         });
         s.on("skullking:private", (payload: SkullKingPrivatePayload) => {
             if (payload?.kind === "peek") {
@@ -405,11 +438,28 @@ export default function SkullKingGame({
             s.removeAllListeners();
             s.disconnect();
         };
-    }, [guildId]);
+    }, [guildId, playSound]);
 
     useEffect(() => {
         return () => {
             if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+            if (suppressClickTimerRef.current) clearTimeout(suppressClickTimerRef.current);
+        };
+    }, []);
+
+    useEffect(() => {
+        if (typeof window === "undefined") return;
+        const clearDrag = () => {
+            if (dragRef.current === null) return;
+            dragRef.current = null;
+            setDragCardId(null);
+            setDragY(0);
+        };
+        window.addEventListener("pointerup", clearDrag);
+        window.addEventListener("pointercancel", clearDrag);
+        return () => {
+            window.removeEventListener("pointerup", clearDrag);
+            window.removeEventListener("pointercancel", clearDrag);
         };
     }, []);
 
@@ -426,14 +476,40 @@ export default function SkullKingGame({
     }, [state?.roomId, isSpectator]);
 
     const handKey = view?.self?.hand.join("|") ?? "";
+    const dealPhase = view?.phase ?? null;
+    const dealRound = view?.round ?? null;
+    const dealCards = view?.cardsDealt ?? null;
+    const dealHandCount = view?.self?.hand.length ?? 0;
 
     useEffect(() => {
-        setSelectedCardId(null);
-    }, [view?.version]);
+        setSelectedCardId((current) => {
+            if (!current) return null;
+            return handKey.split("|").includes(current) ? current : null;
+        });
+    }, [view?.version, handKey]);
 
     useEffect(() => {
         setBidValue(null);
     }, [view?.round, view?.cardsDealt, view?.phase]);
+
+    useEffect(() => {
+        const canDeal =
+            dealPhase === "BIDDING" &&
+            dealRound !== null &&
+            dealCards !== null &&
+            dealHandCount > 0;
+        if (!canDeal) {
+            setDealing(false);
+            if (dealPhase === null) dealKeyRef.current = null;
+            return;
+        }
+        const key = `${dealRound}:${dealCards}`;
+        if (dealKeyRef.current === key) return;
+        dealKeyRef.current = key;
+        setDealing(true);
+        const timeout = setTimeout(() => setDealing(false), dealAnimationMs(dealHandCount));
+        return () => clearTimeout(timeout);
+    }, [dealPhase, dealRound, dealCards, dealHandCount]);
 
     useEffect(() => {
         preloadImages(cardBackPreloadUrls());
@@ -466,8 +542,18 @@ export default function SkullKingGame({
         view.pendingAbility.playerId === view.self.seat
             ? view.pendingAbility.prompt
             : null;
+    const myTurnActive = Boolean(
+        view &&
+            view.self &&
+            !selfAbsent &&
+            ((view.phase === "TRICK_PLAY" && view.turnSeat === view.self.seat) ||
+                myPrompt !== null),
+    );
     const selectedCard =
         selectedCardId && view?.self?.hand.includes(selectedCardId) ? selectedCardId : null;
+    const isSelectedPlayable = Boolean(
+        selectedCard && isMyTurn && !selfAbsent && playableIds.has(selectedCard),
+    );
     const selectedDeclaration: CardDeclarationField | null = selectedCard
         ? getRequiredDeclaration(selectedCard, view?.trick?.demandedSuit ?? null)
         : null;
@@ -475,6 +561,110 @@ export default function SkullKingGame({
         view?.self && view.phase !== "ROUND_SCORING" && view.phase !== "GAME_END",
     );
     const lastWinnerTick = view ? view.round * 100 + view.roundTricks.length : 0;
+
+    useEffect(() => {
+        // À mon tour, une pré-sélection devenue illégale (couleur demandée) est abandonnée.
+        if (!isMyTurn || !selectedCardId) return;
+        if (!playableIds.has(selectedCardId)) setSelectedCardId(null);
+    }, [isMyTurn, playableIds, selectedCardId]);
+
+    useEffect(() => {
+        const wasMyTurn = previousTurnRef.current;
+        previousTurnRef.current = myTurnActive;
+        if (!myTurnActive || wasMyTurn) return;
+        playSound("turn");
+        if (muted) return;
+        if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
+            try {
+                navigator.vibrate(120);
+            } catch {
+                // Vibration indisponible : alerte visuelle et sonore conservées.
+            }
+        }
+    }, [myTurnActive, muted, playSound]);
+
+    useEffect(() => {
+        if (typeof document === "undefined") return;
+        if (myTurnActive) {
+            if (titleBaseRef.current === null) {
+                titleBaseRef.current = document.title;
+                document.title = `À toi de jouer — ${document.title}`;
+            }
+        } else if (titleBaseRef.current !== null) {
+            document.title = titleBaseRef.current;
+            titleBaseRef.current = null;
+        }
+        return () => {
+            if (titleBaseRef.current !== null) {
+                document.title = titleBaseRef.current;
+                titleBaseRef.current = null;
+            }
+        };
+    }, [myTurnActive]);
+
+    useEffect(() => {
+        const timer = state?.timer ?? null;
+        const serverTimeNow = state?.serverTime ?? 0;
+        const ownBidClock = Boolean(
+            timer?.kind === "bid" &&
+                view?.phase === "BIDDING" &&
+                view.self &&
+                !view.self.bidSubmitted,
+        );
+        const ownSeatClock = Boolean(
+            timer &&
+                mySeat !== null &&
+                timer.seat === mySeat &&
+                (timer.kind === "card" || timer.kind === "ability"),
+        );
+        if (!timer || (!ownBidClock && !ownSeatClock)) {
+            lastTickSecondRef.current = null;
+            return;
+        }
+        const check = () => {
+            if (typeof document !== "undefined" && document.hidden) return;
+            const remaining = timerRemainingMs(
+                timer.deadlineAt,
+                serverTimeNow,
+                serverOffset,
+                Date.now(),
+            );
+            const seconds = Math.ceil(remaining / 1000);
+            if (seconds > 0 && seconds <= 5 && lastTickSecondRef.current !== seconds) {
+                lastTickSecondRef.current = seconds;
+                playSound("tick");
+            }
+        };
+        check();
+        const interval = setInterval(check, 250);
+        return () => clearInterval(interval);
+    }, [state?.timer, state?.serverTime, mySeat, serverOffset, playSound, view]);
+
+    useEffect(() => {
+        const resolution = view?.lastResolution ?? null;
+        const key =
+            resolution && view ? `${view.round}:${resolution.trickIndex}` : null;
+        if (!resolutionSoundReadyRef.current) {
+            resolutionSoundReadyRef.current = true;
+            resolutionSoundKeyRef.current = key;
+            return;
+        }
+        if (!resolution || !view || !key) {
+            resolutionSoundKeyRef.current = null;
+            return;
+        }
+        if (resolutionSoundKeyRef.current === key) return;
+        resolutionSoundKeyRef.current = key;
+        const effect = resolutionEffectKind(resolution.plays, resolution.activeCreature);
+        if (effect) playSound(effect);
+        else if (
+            resolution.winnerSeat !== null &&
+            view.self &&
+            resolution.winnerSeat === view.self.seat
+        ) {
+            playSound("win");
+        }
+    }, [view, playSound]);
 
     const nextActionId = useCallback(() => {
         actionSeqRef.current += 1;
@@ -527,6 +717,12 @@ export default function SkullKingGame({
         setLiveMessage("");
         setError(null);
         setPending(false);
+        setDealing(false);
+        dealKeyRef.current = null;
+        dragRef.current = null;
+        suppressClickRef.current = null;
+        setDragCardId(null);
+        setDragY(0);
         syncRoomUrl(null);
         socket?.emit("skullking:room:list", {});
     }, [socket]);
@@ -646,15 +842,19 @@ export default function SkullKingGame({
         });
     }, [bidValue, emitWithPending, nextActionId, pending, view]);
 
-    const handlePlayCard = useCallback(
-        (declaration?: {
-            tigress?: "pirate" | "escape";
-            zeroFourteen?: 0 | 14;
-            wildSuit?: "G" | "Y" | "B";
-        }) => {
-            if (!view || !selectedCard || pending) return;
+    const submitCardPlay = useCallback(
+        (
+            cardId: string,
+            declaration?: {
+                tigress?: "pirate" | "escape";
+                zeroFourteen?: 0 | 14;
+                wildSuit?: "G" | "Y" | "B";
+            },
+        ) => {
+            if (!view || !view.self || !isMyTurn || selfAbsent || pending) return;
+            if (!playableIds.has(cardId)) return;
             const payload: Record<string, unknown> = {
-                cardId: selectedCard,
+                cardId,
                 actionId: nextActionId(),
                 expectedVersion: view.version,
             };
@@ -667,8 +867,108 @@ export default function SkullKingGame({
                 setSelectedCardId(null);
             }
         },
-        [emitWithPending, nextActionId, pending, selectedCard, view],
+        [
+            emitWithPending,
+            isMyTurn,
+            nextActionId,
+            pending,
+            playableIds,
+            selfAbsent,
+            view,
+        ],
     );
+
+    const handlePlayCard = useCallback(
+        (declaration?: {
+            tigress?: "pirate" | "escape";
+            zeroFourteen?: 0 | 14;
+            wildSuit?: "G" | "Y" | "B";
+        }) => {
+            if (!selectedCard) return;
+            submitCardPlay(selectedCard, declaration);
+        },
+        [selectedCard, submitCardPlay],
+    );
+
+    /** Double-clic ou glisser vers le haut : pose directe si aucune déclaration n'est requise. */
+    const playCardByGesture = useCallback(
+        (cardId: string) => {
+            if (!view || !view.self || pending || selfAbsent) return;
+            if (!isMyTurn) {
+                setSelectedCardId(cardId);
+                return;
+            }
+            if (!playableIds.has(cardId)) return;
+            const declaration = getRequiredDeclaration(cardId, view.trick?.demandedSuit ?? null);
+            setSelectedCardId(cardId);
+            if (declaration) return;
+            submitCardPlay(cardId);
+        },
+        [isMyTurn, pending, playableIds, selfAbsent, submitCardPlay, view],
+    );
+
+    const handleCardPointerDown = useCallback(
+        (event: React.PointerEvent<HTMLButtonElement>, cardId: string) => {
+            if (event.button !== 0 || pending) return;
+            suppressClickRef.current = null;
+            setDragCardId(null);
+            setDragY(0);
+            dragRef.current = {
+                cardId,
+                pointerId: event.pointerId,
+                startX: event.clientX,
+                startY: event.clientY,
+            };
+            try {
+                event.currentTarget.setPointerCapture(event.pointerId);
+            } catch {
+                // Capture pointeur optionnelle selon les navigateurs.
+            }
+        },
+        [pending],
+    );
+
+    const handleCardPointerMove = useCallback((event: React.PointerEvent<HTMLButtonElement>) => {
+        const drag = dragRef.current;
+        if (!drag || drag.pointerId !== event.pointerId) return;
+        const dy = event.clientY - drag.startY;
+        if (dy < 0) {
+            setDragCardId(drag.cardId);
+            setDragY(Math.max(-96, dy));
+        } else {
+            setDragCardId(null);
+            setDragY(0);
+        }
+    }, []);
+
+    const finishCardPointer = useCallback(
+        (event: React.PointerEvent<HTMLButtonElement>, cardId: string, cancelled: boolean) => {
+            const drag = dragRef.current;
+            if (!drag || drag.pointerId !== event.pointerId || drag.cardId !== cardId) return;
+            dragRef.current = null;
+            const dx = event.clientX - drag.startX;
+            const dy = event.clientY - drag.startY;
+            setDragCardId(null);
+            setDragY(0);
+            if (!cancelled && isPlayCardDrag(dx, dy)) {
+                suppressClickRef.current = cardId;
+                if (suppressClickTimerRef.current) clearTimeout(suppressClickTimerRef.current);
+                suppressClickTimerRef.current = setTimeout(() => {
+                    if (suppressClickRef.current === cardId) suppressClickRef.current = null;
+                }, 0);
+                playCardByGesture(cardId);
+            }
+        },
+        [playCardByGesture],
+    );
+
+    const handleCardClick = useCallback((cardId: string) => {
+        if (suppressClickRef.current === cardId) {
+            suppressClickRef.current = null;
+            return;
+        }
+        setSelectedCardId((current) => (current === cardId ? null : cardId));
+    }, []);
 
     const handleAbility = useCallback(
         (intent: SkullKingAbilityIntent) => {
@@ -729,6 +1029,20 @@ export default function SkullKingGame({
                 subtitle="Le jeu de plis à contrat exact de la guilde : mise juste, lecture de la table et coups de théâtre."
                 actions={
                     <>
+                        <MiniGameButton
+                            variant="ghost"
+                            size="sm"
+                            onClick={toggleMuted}
+                            aria-pressed={muted}
+                            aria-label={muted ? "Réactiver les sons" : "Couper les sons"}
+                        >
+                            {muted ? (
+                                <VolumeX size={15} aria-hidden="true" />
+                            ) : (
+                                <Volume2 size={15} aria-hidden="true" />
+                            )}
+                            {muted ? "Sons coupés" : "Sons"}
+                        </MiniGameButton>
                         <MiniGameButton
                             variant="ghost"
                             onClick={tutorial.openTutorial}
@@ -829,7 +1143,12 @@ export default function SkullKingGame({
                 </div>
             ) : null}
 
-            <div className="da-mg-content da-sk-content">
+            <div
+                className="da-mg-content da-sk-content"
+                onPointerDownCapture={() => {
+                    if (dealing) setDealing(false);
+                }}
+            >
                 {!state ? (
                     <SkullKingRoomBrowser
                         roomList={roomList}
@@ -881,6 +1200,9 @@ export default function SkullKingGame({
                             lobbyPlayers={lobby?.players ?? []}
                             activeSeat={activeSeat}
                             lastWinnerTick={lastWinnerTick}
+                            timer={state.timer}
+                            serverTime={state.serverTime}
+                            serverOffset={serverOffset}
                         />
 
                         {view.phase === "BIDDING" ? (
@@ -1081,11 +1403,31 @@ export default function SkullKingGame({
                                     </div>
                                     <p className="da-sk-muted">
                                         {isMyTurn
-                                            ? "Sélectionne une carte jouable puis valide ta pose (déclaration si besoin)."
+                                            ? "Sélectionne une carte jouable puis valide ta pose (déclaration si besoin). Double-clic ou glisser vers le haut pour poser directement."
                                             : view.phase === "BIDDING"
                                               ? "Observe ta main pour choisir une mise réaliste."
-                                              : "Les cartes jouables s'activent à ton tour."}
+                                              : "Les cartes jouables s'activent à ton tour — tu peux déjà en pré-sélectionner une."}
                                     </p>
+                                    {dealing ? (
+                                        <div className="da-sk-action-row">
+                                            <MiniGameButton
+                                                variant="ghost"
+                                                size="sm"
+                                                onClick={() => setDealing(false)}
+                                            >
+                                                Passer la distribution
+                                            </MiniGameButton>
+                                        </div>
+                                    ) : null}
+                                    {selectedCard &&
+                                    !isMyTurn &&
+                                    view.phase === "TRICK_PLAY" &&
+                                    !selfAbsent ? (
+                                        <p className="da-sk-note" role="status">
+                                            Carte pré-sélectionnée : elle sera prête à ton tour si elle
+                                            reste jouable.
+                                        </p>
+                                    ) : null}
                                     {view.self.forcedCard ? (
                                         <p className="da-sk-note" role="status">
                                             Carte forcée par La Tisseuse :{" "}
@@ -1094,12 +1436,41 @@ export default function SkullKingGame({
                                         </p>
                                     ) : null}
                                 </div>
-                                <div className="da-sk-hand" role="group" aria-label="Ta main">
-                                    {view.self.hand.map((cardId) => {
+                                <div
+                                    className="da-sk-hand"
+                                    role="group"
+                                    aria-label="Ta main"
+                                    data-dealing={dealing ? "true" : undefined}
+                                    style={
+                                        {
+                                            "--da-sk-deal-step": `${dealStaggerMs(view.self.hand.length)}ms`,
+                                        } as React.CSSProperties
+                                    }
+                                >
+                                    {view.self.hand.map((cardId, index) => {
                                         const isPlayable =
                                             isMyTurn && !selfAbsent && playableIds.has(cardId);
                                         const isSelected = selectedCard === cardId;
                                         const isForced = view.self?.forcedCard === cardId;
+                                        const playability = getCardPlayability(view, cardId, selfAbsent);
+                                        const canSelect = playability.selectable && !pending;
+                                        const blockLabel = cardBlockReasonLabel(
+                                            playability.reason,
+                                            view,
+                                        );
+                                        const showLockReason =
+                                            isMyTurn &&
+                                            !selfAbsent &&
+                                            !isPlayable &&
+                                            (playability.reason === "follow-suit" ||
+                                                playability.reason === "forced");
+                                        const isDragging = dragCardId === cardId;
+                                        const cardStyle = {
+                                            "--da-sk-deal-i": index,
+                                            ...(isDragging
+                                                ? { "--da-sk-drag-y": `${dragY}px` }
+                                                : {}),
+                                        } as React.CSSProperties;
                                         return (
                                             <button
                                                 key={cardId}
@@ -1108,16 +1479,42 @@ export default function SkullKingGame({
                                                 data-playable={isPlayable ? "true" : "false"}
                                                 data-selected={isSelected ? "true" : undefined}
                                                 data-forced={isForced ? "true" : undefined}
+                                                data-selectable={playability.selectable ? "true" : "false"}
+                                                data-dragging={isDragging ? "true" : undefined}
                                                 aria-pressed={isSelected}
-                                                aria-label={`${safeCardLabel(cardId)}${isPlayable ? ", jouable" : isMyTurn ? ", non jouable" : ""}`}
-                                                disabled={!isPlayable || pending}
-                                                onClick={() =>
-                                                    setSelectedCardId((current) =>
-                                                        current === cardId ? null : cardId,
-                                                    )
+                                                aria-label={`${safeCardLabel(cardId)}${
+                                                    isPlayable
+                                                        ? ", jouable"
+                                                        : playability.reason === "not-turn"
+                                                          ? ", pré-sélectionnable"
+                                                          : blockLabel
+                                                            ? `, non jouable : ${blockLabel}`
+                                                            : ", non jouable"
+                                                }`}
+                                                disabled={!canSelect}
+                                                style={cardStyle}
+                                                onPointerDown={(event) =>
+                                                    handleCardPointerDown(event, cardId)
                                                 }
+                                                onPointerMove={handleCardPointerMove}
+                                                onPointerUp={(event) =>
+                                                    finishCardPointer(event, cardId, false)
+                                                }
+                                                onPointerCancel={(event) =>
+                                                    finishCardPointer(event, cardId, true)
+                                                }
+                                                onDoubleClick={() => {
+                                                    suppressClickRef.current = null;
+                                                    playCardByGesture(cardId);
+                                                }}
+                                                onClick={() => handleCardClick(cardId)}
                                             >
                                                 <SkullKingCardFace cardId={cardId} size={280} loading="eager" />
+                                                {showLockReason ? (
+                                                    <span className="da-sk-hand-reason">
+                                                        {blockLabel}
+                                                    </span>
+                                                ) : null}
                                             </button>
                                         );
                                     })}
@@ -1139,7 +1536,7 @@ export default function SkullKingGame({
                                     </div>
                                 ) : null}
 
-                                {selectedCard && isMyTurn && !selfAbsent ? (
+                                {selectedCard && isMyTurn && !selfAbsent && isSelectedPlayable ? (
                                     <div className="da-sk-declare" role="group" aria-label="Validation de la carte">
                                         <p className="da-sk-declare-text">
                                             Carte choisie : <strong>{safeCardLabel(selectedCard)}</strong>
@@ -1204,6 +1601,7 @@ export default function SkullKingGame({
                                                             handlePlayCard({ wildSuit: "G" })
                                                         }
                                                     >
+                                                        <SuitIcon suit="G" />
                                                         {suitNameFr("G")}
                                                     </MiniGameButton>
                                                     <MiniGameButton
@@ -1214,6 +1612,7 @@ export default function SkullKingGame({
                                                             handlePlayCard({ wildSuit: "Y" })
                                                         }
                                                     >
+                                                        <SuitIcon suit="Y" />
                                                         {suitNameFr("Y")}
                                                     </MiniGameButton>
                                                     <MiniGameButton
@@ -1224,6 +1623,7 @@ export default function SkullKingGame({
                                                             handlePlayCard({ wildSuit: "B" })
                                                         }
                                                     >
+                                                        <SuitIcon suit="B" />
                                                         {suitNameFr("B")}
                                                     </MiniGameButton>
                                                 </>

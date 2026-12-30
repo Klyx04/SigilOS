@@ -23,6 +23,7 @@ import {
 } from "@/server/games/SkullKing/SkullKingManager";
 import {
     MAX_SPECTATORS_PER_ROOM,
+    SKULL_KING_DEFAULT_BID_REVEAL_PAUSE_MS,
     SkullKingRoom,
 } from "@/server/games/SkullKing/SkullKingRoom";
 import { invalidateMiniGamesStatusCache } from "@/server/games/mini-games-status";
@@ -547,6 +548,7 @@ describe("Skull King — tours, idempotence, version et flux complet", () => {
             host: { userId: "user-1", userName: "Alice" },
             rng: createSeededRng("turns"),
             trickPauseMs: 0,
+            bidRevealPauseMs: 0,
         });
         try {
             const host = makeSocket("s-host", "user-1", "guild-1");
@@ -651,6 +653,7 @@ describe("Skull King — tours, idempotence, version et flux complet", () => {
             rng: createSeededRng("full-game"),
             botDelayMs: 0,
             trickPauseMs: 0,
+            bidRevealPauseMs: 0,
             now: () => clock,
         });
         try {
@@ -810,6 +813,7 @@ describe("Skull King — chronos serveur, rythme et réserve", () => {
                 botDelayMs: 60_000,
                 now,
                 trickPauseMs: 0,
+                bidRevealPauseMs: 0,
                 ...(tempo ? { tempo } : {}),
             });
         for (const [tempo, expectedBid, expectedCard] of [
@@ -869,6 +873,7 @@ describe("Skull King — chronos serveur, rythme et réserve", () => {
             rng: createSeededRng("reserve"),
             now: () => clock,
             trickPauseMs: 0,
+            bidRevealPauseMs: 0,
             botDelayMs: 60_000,
             timings: { bidMs: 60_000, cardMs: 20_000, cardReserveMs: 30_000, scoreMs: 60_000 },
         });
@@ -975,6 +980,7 @@ describe("Skull King — chronos serveur, rythme et réserve", () => {
                 host: { userId: "user-1", userName: "Alice" },
                 rng: createSeededRng("bot-delay"),
                 trickPauseMs: 0,
+                bidRevealPauseMs: 0,
             });
             const host = makeSocket("s-h", "user-1");
             room.attachSocket(host.socket, { userId: "user-1", userName: "Alice" }, false);
@@ -1000,6 +1006,7 @@ describe("Skull King — chronos serveur, rythme et réserve", () => {
             now: () => 5_000,
             timings: { bidMs: 40, cardMs: 60_000, abilityMs: 60_000, scoreMs: 60_000 },
             trickPauseMs: 0,
+            bidRevealPauseMs: 0,
         });
         try {
             const host = makeSocket("s-h", "user-1");
@@ -1042,6 +1049,7 @@ describe("Skull King — chronos serveur, rythme et réserve", () => {
                 scoreMs: 60_000,
             },
             trickPauseMs: 0,
+            bidRevealPauseMs: 0,
             botDelayMs: 0,
         });
         try {
@@ -1153,6 +1161,7 @@ describe("Skull King — chronos serveur, rythme et réserve", () => {
             now: () => 3_000,
             timings: { bidMs: 60_000, cardMs: 35, cardReserveMs: 1, scoreMs: 60_000 },
             trickPauseMs: 0,
+            bidRevealPauseMs: 0,
             botDelayMs: 0,
         });
         try {
@@ -1200,6 +1209,7 @@ describe("Skull King — chronos serveur, rythme et réserve", () => {
             now: () => 4_000,
             timings: { bidMs: 60_000, cardMs: 60_000, scoreMs: 60_000 },
             trickPauseMs: 50,
+            bidRevealPauseMs: 0,
             botDelayMs: 60_000,
         });
         try {
@@ -1237,6 +1247,7 @@ describe("Skull King — chronos serveur, rythme et réserve", () => {
             now: () => 7_000,
             timings: { bidMs: 60_000, cardMs: 60_000, abilityMs: 60_000, scoreMs: 200 },
             trickPauseMs: 0,
+            bidRevealPauseMs: 0,
             botDelayMs: 0,
         });
         try {
@@ -1294,6 +1305,7 @@ describe("Skull King — chronos serveur, rythme et réserve", () => {
                 scoreMs: 60_000,
             },
             trickPauseMs: 0,
+            bidRevealPauseMs: 0,
             botDelayMs: 0,
         });
         try {
@@ -1385,6 +1397,7 @@ describe("Skull King — absences, déconnexions, reprise, exclusion et maintena
             rng: createSeededRng("tabs"),
             now: () => 6_000,
             trickPauseMs: 0,
+            bidRevealPauseMs: 0,
             botDelayMs: 60_000,
             timings: { bidMs: 60_000, cardMs: 60_000, scoreMs: 60_000 },
         });
@@ -1442,6 +1455,7 @@ describe("Skull King — absences, déconnexions, reprise, exclusion et maintena
                 scoreMs: 60_000,
             },
             trickPauseMs: 0,
+            bidRevealPauseMs: 0,
             botDelayMs: 0,
             disconnectGraceMs: 220,
         });
@@ -1504,6 +1518,7 @@ describe("Skull King — absences, déconnexions, reprise, exclusion et maintena
                 scoreMs: 60_000,
             },
             trickPauseMs: 0,
+            bidRevealPauseMs: 0,
             botDelayMs: 0,
             disconnectGraceMs: 200,
         });
@@ -1550,6 +1565,7 @@ describe("Skull King — absences, déconnexions, reprise, exclusion et maintena
                 scoreMs: 60_000,
             },
             trickPauseMs: 0,
+            bidRevealPauseMs: 0,
             botDelayMs: 60_000,
             disconnectGraceMs: 500,
         });
@@ -1599,6 +1615,7 @@ describe("Skull King — absences, déconnexions, reprise, exclusion et maintena
             now: () => 30_000,
             timings: { bidMs: 60_000, cardMs: 60_000, scoreMs: 60_000 },
             trickPauseMs: 0,
+            bidRevealPauseMs: 0,
             botDelayMs: 60_000,
         });
         try {
@@ -1642,6 +1659,7 @@ describe("Skull King — absences, déconnexions, reprise, exclusion et maintena
             now: () => 31_000,
             timings: { bidMs: 60_000, cardMs: 60_000, scoreMs: 60_000 },
             trickPauseMs: 0,
+            bidRevealPauseMs: 0,
             botDelayMs: 60_000,
         });
         try {
@@ -1670,7 +1688,7 @@ describe("Skull King — absences, déconnexions, reprise, exclusion et maintena
 
     it("départ volontaire en partie : les autres onglets du joueur sont retirés des maps du manager", async () => {
         const manager = new SkullKingManager(makeIo(), {
-            roomOptions: { botDelayMs: 60_000, trickPauseMs: 0, now: () => 12_000 },
+            roomOptions: { botDelayMs: 60_000, trickPauseMs: 0, bidRevealPauseMs: 0, now: () => 12_000 },
         });
         try {
             const host = makeSocket("s-host", "user-1", "guild-1");
@@ -1708,7 +1726,7 @@ describe("Skull King — absences, déconnexions, reprise, exclusion et maintena
 
     it("départ volontaire en partie (room:leave) : siège tenu par un bot jusqu'à la fin, partie continue", async () => {
         const manager = new SkullKingManager(makeIo(), {
-            roomOptions: { botDelayMs: 0, trickPauseMs: 0, now: () => 12_000 },
+            roomOptions: { botDelayMs: 0, trickPauseMs: 0, bidRevealPauseMs: 0, now: () => 12_000 },
         });
         try {
             const host = makeSocket("s-host", "user-1", "guild-1");
@@ -1910,7 +1928,7 @@ describe("Skull King — absences, déconnexions, reprise, exclusion et maintena
 
     it("maintenance en cours de partie : les parties en cours finissent, créations/entrées/lancement/rematch refusés", async () => {
         const manager = new SkullKingManager(makeIo(), {
-            roomOptions: { botDelayMs: 0, trickPauseMs: 0, now: () => 13_000 },
+            roomOptions: { botDelayMs: 0, trickPauseMs: 0, bidRevealPauseMs: 0, now: () => 13_000 },
         });
         try {
             const host = makeSocket("s-host", "user-1", "guild-1");
@@ -2420,6 +2438,7 @@ describe("Skull King — sécurité serveur : stance, sièges fantômes, plafond
             host: { userId: "user-1", userName: "Alice" },
             rng: createSeededRng("idem-play"),
             botDelayMs: 60_000,
+            bidRevealPauseMs: 0,
         });
         try {
             const host = makeSocket("s-host", "user-1", "guild-1");
@@ -2455,6 +2474,84 @@ describe("Skull King — sécurité serveur : stance, sièges fantômes, plafond
             expect(room.getGameState()!.trick?.plays.length ?? 0).toBe(playsAfter);
             expect(guest.socket.emit).not.toHaveBeenCalled();
             expect(host.socket.emit).not.toHaveBeenCalled();
+        } finally {
+            room.destroy();
+        }
+    });
+});
+
+describe("Skull King — spectacle serveur : révélation des mises et durée des chronos", () => {
+    it("retient les mises révélées avant d'ouvrir les plis et publie la durée totale du chrono", async () => {
+        expect(SKULL_KING_DEFAULT_BID_REVEAL_PAUSE_MS).toBe(1_900);
+        const room = new SkullKingRoom(makeIo(), {
+            id: "SK-REVEAL",
+            guildId: "guild-1",
+            host: { userId: "user-1", userName: "Alice" },
+            rng: createSeededRng("bid-reveal-pause"),
+            now: () => 5_000,
+            timings: { bidMs: 60_000, cardMs: 60_000, scoreMs: 60_000 },
+            bidRevealPauseMs: 60,
+            trickPauseMs: 0,
+            botDelayMs: 60_000,
+        });
+        try {
+            const host = makeSocket("s-h", "user-1");
+            const guest = makeSocket("s-g", "user-2");
+            room.attachSocket(host.socket, { userId: "user-1", userName: "Alice" }, false);
+            room.attachSocket(guest.socket, { userId: "user-2", userName: "Bob" }, false);
+            room.setReady("user-2", true);
+            room.start("user-1");
+            const bidding = lastState(host.socket)!;
+            expect(bidding.timer).toMatchObject({
+                kind: "bid",
+                seat: null,
+                deadlineAt: 65_000,
+                durationMs: 60_000,
+            });
+
+            room.handleBid("user-1", { value: 0, actionId: "rev-h" });
+            room.handleBid("user-2", { value: 0, actionId: "rev-g" });
+            const revealedState = room.getGameState()!;
+            expect(revealedState.phase).toBe("BID_REVEAL");
+            const revealedMsg = lastState(host.socket)!;
+            expect(revealedMsg.view?.phase).toBe("BID_REVEAL");
+            expect(revealedMsg.view?.bidsRevealed).toBe(true);
+            expect(revealedMsg.view?.players.map((player) => player.bid)).toEqual([0, 0]);
+
+            const play = await waitForState(
+                host.socket,
+                (payload) => payload.view?.phase === "TRICK_PLAY",
+            );
+            expect(play.timer).toMatchObject({
+                kind: "card",
+                seat: 0,
+                durationMs: 90_000,
+            });
+        } finally {
+            room.destroy();
+        }
+    });
+
+    it("passe immédiatement aux plis quand la pause de révélation est désactivée", () => {
+        const room = new SkullKingRoom(makeIo(), {
+            id: "SK-REVEAL0",
+            guildId: "guild-1",
+            host: { userId: "user-1", userName: "Alice" },
+            rng: createSeededRng("bid-reveal-zero"),
+            trickPauseMs: 0,
+            bidRevealPauseMs: 0,
+            botDelayMs: 60_000,
+        });
+        try {
+            const host = makeSocket("s-h", "user-1");
+            const guest = makeSocket("s-g", "user-2");
+            room.attachSocket(host.socket, { userId: "user-1", userName: "Alice" }, false);
+            room.attachSocket(guest.socket, { userId: "user-2", userName: "Bob" }, false);
+            room.setReady("user-2", true);
+            room.start("user-1");
+            room.handleBid("user-1", { value: 0, actionId: "rev0-h" });
+            room.handleBid("user-2", { value: 0, actionId: "rev0-g" });
+            expect(room.getGameState()!.phase).toBe("TRICK_PLAY");
         } finally {
             room.destroy();
         }

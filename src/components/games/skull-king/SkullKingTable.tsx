@@ -1,16 +1,24 @@
 "use client";
 
-import React from "react";
-import { Bot, Crown, Lock } from "lucide-react";
+import React, { useEffect, useState } from "react";
+import { Bot, Coins, Crown, Feather, Flag, Lock, Map } from "lucide-react";
 import type { PlayerView, TrickPlayView } from "@/lib/games/skull-king/view";
 import {
     classAvatarUrl,
     SKULL_KING_BOARD_DESKTOP,
     SKULL_KING_BOARD_MOBILE,
     type SkullKingLobbyPlayerMessage,
+    type SkullKingTimerMessage,
 } from "@/lib/games/skull-king/protocol";
 import { suitNameFr } from "@/lib/games/skull-king/catalog";
-import { seatGridColumns } from "@/lib/games/skull-king/ui";
+import {
+    SKULL_KING_RESOLUTION_EFFECT_LABELS,
+    resolutionEffectKind,
+    seatGridColumns,
+    timerRemainingMs,
+    timerRingFraction,
+    type SkullKingResolutionEffect,
+} from "@/lib/games/skull-king/ui";
 import { SkullKingCardBack, SkullKingCardFace, safeCardName } from "./SkullKingCard";
 
 const PHASE_LABELS: Record<string, string> = {
@@ -27,6 +35,12 @@ const PHASE_LABELS: Record<string, string> = {
 
 export function phaseLabel(phase: string | null | undefined): string {
     return phase ? (PHASE_LABELS[phase] ?? phase) : "Salon";
+}
+
+/** Picto Lucide d'une couleur : jamais la lettre brute G/Y/B/K. */
+export function SuitIcon({ suit, size = 12 }: { suit: string; size?: number }) {
+    const Icon = suit === "G" ? Feather : suit === "Y" ? Coins : suit === "B" ? Map : Flag;
+    return <Icon size={size} aria-hidden="true" />;
 }
 
 function seatName(view: PlayerView, seat: number): string {
@@ -52,18 +66,83 @@ function bidLabel(
     return "Mise ?";
 }
 
+function SeatTimerRing({
+    timer,
+    serverTime,
+    serverOffset,
+}: {
+    timer: SkullKingTimerMessage;
+    serverTime: number;
+    serverOffset: number;
+}) {
+    const [now, setNow] = useState<number | null>(null);
+    useEffect(() => {
+        setNow(Date.now());
+        const interval = setInterval(() => {
+            if (typeof document !== "undefined" && document.hidden) return;
+            setNow(Date.now());
+        }, 250);
+        const onVisibility = () => {
+            if (typeof document !== "undefined" && !document.hidden) setNow(Date.now());
+        };
+        if (typeof document !== "undefined") {
+            document.addEventListener("visibilitychange", onVisibility);
+        }
+        return () => {
+            clearInterval(interval);
+            if (typeof document !== "undefined") {
+                document.removeEventListener("visibilitychange", onVisibility);
+            }
+        };
+    }, [timer.deadlineAt, timer.kind, timer.seat]);
+    const remainingMs = timerRemainingMs(
+        timer.deadlineAt,
+        serverTime,
+        serverOffset,
+        now,
+    );
+    const fraction = timerRingFraction(remainingMs, timer.durationMs);
+    if (fraction === null) return null;
+    const radius = 20;
+    const circumference = 2 * Math.PI * radius;
+    return (
+        <svg
+            className="da-sk-turn-ring"
+            viewBox="0 0 48 48"
+            aria-hidden="true"
+            data-urgent={remainingMs <= 5000 ? "true" : undefined}
+        >
+            <circle className="da-sk-turn-ring-track" cx="24" cy="24" r={radius} />
+            <circle
+                className="da-sk-turn-ring-value"
+                cx="24"
+                cy="24"
+                r={radius}
+                strokeDasharray={circumference}
+                strokeDashoffset={circumference * (1 - fraction)}
+            />
+        </svg>
+    );
+}
+
 function SeatCard({
     view,
     player,
     selfSeat,
     activeSeat,
     lobbyPlayer,
+    timer,
+    serverTime,
+    serverOffset,
 }: {
     view: PlayerView;
     player: PlayerView["players"][number];
     selfSeat: number | null;
     activeSeat: number | null;
     lobbyPlayer?: SkullKingLobbyPlayerMessage;
+    timer?: SkullKingTimerMessage | null;
+    serverTime?: number;
+    serverOffset?: number;
 }) {
     const isSelf = selfSeat !== null && player.seat === selfSeat;
     const isActive = activeSeat !== null && player.seat === activeSeat;
@@ -91,6 +170,18 @@ function SeatCard({
                     ) : (
                         <img src={avatar} alt="" loading="lazy" decoding="async" />
                     )}
+                    {isActive &&
+                    timer &&
+                    timer.seat === player.seat &&
+                    (timer.kind === "card" || timer.kind === "ability") &&
+                    serverTime !== undefined &&
+                    serverOffset !== undefined ? (
+                        <SeatTimerRing
+                            timer={timer}
+                            serverTime={serverTime}
+                            serverOffset={serverOffset}
+                        />
+                    ) : null}
                 </span>
                 <span className="da-sk-seat-identity">
                     <span className="da-sk-seat-name">
@@ -122,7 +213,13 @@ function SeatCard({
                 <span className="da-sk-stat" data-tone="score">
                     {player.score} pts
                 </span>
-                <span className="da-sk-stat" data-tone="bid">
+                <span
+                    className="da-sk-stat"
+                    data-tone="bid"
+                    data-bid-revealed={
+                        view.bidsRevealed && view.phase === "BID_REVEAL" ? "true" : undefined
+                    }
+                >
                     {bidLabel(view, player, selfSeat)}
                 </span>
                 <span className="da-sk-stat" data-tone="tricks">
@@ -159,11 +256,15 @@ function TrickCard({
     label,
     isWinner,
     isRemoved,
+    origin,
+    collecting,
 }: {
     play: TrickPlayView;
     label: string;
     isWinner: boolean;
     isRemoved: boolean;
+    origin: "self" | "seat";
+    collecting: boolean;
 }) {
     const declaration = play.tigress
         ? play.tigress === "pirate"
@@ -180,6 +281,8 @@ function TrickCard({
             role="group"
             data-winner={isWinner ? "true" : undefined}
             data-removed={isRemoved ? "true" : undefined}
+            data-origin={origin}
+            data-collecting={collecting ? "true" : undefined}
             aria-label={`${label} joue ${safeCardName(play.cardId)}${declaration ? ` (${declaration})` : ""}`}
         >
             <span className="da-sk-trick-card-img">
@@ -191,6 +294,7 @@ function TrickCard({
                     className="da-sk-trick-card-decl"
                     data-suit={play.wildSuit ?? undefined}
                 >
+                    {play.wildSuit ? <SuitIcon suit={play.wildSuit} size={11} /> : null}
                     {declaration}
                 </span>
             ) : null}
@@ -203,12 +307,18 @@ export function SkullKingTable({
     lobbyPlayers,
     activeSeat,
     lastWinnerTick,
+    timer = null,
+    serverTime = 0,
+    serverOffset = 0,
 }: {
     view: PlayerView;
     lobbyPlayers: SkullKingLobbyPlayerMessage[];
     activeSeat: number | null;
     /** Change à chaque pli résolu pour relancer le flash du gagnant. */
     lastWinnerTick: number;
+    timer?: SkullKingTimerMessage | null;
+    serverTime?: number;
+    serverOffset?: number;
 }) {
     const selfSeat = view.self?.seat ?? null;
     const trick = view.trick;
@@ -243,6 +353,48 @@ export function SkullKingTable({
     const seatsStyle = {
         "--da-sk-seat-cols": String(seatGridColumns(enemyCount)),
     } as React.CSSProperties;
+
+    const effectKind = resolved
+        ? resolutionEffectKind(resolved.plays, resolved.activeCreature)
+        : null;
+    const effectKey =
+        resolved && effectKind ? `${view.round}:${resolved.trickIndex}:${effectKind}` : null;
+    const [activeEffect, setActiveEffect] = useState<{
+        key: string;
+        kind: SkullKingResolutionEffect;
+    } | null>(() => (effectKey && effectKind ? { key: effectKey, kind: effectKind } : null));
+    useEffect(() => {
+        if (!effectKey || !effectKind) {
+            setActiveEffect(null);
+            return;
+        }
+        setActiveEffect((current) =>
+            current?.key === effectKey ? current : { key: effectKey, kind: effectKind },
+        );
+        const timeout = setTimeout(() => {
+            setActiveEffect((current) => (current?.key === effectKey ? null : current));
+        }, 700);
+        return () => clearTimeout(timeout);
+    }, [effectKey, effectKind]);
+
+    const resolvedKey = resolved
+        ? `${view.round}:${resolved.trickIndex}:${resolved.winnerSeat ?? "none"}:${resolved.destroyed ? 1 : 0}:${resolved.discarded ? 1 : 0}`
+        : null;
+    const canCollect =
+        showingResolution &&
+        view.phase !== "ROUND_SCORING" &&
+        view.phase !== "GAME_END" &&
+        view.phase !== "TRICK_RESOLVE" &&
+        view.phase !== "BIDDING";
+    const [collected, setCollected] = useState(false);
+    useEffect(() => {
+        setCollected(false);
+        if (!resolvedKey || !canCollect) return;
+        const timeout = setTimeout(() => setCollected(true), 1_200);
+        return () => clearTimeout(timeout);
+    }, [resolvedKey, canCollect]);
+    const collectDirection =
+        winnerSeat !== null && selfSeat !== null && winnerSeat === selfSeat ? "self" : "seat";
 
     const trickTitle = resolved
         ? `Dernier pli (Pli ${resolved.trickIndex + 1})`
@@ -291,6 +443,9 @@ export function SkullKingTable({
                         selfSeat={selfSeat}
                         activeSeat={activeSeat}
                         lobbyPlayer={lobbyPlayers.find((entry) => entry.id === player.id)}
+                        timer={timer}
+                        serverTime={serverTime}
+                        serverOffset={serverOffset}
                     />
                 ))}
                 {view.ghost ? (
@@ -325,11 +480,31 @@ export function SkullKingTable({
                     </span>
                 </div>
 
+                {activeEffect ? (
+                    <div className="da-sk-effect" data-kind={activeEffect.kind} aria-hidden="true">
+                        <SkullKingCardFace
+                            cardId={
+                                activeEffect.kind === "kraken"
+                                    ? "X_KRAKEN"
+                                    : activeEffect.kind === "whale"
+                                      ? "X_WHALE"
+                                      : "X_SKULL_KING"
+                            }
+                            size={280}
+                            loading="eager"
+                        />
+                        <span className="da-sk-effect-label">
+                            {SKULL_KING_RESOLUTION_EFFECT_LABELS[activeEffect.kind]}
+                        </span>
+                    </div>
+                ) : null}
+
                 {plays.length > 0 ? (
                     <div
                         className="da-sk-trick"
                         key={`${view.round}-${trickIndex ?? "none"}-${winnerSeat ?? "cur"}-${lastWinnerTick}`}
                         data-resolved={showingResolution ? "true" : undefined}
+                        data-collect-dir={showingResolution ? collectDirection : undefined}
                     >
                         {plays.map((play, index) => (
                             <TrickCard
@@ -338,6 +513,8 @@ export function SkullKingTable({
                                 label={seatName(view, play.seat)}
                                 isWinner={winningPlayIndex === index}
                                 isRemoved={Boolean(play.removed)}
+                                origin={play.seat === selfSeat ? "self" : "seat"}
+                                collecting={collected && showingResolution}
                             />
                         ))}
                     </div>
@@ -363,6 +540,7 @@ export function SkullKingTable({
                 <div className="da-sk-suit-row">
                     {demandedSuit ? (
                         <span className="da-sk-stat" data-tone="suit" data-suit={demandedSuit}>
+                            <SuitIcon suit={demandedSuit} />
                             {`Couleur demandée : ${suitNameFr(demandedSuit)}`}
                         </span>
                     ) : suitOpen ? (
@@ -415,6 +593,9 @@ export function SkullKingTable({
                         selfSeat={selfSeat}
                         activeSeat={activeSeat}
                         lobbyPlayer={lobbyPlayers.find((entry) => entry.id === selfPlayer.id)}
+                        timer={timer}
+                        serverTime={serverTime}
+                        serverOffset={serverOffset}
                     />
                 </div>
             ) : null}

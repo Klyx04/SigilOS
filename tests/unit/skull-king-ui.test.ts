@@ -29,6 +29,7 @@ const COMPONENTS = [
     "src/components/games/skull-king/SkullKingAbilityPrompt.tsx",
     "src/components/games/skull-king/SkullKingCard.tsx",
     "src/components/games/skull-king/SkullKingLeaveDialog.tsx",
+    "src/components/games/skull-king/useSkullKingSound.ts",
 ] as const;
 
 function sampleView(): PlayerView {

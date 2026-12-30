@@ -6,6 +6,14 @@
 > consultables via `git log -p -- docs/agents/activeContext.md` (l'historique git n'est pas concerné).
 > En fin de session : ajouter le nouveau bloc EN HAUT, et **sortir le 7ᵉ** (récupérable via `git log`).
 
+## Session 30/12/2026 — **Quêtes sur les tuiles : toutes les quêtes du snapshot client + liens DPLN/DofusDB + PNJ + icône de type** — branche `feat/quetes-tuiles-toutes`
+
+> **Demandes user** : « ya pourtant de + de 2000 quêtes, ya que 700 et quelques quêtes avec un pnj et une map ? » ; « on a pas les pnj ? ya un lot dédié en cours d'ailleurs, les icones de quêtes etc ? attention côté map public on pourrait ptet renvoyer chaque quête vers sa page DPLN favicon ou DofusDB aussi sans détailler les étapes non ? ».
+> **Mesures** : `DofusQuestEntry` = 786 lignes / 554 quêtes uniques (751 localisées, 286 avec PNJ) face à `GameQuest` 1 976 (bêta 1 998) ; « Six pieds sous terre » = 2 tuiles légitimes ([5,-18] objectif Gasdaure, [7,-19] départ) ; snapshot stable 3.8.4.9 = 1 998 quêtes / 2 249 étapes / 15 729 objectifs, déjà ingéré en bêta ; `dofus-noobs-links.json` 559 fiches + recherche de repli.
+> **Fait** : `src/lib/quest-tile-snapshot.ts` (index pur quêtes→tuiles depuis `quests`/`quest_steps`/`quest_objectives`, départs + objectifs, intérieurs projetés comme le backfill, clés `worldId:x:y`/`map:` bornées) + `src/server/game/quest-tile-snapshot.ts` (snapshot stable, cache 10 min, single-flight, repli `null` sans snapshot) ; `getMapTileQuests` complète les `DofusQuestEntry` avec toutes les quêtes du snapshot (dédup id/nom, borne 30), expose `origin`, `questTypeKey`, `levelMin/Max`, `npcs` (annuaire PNJ, rôles FR, repli `npcName`), `noobsUrl` (DPLN fiche/recherche) et `dofusDbUrl` ; `ZoneDetailModal` : icône de type (`quest-type-icon`), badges PNJ (`NpcBadge`), liens sources locaux (`SourceLinkIcon`) visibles aussi en carte publique, niveau affiché ; tests `quest-tile-snapshot` (3) + `worldmap-tuile-quetes` (catalogue/liens/PNJ + select).
+> **Preuves** : PR #1871 CI verte (suite complète) ; 60 tests ciblés verts (6 fichiers) ; `tsc` 0 ; eslint ciblé 0 erreur ; ROADMAP < 60 Ko.
+> **Reste / ops** : `deploy-beta` puis contrôle bêta carte publique + guilde ; portraits PNJ nécessitent le pack `npcs` en bêta (repli nom sinon) ; prod standby.
+
 ## Session 30/12/2026 — **Publics V2 : `/boss` + `/bestiaire` + overlay Encyclopédie (filtres, pagination, DA Gouache)** — branches `feat/public-boss-v2`, `feat/public-bestiaire-v2`, `feat/overlay-encyclopedie-v2`
 
 > **Demandes user** : après `/boss` V2, retours capture bêta — `/bestiaire` encore « laid » (mur de cartes/chips, hub massif) et overlay Encyclopédie « assez laid côté filtre » ; corriger aussi les cartes `/boss` écrasées (6 colonnes, noms tronqués).
@@ -44,11 +52,3 @@
 > **Preuves** : 25 fichiers / 346 tests ciblés verts (`boss-*`, SEO, i18n, DA, responsive, bestiaire) ; `tsc`/`lint` non rejouables localement ce matin (packages partagés `node_modules` incomplets hors lot — CI fera foi) ; vérifié localement que `da-wakfu.css` conserve `.da-overlay-encyclo` (test `encyclopedie-iso-da` vert).
 > **Correctif lisibilité (capture bêta)** : grille limitée à 4 colonnes (5 en `2xl`, plus de 6), artwork 64/80 px, noms sur 2 lignes (`line-clamp-2`, plus de `truncate`), « Fiche tactique » sur une ligne ; verrou `boss-catalog-v2` mis à jour (11 fichiers / 192 tests ciblés verts).
 > **Reste / ops** : PR → CI → merge `dev` → `deploy-beta <sha7>` ; contrôle bêta 390/768/1024/1440 clair/sombre ; lots B `/bestiaire`, D `/guilds`, E finitions ; prod standby.
-
-## Session 30/12/2026 — **Portraits PNJ : pack F7 `npcs`, route locale et badge** — branche `feat/pnj-portraits`
-
-> **Demande user** : reprise du chantier PNJ (portraits et UI).
-> **Mesures** : 6 538 PNJ avec look / 4 963 looks distincts ; renderer Ankama face 128 px → WebP ~4–6 Ko (7/8 testés, looks récents #8035+ en timeout, 48 composites `$` ignorés) ; `public/game-data/npcs/` vide.
-> **Fait** : contrat pack F7 7e famille `npcs` (`<id>.webp`, plafond 10 000) + stockage `assets-dofus/npcs` + route `/api/assets-dofus/npcs/<id>` (volume local seulement, 404 si absent → repli nom `NpcBadge`, aucun fetch/placeholder) ; `npcPortraitUrl` basculé vers cette route ; `NpcBadge` ajouté aux marchands de la fiche objet (`EncyclopediaItemDetail`) ; outil privé `npc_portraits.py` (rendu Ankama, cache par look, quarantaine 7 j des échecs, disjoncteur 5 échecs consécutifs, WebP sans métadonnée) intégré au pack d'icônes (`icons-push`/`sync`) + tests privés.
-> **Preuves** : 75 tests ciblés verts (contrat pack, route assets, store, `npc-portrait`, catalogue PNJ) ; 63 tests privés OK (dont 5 `test_npc_portraits`, 4 live skippés) ; rendu réel 2205/196 en WebP 5,8/4,3 Ko ; `npx tsc --noEmit` 0 ; eslint ciblé 0 erreur ; suite complète 1 129 fichiers / 11 242 tests : 11 233 verts + 8 timeouts de scan 5 s sous charge, 9 fichiers rejoués seuls = 106/106 (verrou `succes-speciaux` mis à jour pour `npcs`).
-> **Reste / ops** : pousser le pack bêta (première génération ~5k looks, ~10–20 min) ; étendre `NpcBadge` aux quêtes/Dofusdex/Rush/Ressources et à la carte monde ; backfill `npcId` Rush ; dialogues `npcmessages`/`npcactions`.

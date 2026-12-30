@@ -19,8 +19,19 @@ import {
     resolveTileMapIds,
     type QuestTileIndex,
 } from "@/lib/quest-tile-location";
+import { getSnapshotQuestIdsForKeys, type QuestTileSnapshotMeta } from "@/lib/quest-tile-snapshot";
+import { NPC_QUEST_ROLE_LABEL, NPC_QUEST_ROLE_ORDER, type NpcQuestRole } from "@/lib/npc-catalog";
+import { resolveNoobsUrl } from "@/lib/dofus-fiche";
+import {
+    QUEST_TYPE_KEYS,
+    questTypeLabel,
+    resolveQuestTypeKey,
+    type QuestTypeKey,
+} from "@/lib/quest-type-icon";
 import { getWorldmapData } from "@/server/game/worldmap-data";
 import { assertGuildMemberAccess } from "@/server/guild-access";
+import { getClientQuestNpcs } from "@/server/game/npc-catalog";
+import { loadQuestTileSnapshotIndex } from "@/server/game/quest-tile-snapshot";
 
 const MAX_QUESTS = 30;
 /** Marge de lecture pour dédupliquer les quêtes répétées dans plusieurs chaînes. */
@@ -61,12 +72,23 @@ export interface MapTileQuestObjective {
     text: string;
 }
 
+export interface MapTileQuestNpc {
+    npcId: number | null;
+    name: string | null;
+    roles: string[];
+}
+
 export interface MapTileQuest {
     id: string;
     name: string;
     zone: string | null;
     npcSubArea: string | null;
     questType: string;
+    questTypeKey: QuestTypeKey;
+    /** `dofus` = chaîne curatée DofusQuestEntry ; `catalogue` = snapshot client complet. */
+    origin: "dofus" | "catalogue";
+    levelMin: number | null;
+    levelMax: number | null;
     stepOrder: number;
     mapId: number | null;
     posX: number;
@@ -74,6 +96,9 @@ export interface MapTileQuest {
     isDungeon: boolean;
     isOptional: boolean;
     objectives: MapTileQuestObjective[];
+    npcs: MapTileQuestNpc[];
+    noobsUrl: string | null;
+    dofusDbUrl: string | null;
     chain: {
         sectionName: string | null;
         sectionType: string | null;
@@ -107,6 +132,9 @@ const questSelect = {
     isDungeon: true,
     isOptional: true,
     objectives: true,
+    dofusdbId: true,
+    npcName: true,
+    externalRef: true,
     chain: {
         select: {
             sectionName: true,
@@ -201,21 +229,81 @@ function normalizeObjectives(
     return out;
 }
 
-function toQuestDto(
+const QUEST_TYPE_KEY_SET = new Set<string>(QUEST_TYPE_KEYS);
+const MAX_QUEST_NPCS = 3;
+
+function normalizeQuestTypeKey(raw: unknown): QuestTypeKey {
+    return typeof raw === "string" && QUEST_TYPE_KEY_SET.has(raw) ? (raw as QuestTypeKey) : "secondaire";
+}
+
+function dofusDbQuestUrl(id: unknown): string | null {
+    const n = typeof id === "number" ? id : Number(id);
+    if (!Number.isSafeInteger(n) || n <= 0) return null;
+    return `https://dofusdb.fr/fr/database/quest/${n}`;
+}
+
+function roleRank(role: NpcQuestRole): number {
+    const index = NPC_QUEST_ROLE_ORDER.indexOf(role);
+    return index >= 0 ? index : NPC_QUEST_ROLE_ORDER.length;
+}
+
+/** PNJ de la quête depuis l'annuaire client (snapshot) ; repli nom déclaré DofusDex. */
+async function resolveTileQuestNpcs(
+    questId: number | null,
+    fallbackName: string | null,
+): Promise<MapTileQuestNpc[]> {
+    const out: MapTileQuestNpc[] = [];
+    const seen = new Set<number>();
+    if (questId) {
+        try {
+            const refs = await getClientQuestNpcs(questId);
+            const sorted = [...refs].sort((a, b) => {
+                const ra = a.roles.length > 0 ? roleRank(a.roles[0]) : 99;
+                const rb = b.roles.length > 0 ? roleRank(b.roles[0]) : 99;
+                return ra - rb;
+            });
+            for (const ref of sorted) {
+                if (out.length >= MAX_QUEST_NPCS) break;
+                if (seen.has(ref.npcId)) continue;
+                seen.add(ref.npcId);
+                out.push({
+                    npcId: ref.npcId,
+                    name: ref.name,
+                    roles: ref.roles.map((role) => NPC_QUEST_ROLE_LABEL[role]),
+                });
+            }
+        } catch {
+            // Annuaire indisponible : jamais d'échec de la tuile, repli ci-dessous.
+        }
+    }
+    if (out.length === 0 && fallbackName && fallbackName.trim()) {
+        out.push({ npcId: null, name: fallbackName.trim().slice(0, 120), roles: ["PNJ"] });
+    }
+    return out;
+}
+
+async function toQuestDto(
     row: any,
     requestedMapId?: number,
     allowedMapIds?: ReadonlySet<number>,
-): MapTileQuest {
+): Promise<MapTileQuest> {
     const chain = row?.chain && typeof row.chain === "object" ? row.chain : null;
     const dofus = chain?.dofus && typeof chain.dofus === "object" ? chain.dofus : null;
     const stepOrder = Number(row?.stepOrder);
+    const name = String(row?.name ?? "");
+    const npcName = typeof row?.npcName === "string" ? row.npcName : null;
+    const npcs = await resolveTileQuestNpcs(Number.isSafeInteger(Number(row?.dofusdbId)) ? Number(row.dofusdbId) : null, npcName);
 
     return {
         id: String(row?.id ?? ""),
-        name: String(row?.name ?? ""),
+        name,
         zone: typeof row?.zone === "string" ? row.zone : null,
         npcSubArea: typeof row?.npcSubArea === "string" ? row.npcSubArea : null,
         questType: String(row?.questType ?? "QUEST"),
+        questTypeKey: normalizeQuestTypeKey(row?.questType),
+        origin: "dofus",
+        levelMin: null,
+        levelMax: null,
         stepOrder: Number.isFinite(stepOrder) ? Math.trunc(stepOrder) : 0,
         mapId: Number.isInteger(row?.mapId) ? row.mapId : null,
         posX: Number.isFinite(Number(row?.posX)) ? Math.trunc(Number(row.posX)) : 0,
@@ -223,6 +311,9 @@ function toQuestDto(
         isDungeon: row?.isDungeon === true,
         isOptional: row?.isOptional === true,
         objectives: normalizeObjectives(row?.objectives, requestedMapId, allowedMapIds),
+        npcs,
+        noobsUrl: resolveNoobsUrl(name, row?.externalRef),
+        dofusDbUrl: dofusDbQuestUrl(row?.dofusdbId),
         chain: chain
             ? {
                 sectionName: typeof chain.sectionName === "string" ? chain.sectionName : null,
@@ -238,6 +329,34 @@ function toQuestDto(
                     : null,
             }
             : null,
+    };
+}
+
+async function toSnapshotQuestDto(meta: QuestTileSnapshotMeta): Promise<MapTileQuest> {
+    const typeInput = { type: meta.type, repeatType: meta.repeatType, isEvent: meta.isEvent };
+    const questTypeKey = resolveQuestTypeKey(typeInput);
+    const npcs = await resolveTileQuestNpcs(meta.id, null);
+    return {
+        id: `game-${meta.id}`,
+        name: meta.name,
+        zone: null,
+        npcSubArea: null,
+        questType: questTypeLabel(typeInput).replace(/^Quête /, ""),
+        questTypeKey,
+        origin: "catalogue",
+        levelMin: meta.levelMin,
+        levelMax: meta.levelMax,
+        stepOrder: 0,
+        mapId: null,
+        posX: 0,
+        posY: 0,
+        isDungeon: false,
+        isOptional: false,
+        objectives: [],
+        npcs,
+        noobsUrl: resolveNoobsUrl(meta.name),
+        dofusDbUrl: dofusDbQuestUrl(meta.id),
+        chain: null,
     };
 }
 
@@ -365,7 +484,51 @@ export async function getMapTileQuests(input: {
 
         const uniqueRows = dedupeQuestRows(rows);
         const allowed = allowedMapIds.size > 0 ? allowedMapIds : undefined;
-        const quests = uniqueRows.map((row) => toQuestDto(row, mapId, allowed));
+        const dofusQuests = await Promise.all(uniqueRows.map((row) => toQuestDto(row, mapId, allowed)));
+        let quests = dofusQuests;
+
+        // Complément snapshot client : toutes les quêtes du jeu localisées sur la
+        // tuile (départ + objectifs), dédupliquées des chaînes DofusDex déjà listées.
+        if (worldId !== undefined && quests.length < MAX_QUESTS) {
+            const tileIndex = getWorldmapTileIndex();
+            const snapshot = tileIndex ? await loadQuestTileSnapshotIndex(tileIndex) : null;
+            if (snapshot) {
+                const keys = buildQuestTileLookupKeys({ worldId, x: posX, y: posY, mapId });
+                const seenNames = new Set<string>(
+                    uniqueRows.map((row) => normalizeQuestName(row?.name)).filter(Boolean),
+                );
+                const seenIds = new Set<number>(
+                    uniqueRows
+                        .map((row) => Number(row?.dofusdbId))
+                        .filter((n) => Number.isSafeInteger(n) && n > 0),
+                );
+                const extras = getSnapshotQuestIdsForKeys(snapshot, keys)
+                    .map((id) => snapshot.quests.get(id))
+                    .filter((meta): meta is QuestTileSnapshotMeta => {
+                        if (!meta || seenIds.has(meta.id)) return false;
+                        const name = normalizeQuestName(meta.name);
+                        return Boolean(name) && !seenNames.has(name);
+                    })
+                    .sort(
+                        (a, b) =>
+                            (a.levelMin ?? 0) - (b.levelMin ?? 0) ||
+                            a.name.localeCompare(b.name, "fr"),
+                    )
+                    .slice(0, MAX_QUESTS - quests.length);
+                if (extras.length > 0) {
+                    const extraQuests = await Promise.all(extras.map((meta) => toSnapshotQuestDto(meta)));
+                    const filtered: MapTileQuest[] = [];
+                    for (const quest of extraQuests) {
+                        const name = normalizeQuestName(quest.name);
+                        if (!name || seenNames.has(name)) continue;
+                        seenNames.add(name);
+                        filtered.push(quest);
+                    }
+                    quests = [...quests, ...filtered].slice(0, MAX_QUESTS);
+                }
+            }
+        }
+
         return { success: true, data: { quests, total: quests.length } };
     } catch (error) {
         logger.error("[getMapTileQuests] Error:", { error });

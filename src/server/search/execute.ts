@@ -192,6 +192,7 @@ export async function executeCopilotSearch({
     const suggestions: string[] = [];
     const seenSuggestions = new Set<string>();
     const answerCandidates: { text: string; order: number }[] = [];
+    const fallbackAnswers: { text: string; order: number }[] = [];
     const rankedCards = new Map<string, { card: CopilotCard; score: number; order: number }>();
     let candidateSequence = 0;
     let degraded = false;
@@ -254,7 +255,12 @@ export async function executeCopilotSearch({
 
         if (typeof output?.answer === "string") {
             const text = sanitizeText(output.answer, 240);
-            if (text) answerCandidates.push({ text, order: index });
+            if (text) {
+                // Une phrase « aucun résultat » d'un outil vide ne doit jamais
+                // précéder ou écraser la réponse positive d'un autre domaine.
+                if (count > 0) answerCandidates.push({ text, order: index });
+                else fallbackAnswers.push({ text, order: index });
+            }
         }
 
         if (Array.isArray(output?.suggestions)) {
@@ -278,7 +284,7 @@ export async function executeCopilotSearch({
     const cards = allRanked.slice(0, COPILOT_LIMITS.maxCards).map((entry) => entry.card);
 
     const queryLabel = sanitizeText(intent.rawQuery, COPILOT_LIMITS.maxQueryLength);
-    const contributions = answerCandidates
+    const contributions = (answerCandidates.length > 0 ? answerCandidates : fallbackAnswers)
         .sort((left, right) => left.order - right.order)
         .slice(0, MAX_TOOL_ANSWERS)
         .map((entry) => entry.text);

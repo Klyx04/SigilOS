@@ -231,7 +231,7 @@ describe("outil dungeons", () => {
                 message: "On cherche un heal",
                 targetDate: new Date("2026-12-31T20:00:00Z"),
                 status: "OPEN",
-                maxParticipants: 4,
+                maxMembers: 4,
                 defiName: null,
                 titanName: null,
                 dungeon: { name: "Donjon du Bouftou", bossName: "Bouftou Royal" },
@@ -258,7 +258,10 @@ describe("outil dungeons", () => {
         const djCall = mockDb.djSearchPost.findMany.mock.calls[0][0];
         expect(djCall.where.guild.discordGuildId).toBe(GUILD_ID);
         expect(djCall.where.status).toEqual({ in: ["OPEN", "FULL"] });
+        expect(djCall.select.maxMembers).toBe(true);
+        expect(djCall.select.maxParticipants).toBeUndefined();
         expect(djCall.take).toBeLessThanOrEqual(8);
+        expect(output.cards[0].facts?.some((fact) => fact.label === "Participants" && fact.value === "2/4")).toBe(true);
         const questCall = mockDb.playerDofusQuestProgress.findMany.mock.calls[0][0];
         expect(questCall.where.profile.guild.discordGuildId).toBe(GUILD_ID);
         expect(output.cards).toHaveLength(2);
@@ -278,7 +281,7 @@ describe("outil dungeons", () => {
                 message: null,
                 targetDate: null,
                 status: "OPEN",
-                maxParticipants: 4,
+                maxMembers: 4,
                 defiName: null,
                 titanName: null,
                 dungeon: { name: "Donjon A", bossName: "Boss A" },
@@ -292,7 +295,7 @@ describe("outil dungeons", () => {
                 message: null,
                 targetDate: null,
                 status: "OPEN",
-                maxParticipants: 4,
+                maxMembers: 4,
                 defiName: null,
                 titanName: null,
                 dungeon: { name: "Donjon B", bossName: "Boss B" },

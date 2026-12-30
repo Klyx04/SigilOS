@@ -34,6 +34,9 @@ const TYPE_LABELS: Record<string, string> = {
 
 const EMPTY_OUTPUT: CopilotToolOutput = { cards: [], suggestions: [] };
 
+/** Lot borné relu sans filtre SQL quand la cible est approximative (« krala » → « Kralamoure »). */
+const EVENTS_FUZZY_SCAN = 120;
+
 type EventRow = {
     id: string;
     title: string;
@@ -114,7 +117,7 @@ export const eventsTool: CopilotTool = {
         if (window.endGte) endDate.gte = window.endGte;
         if (window.endLte) endDate.lte = window.endLte;
 
-        const where: Prisma.GuildEventWhereInput = {
+        const baseWhere: Prisma.GuildEventWhereInput = {
             guild: { discordGuildId: guildId },
             ...(Object.keys(startDate).length > 0 ? { startDate } : {}),
             ...(Object.keys(endDate).length > 0 ? { endDate } : {}),
@@ -122,8 +125,16 @@ export const eventsTool: CopilotTool = {
             ...(input.scope.ctx.canManageCalendar
                 ? {}
                 : { status: { in: ["PUBLISHED", "COMPLETED"] } }),
-            ...(target ? { title: { contains: target, mode: "insensitive" } } : {}),
         };
+        const where: Prisma.GuildEventWhereInput = target
+            ? {
+                  ...baseWhere,
+                  OR: [
+                      { title: { contains: target, mode: "insensitive" } },
+                      { description: { contains: target, mode: "insensitive" } },
+                  ],
+              }
+            : baseWhere;
 
         const rows: EventRow[] = await db.guildEvent.findMany({
             where,
@@ -132,7 +143,27 @@ export const eventsTool: CopilotTool = {
             take: limit,
         });
 
-        const filtered = rows
+        // Repli borné : dès que la recherche SQL par sous-chaîne ne remplit pas
+        // la page, on relit la fenêtre (plafonnée) et on applique la tolérance
+        // accents/pluriels/préfixes/fautes simples (« krala » → « Kralamoure »).
+        let candidates: EventRow[] = rows;
+        if (target && rows.length < limit && !isSignalAborted(input.signal)) {
+            const fallback: EventRow[] = await db.guildEvent.findMany({
+                where: baseWhere,
+                select: EVENT_SELECT,
+                orderBy: { startDate: window.order },
+                take: EVENTS_FUZZY_SCAN,
+            });
+            const seen = new Set(rows.map((row) => row.id));
+            candidates = [...rows];
+            for (const row of fallback) {
+                if (seen.has(row.id)) continue;
+                seen.add(row.id);
+                candidates.push(row);
+            }
+        }
+
+        const filtered = candidates
             .filter((row) => {
                 if (isSignalAborted(input.signal)) return false;
                 if (target && !matchesSearchText(target, [row.title, row.description ?? ""])) return false;

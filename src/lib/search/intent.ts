@@ -130,6 +130,19 @@ const DOMAIN_LEXICON = buildLexicon({
         "soiree",
         ["week end", 3],
         ["ce week end", 3],
+        // Planification / programme : ce qui est prévu, planifié, organisé.
+        ["planifie", 2],
+        ["planifiee", 2],
+        ["prevu", 2],
+        ["prevue", 2],
+        ["programme", 2],
+        ["programmee", 2],
+        ["organise", 2],
+        ["organisee", 2],
+        ["cette semaine", 2],
+        ["cet apres midi", 2],
+        ["ce soir", 2],
+        ["ce matin", 2],
     ],
     missions: ["mission", "hebdomadaire", "hebdo", "guildaton", "mission de la semaine", "objectif de la semaine"],
     polls: ["sondage", "vote", "voter", "poll", "enquete"],
@@ -257,6 +270,182 @@ const GENERIC_TARGETS: ReadonlySet<string> = new Set(
     ]
         .map((word) => normalizeSearchText(word))
         .filter(Boolean),
+);
+
+const DATE_BOUNDED_PERIODS: ReadonlySet<string> = new Set(["today", "tomorrow", "week", "weekend"]);
+
+/**
+ * Domaines dont l'outil accepte une cible libre (nom d'événement, de donjon,
+ * d'objet, de sondage…) : sert de repli générique quand aucune règle
+ * spécialisée n'a extrait de cible.
+ */
+const LOOSE_TARGET_DOMAINS: ReadonlySet<SearchDomainId> = new Set<SearchDomainId>([
+    "events",
+    "dungeons",
+    "dofusProgress",
+    "achievements",
+    "loans",
+    "polls",
+    "missions",
+    "resources",
+    "docs",
+    "gameData",
+    "crafts",
+    "services",
+]);
+
+const DOMAIN_KEYWORD_TOKENS: ReadonlySet<string> = new Set(
+    Object.values(DOMAIN_LEXICON)
+        .flat()
+        .filter((entry) => !entry.isPhrase)
+        .map((entry) => entry.term),
+);
+
+const TEMPORAL_TARGET_WORDS: ReadonlySet<string> = new Set(
+    [
+        "cette",
+        "semaine",
+        "weekend",
+        "week",
+        "end",
+        "aujourd",
+        "hui",
+        "demain",
+        "soir",
+        "matin",
+        "midi",
+        "apres",
+        "jour",
+        "jours",
+        "cours",
+        "encours",
+        "venir",
+        "prochain",
+        "prochaine",
+        "prochainement",
+        "planifie",
+        "planifiee",
+        "planifies",
+        "planifiees",
+        "prevu",
+        "prevue",
+        "prevus",
+        "prevues",
+        "programme",
+        "programmee",
+        "programmes",
+        "programmees",
+        "organise",
+        "organisee",
+        "organises",
+        "organisees",
+        "passe",
+        "passee",
+        "anterieur",
+        "anterieure",
+        "debut",
+        "fin",
+        "duree",
+        "horaire",
+        "heure",
+        "heures",
+        "date",
+        "dates",
+        // Qualificatifs génériques qui ne désignent jamais une cible nommée.
+        "dernier",
+        "derniere",
+        "derniers",
+        "dernieres",
+        "recent",
+        "recente",
+        "recents",
+        "recentes",
+        "nouveau",
+        "nouvelle",
+        "nouveaux",
+        "nouvelles",
+        "premier",
+        "premiere",
+        "meilleur",
+        "meilleure",
+        "meilleurs",
+        "meilleures",
+        "utile",
+        "utiles",
+        "important",
+        "importants",
+        "importante",
+        "importantes",
+        "dispo",
+        "disponible",
+        "disponibles",
+        "actif",
+        "actifs",
+        "active",
+        "actives",
+    ].map((word) => normalizeSearchText(word)),
+);
+
+const REQUEST_TARGET_WORDS: ReadonlySet<string> = new Set(
+    [
+        "cherche",
+        "chercher",
+        "cherches",
+        "trouve",
+        "trouver",
+        "trouves",
+        "trouvez",
+        "montre",
+        "montrer",
+        "montrez",
+        "voir",
+        "vois",
+        "liste",
+        "lister",
+        "donne",
+        "donner",
+        "donnez",
+        "dis",
+        "dire",
+        "dites",
+        "sais",
+        "savoir",
+        "besoin",
+        "veux",
+        "voudrais",
+        "aimerais",
+        "peux",
+        "peut",
+        "peuvent",
+        "pourrais",
+        "svp",
+        "stp",
+        "merci",
+        "please",
+        "bonjour",
+        "bonsoir",
+        "salut",
+        "coucou",
+        "hello",
+        "monde",
+        "info",
+        "infos",
+        "renseignement",
+        "renseignements",
+        "detail",
+        "details",
+        "question",
+        "questions",
+        "pas",
+        "non",
+        "oui",
+        "ok",
+        "okay",
+    ].map((word) => normalizeSearchText(word)),
+);
+
+const LOOSE_TARGET_EXCLUDED: ReadonlySet<string> = new Set(
+    [...FRENCH_STOPWORDS, ...GENERIC_TARGETS, ...DOMAIN_KEYWORD_TOKENS, ...TEMPORAL_TARGET_WORDS, ...REQUEST_TARGET_WORDS],
 );
 
 const MIN_LEVEL_WORDS = new Set(["min", "minimum", "mini"]);
@@ -420,7 +609,35 @@ function extractGameDataTarget(rawQuery: string): string | undefined {
     return match?.[1] ? cleanTarget(match[1]) : undefined;
 }
 
-function extractTarget(rawQuery: string, domains: SearchDomainId[]): string | undefined {
+/**
+ * Repli générique : extrait les mots porteurs de la requête (hors mots-outils,
+ * mots-clés de domaine, vocabulaire de période et verbes de demande). Couvre
+ * toutes les formulations humaines sans règle adossée à un exemple précis
+ * (« des dj planifiés cette semaine ? des krala? » → « krala »).
+ */
+function extractLooseTarget(
+    rawQuery: string,
+    domains: SearchDomainId[],
+    author?: string,
+): string | undefined {
+    if (!domains.some((domain) => LOOSE_TARGET_DOMAINS.has(domain))) return undefined;
+    const tokens = tokenizeSearchText(rawQuery);
+    const authorTokens = new Set(author ? tokenizeSearchText(author) : []);
+    const candidates: string[] = [];
+    for (const token of tokens) {
+        if (token.length < 2) continue;
+        if (/^\d+$/.test(token)) continue;
+        if (FRENCH_STOPWORDS.has(token)) continue;
+        if (LOOSE_TARGET_EXCLUDED.has(token)) continue;
+        if (authorTokens.has(token)) continue;
+        candidates.push(token);
+        if (candidates.length >= 3) break;
+    }
+    const target = candidates.join(" ").trim();
+    return target ? cleanTarget(target) : undefined;
+}
+
+function extractTarget(rawQuery: string, domains: SearchDomainId[], author?: string): string | undefined {
     if (domains.includes("commands")) {
         const command = extractCommandTarget(rawQuery);
         if (command) return command;
@@ -437,7 +654,7 @@ function extractTarget(rawQuery: string, domains: SearchDomainId[]): string | un
         const gameData = extractGameDataTarget(rawQuery);
         if (gameData) return gameData;
     }
-    return undefined;
+    return extractLooseTarget(rawQuery, domains, author);
 }
 
 function extractFilters(
@@ -521,7 +738,7 @@ function extractFilters(
     const author = extractAuthor(rawQuery, domains);
     if (author) filters.author = author;
 
-    const target = extractTarget(rawQuery, domains);
+    const target = extractTarget(rawQuery, domains, author);
     if (target) filters.target = target;
 
     const today = parisCalendarDate(now);
@@ -578,7 +795,12 @@ function extractFilters(
         filters.dateFrom = formatCalendarDate(start);
         filters.dateTo = formatCalendarDate(end);
         filters.period = "weekend";
-    } else if (normalizedQuery.includes("cette semaine")) {
+    } else if (
+        (/\b(?:cette|la|de la|pour la|sur la|dans la)\s+semaine\b/.test(rawLower) ||
+            normalizedQuery.includes("cette semaine")) &&
+        !normalizedQuery.includes("mission de la semaine") &&
+        !normalizedQuery.includes("objectif de la semaine")
+    ) {
         const daysUntilSunday = (7 - weekdayOf(today)) % 7;
         filters.dateFrom = todayYmd;
         filters.dateTo = formatCalendarDate(addDays(today, daysUntilSunday));
@@ -690,14 +912,28 @@ export function parseSearchIntent(query: string, now: Date = new Date()): Search
     const normalizedQuery = normalizeSearchText(rawQuery);
     const tokens = tokenizeSearchText(rawQuery);
     const contentTokens = tokens.filter((token) => !FRENCH_STOPWORDS.has(token) && token.length > 1);
-    const { domains, confidence } = detectDomains(normalizedQuery, tokens, contentTokens);
+    const detected = detectDomains(normalizedQuery, tokens, contentTokens);
+    let domains: SearchDomainId[] = detected.domains;
     const filters = extractFilters(rawQuery, normalizedQuery, tokens, contentTokens, domains, now);
+
+    // Une demande de donjons bornée dans le temps (« dj de cette semaine »,
+    // « donjons prévus ce week-end ») concerne aussi le calendrier : les sorties
+    // planifiées y vivent sous forme d'événements de guilde.
+    if (
+        filters.period &&
+        DATE_BOUNDED_PERIODS.has(filters.period) &&
+        domains.includes("dungeons") &&
+        !domains.includes("events") &&
+        domains.length < COPILOT_LIMITS.maxDomainsPerQuery
+    ) {
+        domains = ["events", ...domains];
+    }
 
     return {
         rawQuery,
         normalizedQuery,
         domains,
         filters,
-        confidence,
+        confidence: detected.confidence,
     };
 }

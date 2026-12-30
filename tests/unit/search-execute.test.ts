@@ -120,6 +120,34 @@ describe("executeCopilotSearch — exécution nominale et sources", () => {
         );
         expect(response.degraded).toBe(false);
     });
+
+    it("n'affiche pas la phrase « aucun résultat » d'un outil vide devant les cartes d'un autre domaine", async () => {
+        const tools = [
+            makeTool("dungeons", async () => ({
+                cards: [],
+                answer: "Aucune recherche de donjon ni progression de quête en cours.",
+            })),
+            makeTool("events", async () => ({
+                cards: [makeCard("events:1", "events", { kind: "event", title: "Ouverture Kralamoure (Draconiros)" })],
+                answer: "1 événement à venir.",
+            })),
+        ];
+        const response = await executeCopilotSearch({
+            intent: makeIntent(["dungeons", "events"], {
+                rawQuery: "des dj planifié cette semaine ? des krala?",
+                filters: { period: "week", target: "krala" },
+            }),
+            scope: SCOPE,
+            tools,
+        });
+        expect(response.answer).toBe("1 événement à venir.");
+        expect(response.answer).not.toContain("Aucune recherche");
+        expect(response.cards.map((card) => card.id)).toEqual(["events:1"]);
+        expect(response.sources).toEqual([
+            { domain: "dungeons", status: "empty", count: 0 },
+            { domain: "events", status: "ok", count: 1 },
+        ]);
+    });
 });
 
 describe("executeCopilotSearch — pannes, timeouts et plafonds", () => {

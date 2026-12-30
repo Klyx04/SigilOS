@@ -49,12 +49,14 @@ interface OcreDashboardProps {
     data: OcreProgressData;
     guildId: string;
     hasOcreChannel?: boolean;
+    /** Recherche initiale (lien profond `?tab=ocre&search=…`). */
+    initialSearch?: string;
 }
 
-export function OcreDashboard({ data, guildId, hasOcreChannel }: OcreDashboardProps) {
+export function OcreDashboard({ data, guildId, hasOcreChannel, initialSearch }: OcreDashboardProps) {
     // Filter state
     const [filters, setFilters] = useState<OcreFilters>({
-        searchQuery: "",
+        searchQuery: (initialSearch ?? "").slice(0, 100),
         selectedType: "all",
         selectedStep: "all",
         selectedZone: "all",
@@ -309,7 +311,7 @@ export function OcreDashboard({ data, guildId, hasOcreChannel }: OcreDashboardPr
                     </div>
 
                     {/* Right Side: Progress Bars */}
-                    <div className="w-full md:w-[350px] space-y-4 rounded-lg border border-border bg-surface p-4">
+                    <div className="w-full md:w-[min(350px,45%)] space-y-4 rounded-lg border border-border bg-surface p-4">
                         {renderProgressBar("Gardiens", data.stats.bosses)}
                         {renderProgressBar("Archimonstres", data.stats.archis)}
                     </div>
@@ -318,7 +320,7 @@ export function OcreDashboard({ data, guildId, hasOcreChannel }: OcreDashboardPr
             </div>
 
             {/* Main Navigation Sub-menu */}
-            <Tabs defaultValue="progression" className="w-full space-y-8">
+            <Tabs defaultValue={initialSearch ? "monstres" : "progression"} className="w-full space-y-8">
                 <TabsList className="flex items-center justify-start h-auto p-1 bg-surface border border-border rounded-lg w-full gap-1 overflow-x-auto no-scrollbar shrink-0">
                     <TabsTrigger
                         value="progression"

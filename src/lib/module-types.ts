@@ -9,7 +9,6 @@ export type ModuleKey =
     // Fonctionnalités
     | "missions"
     | "songes"
-    | "ocre"
     | "ladder"
     // Outils
     | "services"
@@ -49,7 +48,6 @@ export type GuildModulesState = {
     // Fonctionnalités
     missions: boolean;
     songes: boolean;
-    ocre: boolean;
     ladder: boolean;
     // Outils
     services: boolean;
@@ -103,7 +101,6 @@ export const DEFAULT_MODULES: GuildModulesState = {
     calendar: false,
     missions: false,
     songes: false,
-    ocre: false,
     ladder: false,
     services: false,
     donjons: false,

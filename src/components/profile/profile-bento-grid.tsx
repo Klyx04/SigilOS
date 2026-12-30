@@ -6,7 +6,6 @@ import { useSearchParams } from "next/navigation";
 import { HeroHeader } from "./hero-header";
 import { ClassDisplay } from "./class-display";
 import { VacationMode } from "./vacation-mode";
-import { MetamobLink } from "./metamob-link";
 import { AlignmentSection } from "./alignment-section";
 import { LegendaryPetToggle } from "./legendary-pet-toggle";
 
@@ -37,6 +36,10 @@ const ProfileServicesTab = dynamic(() => import("./profile-services-tab").then((
     ssr: false,
     loading: TAB_LOADING,
 });
+const ProfileOcreTab = dynamic(() => import("./profile-ocre-tab").then((m) => m.ProfileOcreTab), {
+    ssr: false,
+    loading: TAB_LOADING,
+});
 const SkinLibrary = dynamic(() => import("./skin-library").then((m) => m.SkinLibrary), { ssr: false, loading: TAB_LOADING });
 const LegendaryCrafting = dynamic(() => import("./legendary-crafting").then((m) => m.LegendaryCrafting), {
     ssr: false,
@@ -45,7 +48,7 @@ const LegendaryCrafting = dynamic(() => import("./legendary-crafting").then((m) 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { updateUserProfile, updateAvailability, updateVacationMode, updateForgemagieStatus, updateAltPseudos } from "@/server/actions/profile-actions";
 import { toast } from "sonner";
-import { UserCircle, LayoutDashboard, Settings, ChevronLeft, ChevronRight, Palette } from "lucide-react";
+import { UserCircle, LayoutDashboard, Settings, ChevronLeft, ChevronRight, Palette, Crown } from "lucide-react";
 import { DofusUiIcon, type DofusUiIconName } from "@/components/shared/dofus-ui-icon";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
@@ -144,7 +147,6 @@ interface ProfileBentoGridProps {
     readOnly?: boolean;
     isAdmin?: boolean;
     permissions?: {
-        canViewOcre?: boolean;
         canViewSonges?: boolean;
         canViewLadder?: boolean;
         canSyncLadder?: boolean;
@@ -160,6 +162,10 @@ interface ProfileBentoGridProps {
     isSuperAdmin?: boolean;
     hasAbsenceChannel?: boolean;
     initialTab?: string;
+    /** Recherche initiale transmise à l'onglet Quête Ocre (`?tab=ocre&search=…`). */
+    initialOcreSearch?: string;
+    /** Salon Discord configuré pour les notifications d'échanges Ocre. */
+    hasOcreChannel?: boolean;
     /** Module Disponibilités : masque l'onglet Planning (planning perso) quand inactif / sans RBAC. */
     canViewPlanning?: boolean;
 }
@@ -180,8 +186,10 @@ export function ProfileBentoGrid({
     welcomeBadgeName,
     isSuperAdmin = false,
     hasAbsenceChannel = false,
-    canViewPlanning = true,
     initialTab: initialTabProp,
+    initialOcreSearch,
+    hasOcreChannel = false,
+    canViewPlanning = true,
 }: ProfileBentoGridProps) {
     const [localProfile, setLocalProfile] = useState(profile);
     const [mounted, setMounted] = useState(false);
@@ -290,7 +298,6 @@ export function ProfileBentoGrid({
 
     // Default permissions to true if not provided (internal consistency)
     const { 
-        canViewOcre = true, 
         canViewSonges = true, 
         canViewLadder = true, 
         canSyncLadder = false,
@@ -579,6 +586,7 @@ export function ProfileBentoGrid({
                                 equipement: { iconType: "dofus", dofusIcon: "dungeon" },
                                 skins: { iconType: "lucide", LucideIcon: Palette },
                                 dofusdex: { iconType: "dofus", dofusIcon: "quest" },
+                                ocre: { iconType: "lucide", LucideIcon: Crown },
                                 personnages: { iconType: "dofus", dofusIcon: "player" },
                                 planning: { iconType: "dofus", dofusIcon: "calendar" },
                                 reglages: { iconType: "lucide", LucideIcon: Settings },
@@ -650,19 +658,6 @@ export function ProfileBentoGrid({
                                 guildId={guildId}
                             />
                         </div>
-
-                        {/* Metamob */}
-                        {canViewOcre && !isEmpty.metamob && (
-                            <MetamobLink
-                                guildId={guildId}
-                                metamobPseudo={profile.metamobPseudo}
-                                metamobVerified={profile.metamobVerified}
-                                metamobLastSync={profile.metamobLastSync}
-                                readOnly={!canEdit}
-                                isAdmin={isAdmin}
-                                targetUserId={targetUserId}
-                            />
-                        )}
 
                         {/* Alignment & Order */}
                         {!isEmpty.alignment && (
@@ -749,6 +744,22 @@ export function ProfileBentoGrid({
                                 }}
                             />
                         </div>
+                    )}
+                </TabsContent>
+
+                {/* QUÊTE OCRE (registre Metamob + progression + échanges) */}
+                <TabsContent value="ocre" className="da-profil-tabpanel min-h-[60vh]">
+                    {visitedTabs.has("ocre") && (
+                        <ProfileOcreTab
+                            guildId={guildId}
+                            readOnly={!canEdit}
+                            isAdmin={isAdmin}
+                            metamobPseudo={profile.metamobPseudo}
+                            metamobVerified={profile.metamobVerified}
+                            metamobLastSync={profile.metamobLastSync}
+                            hasOcreChannel={hasOcreChannel}
+                            initialSearch={initialOcreSearch}
+                        />
                     )}
                 </TabsContent>
 

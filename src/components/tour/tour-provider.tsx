@@ -29,7 +29,6 @@ export type TourPhase =
     | "missions"
     | "ladder"
     | "songes"
-    | "ocre"
     | "services"
     | "donjons"
     | "calendar"
@@ -56,7 +55,7 @@ export type TourPhase =
  * étape est filtrée par le module actif + requiresPerm (RBAC).
  */
 export const MODULE_TOUR_PHASES = [
-    "missions", "ladder", "songes", "ocre",
+    "missions", "ladder", "songes",
     "services", "donjons", "calendar", "sondages", "annuaire",
     "quetesDofus", "galerie", "ressources", "docs", "minijeu", "presentation",
     "guide", "succes",
@@ -280,14 +279,6 @@ const ADMIN_MODULES_STEPS: TourStep[] = [
         placement: "right",
         module: "songes",
         requiresPerm: "canViewSonges"
-    },
-    {
-        target: '[data-tour="sidebar-ocre"]',
-        title: "Quête Ocre",
-        description: "Suit la progression Ocre des membres.",
-        placement: "right",
-        module: "ocre",
-        requiresPerm: "canViewOcre"
     },
     {
         target: '[data-tour="sidebar-ladder"]',
@@ -691,59 +682,6 @@ const SONGES_STEPS: TourStep[] = [
         module: "songes",
     },
 ];
-
-const OCRE_STEPS: TourStep[] = [
-    {
-        target: '[data-tour="ocre-header"]',
-        title: "Quête Ocre",
-        description: "Suivez votre progression sur la Quête de l'Éternelle Moisson et trouvez des partenaires d'échange.",
-        placement: "bottom",
-        module: "ocre",
-    },
-    {
-        target: '[data-tour="ocre-sync"]',
-        title: "Synchronisation",
-        description: "Synchronisez vos données Metamob pour mettre à jour votre progression et vos monstres.",
-        placement: "bottom",
-        module: "ocre",
-    },
-    {
-        target: '[data-tour="ocre-dashboard"]',
-        title: "Votre progression",
-        description: "Le détail de votre avancée sur la quête : monstres, archimonstres et gardiens de donjon capturés.",
-        placement: "top",
-        module: "ocre",
-    },
-    {
-        target: '[data-tour="ocre-metamob"]',
-        title: "Compte Metamob",
-        description: "Reliez et gérez votre compte Metamob pour synchroniser automatiquement votre progression.",
-        placement: "left",
-        module: "ocre",
-    },
-    {
-        target: '[data-tour="ocre-kralamoure"]',
-        title: "Kralamoure",
-        description: "Les prochaines apparitions de Kralamoure pour organiser les captures.",
-        placement: "left",
-        module: "ocre",
-    },
-    {
-        target: '[data-tour="ocre-tips"]',
-        title: "Astuces",
-        description: "Quelques conseils : mettez à jour votre compte régulièrement et surveillez les apparitions de Kralamoure.",
-        placement: "left",
-        module: "ocre",
-    },
-    {
-        target: '[data-tour="sidebar-ocre"]',
-        title: "Où le retrouver",
-        description: "Retrouvez ce module dans la barre latérale, section Progression.",
-        placement: "right",
-        module: "ocre",
-    },
-];
-
 
 const SERVICES_STEPS: TourStep[] = [
     {
@@ -1500,7 +1438,6 @@ export function TourProvider({
     const missionsSteps = applyFilters(MISSIONS_STEPS);
     const ladderSteps = applyFilters(LADDER_STEPS);
     const songesSteps = applyFilters(SONGES_STEPS);
-    const ocreSteps = applyFilters(OCRE_STEPS);
     const servicesSteps = applyFilters(SERVICES_STEPS);
     const donjonsSteps = applyFilters(DONJONS_STEPS);
     const calendarSteps = applyFilters(CALENDAR_STEPS);
@@ -1551,7 +1488,6 @@ export function TourProvider({
             case "missions": return missionsSteps;
             case "ladder": return ladderSteps;
             case "songes": return songesSteps;
-            case "ocre": return ocreSteps;
             case "services": return servicesSteps;
             case "donjons": return donjonsSteps;
             case "calendar": return calendarSteps;
@@ -1580,7 +1516,7 @@ export function TourProvider({
     // Auto-open sections in sidebar based on current target step
     const ensureSidebarSectionOpen = (targetSelector: string) => {
         if (typeof document === "undefined") return;
-        if (targetSelector.includes("sidebar-missions") || targetSelector.includes("sidebar-ladder") || targetSelector.includes("sidebar-songes") || targetSelector.includes("sidebar-ocre") || targetSelector.includes("sidebar-quetes")) {
+        if (targetSelector.includes("sidebar-missions") || targetSelector.includes("sidebar-ladder") || targetSelector.includes("sidebar-songes") || targetSelector.includes("sidebar-quetes")) {
             const btn = document.querySelector('[data-tour-section="progression"] button');
             if (btn && btn.getAttribute("aria-expanded") !== "true") (btn as HTMLButtonElement).click();
         } else if (targetSelector.includes("sidebar-members") || targetSelector.includes("sidebar-calendar") || targetSelector.includes("sidebar-services") || targetSelector.includes("sidebar-annuaire") || targetSelector.includes("sidebar-ressources") || targetSelector.includes("sidebar-la-guilde")) {
@@ -1738,9 +1674,6 @@ export function TourProvider({
                 break;
             case "songes":
                 router.push(`/dashboard/${guildId}/songes`);
-                break;
-            case "ocre":
-                router.push(`/dashboard/${guildId}/quete-ocre`);
                 break;
             case "services":
                 router.push(`/dashboard/${guildId}/services`);

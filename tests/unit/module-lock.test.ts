@@ -333,7 +333,6 @@ describe("couverture — le verrou atteint enfin la carte de la guilde", () => {
             "src/app/dashboard/[guildId]/marche/page.tsx",
             "src/app/dashboard/[guildId]/mini-jeux/page.tsx",
             "src/app/dashboard/[guildId]/missions/page.tsx",
-            "src/app/dashboard/[guildId]/quete-ocre/page.tsx",
             "src/app/dashboard/[guildId]/quetes-dofus/page.tsx",
             "src/app/dashboard/[guildId]/ressources/page.tsx",
             "src/app/dashboard/[guildId]/services/page.tsx",

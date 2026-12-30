@@ -17,20 +17,23 @@ import { getMyTrialChecklist } from "@/server/actions/trial-checklist-actions";
 
 export default async function ProfilePage({ params, searchParams }: {
     params: Promise<{ guildId: string }>;
-    searchParams: Promise<{ tab?: string; vue?: string }>;
+    searchParams: Promise<{ tab?: string; vue?: string; search?: string }>;
 }) {
     const session = await auth();
     if (!session?.user) redirect("/");
 
     const { guildId } = await params;
-    const { tab: initialTab, vue } = await searchParams;
+    const { tab: initialTab, vue, search: initialOcreSearch } = await searchParams;
 
     // Fetch all data in parallel to avoid waterfalls
     const [userContext, profileResponse, statsResponse, guildConfig] = await Promise.all([
         getUserContext(guildId),
         getUserProfile(guildId),
         getProfileStats(guildId),
-        db.guildConfig.findUnique({ where: { discordGuildId: guildId }, select: { absenceChannelId: true } })
+        db.guildConfig.findUnique({
+            where: { discordGuildId: guildId },
+            select: { absenceChannelId: true, ocreNotifyChannelId: true },
+        })
     ]);
 
     // RBAC: Must be authenticated member of the guild with profile view permission
@@ -113,6 +116,8 @@ export default async function ProfilePage({ params, searchParams }: {
                 ) : (
                 <ProfileBentoGrid
                     initialTab={initialTab}
+                    initialOcreSearch={initialOcreSearch}
+                    hasOcreChannel={!!guildConfig?.ocreNotifyChannelId}
                     profile={{
                         id: profile.id,
                         userId: profile.userId,
@@ -161,7 +166,6 @@ export default async function ProfilePage({ params, searchParams }: {
                     discordNickname={userContext.name}
                     isAdmin={userContext.isAdmin}
                     permissions={{
-                        canViewOcre: userContext.canViewOcre,
                         canViewSonges: userContext.canViewSonges,
                         canViewLadder: userContext.canViewLadder,
                         canSyncLadder: userContext.canSyncLadder,

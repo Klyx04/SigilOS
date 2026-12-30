@@ -104,7 +104,7 @@ export default function OcreProgressModal({
                         notice={notice}
                         pendingIds={pendingIds}
                         onStep={(monster, delta) => changeQuantity(monster, delta)}
-                        questHref={`/dashboard/${guildId}/quete-ocre`}
+                        questHref={`/dashboard/${guildId}/profile?tab=ocre`}
                     />
                 </DialogHeader>
             </DialogContent>

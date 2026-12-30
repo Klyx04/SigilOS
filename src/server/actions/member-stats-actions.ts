@@ -66,7 +66,6 @@ export async function getMemberActivityReport(
                         songes: true,
                         polls: true,
                         services: true,
-                        ocre: true,
                         marche: true,
                     },
                 },
@@ -82,7 +81,6 @@ export async function getMemberActivityReport(
         const songesActive = mods?.songes ?? true;
         const pollsActive = mods?.polls ?? true;
         const servicesActive = mods?.services ?? true;
-        const ocreActive = mods?.ocre ?? true;
         const marketActive = mods?.marche ?? false;
 
         const { profileId, discordId } = parsedSubject.data;
@@ -303,24 +301,20 @@ export async function getMemberActivityReport(
                       },
                   })
                 : Promise.resolve(null),
-            ocreActive
-                ? db.ocreTradeRequest.count({
-                      where: {
-                          guildId: guild.id,
-                          requesterId: profile.id,
-                          ...(sinceFilter ? { createdAt: sinceFilter } : {}),
-                      },
-                  })
-                : Promise.resolve(null),
-            ocreActive
-                ? db.ocreTradeRequest.count({
-                      where: {
-                          guildId: guild.id,
-                          targetId: profile.id,
-                          ...(sinceFilter ? { createdAt: sinceFilter } : {}),
-                      },
-                  })
-                : Promise.resolve(null),
+            db.ocreTradeRequest.count({
+                where: {
+                    guildId: guild.id,
+                    requesterId: profile.id,
+                    ...(sinceFilter ? { createdAt: sinceFilter } : {}),
+                },
+            }),
+            db.ocreTradeRequest.count({
+                where: {
+                    guildId: guild.id,
+                    targetId: profile.id,
+                    ...(sinceFilter ? { createdAt: sinceFilter } : {}),
+                },
+            }),
             marketActive
                 ? db.marketListing.count({
                       where: {
@@ -422,7 +416,9 @@ export async function getMemberActivityReport(
                     : null,
                 loans: servicesActive ? { given: loansGiven ?? 0, received: loansReceived ?? 0 } : null,
                 services: servicesActive ? { provided: servicesProvided ?? 0, requested: servicesRequested ?? 0 } : null,
-                ocreTrades: ocreActive ? { sent: ocreSent ?? 0, received: ocreReceived ?? 0 } : null,
+                // Les échanges Ocre sont désormais une fonctionnalité personnelle du profil,
+                // plus un module de guilde : le rapport les agrège toujours.
+                ocreTrades: { sent: ocreSent ?? 0, received: ocreReceived ?? 0 },
                 marketListings: marketActive ? (marketListings ?? 0) : null,
                 kamaDonations:
                     missionsActive && kamaAgg

@@ -232,7 +232,6 @@ export type UserContext = {
     canJoinSonges: boolean;
     /** Modération des activités (`game:moderate` ou admin) : clôture/rouvre toute run de la guilde. */
     canManageSonges: boolean;
-    canViewOcre: boolean;
     canViewLadder: boolean;
     canSyncLadder: boolean;
     canManualSyncLadder: boolean;
@@ -444,7 +443,6 @@ const GUILD_CONFIG_CACHE_SELECT = {
         select: {
             missions: true,
             songes: true,
-            ocre: true,
             ladder: true,
             calendar: true,
             services: true,
@@ -605,7 +603,6 @@ async function _getUserContext(targetGuildId?: string): Promise<UserContext> {
         canCreateSonges: false,
         canJoinSonges: false,
         canManageSonges: false,
-        canViewOcre: false,
         canViewLadder: false,
         canSyncLadder: false,
         canManualSyncLadder: false,
@@ -1311,7 +1308,6 @@ async function _getUserContext(targetGuildId?: string): Promise<UserContext> {
     // Modération des activités : clôturer/rouvrir la run d'un autre membre (permission dédiée,
     // distincte de l'organisation de ses propres runs).
     const canManageSonges = permissionSet.has(PERMISSIONS.GAME_MODERATE) || isAdminFinal;
-    const canViewOcre = permissionSet.has(PERMISSIONS.GAME_VIEW) || isAdminFinal;
     // #66bis : la Galerie Stuff appartient à "Encyclopédie de jeu" (GAME_VIEW) uniquement.
     // Avant : COMMUNITY_ACCESS suffisait (chevauchement non documenté). Décision produit 16/08.
     const canViewStuffGallery = permissionSet.has(PERMISSIONS.GAME_VIEW) || isAdminFinal;
@@ -1432,7 +1428,6 @@ async function _getUserContext(targetGuildId?: string): Promise<UserContext> {
         canCreateSonges: !!applyModule(!!mod?.songes, !!canCreateSonges),
         canJoinSonges: !!applyModule(!!mod?.songes, !!canJoinSonges),
         canManageSonges: !!applyModule(!!mod?.songes, !!canManageSonges),
-        canViewOcre: !!applyModule(!!mod?.ocre, !!canViewOcre),
         canViewLadder: !!applyModule(!!mod?.ladder, !!canViewLadder) && !!guildConfig?.dofusServerId,
         canSyncLadder: !!applyModule(!!mod?.ladderSync, !!isAdminFinal),
         canManualSyncLadder: !!mod?.manualLadderSync,
@@ -1531,7 +1526,6 @@ async function _getUserContext(targetGuildId?: string): Promise<UserContext> {
         finalContext.canCreateSonges = false;
         finalContext.canJoinSonges = false;
         finalContext.canManageSonges = false;
-        finalContext.canViewOcre = false;
         finalContext.canViewLadder = false;
         finalContext.canSyncLadder = false;
         finalContext.canManualSyncLadder = false;

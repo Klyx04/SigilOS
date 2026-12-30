@@ -349,6 +349,41 @@ describe("outil events", () => {
         expect(output.answer).toContain("passé");
     });
 
+    it("tolère une cible approximative (préfixe/faute) par repli borné sans filtre SQL", async () => {
+        mockDb.guildEvent.findMany
+            .mockResolvedValueOnce([])
+            .mockResolvedValueOnce([
+                {
+                    id: "evt-krala",
+                    title: "Ouverture Kralamoure (Draconiros)",
+                    description: "Soirée donjon",
+                    type: "EVENT_GUILD",
+                    status: "PUBLISHED",
+                    startDate: new Date("2026-12-30T17:00:00Z"),
+                    endDate: new Date("2026-12-30T18:00:00Z"),
+                    location: null,
+                    maxParticipants: null,
+                    _count: { participants: 3 },
+                },
+            ]);
+
+        const output = await eventsTool.run(
+            makeInput(eventsTool, { filters: { period: "week", target: "krala" } }),
+        );
+
+        const firstCall = mockDb.guildEvent.findMany.mock.calls[0][0];
+        expect(firstCall.where.OR).toEqual([
+            { title: { contains: "krala", mode: "insensitive" } },
+            { description: { contains: "krala", mode: "insensitive" } },
+        ]);
+        const fallbackCall = mockDb.guildEvent.findMany.mock.calls[1][0];
+        expect(fallbackCall.where.OR).toBeUndefined();
+        expect(fallbackCall.where.guild.discordGuildId).toBe(GUILD_ID);
+        expect(fallbackCall.take).toBeLessThanOrEqual(120);
+        expect(output.cards.map((card) => card.id)).toEqual(["events:evt-krala"]);
+        expect(output.answer).toContain("1 événement");
+    });
+
     it("n'interroge pas Prisma avec un signal annulé", async () => {
         await eventsTool.run(makeInput(eventsTool, { signal: abortedSignal() }));
         expect(mockDb.guildEvent.findMany).not.toHaveBeenCalled();

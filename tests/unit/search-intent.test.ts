@@ -138,6 +138,47 @@ describe("routeur d'intention — tolérances et robustesse", () => {
         const second = parseSearchIntent("les events ce week-end", NOW);
         expect(second).toEqual(first);
     });
+
+    it("comprend les demandes humaines planifiées (events + donjons + cible approximative)", () => {
+        const djKrala = parseSearchIntent("des dj planifié cette semaine ? des krala?", NOW);
+        expect(djKrala.domains).toContain("events");
+        expect(djKrala.domains).toContain("dungeons");
+        expect(djKrala.filters).toMatchObject({
+            period: "week",
+            dateFrom: "2026-12-30",
+            dateTo: "2027-01-03",
+            target: "krala",
+        });
+
+        expect(parseSearchIntent("qu'est-ce qui est prévu ce soir ?", NOW).domains).toContain("events");
+        expect(parseSearchIntent("qu'est-ce qui est prévu ce soir ?", NOW).filters.target).toBeUndefined();
+
+        const djSemaine = parseSearchIntent("les dj de la semaine", NOW);
+        expect(djSemaine.domains).toContain("dungeons");
+        expect(djSemaine.domains).toContain("events");
+        expect(djSemaine.filters.period).toBe("week");
+        expect(djSemaine.filters.target).toBeUndefined();
+
+        const eventCible = parseSearchIntent("les events kralamoure", NOW);
+        expect(eventCible.domains).toContain("events");
+        expect(eventCible.filters.target).toBe("kralamoure");
+
+        const itemCible = parseSearchIntent("item kralamoure", NOW);
+        expect(itemCible.domains).toContain("gameData");
+        expect(itemCible.filters.target).toBe("kralamoure");
+
+        const sondage = parseSearchIntent("sondage noel", NOW);
+        expect(sondage.domains).toContain("polls");
+        expect(sondage.filters.target).toBe("noel");
+    });
+
+    it("ne dégrade pas les intentions existantes sans période bornée", () => {
+        expect(parseSearchIntent("les sondages en cours", NOW).domains).toEqual(["polls"]);
+        expect(parseSearchIntent("les donjons et quêtes en cours", NOW).domains).toEqual(["dungeons"]);
+        expect(parseSearchIntent("la mission de la semaine", NOW).domains).toEqual(["missions"]);
+        expect(parseSearchIntent("qui est le doyen", NOW).filters.target).toBeUndefined();
+        expect(parseSearchIntent("mes missions", NOW).filters.target).toBeUndefined();
+    });
 });
 
 describe("routeur d'intention — dates françaises (Europe/Paris)", () => {

@@ -12,6 +12,8 @@ import { describe, expect, it } from "vitest";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 
+import { readPreviewSources } from "./preview-sources";
+
 const ROOT = path.resolve(__dirname, "../..");
 const read = (rel: string) => readFileSync(path.join(ROOT, rel), "utf8");
 const RENDERS = "public/assets/dofus/classes/renders";
@@ -132,7 +134,7 @@ describe("sprites de classe — 20 classes entières animées", () => {
     });
 
     it("la modale build ET la miniature profil utilisent le sprite HD + le sol, sans slots 33 px", () => {
-        const preview = read("src/components/dofus/dofusbook-preview.tsx");
+        const preview = readPreviewSources();
         const occurrences = preview.match(/\/assets\/dofus\/classes\/renders\/\$\{classSpriteSlug\}\.webp/g) ?? [];
         expect(occurrences.length).toBe(1); // sprite animé de la modale build
         expect(preview).toContain("${classSpriteSlug}-static.webp"); // sprite statique de la miniature profil

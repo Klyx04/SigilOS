@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import fs from "fs";
 import path from "path";
+import { previewSourceFiles } from "./preview-sources";
 
 /**
  * BUG-4 — 6 assets d'icônes de statistiques **manquants** (`debug.md` :
@@ -17,7 +18,7 @@ const STATS_DIR = path.join(PROJECT_ROOT, "public", "assets", "dofus", "stats");
 function referencedStatAssets(): string[] {
     const sources = [
         path.join(PROJECT_ROOT, "src", "lib", "dofus-stats-theme.ts"),
-        path.join(PROJECT_ROOT, "src", "components", "dofus", "dofusbook-preview.tsx"),
+        ...previewSourceFiles(PROJECT_ROOT).map((rel) => path.join(PROJECT_ROOT, rel)),
     ];
     const names = new Set<string>();
     for (const file of sources) {

@@ -87,7 +87,8 @@ describe("index documenté du bestiaire — structure serveur compacte et confor
 
     it("rend les images officielles de famille et garde tous les liens indexables dans le HTML serveur", () => {
         expect(page).not.toMatch(/^"use client"/m);
-        expect(page).toContain("laterIndexableFamilies");
+        expect(page).toContain("documentedFamilies");
+        expect(page).toContain("documentedIndex");
         expect(page).toContain("Toutes les fiches documentées");
         expect(page).toContain("buildBestiaryIndexGroups");
         expect(section).toContain("<BestiaryFamilyIcon");
@@ -105,7 +106,7 @@ describe("index documenté du bestiaire — structure serveur compacte et confor
 
     it("structure compacte : grille multi-colonnes par lettre, sommaire alphabétique, aucun retrait de liens", () => {
         expect(section).toContain("da-public-index-letters");
-        expect(section).toContain("grid-cols-1 gap-1.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4");
+        expect(section).toContain("grid-cols-1 gap-x-4 gap-y-2 sm:grid-cols-2 xl:grid-cols-3");
         expect(section).toContain("href={`#${group.id}`}");
         expect(section).toContain("documentedIndex.groups.map");
         expect(section).toContain("da-public-index-chip");

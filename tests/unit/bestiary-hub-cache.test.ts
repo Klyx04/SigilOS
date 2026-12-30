@@ -52,15 +52,23 @@ describe("sommaire /bestiaire — donnée mise en cache, hors-écran ignoré", (
         expect(builder).not.toContain("db.");
     });
 
-    it("le sommaire laisse le navigateur ignorer le hors-écran et fige les dimensions des icônes", () => {
-        const client = read("src/app/bestiaire/_components/bestiary-hub-client.tsx");
-        expect(client).toContain("contentVisibility");
-        expect(client).toContain("containIntrinsicSize");
-        expect(client).toContain('decoding="async"');
-        expect(client).toContain("width={30}");
+    it("la pagination serveur remplace le hub client massif et les cartes gardent lazy/dimensions", () => {
+        const lib = read("src/lib/bestiary-catalog.ts");
+        const page = read("src/app/bestiaire/page.tsx");
+        const card = read("src/app/bestiaire/_components/bestiary-monster-card.tsx");
+        expect(lib).toContain("BESTIARY_PAGE_SIZE = 60");
+        expect(lib).toContain("paginateBestiary");
+        expect(page).toContain("paginateBestiary(");
+        expect(page).toContain("isFilteredBestiaryCatalogParams");
+        // Lot B : le hub complet (4 400+ entrées) n'est plus passé à un composant client.
+        expect(page).not.toContain("BestiaryHubClient");
+        expect(page).not.toContain("hub={hub}");
+        expect(card).toContain("contentVisibility");
+        expect(card).toContain("containIntrinsicSize");
+        expect(card).toContain('decoding="async"');
+        expect(card).toContain("width={64}");
         // Le sr-only de 7 548 liens cachés (aria-hidden) a été retiré le 23/12/2026 : aucun lien
         // caché pour Googlebot, les fiches non documentées ne sont plus des <a href>.
-        const page = read("src/app/bestiaire/page.tsx");
         expect(page).not.toContain("sr-only");
         // La liste reste complète (demande du 11/10) : le budget de liens est inchangé.
         expect(actions).toContain("BESTIARY_HUB_MAX_LINKS = 6000");

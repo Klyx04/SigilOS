@@ -96,6 +96,27 @@ export function gradeFromLevel(level: any): ClassSpellGrade {
     };
 }
 
+/**
+ * Extrait l'`iconId` d'un sort brut ou normalisé : champ `iconId` positif prioritaire, sinon
+ * motif `sort_<n>` de `imageUrl`/`img` (URL DofusDB `img/spells/sort_<iconId>.png` ou chemin).
+ * Une valeur absente/non positive (ex. `iconId: -1`, `sort_0.png`) rend `undefined`.
+ */
+export function extractSpellIconId(
+    spell: { iconId?: unknown; imageUrl?: unknown; img?: unknown } | null | undefined,
+): number | undefined {
+    const direct = Number(spell?.iconId);
+    if (Number.isInteger(direct) && direct > 0) return direct;
+    const candidates = [spell?.imageUrl, spell?.img];
+    for (const candidate of candidates) {
+        if (typeof candidate !== "string") continue;
+        const match = /\bsort_(\d{1,12})\b/i.exec(candidate);
+        if (!match) continue;
+        const fromUrl = Number(match[1]);
+        if (Number.isInteger(fromUrl) && fromUrl > 0) return fromUrl;
+    }
+    return undefined;
+}
+
 /** Normalise un sort DofusDB (niveau `_level` ou dernier `spellLevels`) vers `ClassSpellDamage`. */
 export function normalizeSpell(spell: any): ClassSpellDamage | null {
     const id = Number(spell?.id);
@@ -106,11 +127,14 @@ export function normalizeSpell(spell: any): ClassSpellDamage | null {
     if (!level) return null;
 
     const g = gradeFromLevel(level);
+    const imageUrl = spell.imageUrl || spell.img;
+    const iconId = extractSpellIconId({ iconId: spell.iconId, imageUrl, img: spell.img });
 
     return {
         id,
         name: pickL10n(spell.name) || `Sort ${id}`,
-        imageUrl: spell.imageUrl || spell.img,
+        imageUrl,
+        ...(iconId !== undefined ? { iconId } : {}),
         description: pickL10n(spell.description),
         critMult: 1.5,
         ...g,

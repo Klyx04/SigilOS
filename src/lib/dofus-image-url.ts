@@ -238,12 +238,14 @@ function upstreamQuery(rawUrl?: string | null): string {
  *
  * Le serveur sert alors le WebP siphonné (`public/uploads/assets-dofus/{type}/{id}.webp`,
  * cache 1 an), ou le télécharge une seule fois à la volée — **aucun appel navigateur
- * → DofusDB**. L'`id` **explicite** est prioritaire (c'est la clé du cache disque : l'id de
- * l'entité, ex. l'id du sort) ; à défaut, l'id est extrait de l'URL amont.
+ * → DofusDB**. L'`id` **explicite** désigne la clé du cache disque (l'id de l'entité,
+ * ex. l'id du sort) ; à défaut, l'id est extrait de l'URL amont.
  *
- * 🔑 **Sans id explicite**, un id extrait d'une URL `…/img/spells/sort_12160.png` est un
- * **iconId** : pour un sort, il est alors servi dans l'**espace d'icône**
- * (`resolveSpellIconUrl`), jamais dans l'espace d'entité (qui servirait un autre sort).
+ * 🔑 **Exception des sorts** : quand l'URL amont est une icône DofusDB préfixée `sort_<n>`
+ * (`…/img/spells/sort_12160.png`), `n` est un **iconId** — l'espace d'icône
+ * (`resolveSpellIconUrl`) fait foi **même si un id d'entité est fourni** : le pack F7 et le
+ * cache actuel n'alimentent que `spells/sort_<iconId>.webp` (l'espace d'entité servirait
+ * l'icône d'un autre sort). Le fail-closed SSRF (HTTPS + hôte DofusDB) reste appliqué.
  *
  * @returns `null` quand aucun id exploitable : l'appelant garde alors SON repli
  *          (jamais de hotlink DofusDB servi depuis notre code).
@@ -258,13 +260,15 @@ export function resolveDofusAssetImageUrl(
     // l'id 2601 est un AUTRE monstre). La cle de cache ne peut donc venir que de l'id explicite.
     const fromUrl = type === "spells" && upstreamUrl ? parseDofusDbImageUrl(upstreamUrl) : null;
     const explicitId = id != null && String(id).trim() !== "";
+
+    // 🔑 SORTS : l'URL amont est une **icône** (`sort_<iconId>`) ⇒ l'espace d'icône fait foi, même
+    // si l'appelant fournit l'id d'entité du sort : le pack F7 / cache actuel n'alimente que
+    // `spells/sort_<iconId>.webp` (l'id du sort y servirait l'icône d'un autre sort). Le `?url=`
+    // est inutile ici (le proxy ne l'utilise pas pour les sorts).
+    if (fromUrl?.type === "spells" && fromUrl.sortPrefixed) return resolveSpellIconUrl(fromUrl.id);
+
     const rawId = explicitId ? String(id).trim() : fromUrl?.id ?? "";
     if (!rawId || !/^[\w-]+$/.test(rawId)) return null;
-
-    // L'URL amont est une **icône** (`sort_<iconId>`) et l'appelant n'a fourni aucun id d'entité :
-    // le nombre est un iconId ⇒ espace d'icône (cf. `resolveSpellIconUrl`) — ce qui rend aussi le
-    // `?url=` inutile (le proxy ne l'utilise pas pour les sorts).
-    if (!explicitId && fromUrl?.sortPrefixed) return resolveSpellIconUrl(rawId);
 
     // `challenges` / `achievements` : un seul espace d'id, et c'est l'**icône** (`img/challenges/977.png`
     // == l'icône 977). Le `?url=` n'y est pas une source (le proxy résout lui-même) : on ne l'ajoute pas.

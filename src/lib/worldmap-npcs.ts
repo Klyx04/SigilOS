@@ -48,19 +48,6 @@ export interface NpcMapTile {
     npcs: NpcMapEntry[];
 }
 
-/** Marqueur compact renvoyé au client (aucune donnée de quête complète). */
-export interface NpcMapMarker {
-    key: string;
-    x: number;
-    y: number;
-    mapId: number;
-    subAreaId: number | null;
-    subAreaName: string | null;
-    count: number;
-    previewNpcId: number;
-    previewName: string;
-}
-
 function sortRoles(roles: Set<NpcQuestRole>): NpcQuestRole[] {
     return NPC_QUEST_ROLE_ORDER.filter((role) => roles.has(role));
 }
@@ -176,24 +163,6 @@ export function buildWorldNpcTiles(
     return out.slice(0, maxTiles);
 }
 
-/** Réduit les tuiles à la charge utile des marqueurs (sans la liste complète des PNJ). */
-export function toNpcMapMarkers(tiles: readonly NpcMapTile[]): NpcMapMarker[] {
-    return tiles.map((tile) => {
-        const first = tile.npcs[0];
-        return {
-            key: tile.key,
-            x: tile.x,
-            y: tile.y,
-            mapId: tile.mapId,
-            subAreaId: tile.subAreaId,
-            subAreaName: tile.subAreaName,
-            count: tile.npcs.length,
-            previewNpcId: first?.id ?? 0,
-            previewName: first?.name ?? "",
-        };
-    });
-}
-
 /** Retrouve une tuile dans une liste construite pour un monde. */
 export function findNpcMapTile(
     tiles: readonly NpcMapTile[],
@@ -203,15 +172,4 @@ export function findNpcMapTile(
 ): NpcMapTile | null {
     const key = tileKey(worldId, x, y);
     return tiles.find((tile) => tile.key === key) ?? null;
-}
-
-/** Tuile correspondant à une carte précise (projection intérieure incluse). */
-export function findNpcMapTileForMap(
-    tiles: readonly NpcMapTile[],
-    mapIndex: QuestTileIndex | null | undefined,
-    mapId: number,
-): NpcMapTile | null {
-    const location = resolveMapLocation(mapIndex, mapId);
-    if (!location || location.tileKey == null || location.worldId == null) return null;
-    return tiles.find((tile) => tile.key === location.tileKey) ?? null;
 }

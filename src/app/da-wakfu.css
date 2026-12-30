@@ -11127,46 +11127,6 @@ html.light [data-da="wakfu"].da-sondages-header .da-title { text-shadow: none; }
   font: 700 9px/1 var(--da-font-mono);
 }
 
-.da-map-npc-marker {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 26px;
-  height: 26px;
-  border: 1.5px solid var(--da-outline);
-  border-radius: 50%;
-  background: var(--da-amber);
-  color: var(--da-plank-ink);
-  transition: transform .12s;
-}
-
-.da-map-npc-marker:hover {
-  transform: scale(1.15);
-}
-
-.da-map-npc-marker svg {
-  width: 15px;
-  height: 15px;
-  fill: currentColor;
-}
-
-.da-map-npc-count {
-  position: absolute;
-  top: -7px;
-  right: -7px;
-  display: grid;
-  place-items: center;
-  min-width: 16px;
-  height: 16px;
-  padding: 0 3px;
-  border: 1.5px solid var(--da-outline);
-  border-radius: 8px;
-  background: var(--da-field);
-  color: var(--da-ink);
-  font: 700 9px/1 var(--da-font-mono);
-}
-
 .da-map-gps-pulse {
   position: relative;
   display: grid;

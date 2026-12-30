@@ -21,6 +21,7 @@ import { deriveDofensiveMonsterName, resolveMonsterKey } from '@/lib/dofensive-b
 import { getClassName } from '@/lib/dofusbook-utils';
 import { getDofusClassByDofusbookId } from '@/lib/dofus-assets';
 import { upsertClassSpellbookWithJournal, fetchClassSpellsFull } from '@/lib/class-spells-siphon';
+import { extractSpellIconId } from '@/lib/dofus-spell-normalize';
 import { isLocalThrottleDeferredMessage } from '@/lib/dofusdb-throttle';
 import {
     GUIDE_ICON_CHUNK_SIZE,
@@ -440,13 +441,17 @@ export async function warmClassSpellbook(classId: number): Promise<ActionRespons
         let iconsFailed = 0;
         let iconsDeferred = false;
         for (const sp of full) {
-            if (!sp.imageUrl) {
+            const iconId = extractSpellIconId(sp);
+            if (!sp.imageUrl || !iconId) {
                 iconsSkipped++;
                 continue;
             }
             try {
                 // `success` = présent sur disque (déjà siphonné → 0 réseau, ou téléchargé).
-                const res = await siphonAndCompressImage(sp.imageUrl, 'spells', sp.id);
+                // Espace d'ICÔNE : `spells/sort_<iconId>.webp` (jamais l'id du sort).
+                const res = await siphonAndCompressImage(sp.imageUrl, 'spells', iconId, false, {
+                    fileName: `sort_${iconId}.webp`,
+                });
                 if (res.success) {
                     iconsSiphoned++;
                 } else if (isLocalThrottleDeferredMessage(res.error)) {

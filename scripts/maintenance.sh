@@ -8,15 +8,6 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(dirname "$SCRIPT_DIR")"
 export LC_ALL=C # sorties `free`/`df`/`docker` stables pour les analyses awk/grep
 
-# 🔒 Verrou global : deux exécutions simultanées (cron + manuel) se marcheraient
-# dessus (prune, janitor, rotation). `-n` ne bloque jamais le cron.
-LOCK_FILE="${MAINTENANCE_LOCK_FILE:-/tmp/sigilos-maintenance.lock}"
-exec 9>"$LOCK_FILE" || { echo "❌ Impossible d'ouvrir le verrou $LOCK_FILE" >&2; exit 1; }
-if ! flock -n 9; then
-    echo "⏳ Une autre maintenance est déjà en cours (verrou $LOCK_FILE) — sortie."
-    exit 0
-fi
-
 # 🛡️ SAFER ENV LOADING
 load_env() {
     local env_file=$1
@@ -56,6 +47,46 @@ else
         FALLBACK_URL="https://beta.sigilos.fr"
     fi
 fi
+if [ "$ENV_FILE" = ".env.prod" ]; then
+    TARGET_SUFFIX="prod"
+else
+    TARGET_SUFFIX="beta"
+fi
+
+# 🔒 Verrou par environnement : beta et prod ne s'excluent pas mutuellement, mais
+# deux exécutions d'un même environnement se marcheraient dessus (prune, janitor,
+# rotation). Répertoire système sans monde-écriture ouvert en root ; fallback privé
+# 700 si /run/lock et /var/lock ne sont pas accessibles. `-n` ne bloque jamais le cron.
+LOCK_BASE=""
+for candidate in /run/lock /var/lock; do
+    if [ -d "$candidate" ] && [ -w "$candidate" ]; then
+        LOCK_BASE="$candidate"
+        break
+    fi
+done
+if [ -z "$LOCK_BASE" ]; then
+    LOCK_BASE="${XDG_RUNTIME_DIR:-$HOME/.local/state/sigilos}"
+    mkdir -p "$LOCK_BASE"
+    chmod 700 "$LOCK_BASE"
+fi
+LOCK_FILE="${MAINTENANCE_LOCK_FILE:-$LOCK_BASE/sigilos-maintenance-${TARGET_SUFFIX}.lock}"
+if [ -L "$LOCK_FILE" ] || [ -d "$LOCK_FILE" ]; then
+    echo "❌ Verrou invalide (lien symbolique ou répertoire) : $LOCK_FILE" >&2
+    exit 1
+fi
+if [ ! -e "$LOCK_FILE" ]; then
+    ( umask 022; set -C; : > "$LOCK_FILE" ) 2>/dev/null || true
+fi
+if [ -r "$LOCK_FILE" ]; then
+    exec 9<"$LOCK_FILE" || { echo "❌ Impossible d'ouvrir le verrou $LOCK_FILE" >&2; exit 1; }
+else
+    exec 9>"$LOCK_FILE" || { echo "❌ Impossible d'ouvrir le verrou $LOCK_FILE" >&2; exit 1; }
+fi
+if ! flock -n 9; then
+    echo "⏳ Maintenance ${TARGET_SUFFIX} déjà en cours (verrou $LOCK_FILE) — sortie sans modifier le VPS."
+    exit 0
+fi
+
 load_env "$ROOT_DIR/$ENV_FILE"
 
 # Nova API God Notify (Cloudflare proxy URL or internal if app is up)
@@ -313,10 +344,6 @@ echo "🧹 Janitor de la base de données (GDPR + Logs)..."
 
 # Détection du conteneur app de l'ENVIRONNEMENT CIBLÉ (sigilos-prod / sigilos-beta)
 # → évite de viser le mauvais env quand prod ET beta tournent en parallèle (fin du head -n 1 ambigu).
-TARGET_SUFFIX="beta"
-if [ "$ENV_FILE" = ".env.prod" ]; then
-    TARGET_SUFFIX="prod"
-fi
 CONTAINER_NAME=$(docker ps --format '{{.Names}}' | grep -x "sigilos-${TARGET_SUFFIX}" | head -n 1)
 
 if [ -z "$CONTAINER_NAME" ]; then

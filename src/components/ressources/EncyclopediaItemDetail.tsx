@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Check, Coins, Hammer, MapPin, Package, ScrollText, Sparkles, Store, Swords, Trophy, Users } from "lucide-react";
+import { ArrowLeft, Check, Coins, Copy, Hammer, MapPin, Package, ScrollText, Sparkles, Store, Swords, Trophy, Users } from "lucide-react";
+import { formatNpcShopBuyCriterion } from "@/lib/encyclopedia-npc-shops";
 import { MemberAvatar } from "@/components/shared/member-avatar";
 import { NpcBadge } from "@/components/dofus-quests/rush/NpcBadge";
 import { getClass } from "@/lib/dofus-assets";
@@ -32,6 +33,37 @@ function handleIconError(event: React.SyntheticEvent<HTMLImageElement>, fallback
     if (img.dataset.fallback === "1") return;
     img.dataset.fallback = "1";
     img.src = fallback;
+}
+
+function CopyNpcPositionButton({ x, y }: { x: number; y: number }) {
+    const [copied, setCopied] = useState(false);
+    const command = `/travel ${x},${y}`;
+    const handleCopy = () => {
+        navigator.clipboard
+            ?.writeText(command)
+            .then(() => {
+                setCopied(true);
+                window.setTimeout(() => setCopied(false), 1500);
+            })
+            .catch(() => {});
+    };
+    return (
+        <button
+            type="button"
+            onClick={handleCopy}
+            title={`Copier ${command}`}
+            aria-label={`Copier la position ${x},${y}`}
+            className="reg-mono inline-flex cursor-pointer items-center gap-1 rounded-[4px] border border-border bg-surface px-1.5 py-0.5 text-caption text-muted-foreground transition-colors hover:border-foreground/40 hover:text-foreground"
+        >
+            <MapPin className="h-3 w-3" aria-hidden="true" />
+            {x},{y}
+            {copied ? (
+                <Check className="h-3 w-3 text-foreground" aria-hidden="true" />
+            ) : (
+                <Copy className="h-3 w-3 opacity-70" aria-hidden="true" />
+            )}
+        </button>
+    );
 }
 
 function RewardItemLinks({
@@ -412,7 +444,16 @@ export function EncyclopediaItemDetail({
                                             <li key={quest.questId} className="da-encyclo-source p-3">
                                                 <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
                                                     <span className="da-encyclo-quest-icon" aria-hidden="true">
-                                                        <ScrollText className="h-5 w-5" />
+                                                        <img
+                                                            src={quest.iconUrl}
+                                                            alt=""
+                                                            width={24}
+                                                            height={24}
+                                                            loading="lazy"
+                                                            decoding="async"
+                                                            className="h-6 w-6 object-contain"
+                                                            onError={(event) => handleIconError(event, "/assets/dofus/icons/quests.png")}
+                                                        />
                                                     </span>
                                                     <div className="min-w-0 flex-1 space-y-1.5">
                                                         <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
@@ -437,6 +478,9 @@ export function EncyclopediaItemDetail({
                                                                         key={`${quest.questId}-${index}`}
                                                                         className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5"
                                                                     >
+                                                                        {objective.npcId ? (
+                                                                            <NpcBadge npcId={objective.npcId} size="sm" bare />
+                                                                        ) : null}
                                                                         <span className="break-words">{objective.text}</span>
                                                                         {objective.x != null && objective.y != null && (
                                                                             <span className="reg-mono inline-flex items-center gap-0.5 text-[10px] text-muted-foreground/80">
@@ -649,10 +693,7 @@ export function EncyclopediaItemDetail({
                                         <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
                                             <NpcBadge npcId={shop.npcId} name={shop.npcName} size="md" showName />
                                             {shop.x != null && shop.y != null && (
-                                                <span className="reg-mono inline-flex items-center gap-1 text-caption text-muted-foreground">
-                                                    <MapPin className="h-3 w-3" aria-hidden="true" />
-                                                    {shop.x},{shop.y}
-                                                </span>
+                                                <CopyNpcPositionButton x={shop.x} y={shop.y} />
                                             )}
                                         </div>
                                         <div className="flex flex-wrap items-center gap-1.5">
@@ -699,9 +740,9 @@ export function EncyclopediaItemDetail({
                                                 <RewardItemLinks guildId={guildId} items={shop.items} />
                                             </div>
                                         )}
-                                        {shop.buyCriterion && (
-                                            <p className="break-words font-mono text-[10px] text-muted-foreground/80">
-                                                Conditions : {shop.buyCriterion}
+                                        {formatNpcShopBuyCriterion(shop.buyCriterion) && (
+                                            <p className="break-words text-[11px] text-muted-foreground/80">
+                                                Conditions : {formatNpcShopBuyCriterion(shop.buyCriterion)}
                                             </p>
                                         )}
                                     </div>

@@ -1739,7 +1739,8 @@
             },
             {
               "type": "npc",
-              "name": "Ternette Nhin"
+              "name": "Ternette Nhin",
+              "npcId": 2905
             }
           ],
           "tips": "Rendez-vous en [-1, -3] (Incarnam). Zaap : Le village d'Amakna.",
@@ -1786,7 +1787,8 @@
             },
             {
               "type": "npc",
-              "name": "Fécaline la Sage"
+              "name": "Fécaline la Sage",
+              "npcId": 1515
             }
           ],
           "tips": "Rendez-vous en [2, -3] (Incarnam - Rocher du Phénix). Zaap : Château d'Amakna.",
@@ -1833,7 +1835,8 @@
             },
             {
               "type": "npc",
-              "name": "Klasmor le fossoyeur"
+              "name": "Klasmor le fossoyeur",
+              "npcId": 2907
             }
           ],
           "tips": "Rendez-vous en [5, -1] (Crypte du Milimilou). Zaap : Madrestam (Port).",
@@ -1880,7 +1883,8 @@
             },
             {
               "type": "npc",
-              "name": "Maître Anemo"
+              "name": "Maître Anemo",
+              "npcId": 4360
             }
           ],
           "tips": "Rendez-vous en [4, -3] (Incarnam - Aire de l'envol). Zaap : Château d'Amakna.",
@@ -1923,7 +1927,8 @@
             },
             {
               "type": "npc",
-              "name": "Envoyée des Douze"
+              "name": "Envoyée des Douze",
+              "npcId": 4355
             }
           ],
           "tips": "Rendez-vous en [6, -19] (Temple des Douze). Zaap : Astrub (Cité).",
@@ -2150,7 +2155,8 @@
             },
             {
               "type": "npc",
-              "name": "Conseillère Archie"
+              "name": "Conseillère Archie",
+              "npcId": 1502
             }
           ],
           "tips": "Rendez-vous en [4, -19] (Tour du Conseil). Zaap : Astrub (Cité).",
@@ -2240,7 +2246,8 @@
             },
             {
               "type": "npc",
-              "name": "Oz Dralett"
+              "name": "Oz Dralett",
+              "npcId": 4341
             }
           ],
           "tips": "Rendez-vous en [7, -19] (Bibliothèque d'Astrub). Zaap : Astrub (Cité).",
@@ -2283,7 +2290,8 @@
             },
             {
               "type": "npc",
-              "name": "Mage Ax"
+              "name": "Mage Ax",
+              "npcId": 726
             }
           ],
           "tips": "💡 Faites Restauration rapide jusqu'à parler a Mage Ax",
@@ -2434,7 +2442,8 @@
             },
             {
               "type": "npc",
-              "name": "Disciple de Sêpt"
+              "name": "Disciple de Sêpt",
+              "npcId": 4311
             },
             {
               "type": "item",
@@ -2483,7 +2492,8 @@
             },
             {
               "type": "npc",
-              "name": "Badufron"
+              "name": "Badufron",
+              "npcId": 4323
             },
             {
               "type": "item",
@@ -7553,7 +7563,8 @@
             },
             {
               "type": "npc",
-              "name": "Jean-Sol Patre"
+              "name": "Jean-Sol Patre",
+              "npcId": 6383
             }
           ],
           "tips": "Rendez-vous en [-24, 39] (Bibliothèque de Pandala). Zaap : Cité de Brâkmar.",
@@ -7646,7 +7657,8 @@
             },
             {
               "type": "npc",
-              "name": "Lorkos"
+              "name": "Lorkos",
+              "npcId": 783
             }
           ],
           "tips": "Rendez-vous en [-42, -17] (Refuge des cent détours). Zaap : Village des Dopeuls.",
@@ -7828,7 +7840,8 @@
             },
             {
               "type": "npc",
-              "name": "Bibiblop"
+              "name": "Bibiblop",
+              "npcId": 1034
             }
           ],
           "tips": "💡 Prenez la quête Le trésor de Totankama qui demandera de faire les quêtes Il faut battre le lait quand il est chaud, Regrets d'éternailes et L'anneau de Tot",
@@ -7986,7 +7999,8 @@
             },
             {
               "type": "npc",
-              "name": "Nanoc Elyod"
+              "name": "Nanoc Elyod",
+              "npcId": 2472
             },
             {
               "type": "item",
@@ -8091,7 +8105,8 @@
             },
             {
               "type": "npc",
-              "name": "Lorkos"
+              "name": "Lorkos",
+              "npcId": 783
             }
           ],
           "tips": "Rendez-vous en [-39, -11] (Labyrinthe des âmes). Zaap : Village des Dopeuls.",
@@ -8600,7 +8615,8 @@
             },
             {
               "type": "npc",
-              "name": "Hel Munster"
+              "name": "Hel Munster",
+              "npcId": 176
             },
             {
               "type": "item",
@@ -8663,7 +8679,8 @@
             },
             {
               "type": "npc",
-              "name": "Buisson de la Forêt Sombre"
+              "name": "Buisson de la Forêt Sombre",
+              "npcId": 2855
             }
           ],
           "tips": "Rendez-vous en [-13, -13] (Clairière du Chêne Mou - Cinquième salle). Zaap : Village des Brigandins.",
@@ -11069,7 +11086,8 @@
             },
             {
               "type": "npc",
-              "name": "Bibiblop"
+              "name": "Bibiblop",
+              "npcId": 1034
             }
           ],
           "tips": "Rendez-vous en [-7, -43] (Clos des Blops - Entrée). Zaap : Lac de Cania.",
@@ -11187,7 +11205,8 @@
             },
             {
               "type": "npc",
-              "name": "Sobomori"
+              "name": "Sobomori",
+              "npcId": 5557
             }
           ],
           "tips": "Rendez-vous en [27, -31] (Pandala). Zaap : Pandala (Faubourgs).",
@@ -11416,7 +11435,8 @@
             },
             {
               "type": "npc",
-              "name": "Hintikou"
+              "name": "Hintikou",
+              "npcId": 5595
             },
             {
               "type": "item",
@@ -11539,7 +11559,8 @@
             },
             {
               "type": "npc",
-              "name": "Kykori"
+              "name": "Kykori",
+              "npcId": 5602
             }
           ],
           "tips": "Rendez-vous en [24, -29] (Bibliothèque de Pandala). Zaap : Pandala (Faubourgs).",
@@ -11614,7 +11635,8 @@
             },
             {
               "type": "npc",
-              "name": "Anatakwa"
+              "name": "Anatakwa",
+              "npcId": 5607
             },
             {
               "type": "item",
@@ -11707,7 +11729,8 @@
             },
             {
               "type": "npc",
-              "name": "Yuminh"
+              "name": "Yuminh",
+              "npcId": 5617
             },
             {
               "type": "item",
@@ -11788,7 +11811,8 @@
             },
             {
               "type": "npc",
-              "name": "Garde de Feudala"
+              "name": "Garde de Feudala",
+              "npcId": 5640
             },
             {
               "type": "item",
@@ -11882,7 +11906,8 @@
             },
             {
               "type": "npc",
-              "name": "Esprit du Vent"
+              "name": "Esprit du Vent",
+              "npcId": 5625
             },
             {
               "type": "item",
@@ -11957,7 +11982,8 @@
             },
             {
               "type": "npc",
-              "name": "Ikunochi"
+              "name": "Ikunochi",
+              "npcId": 5690
             },
             {
               "type": "item",
@@ -12144,7 +12170,8 @@
             },
             {
               "type": "npc",
-              "name": "Ronald le sage lenald"
+              "name": "Ronald le sage lenald",
+              "npcId": 5569
             },
             {
               "type": "item",
@@ -12405,7 +12432,8 @@
             },
             {
               "type": "npc",
-              "name": "Mama Ayuto"
+              "name": "Mama Ayuto",
+              "npcId": 389
             }
           ],
           "tips": "Rendez-vous en [-1, 33] (Antre du Dragon Cochon - Treizième salle). Zaap : Plaine des Scarafeuilles.",
@@ -12525,7 +12553,8 @@
             },
             {
               "type": "npc",
-              "name": "Mage Ax"
+              "name": "Mage Ax",
+              "npcId": 726
             }
           ],
           "tips": "Rendez-vous en [3, -21] (Temple Sram). Zaap : Astrub (Cité).",
@@ -12645,7 +12674,8 @@
             },
             {
               "type": "npc",
-              "name": "Riome"
+              "name": "Riome",
+              "npcId": 2976
             },
             {
               "type": "item",
@@ -12801,7 +12831,8 @@
             },
             {
               "type": "npc",
-              "name": "Spectre de Badmorva"
+              "name": "Spectre de Badmorva",
+              "npcId": 2017
             }
           ],
           "tips": "💡 Commencer la quete Autel du Nord jusqu'à rencontrer le Disciple de Viti puis faire la quete La bénédiction de Thomahon et une fois terminée, revenir et finir la quête Autel du Nord",
@@ -12917,7 +12948,8 @@
             },
             {
               "type": "npc",
-              "name": "Disciple de Viti"
+              "name": "Disciple de Viti",
+              "npcId": 2980
             },
             {
               "type": "item",
@@ -13055,7 +13087,8 @@
             },
             {
               "type": "npc",
-              "name": "Chignole"
+              "name": "Chignole",
+              "npcId": 2955
             }
           ],
           "tips": "💡 Commencer la quete Autel du Nord jusqu'à rencontrer le Disciple de Viti puis faire la quete La bénédiction de Thomahon et une fois terminée, revenir et finir la quête Autel du Nord",
@@ -13171,7 +13204,8 @@
             },
             {
               "type": "npc",
-              "name": "Disciple de Thomahon"
+              "name": "Disciple de Thomahon",
+              "npcId": 2981
             },
             {
               "type": "item",
@@ -15982,7 +16016,8 @@
             },
             {
               "type": "npc",
-              "name": "Taurgnol"
+              "name": "Taurgnol",
+              "npcId": 3450
             },
             {
               "type": "item",
@@ -16152,7 +16187,8 @@
             },
             {
               "type": "npc",
-              "name": "Yova Etna"
+              "name": "Yova Etna",
+              "npcId": 393
             },
             {
               "type": "item",
@@ -16248,7 +16284,8 @@
             },
             {
               "type": "npc",
-              "name": "Yova Etna"
+              "name": "Yova Etna",
+              "npcId": 393
             },
             {
               "type": "item",
@@ -19228,7 +19265,8 @@
             },
             {
               "type": "npc",
-              "name": "Shufamukin"
+              "name": "Shufamukin",
+              "npcId": 5995
             },
             {
               "type": "item",
@@ -19402,7 +19440,8 @@
             },
             {
               "type": "npc",
-              "name": "Pandiwan Kenobi"
+              "name": "Pandiwan Kenobi",
+              "npcId": 644
             },
             {
               "type": "item",
@@ -21933,7 +21972,8 @@
             },
             {
               "type": "npc",
-              "name": "Epuop Tik"
+              "name": "Epuop Tik",
+              "npcId": 43
             },
             {
               "type": "item",
@@ -22013,7 +22053,8 @@
             },
             {
               "type": "npc",
-              "name": "Prêtresse des Douze"
+              "name": "Prêtresse des Douze",
+              "npcId": 4806
             },
             {
               "type": "item",
@@ -22076,7 +22117,8 @@
             },
             {
               "type": "npc",
-              "name": "Kabahal"
+              "name": "Kabahal",
+              "npcId": 6215
             },
             {
               "type": "item",
@@ -22227,7 +22269,8 @@
             },
             {
               "type": "npc",
-              "name": "Rimanda"
+              "name": "Rimanda",
+              "npcId": 3428
             },
             {
               "type": "item",
@@ -22387,7 +22430,8 @@
             },
             {
               "type": "npc",
-              "name": "Rimanda"
+              "name": "Rimanda",
+              "npcId": 3428
             },
             {
               "type": "item",
@@ -22518,7 +22562,8 @@
             },
             {
               "type": "npc",
-              "name": "Maïmane"
+              "name": "Maïmane",
+              "npcId": 6354
             }
           ],
           "tips": "💡 Avancez la quête Un héritage tourmenté jusqu'à l'etape de la Rune d'Harmonie puis faites la quête Les totems de Maïmane",
@@ -23167,7 +23212,8 @@
             },
             {
               "type": "npc",
-              "name": "Kiara Byssal"
+              "name": "Kiara Byssal",
+              "npcId": 3249
             }
           ],
           "tips": "Rendez-vous en [23, 24] (Sufokia / Abysses). Zaap : Sufokia.",
@@ -23251,7 +23297,8 @@
             },
             {
               "type": "npc",
-              "name": "Marine Ancrenage"
+              "name": "Marine Ancrenage",
+              "npcId": 3252
             }
           ],
           "tips": "Rendez-vous en [22, 28] (Abysses de Sufokia). Zaap : Sufokia.",
@@ -23475,7 +23522,8 @@
             },
             {
               "type": "npc",
-              "name": "Professeur Maximilio"
+              "name": "Professeur Maximilio",
+              "npcId": 2342
             },
             {
               "type": "item",
@@ -23565,7 +23613,8 @@
             },
             {
               "type": "npc",
-              "name": "Mimikmatti"
+              "name": "Mimikmatti",
+              "npcId": 2389
             }
           ],
           "tips": "Rendez-vous en [-2, -4] (Enutrosor). Zaap : Le village d'Amakna.",
@@ -23649,7 +23698,8 @@
             },
             {
               "type": "npc",
-              "name": "Ribériche"
+              "name": "Ribériche",
+              "npcId": 2388
             },
             {
               "type": "item",
@@ -23741,7 +23791,8 @@
             },
             {
               "type": "npc",
-              "name": "Drayefontaine"
+              "name": "Drayefontaine",
+              "npcId": 2399
             }
           ],
           "tips": "Rendez-vous en [0, -5] (Enutrosor). Zaap : Château d'Amakna.",
@@ -23829,7 +23880,8 @@
             },
             {
               "type": "npc",
-              "name": "Paprikama"
+              "name": "Paprikama",
+              "npcId": 2425
             }
           ],
           "tips": "Rendez-vous en [-8, -5] (Enutrosor). Zaap : Montagne des Craqueleurs.",
@@ -25164,7 +25216,8 @@
             },
             {
               "type": "npc",
-              "name": "Archonte Kebesto"
+              "name": "Archonte Kebesto",
+              "npcId": 4072
             }
           ],
           "tips": "Rendez-vous en [-73, -76] (Belvédère d'Ilyzaelle - Blessure d'Erazal (sortie)). Zaap : Frigost (Village enseveli).",
@@ -25239,7 +25292,8 @@
             },
             {
               "type": "npc",
-              "name": "Hem le Maudit"
+              "name": "Hem le Maudit",
+              "npcId": 4078
             }
           ],
           "tips": "💡 Lancez la quête Nordalie jusqu'à devoir faire les quêtes Le bonheur est dans le spray, Une voix de crystal, Le mort dans l'âme et Le guerrier noir puis revenez terminer la quête Nordalie",
@@ -25310,7 +25364,8 @@
             },
             {
               "type": "npc",
-              "name": "Coqueline"
+              "name": "Coqueline",
+              "npcId": 3733
             },
             {
               "type": "item",
@@ -25387,7 +25442,8 @@
             },
             {
               "type": "npc",
-              "name": "Asselo"
+              "name": "Asselo",
+              "npcId": 1372
             }
           ],
           "tips": "💡 Lancez la quête Nordalie jusqu'à devoir faire les quêtes Le bonheur est dans le spray, Une voix de crystal, Le mort dans l'âme et Le guerrier noir puis revenez terminer la quête Nordalie",
@@ -25458,7 +25514,8 @@
             },
             {
               "type": "npc",
-              "name": "Funestaro"
+              "name": "Funestaro",
+              "npcId": 4098
             },
             {
               "type": "item",
@@ -25616,7 +25673,8 @@
             },
             {
               "type": "npc",
-              "name": "Agonie"
+              "name": "Agonie",
+              "npcId": 4101
             }
           ],
           "tips": "Rendez-vous en [-52, -87] (Transporteur de Sylargh - Salle de Sylargh). Zaap : Château de Harebourg.",
@@ -25999,7 +26057,8 @@
             },
             {
               "type": "npc",
-              "name": "Onigori diabolique"
+              "name": "Onigori diabolique",
+              "npcId": 6196
             }
           ],
           "tips": "Rendez-vous en [21, -33] (Caverne du réceptacle). Zaap : Pandala (Faubourgs).",

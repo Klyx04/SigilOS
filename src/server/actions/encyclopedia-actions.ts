@@ -16,7 +16,7 @@ import {
     matchesEncyclopediaCharacteristic,
     type EncyclopediaFilters,
 } from "@/lib/ressources/encyclopedia-search";
-import { resolveLocalItemIconUrl } from "@/lib/ressources/item-icon-url";
+import { FALLBACK_ITEM_ICON_URL, resolveLocalItemIconUrl } from "@/lib/ressources/item-icon-url";
 import { resolveMetierJob } from "@/lib/metiers";
 import {
     getItemAchievementRewards,
@@ -45,7 +45,7 @@ export type EncyclopediaItemSummary = {
 
 export type EncyclopediaFacets = {
     types: { name: string; count: number }[];
-    itemSets: { id: number; name: string }[];
+    itemSets: { id: number; name: string; icons: string[] }[];
     characteristics: { id: number; name: string; keyword: string | null; iconKey: string | null }[];
 };
 
@@ -117,7 +117,8 @@ export type EncyclopediaItemQuestReward = {
     description: string | null;
     levelMin: number | null;
     levelMax: number | null;
-    objectives: { text: string; x: number | null; y: number | null }[];
+    iconUrl: string;
+    objectives: { text: string; x: number | null; y: number | null; npcId: number | null }[];
     rewards: {
         items: { ankamaId: number; name: string; iconUrl: string; quantity: number }[];
         xpRatio: number;
@@ -203,12 +204,11 @@ async function loadFacets(): Promise<EncyclopediaFacets> {
                 where: { isDeprecated: false },
                 _count: { _all: true },
                 orderBy: { _count: { typeName: "desc" } },
-                take: 80,
             }),
             db.gameItemSet.findMany({
                 orderBy: { name: "asc" },
                 take: 500,
-                select: { id: true, name: true },
+                select: { id: true, name: true, itemsIds: true },
             }),
             db.gameCharacteristic.findMany({
                 orderBy: { name: "asc" },
@@ -216,6 +216,25 @@ async function loadFacets(): Promise<EncyclopediaFacets> {
                 select: { id: true, name: true, keyword: true, iconKey: true },
             }),
         ]);
+        // Aperçu visuel des panoplies : jusqu'à 6 icônes de pièces, côte à côte dans le filtre.
+        const MAX_SET_ICONS = 6;
+        const pieceIdsBySet = new Map<number, number[]>();
+        const allPieceIds = new Set<number>();
+        for (const set of itemSets) {
+            const ids = (Array.isArray(set.itemsIds) ? set.itemsIds : [])
+                .map((value) => Math.floor(Number(value)))
+                .filter((id) => Number.isSafeInteger(id) && id > 0)
+                .slice(0, MAX_SET_ICONS);
+            pieceIdsBySet.set(set.id, ids);
+            for (const id of ids) allPieceIds.add(id);
+        }
+        const pieceRows = allPieceIds.size > 0
+            ? await db.gameItem.findMany({
+                  where: { ankamaId: { in: [...allPieceIds] } },
+                  select: { ankamaId: true, updatedAt: true },
+              })
+            : [];
+        const pieceUpdatedAt = new Map(pieceRows.map((row) => [row.ankamaId, row.updatedAt]));
         const data: EncyclopediaFacets = {
             types: typesRows
                 .map((row) => ({
@@ -224,7 +243,13 @@ async function loadFacets(): Promise<EncyclopediaFacets> {
                 }))
                 .filter((entry) => entry.name.length > 0)
                 .sort((a, b) => a.name.localeCompare(b.name, "fr")),
-            itemSets: itemSets.map((set) => ({ id: set.id, name: set.name })),
+            itemSets: itemSets.map((set) => ({
+                id: set.id,
+                name: set.name,
+                icons: (pieceIdsBySet.get(set.id) ?? [])
+                    .map((id) => itemIconUrl(id, pieceUpdatedAt.get(id)))
+                    .filter((url) => url !== FALLBACK_ITEM_ICON_URL),
+            })),
             characteristics,
         };
         facetsCache = { data, expiresAt: Date.now() + FACETS_TTL_MS };
@@ -826,6 +851,7 @@ export async function getEncyclopediaItemDetail(
                 description: summary.description,
                 levelMin: summary.levelMin,
                 levelMax: summary.levelMax,
+                iconUrl: summary.iconUrl,
                 objectives: summary.objectives,
                 rewards: {
                     items: summary.items.map((entry) => resolveRewardItem(entry.ankamaId, entry.quantity)),

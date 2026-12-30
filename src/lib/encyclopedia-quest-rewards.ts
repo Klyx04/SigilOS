@@ -7,6 +7,8 @@
  * (noms de PNJ + coordonnées) et récompenses agrégées.
  */
 
+import { questTypeIconPath, resolveQuestTypeKey } from "@/lib/quest-type-icon";
+
 export interface QuestRewardItem {
     ankamaId: number;
     quantity: number;
@@ -16,6 +18,8 @@ export interface QuestRewardObjective {
     text: string;
     x: number | null;
     y: number | null;
+    /** PNJ ciblé par l'objectif (Aller voir / Ramener à / …), pour le portrait local. */
+    npcId: number | null;
 }
 
 export interface QuestRewardSummary {
@@ -24,6 +28,8 @@ export interface QuestRewardSummary {
     description: string | null;
     levelMin: number | null;
     levelMax: number | null;
+    /** Icône du type de quête (sprite client). */
+    iconUrl: string;
     objectives: QuestRewardObjective[];
     items: QuestRewardItem[];
     xpRatio: number;
@@ -222,10 +228,11 @@ export function buildQuestRewardsByItem(
                     y = position.y;
                 }
             }
+            const npcId = NPC_PLACEHOLDER_TYPES.test(typeName) ? toPositiveInt(parameters.parameter0) : null;
             const key = `${text}|${x ?? ""}|${y ?? ""}`;
             if (seen.has(key)) continue;
             seen.add(key);
-            out.push({ text, x, y });
+            out.push({ text, x, y, npcId });
             if (out.length >= 24) break;
         }
         objectiveTextByStep.set(stepId, out);
@@ -309,6 +316,13 @@ export function buildQuestRewardsByItem(
             description,
             levelMin,
             levelMax: levelMax && levelMin && levelMax >= levelMin ? levelMax : null,
+            iconUrl: questTypeIconPath(
+                resolveQuestTypeKey({
+                    type: quest.type,
+                    repeatType: quest.repeat_type,
+                    isEvent: quest.is_event,
+                }),
+            ),
             objectives: objectives.slice(0, 16),
             items: [...itemTotals.entries()]
                 .map(([ankamaId, quantity]) => ({ ankamaId, quantity }))

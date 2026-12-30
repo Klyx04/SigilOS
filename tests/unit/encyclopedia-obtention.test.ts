@@ -8,7 +8,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { buildQuestRewardsByItem } from "@/lib/encyclopedia-quest-rewards";
 import { buildRecipeCatalog, buildRecipeUsageByIngredient } from "@/lib/encyclopedia-recipes";
-import { buildNpcShopIndex } from "@/lib/encyclopedia-npc-shops";
+import { buildNpcShopIndex, formatNpcShopBuyCriterion } from "@/lib/encyclopedia-npc-shops";
 import { collectGuildArtisans, metierLevelForArtisan } from "@/lib/guild-artisans";
 
 const QUESTS = [
@@ -80,6 +80,7 @@ describe("buildQuestRewardsByItem", () => {
             description: "Retrouver la fille du Baron.",
             levelMin: 200,
             levelMax: 200,
+            iconUrl: "/assets/dofus/quests/type-secondaire.webp",
             xpRatio: 1,
             kamasRatio: 1,
         });
@@ -87,11 +88,13 @@ describe("buildQuestRewardsByItem", () => {
             text: "Aller voir Ness Gessé",
             x: -67,
             y: -75,
+            npcId: 2002,
         });
         expect(quests![0].objectives[1]).toMatchObject({
             text: "Aller voir PNJ #2049",
             x: -67,
             y: -75,
+            npcId: 2049,
         });
         expect(quests![0].items).toEqual([
             { ankamaId: 11196, quantity: 6 },
@@ -114,6 +117,7 @@ describe("buildQuestRewardsByItem", () => {
             text: "Aller voir Ness Gessé",
             x: -67,
             y: -75,
+            npcId: 2002,
         });
     });
 
@@ -230,6 +234,17 @@ describe("buildRecipeCatalog", () => {
         });
         expect(entries![0].ingredients).toHaveLength(3);
         expect(usage.get(16512)?.map((entry) => entry.resultId)).toEqual([44, 14160]);
+    });
+});
+
+describe("formatNpcShopBuyCriterion", () => {
+    it("traduit les critères lisibles et masque les critères techniques du client", () => {
+        expect(formatNpcShopBuyCriterion("(Sc=703&0f=626)")).toBeNull();
+        expect(formatNpcShopBuyCriterion("(Ps=1)")).toBe("Alignement : Bontarien");
+        expect(formatNpcShopBuyCriterion("(Ps=2&Ps=0)")).toBe("Alignement : Brâkmarien · Alignement : Neutre");
+        expect(formatNpcShopBuyCriterion(null)).toBeNull();
+        expect(formatNpcShopBuyCriterion("  ")).toBeNull();
+        expect(formatNpcShopBuyCriterion("Achat libre")).toBe("Achat libre");
     });
 });
 

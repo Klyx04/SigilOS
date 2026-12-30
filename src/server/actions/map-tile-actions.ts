@@ -22,6 +22,13 @@ import {
 import { getSnapshotQuestIdsForKeys, type QuestTileSnapshotMeta } from "@/lib/quest-tile-snapshot";
 import { NPC_QUEST_ROLE_LABEL, NPC_QUEST_ROLE_ORDER, type NpcQuestRole } from "@/lib/npc-catalog";
 import { resolveNoobsUrl } from "@/lib/dofus-fiche";
+import { subAreaLabel } from "@/lib/quest-minimap";
+import { loadClientMonsterCatalog } from "@/lib/monster-catalog";
+import {
+    extractQuestObjectiveTokenIds,
+    formatQuestObjectiveText,
+    type QuestObjectiveTokenKind,
+} from "@/lib/quest-objective-text";
 import {
     QUEST_TYPE_KEYS,
     questTypeLabel,
@@ -30,7 +37,7 @@ import {
 } from "@/lib/quest-type-icon";
 import { getWorldmapData } from "@/server/game/worldmap-data";
 import { assertGuildMemberAccess } from "@/server/guild-access";
-import { getClientQuestNpcs } from "@/server/game/npc-catalog";
+import { getClientNpcEntry, getClientQuestNpcs } from "@/server/game/npc-catalog";
 import { loadQuestTileSnapshotIndex } from "@/server/game/quest-tile-snapshot";
 
 const MAX_QUESTS = 30;
@@ -204,7 +211,7 @@ function normalizeObjectives(
         if (candidate == null) continue;
 
         if (typeof candidate === "string") {
-            const text = truncateText(candidate);
+            const text = candidate.trim();
             if (text) out.push({ title: null, text });
             continue;
         }
@@ -218,15 +225,114 @@ function normalizeObjectives(
         const objectiveMapId = Number.isInteger(rawMapId) && rawMapId > 0 ? rawMapId : null;
         if (allowed && objectiveMapId && !allowed.has(objectiveMapId)) continue;
 
-        const title = truncateText(localized(record.title));
+        const title = localized(record.title);
         const textSource = record.text ?? record.description ?? record.label ?? (title ? undefined : record.name);
-        const text = truncateText(localized(textSource));
+        const text = localized(textSource);
         if (!title && !text) continue;
 
         if (title && text) out.push({ title, text });
         else out.push({ title: null, text: title || text });
     }
     return out;
+}
+
+/**
+ * Résout les jetons bruts des objectifs (`{npc,4199}`, `{item,19396}`, `{monster,…}`,
+ * `{map,…}`, `{subarea,…}`, `{alteration,…}`) en noms locaux — jamais d'identifiant
+ * technique ni d'accolades affichés à l'utilisateur.
+ */
+async function resolveObjectiveTexts(
+    objectives: MapTileQuestObjective[],
+): Promise<MapTileQuestObjective[]> {
+    if (objectives.length === 0) return objectives;
+    const wanted: Record<QuestObjectiveTokenKind, Set<number>> = {
+        npc: new Set(),
+        item: new Set(),
+        monster: new Set(),
+        map: new Set(),
+        subarea: new Set(),
+        alteration: new Set(),
+    };
+    for (const objective of objectives) {
+        for (const text of [objective.title, objective.text]) {
+            if (!text) continue;
+            const ids = extractQuestObjectiveTokenIds(text);
+            for (const kind of Object.keys(ids) as QuestObjectiveTokenKind[]) {
+                for (const id of ids[kind]) wanted[kind].add(id);
+            }
+        }
+    }
+
+    const names: Record<QuestObjectiveTokenKind, Map<number, string>> = {
+        npc: new Map(),
+        item: new Map(),
+        monster: new Map(),
+        map: new Map(),
+        subarea: new Map(),
+        alteration: new Map(),
+    };
+
+    if (wanted.npc.size > 0) {
+        await Promise.all([...wanted.npc].map(async (id) => {
+            try {
+                const entry = await getClientNpcEntry(id);
+                if (entry?.name) names.npc.set(id, entry.name);
+            } catch {
+                // Nom introuvable : libellé générique « un PNJ » (jamais d'id brut).
+            }
+        }));
+    }
+    if (wanted.item.size > 0) {
+        try {
+            const rows = await db.gameItem.findMany({
+                where: { ankamaId: { in: [...wanted.item] } },
+                select: { ankamaId: true, name: true },
+            });
+            for (const row of rows) {
+                if (row?.name) names.item.set(Number(row.ankamaId), row.name);
+            }
+        } catch {
+            // Repli « un objet ».
+        }
+    }
+    if (wanted.monster.size > 0) {
+        try {
+            const rows = await loadClientMonsterCatalog();
+            for (const row of rows) {
+                if (wanted.monster.has(row.monsterId) && row.name) {
+                    names.monster.set(row.monsterId, row.name);
+                }
+            }
+        } catch {
+            // Repli « un monstre ».
+        }
+    }
+    if (wanted.subarea.size > 0 || wanted.map.size > 0) {
+        const worldmap = getWorldmapData();
+        for (const id of wanted.subarea) {
+            const label = subAreaLabel(worldmap, id);
+            if (label) names.subarea.set(id, label);
+        }
+        if (worldmap && Array.isArray(worldmap.maps)) {
+            const subAreaByMapId = new Map<number, number>();
+            for (const raw of worldmap.maps as Record<string, unknown>[]) {
+                const mapId = Math.floor(Number(raw?.id) || 0);
+                const subAreaId = Math.floor(Number(raw?.subAreaId) || 0);
+                if (mapId > 0 && subAreaId > 0) subAreaByMapId.set(mapId, subAreaId);
+            }
+            for (const id of wanted.map) {
+                const label = subAreaLabel(worldmap, subAreaByMapId.get(id) ?? null);
+                if (label) names.map.set(id, label);
+            }
+        }
+    }
+
+    return objectives
+        .map((objective) => ({
+            title: objective.title ? truncateText(formatQuestObjectiveText(objective.title, names)) : null,
+            text: truncateText(formatQuestObjectiveText(objective.text, names)),
+        }))
+        .filter((objective) => Boolean(objective.title || objective.text));
 }
 
 const QUEST_TYPE_KEY_SET = new Set<string>(QUEST_TYPE_KEYS);
@@ -292,7 +398,10 @@ async function toQuestDto(
     const stepOrder = Number(row?.stepOrder);
     const name = String(row?.name ?? "");
     const npcName = typeof row?.npcName === "string" ? row.npcName : null;
-    const npcs = await resolveTileQuestNpcs(Number.isSafeInteger(Number(row?.dofusdbId)) ? Number(row.dofusdbId) : null, npcName);
+    const [npcs, objectives] = await Promise.all([
+        resolveTileQuestNpcs(Number.isSafeInteger(Number(row?.dofusdbId)) ? Number(row.dofusdbId) : null, npcName),
+        resolveObjectiveTexts(normalizeObjectives(row?.objectives, requestedMapId, allowedMapIds)),
+    ]);
 
     return {
         id: String(row?.id ?? ""),
@@ -310,7 +419,7 @@ async function toQuestDto(
         posY: Number.isFinite(Number(row?.posY)) ? Math.trunc(Number(row.posY)) : 0,
         isDungeon: row?.isDungeon === true,
         isOptional: row?.isOptional === true,
-        objectives: normalizeObjectives(row?.objectives, requestedMapId, allowedMapIds),
+        objectives,
         npcs,
         noobsUrl: resolveNoobsUrl(name, row?.externalRef),
         dofusDbUrl: dofusDbQuestUrl(row?.dofusdbId),

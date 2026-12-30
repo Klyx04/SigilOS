@@ -13,9 +13,11 @@
  *
  * Invariants :
  *  · la **liste** ne porte jamais de mule (`altPseudos`), de Metamob ni de `userId` ; la
- *    **fiche** expose les données déclarées (mules, activités, succès, avis, Metamob vérifié)
+ *    **fiche** expose les données déclarées (mules, activités, compteurs, Metamob vérifié)
  *    et le Rush **seulement** si `showRushProgress` ; la clé Metamob et `userId` ne sortent
  *    **jamais** ;
+ *  · aucune statistique issue du ladder Ankama (niveau, points de succès) n'est exposée :
+ *    le profil public est déclaratif (lot profil public + nettoyage) ;
  *  · un filtre inconnu est **ignoré** (jamais une exception, jamais une page blanche) ;
  *  · le **serveur est un filtre fail-soft** : absent ⇒ serveur du lecteur (résolu côté
  *    serveur) ; `serverId` borné à un serveur connu, `serverId=all` ⇒ aucun filtre serveur.
@@ -23,10 +25,7 @@
 
 import type { Prisma } from "@prisma/client";
 import { z } from "zod";
-import { getDungeonAchievementIconUrl } from "@/lib/achievement-icon";
-import { toTotalDofusLevel } from "@/lib/dofus-level";
 import { getClass, getJob } from "@/lib/dofus-assets";
-import { internalDofusDbImageUrl } from "@/lib/dofus-image-url";
 import {
     ACTIVITY_ASSETS,
     ALL_DOFUS_SERVER_ENTRIES,
@@ -47,12 +46,7 @@ export const PUBLIC_DIRECTORY_SEARCH_MAX = 40;
 /** Métiers affichés sur une ligne de liste (la fiche les montre tous). */
 export const PUBLIC_DIRECTORY_JOBS_ON_CARD = 4;
 
-/**
- * Bornes de la **fiche** : les listes sont plafonnées et le total reste affiché
- * (`_count`), pour ne jamais charger un profil de 500 succès d'un seul coup.
- */
-export const PUBLIC_PROFILE_ACHIEVEMENTS_TAKE = 200;
-export const PUBLIC_PROFILE_BOUNTIES_TAKE = 120;
+/** Borne de la **fiche** : le Rush est plafonné pour ne jamais charger tout l'historique. */
 export const PUBLIC_PROFILE_RUSH_TAKE = 12;
 
 /**
@@ -255,10 +249,6 @@ export type VisitorDirectoryRow = {
     classe: string | null;
     dofusServerId: number;
     declaredGuildName: string | null;
-    dofusLevel: number | null;
-    /** BigInt lu uniquement pour convertir le niveau Oméga en niveau total. */
-    totalXp: bigint | null;
-    successPoints: number | null;
     updatedAt: Date;
     professions: ReadonlyArray<{ metierId: string; level: number }>;
     _count: { achievements: number };
@@ -277,30 +267,6 @@ export type VisitorProfileRow = Omit<VisitorDirectoryRow, "_count"> & {
     metamobVerified: boolean;
     /** Consentement Rush : gate la lecture séparée de `PublicRushProgress`. */
     showRushProgress: boolean;
-    /** Succès cochés, bornés par `PUBLIC_PROFILE_ACHIEVEMENTS_TAKE`. */
-    achievements: ReadonlyArray<{
-        dungeonAchievementId: string;
-        characterSlot: string;
-        completedAt: Date;
-        dungeonAchievement: {
-            points: number;
-            imageUrl: string | null;
-            challenge: { name: string; slug: string | null; iconUrl: string | null };
-            dungeon: { name: string; imageUrl: string | null };
-        };
-    }>;
-    /** Avis cochés, bornés par `PUBLIC_PROFILE_BOUNTIES_TAKE`. */
-    bountyCompletions: ReadonlyArray<{
-        bountyId: string;
-        characterSlot: string;
-        completedAt: Date;
-        bounty: {
-            name: string;
-            level: number;
-            zoneName: string | null;
-            imageUrl: string | null;
-        };
-    }>;
     _count: { achievements: number; bountyCompletions: number };
 };
 
@@ -331,8 +297,6 @@ export type VisitorDirectoryEntry = {
     classe: VisitorClass | null;
     server: VisitorServer | null;
     guildName: string | null;
-    level: number | null;
-    successPoints: number | null;
     jobs: VisitorJob[];
     achievements: number;
 };
@@ -346,28 +310,6 @@ export type VisitorMule = {
 
 /** Activité préférée déclarée — libellé et asset viennent des référentiels du produit. */
 export type VisitorActivity = { id: string; label: string; icon: string };
-
-/** Succès de donjon coché, avec le personnage qui l'a validé. */
-export type VisitorAchievement = {
-    id: string;
-    name: string;
-    points: number;
-    iconUrl: string | null;
-    dungeonName: string;
-    /** Illustration du donjon (chemin local ou proxy) — sert d'icône dans la liste. */
-    dungeonImageUrl: string | null;
-    characterSlot: string;
-};
-
-/** Avis de recherche coché, avec le personnage qui l'a validé. */
-export type VisitorBounty = {
-    id: string;
-    name: string;
-    level: number;
-    zoneName: string | null;
-    imageUrl: string | null;
-    characterSlot: string;
-};
 
 /** Résumé de progression Rush d'un personnage (jamais l'identifiant du compte). */
 export type VisitorRushCharacter = {
@@ -392,10 +334,6 @@ export type VisitorProfile = VisitorDirectoryEntry & {
     mules: VisitorMule[];
     /** Activités déclarées, filtrées par la liste blanche du produit. */
     activities: VisitorActivity[];
-    /** Liste plafonnée ; `achievements` (hérité) porte le total. */
-    achievementList: VisitorAchievement[];
-    /** Liste plafonnée ; `bountiesDone` porte le total. */
-    bountyList: VisitorBounty[];
     /**
      * `null` = consentement `showRushProgress` fermé : aucune ligne n'a été lue.
      * `[]` = consentement ouvert mais aucune progression enregistrée.
@@ -436,8 +374,6 @@ export function toVisitorDirectoryEntry(row: VisitorDirectoryRow): VisitorDirect
         classe: classe ? { id: classe.id, name: classe.name, icon: classe.icon } : null,
         server: resolveServer(row.dofusServerId),
         guildName: row.declaredGuildName,
-        level: toTotalDofusLevel(row.dofusLevel, row.totalXp),
-        successPoints: row.successPoints,
         jobs: resolveJobs(row.professions, PUBLIC_DIRECTORY_JOBS_ON_CARD),
         achievements: row._count.achievements,
     };
@@ -481,17 +417,6 @@ function resolveActivities(raw: unknown): VisitorActivity[] {
 }
 
 /**
- * Une image d'avis ne devient une URL du DOM que si elle est **locale** ou passe par le
- * proxy interne DofusDB. Un hôte tiers reste dehors, comme pour les succès.
- */
-function resolveBountyImage(url: string | null): string | null {
-    if (!url) return null;
-    const proxied = internalDofusDbImageUrl(url);
-    if (proxied) return proxied;
-    return url.startsWith("/") ? url : null;
-}
-
-/**
  * Ligne → fiche. La **liste** garde sa liste blanche stricte (pas de mule, pas de Metamob) ;
  * la **fiche** ajoute les données déclarées par le visiteur, le Rush **seulement** si
  * `showRushProgress` est ouvert, et le pseudo Metamob **seulement** s'il est vérifié.
@@ -511,23 +436,6 @@ export function toVisitorProfile(
         updatedAt: row.updatedAt,
         mules: resolveMules(row.altPseudos),
         activities: resolveActivities(row.preferredActivities),
-        achievementList: row.achievements.map((entry) => ({
-            id: entry.dungeonAchievementId,
-            name: entry.dungeonAchievement.challenge.name,
-            points: entry.dungeonAchievement.points,
-            iconUrl: getDungeonAchievementIconUrl(entry.dungeonAchievement),
-            dungeonName: entry.dungeonAchievement.dungeon.name,
-            dungeonImageUrl: entry.dungeonAchievement.dungeon.imageUrl ?? null,
-            characterSlot: entry.characterSlot,
-        })),
-        bountyList: row.bountyCompletions.map((entry) => ({
-            id: entry.bountyId,
-            name: entry.bounty.name,
-            level: entry.bounty.level,
-            zoneName: entry.bounty.zoneName,
-            imageUrl: resolveBountyImage(entry.bounty.imageUrl),
-            characterSlot: entry.characterSlot,
-        })),
         rush: row.showRushProgress
             ? rushRows.map((entry) => ({
                   characterSlot: entry.characterSlot,

@@ -1,10 +1,41 @@
 /**
- * Source de vérité du tableau PWR (24 runes) pour le guide de forgemagie
- * et pour l'outil client de recherche / calcul puits & overmax.
- * Verrouillé sur les tableaux FR et EN des guides par tests/unit/guides-mini-tools-lot7.test.ts.
+ * Tableau PWR (24 runes) pour le guide de forgemagie et l'outil client de
+ * recherche / calcul puits & overmax.
+ *
+ * ⚠️ Les **poids** ne sont pas dupliqués ici : ils viennent de la source unique
+ * `FM_EFFECT_UNIT_WEIGHTS` (`src/lib/market/fm-weights.ts`). Les libellés FR/EN
+ * restent verrouillés sur les guides par `tests/unit/guides-mini-tools-lot7.test.ts`
+ * et la parité avec `FM_EFFECTS` par `tests/unit/market-fm-parity.test.ts`.
  */
+import { FM_EFFECT_UNIT_WEIGHTS, type FmEffectKey } from "@/lib/market/fm-weights";
 
 export type RunePwrFamily = "major" | "offense" | "defense" | "utility" | "characteristics";
+
+export type RunePwrRowId =
+    | "ga-pa"
+    | "ga-pm"
+    | "po"
+    | "invocations"
+    | "dommages-fixes"
+    | "dommages-pourcent"
+    | "resistance-distance-melee"
+    | "soins"
+    | "crit"
+    | "retrait-pa-pm"
+    | "esquive-pa-pm"
+    | "resistances-elementaires"
+    | "dommages-elementaires"
+    | "renvoi-dommages"
+    | "arme-de-chasse"
+    | "fuite-tacle"
+    | "sagesse"
+    | "prospection"
+    | "puissance"
+    | "resistances-fixes"
+    | "force-intelligence-chance-agilite"
+    | "vitalite"
+    | "pods"
+    | "initiative";
 
 export interface RunePwrText {
     name: string;
@@ -15,7 +46,7 @@ export interface RunePwrText {
 }
 
 export interface RunePwrRow {
-    id: string;
+    id: RunePwrRowId;
     family: RunePwrFamily;
     /** Poids PWR par unité de statistique (règle des 101 PWR pour l'overmax). */
     weightPerPoint: number;
@@ -25,11 +56,66 @@ export interface RunePwrRow {
 
 export const RUNE_PWR_FAMILIES: readonly RunePwrFamily[] = ["major", "offense", "defense", "utility", "characteristics"];
 
-export const RUNE_PWR_ROWS: readonly RunePwrRow[] = [
+/** Clés FM couvertes par chaque ligne groupée du tableau PWR (parité testée). */
+export const RUNE_PWR_FM_KEYS: Record<RunePwrRowId, readonly FmEffectKey[]> = {
+    "ga-pa": ["actionPoints"],
+    "ga-pm": ["movementPoints"],
+    po: ["range"],
+    invocations: ["summons"],
+    "dommages-fixes": ["damage"],
+    "dommages-pourcent": [
+        "weaponDamagePercent",
+        "spellDamagePercent",
+        "meleeDamagePercent",
+        "rangedDamagePercent",
+    ],
+    "resistance-distance-melee": ["meleeResistancePercent", "rangedResistancePercent"],
+    soins: ["heals"],
+    crit: ["criticalHits"],
+    "retrait-pa-pm": ["apReduction", "mpReduction"],
+    "esquive-pa-pm": ["apDodge", "mpDodge"],
+    "resistances-elementaires": [
+        "neutralResistancePercent",
+        "earthResistancePercent",
+        "fireResistancePercent",
+        "waterResistancePercent",
+        "airResistancePercent",
+    ],
+    "dommages-elementaires": [
+        "neutralDamage",
+        "earthDamage",
+        "fireDamage",
+        "waterDamage",
+        "airDamage",
+        "criticalDamage",
+        "pushbackDamage",
+        "trapDamage",
+    ],
+    "renvoi-dommages": ["reflectDamage"],
+    "arme-de-chasse": ["huntingWeapon"],
+    "fuite-tacle": ["dodge", "tackle"],
+    sagesse: ["wisdom"],
+    prospection: ["prospecting"],
+    puissance: ["power", "trapPower"],
+    "resistances-fixes": [
+        "neutralResistance",
+        "earthResistance",
+        "fireResistance",
+        "waterResistance",
+        "airResistance",
+        "criticalResistance",
+        "pushbackResistance",
+    ],
+    "force-intelligence-chance-agilite": ["strength", "intelligence", "chance", "agility"],
+    vitalite: ["vitality"],
+    pods: ["pods"],
+    initiative: ["initiative"],
+};
+
+const RUNE_PWR_ROWS_BASE: readonly Omit<RunePwrRow, "weightPerPoint">[] = [
     {
         id: "ga-pa",
         family: "major",
-        weightPerPoint: 100,
         fr: {
             name: "Point d'Action (Ga PA)",
             simple: "+1 PA (100)",
@@ -48,7 +134,6 @@ export const RUNE_PWR_ROWS: readonly RunePwrRow[] = [
     {
         id: "ga-pm",
         family: "major",
-        weightPerPoint: 90,
         fr: {
             name: "Point de Mouvement (Ga PM)",
             simple: "+1 PM (90)",
@@ -67,7 +152,6 @@ export const RUNE_PWR_ROWS: readonly RunePwrRow[] = [
     {
         id: "po",
         family: "major",
-        weightPerPoint: 51,
         fr: {
             name: "Portée (PO)",
             simple: "+1 PO (51)",
@@ -86,7 +170,6 @@ export const RUNE_PWR_ROWS: readonly RunePwrRow[] = [
     {
         id: "invocations",
         family: "major",
-        weightPerPoint: 30,
         fr: {
             name: "Invocations",
             simple: "+1 Invo (30)",
@@ -105,7 +188,6 @@ export const RUNE_PWR_ROWS: readonly RunePwrRow[] = [
     {
         id: "dommages-fixes",
         family: "offense",
-        weightPerPoint: 20,
         fr: {
             name: "Dommages Fixes",
             simple: "+1 Do (20)",
@@ -124,7 +206,6 @@ export const RUNE_PWR_ROWS: readonly RunePwrRow[] = [
     {
         id: "dommages-pourcent",
         family: "offense",
-        weightPerPoint: 15,
         fr: {
             name: "% Dommages Sorts, Armes, Distance, Mêlée",
             simple: "+1% Do (15)",
@@ -143,7 +224,6 @@ export const RUNE_PWR_ROWS: readonly RunePwrRow[] = [
     {
         id: "resistance-distance-melee",
         family: "defense",
-        weightPerPoint: 15,
         fr: {
             name: "% Résistance Distance, Mêlée",
             simple: "+1% Ré (15)",
@@ -162,7 +242,6 @@ export const RUNE_PWR_ROWS: readonly RunePwrRow[] = [
     {
         id: "soins",
         family: "utility",
-        weightPerPoint: 10,
         fr: {
             name: "Soins",
             simple: "+1 Soin (10)",
@@ -181,7 +260,6 @@ export const RUNE_PWR_ROWS: readonly RunePwrRow[] = [
     {
         id: "crit",
         family: "offense",
-        weightPerPoint: 10,
         fr: {
             name: "% Coup Critique",
             simple: "+1% Cri (10)",
@@ -200,7 +278,6 @@ export const RUNE_PWR_ROWS: readonly RunePwrRow[] = [
     {
         id: "retrait-pa-pm",
         family: "offense",
-        weightPerPoint: 7,
         fr: {
             name: "Retrait PA & Retrait PM",
             simple: "+1 Ret (7)",
@@ -219,7 +296,6 @@ export const RUNE_PWR_ROWS: readonly RunePwrRow[] = [
     {
         id: "esquive-pa-pm",
         family: "defense",
-        weightPerPoint: 7,
         fr: {
             name: "Esquive PA & Esquive PM",
             simple: "+1 Esq (7)",
@@ -238,7 +314,6 @@ export const RUNE_PWR_ROWS: readonly RunePwrRow[] = [
     {
         id: "resistances-elementaires",
         family: "defense",
-        weightPerPoint: 6,
         fr: {
             name: "% Résistances Élémentaires",
             simple: "+1% Ré (6)",
@@ -257,7 +332,6 @@ export const RUNE_PWR_ROWS: readonly RunePwrRow[] = [
     {
         id: "dommages-elementaires",
         family: "offense",
-        weightPerPoint: 5,
         fr: {
             name: "Dommages Élémentaires, Do Crit, Do Pou",
             simple: "+1 Do (5)",
@@ -276,7 +350,6 @@ export const RUNE_PWR_ROWS: readonly RunePwrRow[] = [
     {
         id: "renvoi-dommages",
         family: "offense",
-        weightPerPoint: 5,
         fr: {
             name: "Renvoi de Dommages",
             simple: "+1 Renv (5)",
@@ -295,7 +368,6 @@ export const RUNE_PWR_ROWS: readonly RunePwrRow[] = [
     {
         id: "arme-de-chasse",
         family: "utility",
-        weightPerPoint: 5,
         fr: {
             name: "Arme de Chasse",
             simple: "+1 Chasse (5)",
@@ -314,7 +386,6 @@ export const RUNE_PWR_ROWS: readonly RunePwrRow[] = [
     {
         id: "fuite-tacle",
         family: "utility",
-        weightPerPoint: 4,
         fr: {
             name: "Fuite & Tacle",
             simple: "+1 (4)",
@@ -333,7 +404,6 @@ export const RUNE_PWR_ROWS: readonly RunePwrRow[] = [
     {
         id: "sagesse",
         family: "utility",
-        weightPerPoint: 3,
         fr: {
             name: "Sagesse",
             simple: "+1 Sa (3)",
@@ -352,7 +422,6 @@ export const RUNE_PWR_ROWS: readonly RunePwrRow[] = [
     {
         id: "prospection",
         family: "utility",
-        weightPerPoint: 3,
         fr: {
             name: "Prospection",
             simple: "+1 PP (3)",
@@ -371,7 +440,6 @@ export const RUNE_PWR_ROWS: readonly RunePwrRow[] = [
     {
         id: "puissance",
         family: "offense",
-        weightPerPoint: 2,
         fr: {
             name: "Puissance & Puissance Pièges",
             simple: "+1 Pui (2)",
@@ -390,7 +458,6 @@ export const RUNE_PWR_ROWS: readonly RunePwrRow[] = [
     {
         id: "resistances-fixes",
         family: "defense",
-        weightPerPoint: 2,
         fr: {
             name: "Résistances Fixes, Ré Crit, Ré Poussée",
             simple: "+1 Ré (2)",
@@ -409,7 +476,6 @@ export const RUNE_PWR_ROWS: readonly RunePwrRow[] = [
     {
         id: "force-intelligence-chance-agilite",
         family: "characteristics",
-        weightPerPoint: 1,
         fr: {
             name: "Force, Intelligence, Chance, Agilité",
             simple: "+1 (1)",
@@ -428,7 +494,6 @@ export const RUNE_PWR_ROWS: readonly RunePwrRow[] = [
     {
         id: "vitalite",
         family: "characteristics",
-        weightPerPoint: 0.2,
         fr: {
             name: "Vitalité",
             simple: "+5 Vi (1)",
@@ -447,26 +512,24 @@ export const RUNE_PWR_ROWS: readonly RunePwrRow[] = [
     {
         id: "pods",
         family: "utility",
-        weightPerPoint: 0.25,
         fr: {
             name: "Pods",
-            simple: "+10 Pod (2.5)",
-            pa: "+30 Pod (7.5)",
-            ra: "+100 Pod (25)",
-            overMax: "+404 Pods (101 PWR)",
+            simple: "+10 Pod (1)",
+            pa: "+30 Pod (3)",
+            ra: "+100 Pod (10)",
+            overMax: "+1010 Pods (101 PWR)",
         },
         en: {
             name: "Pods",
-            simple: "+10 Pod (2.5)",
-            pa: "+30 Pod (7.5)",
-            ra: "+100 Pod (25)",
-            overMax: "+404 Pods (101 PWR)",
+            simple: "+10 Pod (1)",
+            pa: "+30 Pod (3)",
+            ra: "+100 Pod (10)",
+            overMax: "+1010 Pods (101 PWR)",
         },
     },
     {
         id: "initiative",
         family: "utility",
-        weightPerPoint: 0.1,
         fr: {
             name: "Initiative",
             simple: "+10 Ini (1)",
@@ -483,3 +546,12 @@ export const RUNE_PWR_ROWS: readonly RunePwrRow[] = [
         },
     },
 ];
+
+export const RUNE_PWR_ROWS: readonly RunePwrRow[] = RUNE_PWR_ROWS_BASE.map((row) => {
+    const weights = RUNE_PWR_FM_KEYS[row.id].map((key) => FM_EFFECT_UNIT_WEIGHTS[key]);
+    const unique = [...new Set(weights)];
+    if (unique.length !== 1) {
+        throw new Error(`Poids FM divergents pour la ligne PWR ${row.id}`);
+    }
+    return { ...row, weightPerPoint: unique[0] };
+});

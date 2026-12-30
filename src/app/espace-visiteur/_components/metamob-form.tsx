@@ -240,8 +240,8 @@ export function MetamobForm({
                 description="Délier ton compte Metamob de ton profil visiteur."
             >
                 <p className="text-sm text-foreground">
-                    Ton pseudo et ta clé seront supprimés de ton profil visiteur. La vue
-                    « Échanges » ne pourra plus lire ta quête Metamob.
+                    Ton pseudo et ta clé seront supprimés de ton profil visiteur. Le lien
+                    Metamob ne sera plus affiché sur ta fiche publique.
                 </p>
                 <p className="mt-1 text-xs text-muted-foreground">
                     Tu pourras relier un compte à tout moment.
@@ -336,7 +336,8 @@ export function MetamobForm({
 
                 {!hasKey && metamobPseudo ? (
                     <p className="text-xs text-muted-foreground">
-                        Pseudo enregistré. Ajoute ta clé pour activer la vue « Échanges ».
+                        Pseudo enregistré. Ajoute ta clé pour vérifier ton compte auprès de
+                        Metamob.
                     </p>
                 ) : null}
 

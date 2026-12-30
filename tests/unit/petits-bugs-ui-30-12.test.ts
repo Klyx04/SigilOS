@@ -56,8 +56,13 @@ describe("petits bugs UI — assets et icônes", () => {
         expect(skinCard).toContain("DiscordIcon");
         expect(skinCard).toContain("SourceLinkIcon");
         const preview = codeOnly("src/components/dofus/dofusbook-preview.tsx");
-        expect(preview).toContain("SourceLinkIcon");
-        expect(preview).not.toContain("ExternalLink");
+        const previewCard = codeOnly("src/components/dofus/preview/preview-card.tsx");
+        const buildTab = codeOnly("src/components/dofus/preview/build-tab.tsx");
+        expect(preview).toContain("url={url}");
+        expect(previewCard).toContain("SourceLinkIcon");
+        expect(previewCard).not.toContain("ExternalLink");
+        expect(buildTab).toContain("SourceLinkIcon");
+        expect(buildTab).not.toContain("ExternalLink");
     });
 
     it("les services, la sidebar et le partage Discord portent les vraies icônes", () => {

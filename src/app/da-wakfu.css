@@ -12782,6 +12782,143 @@ html.light [data-da="wakfu"].da-sondages-header .da-title { text-shadow: none; }
   color: var(--da-ink);
 }
 
+/* Catalogue /boss V2 - chips texte (trait de pinceau actif), cartes compactes, pagination */
+[data-da="wakfu"].da-public .da-boss-chip {
+  position: relative;
+  border: 1.5px solid var(--da-line);
+  border-radius: 8px 4px 8px 4px;
+  background: var(--da-field);
+  color: var(--da-muted);
+  font-family: var(--da-font-text);
+  text-decoration: none;
+  cursor: pointer;
+  transition: border-color .15s, background-color .15s, color .15s;
+}
+[data-da="wakfu"].da-public .da-boss-chip:hover {
+  border-color: var(--da-acc2);
+  background: color-mix(in srgb, var(--da-acc2) 14%, var(--da-card));
+  color: var(--da-ink);
+}
+[data-da="wakfu"].da-public .da-boss-chip[aria-pressed="true"] {
+  border-color: var(--da-acc2);
+  background: color-mix(in srgb, var(--da-acc2) 20%, var(--da-card));
+  color: var(--da-ink);
+}
+[data-da="wakfu"].da-public .da-boss-chip[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  bottom: 2px;
+  height: 3px;
+  background: var(--da-acc2);
+  filter: url(#da-brush);
+  pointer-events: none;
+}
+[data-da="wakfu"].da-public .da-boss-chip:focus-visible {
+  outline: 2px solid var(--da-acc);
+  outline-offset: 2px;
+}
+[data-da="wakfu"].da-public .da-boss-chip-count {
+  color: var(--da-muted);
+  font-size: 10px;
+}
+[data-da="wakfu"].da-public .da-boss-chip[aria-pressed="true"] .da-boss-chip-count {
+  color: var(--da-ink);
+}
+[data-da="wakfu"].da-public .da-boss-reset {
+  border: 1.5px solid var(--da-line);
+  border-radius: 8px 4px 8px 4px;
+  background: var(--da-field);
+  color: var(--da-muted);
+  font-family: var(--da-font-text);
+  cursor: pointer;
+  transition: border-color .15s, color .15s;
+}
+[data-da="wakfu"].da-public .da-boss-reset:hover {
+  border-color: var(--da-acc2);
+  color: var(--da-ink);
+}
+[data-da="wakfu"].da-public .da-boss-reset:focus-visible {
+  outline: 2px solid var(--da-acc);
+  outline-offset: 2px;
+}
+[data-da="wakfu"].da-public .da-boss-card {
+  min-width: 0;
+  text-decoration: none;
+}
+[data-da="wakfu"].da-public .da-public-card.da-boss-card h3 {
+  font-family: var(--da-font-text);
+  font-size: 13px;
+  line-height: 1.2;
+  letter-spacing: 0;
+  text-transform: none;
+}
+[data-da="wakfu"].da-public .da-boss-card:focus-visible {
+  outline: 2px solid var(--da-acc);
+  outline-offset: 2px;
+}
+[data-da="wakfu"].da-public .da-boss-card-art {
+  border: 1.5px solid var(--da-line);
+  border-radius: 8px 4px 8px 4px;
+  background:
+    radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--da-acc2) 16%, transparent) 0, transparent 68%),
+    var(--da-field);
+}
+[data-da="wakfu"].da-public .da-boss-card-level,
+[data-da="wakfu"].da-public .da-boss-card-type {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 5px;
+  border: 1px solid var(--da-line);
+  border-radius: 5px 2px 5px 2px;
+  background: var(--da-field);
+  color: var(--da-muted);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+[data-da="wakfu"].da-public .da-boss-card-type {
+  color: var(--da-acc-ink);
+}
+[data-da="wakfu"].da-public .da-boss-page-link {
+  border: 1.5px solid var(--da-line);
+  border-radius: 7px 3px 7px 3px;
+  background: var(--da-field);
+  color: var(--da-ink);
+  font-family: var(--da-font-mono);
+  text-decoration: none;
+}
+[data-da="wakfu"].da-public .da-boss-page-link:hover {
+  border-color: var(--da-acc2);
+  background: color-mix(in srgb, var(--da-acc2) 14%, var(--da-card));
+}
+[data-da="wakfu"].da-public .da-boss-page-link[aria-disabled="true"] {
+  opacity: .45;
+  pointer-events: none;
+}
+[data-da="wakfu"].da-public .da-boss-page-link:focus-visible {
+  outline: 2px solid var(--da-acc);
+  outline-offset: 2px;
+}
+[data-da="wakfu"].da-public .da-boss-page-link[aria-current="page"] {
+  position: relative;
+  border-color: var(--da-acc2);
+  background: color-mix(in srgb, var(--da-acc2) 20%, var(--da-card));
+  color: var(--da-ink);
+}
+[data-da="wakfu"].da-public .da-boss-page-link[aria-current="page"]::after {
+  content: "";
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  bottom: 2px;
+  height: 3px;
+  background: var(--da-acc2);
+  filter: url(#da-brush);
+  pointer-events: none;
+}
+
 /* ── Refonte Succès & Avis / Encyclopédie / Défis de Guilde ─────────────── */
 [data-da="wakfu"].da-succes-page .da-succes-panel,
 [data-da="wakfu"].da-succes-page .da-succes-toolbar,
@@ -17884,4 +18021,271 @@ body:has([data-pwa-install]) .support-orb {
 [data-da="wakfu"] .da-live-dialog .da-live-row:hover {
   border-color: var(--da-line);
   background: var(--da-field);
+}
+
+/* ── Sigil-Guesser public — salons publics & classement séparé ─────────────── */
+
+.da-guesser-community {
+  padding-top: 0.5rem;
+}
+
+.da-guesser-community-head {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-bottom: 0.85rem;
+  min-width: 0;
+}
+
+.da-guesser-community-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.85rem;
+  align-items: start;
+  min-width: 0;
+}
+
+@media (min-width: 1024px) {
+  .da-guesser-community-grid {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.85fr);
+    gap: 1rem;
+  }
+}
+
+.da-guesser-rooms,
+.da-guesser-ladder {
+  min-width: 0;
+}
+
+.da-guesser-room-head,
+.da-guesser-ladder-head {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  min-width: 0;
+}
+
+@media (min-width: 640px) {
+  .da-guesser-ladder-head {
+    flex-direction: row;
+    align-items: flex-start;
+    justify-content: space-between;
+  }
+}
+
+.da-guesser-room-form,
+.da-guesser-room-active,
+.da-guesser-lobby,
+.da-guesser-finished {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.da-guesser-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.da-guesser-input {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0.45rem 0.6rem;
+  border: 1.5px solid var(--da-ln);
+  border-radius: 4px 10px 4px 10px;
+  background: var(--da-field);
+  color: var(--da-ink);
+  font: 600 13px/1.4 var(--da-font-text);
+}
+
+.da-guesser-input:focus-visible {
+  outline: 2px solid var(--da-acc);
+  outline-offset: 2px;
+}
+
+.da-guesser-input:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+
+.da-guesser-room-actions,
+.da-guesser-room-join,
+.da-guesser-share,
+.da-guesser-room-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+@media (min-width: 640px) {
+  .da-guesser-room-settings {
+    flex-direction: row;
+    align-items: flex-end;
+  }
+
+  .da-guesser-room-settings .da-guesser-field {
+    flex: 1 1 0;
+  }
+}
+
+.da-guesser-checkbox {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 44px;
+  color: var(--da-ink);
+  font: 600 12px/1.4 var(--da-font-text);
+}
+
+.da-guesser-checkbox input {
+  width: 1.1rem;
+  height: 1.1rem;
+  accent-color: var(--da-acc);
+}
+
+.da-guesser-checkbox span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.da-guesser-room-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 0.6rem;
+  border: 1.5px solid var(--da-ln);
+  border-radius: 4px 10px 4px 10px;
+  background: var(--da-field);
+}
+
+@media (min-width: 768px) {
+  .da-guesser-room-bar {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+}
+
+.da-guesser-room-code {
+  color: var(--da-acc-ink);
+  font: 700 14px/1.3 var(--da-font-mono);
+  letter-spacing: 0.04em;
+  overflow-wrap: anywhere;
+}
+
+.da-guesser-share {
+  flex: 1 1 auto;
+}
+
+@media (min-width: 640px) {
+  .da-guesser-share {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .da-guesser-share-input {
+    flex: 1 1 auto;
+  }
+}
+
+.da-guesser-room-players {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.da-guesser-room-player {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem 0.6rem;
+  padding: 0.45rem 0.6rem;
+  border: 1.5px solid var(--da-ln);
+  border-radius: 4px 8px 4px 8px;
+  background: var(--da-field);
+}
+
+.da-guesser-room-player-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+  color: var(--da-ink);
+  font: 700 13px/1.3 var(--da-font-text);
+  overflow-wrap: anywhere;
+}
+
+.da-guesser-ladder-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.da-guesser-ladder-row {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr) auto;
+  gap: 0.5rem;
+  align-items: center;
+  padding: 0.45rem 0.6rem;
+  border: 1.5px solid var(--da-ln);
+  border-radius: 4px 8px 4px 8px;
+  background: var(--da-field);
+}
+
+.da-guesser-ladder-rank {
+  display: inline-grid;
+  place-items: center;
+  min-height: 1.6rem;
+  border: 1.5px solid var(--da-ln);
+  border-radius: 4px 6px 4px 6px;
+  color: var(--da-acc-ink);
+  font: 700 12px/1 var(--da-font-mono);
+}
+
+.da-guesser-ladder-pseudo {
+  min-width: 0;
+  color: var(--da-ink);
+  font: 600 13px/1.3 var(--da-font-text);
+  overflow-wrap: anywhere;
+}
+
+.da-guesser-ladder-score {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: var(--da-ink);
+  font: 700 12px/1.3 var(--da-font-mono);
+  white-space: nowrap;
+}
+
+.da-guesser-ladder-me {
+  margin: 0;
+  padding: 0.5rem 0.6rem;
+  border: 1.5px solid var(--da-acc2);
+  border-radius: 4px 8px 4px 8px;
+  background: color-mix(in srgb, var(--da-acc) 10%, var(--da-card));
+  color: var(--da-ink);
+  font: 600 12px/1.5 var(--da-font-text);
+  overflow-wrap: anywhere;
+}
+
+.da-guesser-ladder-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
 }

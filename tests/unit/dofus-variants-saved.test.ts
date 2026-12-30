@@ -19,6 +19,7 @@ import {
     SAVED_VARIANT_MAX_SLOTS,
 } from "@/lib/dofus-variant-utils";
 import type { DofusbookItem } from "@/lib/dofusbook-utils";
+import { readPreviewSources } from "./preview-sources";
 
 const ROOT = process.cwd();
 const read = (rel: string) => readFileSync(path.join(ROOT, rel), "utf8");
@@ -124,7 +125,7 @@ describe("icône d'un objet variante", () => {
 });
 
 function previewSource(): string {
-    return read("src/components/dofus/dofusbook-preview.tsx");
+    return readPreviewSources();
 }
 
 function selfSource(): string {
@@ -133,7 +134,7 @@ function selfSource(): string {
 
 describe("chaîne serveur → galerie (verrous de source)", () => {
     const actions = read("src/server/actions/gallery-actions.ts");
-    const preview = read("src/components/dofus/dofusbook-preview.tsx");
+    const preview = readPreviewSources();
     const gallery = read("src/app/dashboard/[guildId]/galerie-stuff/gallery-client.tsx");
     const buildCard = read("src/app/dashboard/[guildId]/galerie-stuff/gallery-build-card.tsx");
 

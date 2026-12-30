@@ -4,7 +4,7 @@ import npcs from "../../prisma/seed-data/npcs/npcs-client.json";
 
 /**
  * Garde du référentiel PNJ siphonné du client (`scripts/siphon-npcs-client.py`).
- * Le JSON est la source de `searchNpcsLocal` : une extraction dégradée
+ * Le JSON est le repli statique de l'annuaire PNJ (`npc-catalog`) : une extraction dégradée
  * (noms illisibles, trous) ne doit jamais être committée.
  */
 describe("npcs-client — référentiel siphonné du client", () => {

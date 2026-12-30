@@ -16,6 +16,7 @@ import { createDofusPresence } from "./dofus-presence";
 import { createRaidLivePresence } from "./raid-live";
 import { assertWsAuthPolicy } from "../../lib/ws-auth-policy";
 import { createGuildRevocation } from "./guild-revocation";
+import { readPublicGuestCookieFromHeader } from "../../lib/public-guesser-guest";
 
 // Fallback if logger is not correctly initialized
 const logger = AppLogger || console;
@@ -185,40 +186,55 @@ io.use(async (socket, next) => {
     const { success } = await rateLimit(`ws-connect:${ip}`, 10, 60000);
 
     if (!success) {
-        logger.warn(`[WS] 🛑 Rate limit atteint pour la connexion (IP: ${ip})`);
+        logger.warn("[WS] 🛑 Rate limit atteint pour la connexion");
         return next(new Error("Rate limit exceeded. Please wait a minute."));
     }
     next();
 });
 
-// 🔐 (F-08) AUTH MIDDLEWARE — decode session cookie, attach identity to socket.data
+// 🔐 (F-08) AUTH MIDDLEWARE — decode session cookie, attach identity to socket.data.
+// Un invité public (cookie signé `sigilos_guesser_guest`, sans session) est accepté
+// uniquement avec `socket.data.guest` ; il n'obtient jamais `socket.data.userId`,
+// donc aucun accès guilde ni écriture ladder de guilde n'est possible.
 if (WS_AUTH_ENABLED) {
     io.use(async (socket, next) => {
         try {
-            if (!AUTH_SECRET) {
-                return next(new Error("AUTH_SECRET not configured"));
+            let authenticated = false;
+            const cookieHeader = socket.handshake.headers.cookie || "";
+
+            if (AUTH_SECRET && cookieHeader) {
+                try {
+                    // Reuse Auth.js getToken with the request-shaped object so it can read
+                    // the cookie itself; pass raw=false to get the decoded payload.
+                    const token = await getToken({
+                        req: {
+                            headers: { cookie: cookieHeader },
+                        },
+                        secret: AUTH_SECRET,
+                        secureCookie: isProd,
+                        cookieName: SESSION_COOKIE,
+                    });
+                    if (token && token.sub) {
+                        socket.data.userId = token.sub as string;
+                        socket.data.discordId = (token as any).discordId as string | undefined;
+                        authenticated = true;
+                    }
+                } catch {
+                    // Jeton de session invalide : on retente l'identité invité ci-dessous.
+                }
             }
-            // The client already sends the HttpOnly session cookie automatically
-            // (withCredentials on all Socket.IO clients — step 1 already done).
 
-            // Reuse Auth.js getToken with the request-shaped object so it can read
-            // the cookie itself; pass raw=false to get the decoded payload.
-            const token = await getToken({
-                req: {
-                    headers: {
-                        cookie: socket.handshake.headers.cookie || "",
-                    },
-                },
-                secret: AUTH_SECRET,
-                secureCookie: isProd,
-                cookieName: SESSION_COOKIE,
-            });
+            // Le cookie invité est toujours lu (même avec une session) : il n'ouvre
+            // que le scope public et ne transmet jamais l'identité de guilde réelle.
+            const guest = readPublicGuestCookieFromHeader(cookieHeader);
+            if (guest) {
+                socket.data.guest = { guestId: guest.guestId, pseudo: guest.pseudo };
+                authenticated = true;
+            }
 
-            if (!token || !token.sub) {
+            if (!authenticated) {
                 return next(new Error("Unauthorized"));
             }
-            socket.data.userId = token.sub as string;
-            socket.data.discordId = (token as any).discordId as string | undefined;
             next();
         } catch (err: any) {
             logger.warn("[WS] 🔐 Auth failed:", err?.message);
@@ -368,21 +384,18 @@ io.on("connection", (socket: Socket) => {
     let guildId = socket.handshake.query.guildId as string;
     if (guildId === "undefined" || guildId === "null" || !guildId) guildId = "global";
 
+    const wsUserId = socket.data.userId as string | undefined;
+
     if (guildId && guildId !== "global") {
         // 🔐 (F-08) SECURITY: NEVER trust the client-raised guildId blindly.
         // Only join the guild room if the authenticated user provably belongs
-        // to it (ACTIVE profile). Fast-path handshake sync stays but restricted.
-        const userId = socket.data.userId as string | undefined;
-
-        if (WS_AUTH_ENABLED && !userId) {
-            // Shouldn't happen (auth middleware precedes connection), but fail-closed.
-            logger.warn(`[WS] 🛑 Connexion ${socket.id} sans identité — join guilde refusé.`);
-            return;
-        }
-
-        if (WS_AUTH_ENABLED) {
+        // to it (ACTIVE profile). Un invité public (sans userId) est refusé pour
+        // toute room de guilde, mais la connexion reste ouverte au scope public.
+        if (!wsUserId) {
+            logger.debug("[WS] Connexion sans session : salon guilde refusé (scope public uniquement).");
+        } else if (WS_AUTH_ENABLED) {
             // Server-side membership check (async, then join if allowed)
-            isMemberOfGuild(userId!, guildId).then((allowed) => {
+            isMemberOfGuild(wsUserId, guildId).then((allowed) => {
                 if (!allowed) {
                     logger.warn(`[WS] 🛑 ${socket.id} refusé pour la guilde ${guildId} (non membre)`);
                     socket.emit("error", "forbidden");
@@ -395,12 +408,11 @@ io.on("connection", (socket: Socket) => {
             socket.join(`guild:${guildId}`);
             logger.info(`[WS] 🏢 Client ${socket.id} a rejoint le salon guilde: ${guildId}`);
         }
-    } else {
+    } else if (wsUserId) {
         socket.join("guild:global");
     }
 
     // R4 — Rejoindre la room utilisateur (pour diffusions ciblées god:revoked).
-    const wsUserId = socket.data.userId as string | undefined;
     if (wsUserId) {
         socket.join(`user:${wsUserId}`);
     }

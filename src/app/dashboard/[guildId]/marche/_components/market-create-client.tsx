@@ -1999,15 +1999,15 @@ function SelectedItem({ item, onClear }: { item: GameItemSearchResult; onClear: 
  *      bonus définitif qui **empêche les futures forgemagies** ⇒ over/exo
  *      désactivés dans l'éditeur (et garde serveur S8.11) ;
  *   2. **Élément de frappe** (ARMES) + **potion** de forgemagie (`typeId 26`,
- *      paliers 50 / 65 / 80 %) ;
+ *      paliers 10 / 100 % depuis la 3.8) ;
  *   3. **Arme de chasse** (ARMES, exception FM du référentiel).
  *
  *  Data-driven (D41) : les listes viennent de `getSmithmagicReferential`
  * (table `GameItem`, **aucun nouvel appel réseau**).
  *  **Fail-soft** : référentiel absent ou `degraded: true` ⇒ le bloc se masque,
  * l'écran de création n'est jamais cassé.
- *  Chaque entrée porte son **icône officielle** ; les potions du palier 65 %
- * (non siphonnées) retombent sur l'icône de l'**élément** — jamais d'image cassée.
+ *  Chaque entrée porte son **icône officielle** ; une potion non siphonnée
+ * retombe sur l'icône de l'**élément** — jamais d'image cassée.
  */
 function ForgeBlock({
     item,

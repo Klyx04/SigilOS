@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { CalendarDays, Eye, EyeOff, Users } from "lucide-react";
 import { GameIcon } from "@/components/shared/game-icon";
-import { formatDofusLevel } from "@/lib/dofus-level";
 import { getClass } from "@/lib/dofus-assets";
 import { ALL_DOFUS_SERVER_ENTRIES, resolveDofusServerName } from "@/lib/presentation-constants";
 import { VISITOR_ONBOARDING_TOUR_STORAGE_KEY } from "@/lib/public-tour";
@@ -63,19 +62,12 @@ export default async function GeneralPage() {
 
     const achievementsDone = dungeonRows.length;
     const bountiesDone = bountyRows.length;
-    const levelLabel =
-        profile.dofusLevel == null ? "—" : formatDofusLevel(profile.dofusLevel);
-    const pointsLabel =
-        profile.successPoints == null
-            ? "—"
-            : new Intl.NumberFormat("fr-FR").format(profile.successPoints);
     const updatedLabel = new Intl.DateTimeFormat("fr-FR", { dateStyle: "long" }).format(
         profile.updatedAt
     );
 
+    // Seulement des compteurs **déclarés** : le ladder Ankama n'alimente plus l'espace public.
     const stats = [
-        { label: "Niveau Dofus", value: levelLabel },
-        { label: "Points de succès", value: pointsLabel },
         { label: "Succès cochés", value: achievementsDone },
         { label: "Avis faits", value: bountiesDone },
     ];
@@ -147,7 +139,7 @@ export default async function GeneralPage() {
                     </div>
                 </div>
 
-                <dl className="grid grid-cols-2 gap-3 border-t border-border p-5 sm:grid-cols-4 sm:p-6">
+                <dl className="grid grid-cols-2 gap-3 border-t border-border p-5 sm:p-6">
                     {stats.map((stat) => (
                         <div
                             key={stat.label}

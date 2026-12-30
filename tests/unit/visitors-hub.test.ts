@@ -43,16 +43,23 @@ const MEMBERS: SharedSuccesMember[] = [
 ];
 
 describe("Recherche du hub — bornée, jamais bloquante", () => {
-    it("retombe sur les profils quand la vue est absente ou inconnue", () => {
+    it("retombe sur les profils quand la vue est absente, inconnue ou supprimée", () => {
         expect(parseVisitorsHubSearch(undefined)).toEqual({
             vue: "profils",
             donjon: null,
             bounty: null,
             q: "",
-            type: null,
             liste: null,
         });
         expect(parseVisitorsHubSearch({ vue: "wow" }).vue).toBe("profils");
+        // L'ancienne vue « echanges » retombe sur les profils, jamais une page blanche.
+        expect(parseVisitorsHubSearch({ vue: "echanges", type: "boss" })).toEqual({
+            vue: "profils",
+            donjon: null,
+            bounty: null,
+            q: "",
+            liste: null,
+        });
     });
 
     it("ne garde le donjon et la recherche que dans la vue succès", () => {
@@ -61,7 +68,6 @@ describe("Recherche du hub — bornée, jamais bloquante", () => {
             donjon: null,
             bounty: null,
             q: "",
-            type: null,
             liste: null,
         });
         expect(
@@ -71,12 +77,8 @@ describe("Recherche du hub — bornée, jamais bloquante", () => {
             donjon: "tournesol-affame",
             bounty: null,
             q: "tour",
-            type: null,
             liste: "donjons",
         });
-        expect(
-            parseVisitorsHubSearch({ vue: "echanges", donjon: "tournesol-affame", q: "tour" })
-        ).toEqual({ vue: "echanges", donjon: null, bounty: null, q: "", type: null, liste: null });
     });
 
     it("lit l'avis sélectionné dans la vue succès, et rien ailleurs", () => {
@@ -87,11 +89,9 @@ describe("Recherche du hub — bornée, jamais bloquante", () => {
             donjon: null,
             bounty: "ronce-123",
             q: "ronce",
-            type: null,
             liste: "avis",
         });
         expect(parseVisitorsHubSearch({ vue: "succes", avis: "../../etc" }).bounty).toBeNull();
-        expect(parseVisitorsHubSearch({ vue: "echanges", avis: "ronce-123" }).bounty).toBeNull();
     });
 
     it("un ancien lien avec donjon ET avis garde l'avis, jamais les deux détails", () => {
@@ -109,13 +109,9 @@ describe("Recherche du hub — bornée, jamais bloquante", () => {
         ).toBe("donjons");
     });
 
-    it("ne garde le filtre de type que dans la vue échanges", () => {
-        expect(parseVisitorsHubSearch({ vue: "echanges", type: "boss" }).type).toBe("boss");
-        expect(parseVisitorsHubSearch({ vue: "echanges", type: "archimonstre" }).type).toBe(
-            "archimonstre"
-        );
-        expect(parseVisitorsHubSearch({ vue: "echanges", type: "wow" }).type).toBeNull();
-        expect(parseVisitorsHubSearch({ vue: "succes", type: "boss" }).type).toBeNull();
+    it("ignore l'ancien filtre de type de la vue échanges", () => {
+        expect(parseVisitorsHubSearch({ vue: "succes", type: "boss" })).not.toHaveProperty("type");
+        expect(parseVisitorsHubSearch({ vue: "echanges", type: "boss" }).vue).toBe("profils");
     });
 
     it("borne la recherche et refuse une clé de donjon invalide", () => {
@@ -136,13 +132,6 @@ describe("Recherche du hub — bornée, jamais bloquante", () => {
     it("fabrique des liens propres : la vue profils reste l'URL nue", () => {
         expect(buildVisitorsHubHref({ vue: "profils", q: "iop", donjon: "x" })).toBe("/visiteurs");
         expect(buildVisitorsHubHref({ vue: "succes" })).toBe("/visiteurs?vue=succes");
-        expect(buildVisitorsHubHref({ vue: "echanges" })).toBe("/visiteurs?vue=echanges");
-        expect(buildVisitorsHubHref({ vue: "echanges", type: "boss" })).toBe(
-            "/visiteurs?vue=echanges&type=boss"
-        );
-        expect(
-            buildVisitorsHubHref({ vue: "echanges", donjon: "x", q: "iop" })
-        ).toBe("/visiteurs?vue=echanges");
         expect(
             buildVisitorsHubHref({ vue: "succes", donjon: "tournesol-affame", q: "tour" })
         ).toBe("/visiteurs?vue=succes&donjon=tournesol-affame&q=tour");

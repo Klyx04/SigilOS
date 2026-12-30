@@ -9,8 +9,7 @@
  *    (`/game-data/hd_maps/{mapId}.webp`) — mesuré en base : **1 765 / 1 976** quêtes ;
  *  · le post, lui, ne stocke que `questId` (id DofusDB) + `questName`/`questUrl` : la carte est
  *    donc résolue **côté serveur**, en un seul lot, à partir de `questId` ;
- *  · `public/game-data/npcs/` est **VIDE** (0 fichier) : le portrait du PNJ donneur n'existe pas
- *    encore côté dépôt (DofusDB ne le sert pas non plus) — le nom seul est disponible, et
+ *  · le portrait du PNJ donneur est servi par `/api/assets-dofus/npcs/<id>` (repli nom si absent) ;
  *    seulement pour les entrées du guide (`DofusQuestEntry.npcName`), pas pour `GameQuest`.
  *
  * 🔒 Verrouillé ici :

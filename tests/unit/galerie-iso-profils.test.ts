@@ -6,11 +6,13 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
+import { readPreviewSources } from "./preview-sources";
+
 const ROOT = process.cwd();
 const read = (rel: string) => readFileSync(path.join(ROOT, rel), "utf8");
 
 describe("modale build — scroll unique (Build / Sorts / Équipement)", () => {
-    const preview = read("src/components/dofus/dofusbook-preview.tsx");
+    const preview = readPreviewSources();
     it("la modale est une colonne flex plafonnée avec un corps défilant", () => {
         expect(preview).toContain('"flex max-h-[96dvh] w-[96vw] max-w-[1600px] flex-col overflow-hidden');
         expect(preview).toContain("min-h-0 flex-1 flex-col gap-6 overflow-y-auto");

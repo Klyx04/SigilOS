@@ -27,6 +27,7 @@ import {
 import { MilestoneCelebrationBurst } from "@/components/dofus-quests/rush/MilestoneCelebration";
 import { DaThemeProvider } from "@/components/da/da-theme";
 import { DofusBossModal } from "@/components/dofus-quests/DofusBossModal";
+import { NpcBadge } from "@/components/dofus-quests/rush/NpcBadge";
 import { DofusEntryMembersModal } from "@/components/dofus-quests/DofusEntryMembersModal";
 import type {
     DofusFicheChain,
@@ -929,10 +930,12 @@ function FicheTreeRow({
                 <div className="da-card da-fiche-card da-fiche-npc-card">
                     <div className="da-fiche-row-head">
                         <div className="da-fiche-row-title min-w-0">
-                            {entry.iconUrl && (
+                            {entry.npcId ? (
+                                <NpcBadge npcId={entry.npcId} name={entry.name} size="md" bare />
+                            ) : entry.iconUrl ? (
                                 // eslint-disable-next-line @next/next/no-img-element
                                 <img src={entry.iconUrl} alt="" loading="lazy" className="da-fiche-quest-icon" />
-                            )}
+                            ) : null}
                             <div className="min-w-0">
                                 <span className="da-fiche-kicker">PNJ</span>
                                 <h3 className="da-qtitle">{entry.name}</h3>

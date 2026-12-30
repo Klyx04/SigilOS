@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
+import { readPreviewSources } from "./preview-sources";
 import { canonicalClassId, dofusbookCharacteristicRows, DOFUSBOOK_CHARACTERISTIC_CODES, dofusbookItemIconId, dofusbookItemIconUrl, DOFUSBOOK_ITEM_ICON_URL_VERSION, DOFUSBOOK_NON_STAT_CODES, DOFUSBOOK_STAT_LABELS, extractDofusbookBuildId, getClassName, isDofusbookBlockResponse, isDofusbookBuildUrl, isDofusbookNonStatCode, isDofusRoomBuildUrl, isUsableDofusbookRawPayload, processDofusbookRawData } from "@/lib/dofusbook-utils";
 
 // Matériau minimal d'un build Dofusbook (suffisant pour `processDofusbookRawData`).
@@ -312,7 +313,7 @@ describe("dofusbookItemIconId — icônes d'items (bug « mauvais items » galer
         });
 
         it("la carte de build écarte ces codes (plus seulement « sp »)", () => {
-            const source = readFileSync("src/components/dofus/dofusbook-preview.tsx", "utf8");
+            const source = readPreviewSources();
             expect(source).toContain("isDofusbookNonStatCode(fx.code)");
         });
 

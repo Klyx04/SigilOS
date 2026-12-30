@@ -1,11 +1,10 @@
 /**
  * Portrait d'un PNJ — règle **pure** (aucun IO, testée unitairement).
  *
- * Constat (client Beta 3.7.3.3, 07/10/2026) : DofusDB `/npcs` ne sert ni image
- * ni position, et le client n'a aucun PNG statique (les dialogues rendent le
- * modèle 3D en direct). Les portraits sont donc posés **par convention** en
- * fichiers statiques (`public/game-data/npcs/<npcId>.png`, rendus 3D siphonnés
- * en local) : présent ⇒ affiché, absent ⇒ repli nom seul (jamais d'image cassée).
+ * Le client ne contient aucun PNG de PNJ, mais chaque PNJ porte un `look` que le
+ * renderer Ankama transforme en portrait, généré hors ligne par l'outil privé et
+ * servi depuis le volume local `/api/assets-dofus/npcs/<id>` (pack F7). Présent
+ * ⇒ affiché, absent (404) ⇒ repli nom seul de `NpcBadge` (jamais d'image cassée).
  */
 
 export interface NpcRef {
@@ -15,11 +14,11 @@ export interface NpcRef {
     imageUrl: string | null;
 }
 
-/** Chemin du portrait siphonné — `null` si l'id n'est pas exploitable. */
+/** Chemin du portrait local — `null` si l'id n'est pas exploitable. */
 export function npcPortraitUrl(npcId: unknown): string | null {
     const id = Math.floor(Number(npcId));
     if (!Number.isSafeInteger(id) || id <= 0) return null;
-    return `/game-data/npcs/${id}.png`;
+    return `/api/assets-dofus/npcs/${id}`;
 }
 
 /**

@@ -519,12 +519,12 @@ Le bouton « Masquer vendues / expirées » garde le catalogue lisible : décoch
     <tbody>
         <tr><td><strong>Équipements</strong></td><td>Coiffe, cape, ceinture, amulette, anneau, bouclier, armes (outils, pioches, faux et armes magiques inclus), bottes, familier / montilier / dragodinde / muldo / volkorne, compagnon, Dofus / Trophée / Prysmaradite, équipement de percepteur.</td><td>Oui pour la plupart — voir l'encadré ci-dessous.</td></tr>
         <tr><td><strong>Cosmétique</strong></td><td>Apparats, costumes, épaulières, ailes.</td><td>Non — vente brute.</td></tr>
-        <tr><td><strong>Ressources / Autres</strong></td><td>Tout le reste : ressources, consommables, runes, ingrédients, certificats…</td><td>Non — mais le <strong>lot à quantité libre</strong> est disponible (ex. ×1 à ×500).</td></tr>
+        <tr><td><strong>Ressources / Autres</strong></td><td>Tout le reste : ressources, consommables, runes, <strong>éclats, gemmes et orbes de forgemagie</strong>, ingrédients, certificats…</td><td>Non — mais le <strong>lot à quantité libre</strong> est disponible (ex. ×1 à ×500).</td></tr>
     </tbody>
 </table>
 <div class="callout callout-important">
 <strong>Objets vendus brut</strong>
-Les <strong>compagnons</strong>, <strong>Dofus</strong>, <strong>Trophées</strong>, <strong>Prysmaradites</strong>, l'<strong>équipement de percepteur</strong> et tout le <strong>cosmétique</strong> se vendent tels quels : SigilOS masque l'éditeur de jet et le bloc Forge, et le serveur refuse toute déclaration de statistique ou de forgemagie sur ces objets. Les <strong>familiers</strong> et <strong>montiliers</strong> gardent leurs statistiques modifiables (ils peuvent être <strong>légendaires</strong>) ; les <strong>dragodindes</strong>, <strong>muldos</strong> et <strong>volkornes</strong> aussi, mais sans mention « légendaire ».
+Les <strong>compagnons</strong>, <strong>Dofus</strong>, <strong>Trophées</strong>, <strong>Prysmaradites</strong>, l'<strong>équipement de percepteur</strong>, tout le <strong>cosmétique</strong> et les <strong>consommables de forgemagie</strong> (éclats, gemmes, orbes, runes, potions) se vendent tels quels : SigilOS masque l'éditeur de jet et le bloc Forge, et le serveur refuse toute déclaration de statistique ou de forgemagie sur ces objets. Les <strong>familiers</strong> et <strong>montiliers</strong> gardent leurs statistiques modifiables (ils peuvent être <strong>légendaires</strong>) ; les <strong>dragodindes</strong>, <strong>muldos</strong> et <strong>volkornes</strong> aussi, mais sans mention « légendaire ».
 </div>
 <p>La création se fait en <strong>4 étapes</strong> :</p>
 <ol class="steps">
@@ -543,7 +543,7 @@ Les <strong>compagnons</strong>, <strong>Dofus</strong>, <strong>Trophées</stro
 <table>
     <thead><tr><th>Déclaration</th><th>Effet</th></tr></thead>
     <tbody>
-        <tr><td><strong>Rune de Transcendance</strong></td><td>L'objet est transcendant : plus aucune forgemagie future n'est possible. Cette déclaration <strong>exclut tout over et tout exo</strong> (c'est le seul refus du module).</td></tr>
+        <tr><td><strong>Rune de Transcendance</strong></td><td>L'objet est transcendant : plus aucune forgemagie future n'est possible. Cette déclaration <strong>exclut tout over et tout exo</strong> (c'est le seul refus du module). Un <strong>orbe régénérant</strong> réinitialise l'objet, Transcendance comprise : la rune est perdue.</td></tr>
         <tr><td><strong>Élément de frappe + potion</strong></td><td>Réservé aux <strong>armes</strong> : élément (Feu, Eau, Terre, Air) et palier de potion. Le palier est borné aux valeurs de jeu réellement siphonnées.</td></tr>
         <tr><td><strong>Arme de chasse</strong></td><td>Réservé aux <strong>armes</strong> : libellé déclaré de l'arme de chasse.</td></tr>
         <tr><td><strong>Troc accepté / Kamas uniquement</strong></td><td>Ce que tu choisis apparaît noir sur blanc dans l'annonce : une annonce « kamas uniquement » refuse explicitement une offre sans kamas, au dépôt comme en contre-offre.</td></tr>

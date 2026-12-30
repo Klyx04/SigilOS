@@ -7,9 +7,11 @@
  * réponse n'est présente dans le payload tant que la révélation n'est pas là.
  */
 
+import { randomUUID } from "node:crypto";
 import { Server, Socket } from "socket.io";
 import { logger } from "@/lib/logger";
 import { loadAtelierCatalog } from "./atelier-catalog";
+import { persistAtelierGameScores } from "./atelier-scores";
 import {
     ATELIER_DEFAULTS,
     ATELIER_LIMITS,
@@ -18,6 +20,7 @@ import {
     buildAtelierReveal,
     computeAtelierScore,
     createAtelierRound,
+    isRankedAtelierMatch,
     type AtelierCatalog,
     type AtelierPublicRound,
     type AtelierReveal,
@@ -94,6 +97,8 @@ export class RecipeRoom {
     private phaseEndsAt: number | null = null;
     private phaseTimeout: NodeJS.Timeout | null = null;
     private starting = false;
+    /** Identifiant opaque de la partie en cours (idempotence de la persistance). */
+    private currentGameId: string | null = null;
 
     constructor(private io: Server, config: { id: string; guildId: string; maxRounds?: number; timePerRound?: number }) {
         this.id = String(config.id);
@@ -309,6 +314,7 @@ export class RecipeRoom {
             this.totalRounds = rounds.length;
             this.currentRound = 0;
             this.currentReveal = null;
+            this.currentGameId = randomUUID();
             this.players.forEach((player) => {
                 player.score = 0;
                 player.hasAnswered = false;
@@ -429,6 +435,7 @@ export class RecipeRoom {
     }
 
     private endGame(): void {
+        if (this.state === "FINISHED") return;
         this.clearPhaseTimeout();
         this.state = "FINISHED";
         this.phaseEndsAt = null;
@@ -442,6 +449,34 @@ export class RecipeRoom {
             leaderboard,
         });
         this.syncState();
+        // Après les émissions : une panne DB ne doit jamais empêcher la fin de partie.
+        this.persistRankedScores(leaderboard);
+    }
+
+    /**
+     * Persiste le classement uniquement pour une partie classée (≥ 2 humains) et
+     * une seule fois par partie (`currentGameId` + contrainte unique en base).
+     */
+    private persistRankedScores(leaderboard: AtelierLeaderboardEntry[]): void {
+        const humanPlayers = this.players.filter((player) => Boolean(player.userId));
+        if (!isRankedAtelierMatch(humanPlayers.length)) return;
+        const gameId = this.currentGameId;
+        if (!gameId) return;
+        const players = leaderboard.map((entry) => ({
+            userId: entry.userId,
+            userName: entry.userName,
+            userAvatar: entry.userAvatar ?? null,
+            score: entry.score,
+        }));
+        void persistAtelierGameScores({
+            guildId: this.guildId,
+            gameId,
+            players,
+        }).catch((error) => {
+            logger.error(`[Atelier:${this.id}] Persistance du classement échouée`, {
+                error: error instanceof Error ? error.message : String(error),
+            });
+        });
     }
 
     public restart(requesterSocketId: string): void {
@@ -459,6 +494,7 @@ export class RecipeRoom {
         this.currentPublicRound = null;
         this.currentReveal = null;
         this.phaseEndsAt = null;
+        this.currentGameId = null;
         this.players = this.players.filter((player) => player.isConnected);
         this.players.forEach((player) => {
             player.score = 0;

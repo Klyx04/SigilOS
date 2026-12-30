@@ -134,34 +134,30 @@ describe("Espace visiteur — chaque action porte sa garde et son rate limit", (
 });
 
 /**
- * F13 / F14 / F15 (08/11/2026) — trois vérifications **bloquantes** demandées par le brief V2f.
+ * F13 / F14 / F15 (08/11/2026, révisé par le lot « profil public + nettoyage »).
  *
- * Ces verrous sont des verrous d'**ordre** : ce qui compte n'est pas qu'un helper soit appelé,
- * mais qu'il le soit **avant l'écriture**. Un `checkPseudoExistsOnLadder` déplacé après le
- * `create` passerait un test d'existence et laisserait pourtant créer un profil fantôme.
+ * Le ladder Ankama n'est plus interrogé par les actions publiques : le pseudo et les mules
+ * sont **déclarés**, sans vérification bloquante. La preuve Metamob (/v1/me) reste en place.
  */
-describe("Espace visiteur — vérifications bloquantes avant écriture (F13/F14/F15)", () => {
+describe("Espace visiteur — écritures déclarées, Metamob prouvé (F13/F14/F15)", () => {
     const blocks = actionBlocks();
     const create = blocks.find((block) => block.name === "createPublicProfile")?.body ?? "";
+    const identity = blocks.find((block) => block.name === "updatePublicIdentity")?.body ?? "";
     const metamob = blocks.find((block) => block.name === "updatePublicMetamob")?.body ?? "";
     const mules = blocks.find((block) => block.name === "updatePublicMules")?.body ?? "";
 
-    it("F13 — la création interroge le ladder avant d'écrire le profil", () => {
-        const check = create.indexOf("checkPseudoExistsOnLadder(");
-        const write = create.indexOf("db.publicProfile.create");
-        expect(check).toBeGreaterThan(-1);
-        expect(write).toBeGreaterThan(check);
-        expect(create).toMatch(/isLadderManualFallbackEnabled\(\)/);
+    it("F13 — la création écrit le profil sans interroger le ladder", () => {
+        expect(create).not.toContain("checkPseudoExistsOnLadder");
+        expect(create).not.toContain("fetchLadderSnapshot");
+        expect(create).not.toContain("isLadderManualFallbackEnabled");
+        expect(create.indexOf("db.publicProfile.create")).toBeGreaterThan(-1);
     });
 
-    it("F13 — l'édition de l'identité vérifie aussi, et seulement si pseudo ou serveur change", () => {
-        const identity = blocks.find((block) => block.name === "updatePublicIdentity")?.body ?? "";
-        const check = identity.indexOf("checkPseudoExistsOnLadder(");
-        const write = identity.indexOf("db.publicProfile.update");
-        expect(check).toBeGreaterThan(-1);
-        expect(write).toBeGreaterThan(check);
-        // La condition évite d'appeler le worker pour un simple changement de classe ou de guilde.
-        expect(identity).toMatch(/pseudoChanged \|\| serverChanged/);
+    it("F13 — l'édition de l'identité n'appelle plus le ladder", () => {
+        expect(identity).not.toContain("checkPseudoExistsOnLadder");
+        expect(identity).not.toContain("fetchLadderSnapshot");
+        expect(identity).toMatch(/pseudoDofus: parsed\.data\.pseudoDofus/);
+        expect(identity.indexOf("db.publicProfile.update")).toBeGreaterThan(-1);
     });
 
     it("F14 — la clé Metamob est prouvée par /v1/me avant d'être écrite", () => {
@@ -191,14 +187,10 @@ describe("Espace visiteur — vérifications bloquantes avant écriture (F13/F14
         expect(metamob).toMatch(/if \(key\.length === 0\) \{\s*data\.metamobApiKey = null;/);
     });
 
-    it("F15 — seules les mules nouvelles passent au ladder, sur le serveur du profil", () => {
-        expect(mules).toMatch(/checkPseudoExistsOnLadder\(/);
-        expect(mules).toMatch(/!known\.has\(mule\.pseudo\.toLowerCase\(\)\)/);
-        expect(mules).toMatch(/account\.profile\.dofusServerId/);
-        // Le bloc de vérification précède l'écriture des mules.
-        expect(mules.indexOf("checkPseudoExistsOnLadder(")).toBeLessThan(
-            mules.indexOf("data: { altPseudos: mules }")
-        );
+    it("F15 — les mules sont écrites telles quelles, sans passage au ladder", () => {
+        expect(mules).not.toContain("checkPseudoExistsOnLadder");
+        expect(mules).not.toContain("isLadderManualFallbackEnabled");
+        expect(mules).toMatch(/data: \{ altPseudos: mules \}/);
     });
 });
 
@@ -277,20 +269,19 @@ describe("Quête Ocre du visiteur — lecture et patch", () => {
 
 
 /**
- * Chantier 2 (11/11/2026) — la vue « Échanges » met en cache la quête et les matches par
- * lecteur. Une clé ou un pseudo qui change doit invalider ces deux entrées, sinon l'ancien
- * compte reste visible jusqu'à 10 min.
+ * Chantier 2 (11/11/2026, retiré par le lot « profil public + nettoyage ») — la vue
+ * « Échanges » a disparu avec son cache. L'écriture Metamob ne doit plus importer ni
+ * invalider les anciennes clés de trades.
  */
-describe("Metamob — le cache des échanges suit l'écriture", () => {
-    it("invalide quête et matches après l'écriture, avant le retour", () => {
+describe("Metamob — plus de cache d'échanges à invalider", () => {
+    it("l'écriture Metamob reste simple, sans référence aux trades", () => {
         const blocks = actionBlocks();
         const metamob = blocks.find((block) => block.name === "updatePublicMetamob")?.body ?? "";
-        const write = metamob.indexOf("db.publicProfile.update");
-        const invalidate = metamob.indexOf("publicTradesMatchesCacheKey(");
-        expect(write).toBeGreaterThan(-1);
-        expect(invalidate).toBeGreaterThan(write);
-        expect(metamob).toMatch(/publicTradesQuestCacheKey\(/);
-        expect(metamob).toMatch(/invalidateCache\(/);
+        expect(metamob.indexOf("db.publicProfile.update")).toBeGreaterThan(-1);
+        expect(metamob).not.toContain("publicTradesMatchesCacheKey");
+        expect(metamob).not.toContain("publicTradesQuestCacheKey");
+        expect(ACTIONS).not.toContain("@/lib/public-trades");
+        expect(ACTIONS).not.toContain("invalidateCache");
     });
 });
 

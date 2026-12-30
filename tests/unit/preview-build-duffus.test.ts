@@ -1,7 +1,7 @@
 /**
  * Preview build — onglet « Build » compact et hiérarchisé façon Duffus.
  *
- * Garde de **source** (l'onglet vit dans `dofusbook-preview.tsx`) : elle verrouille
+ * Garde de **source** (l'onglet vit dans `src/components/dofus/preview/`) : elle verrouille
  * les ajouts d'habillage (Forgemagie globale, tuiles de résistances, panoplies
  * compactes, tableau dense) et l'absence de motifs hors DA dans la zone touchée.
  * Aucune règle métier n'est testée ici : la logique (variantes, dracorunes, sorts,
@@ -10,28 +10,35 @@
 
 import { describe, expect, it } from "vitest";
 import { existsSync, readFileSync } from "node:fs";
+import { readPreviewSources } from "./preview-sources";
 
-const PREVIEW = "src/components/dofus/dofusbook-preview.tsx";
-const source = readFileSync(PREVIEW, "utf8");
+const PREVIEW_DIR = "src/components/dofus/preview";
+const previewFile = (name: string) => readFileSync(`${PREVIEW_DIR}/${name}`, "utf8");
+/** Toute la preview découpée (orchestrateur + sous-composants). */
+const source = readPreviewSources();
 const codeOnly = (value: string) =>
     value.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/[^\n]*/g, "$1");
 
-function between(startNeedle: string, endNeedle: string): string {
-    const start = source.indexOf(startNeedle);
-    const end = source.indexOf(endNeedle, start + startNeedle.length);
+function between(text: string, file: string, startNeedle: string, endNeedle: string): string {
+    const start = text.indexOf(startNeedle);
+    const end = text.indexOf(endNeedle, start + startNeedle.length);
     if (start < 0 || end <= start) {
-        throw new Error(`Bornes introuvables dans ${PREVIEW} : « ${startNeedle} » … « ${endNeedle} »`);
+        throw new Error(`Bornes introuvables dans ${file} : « ${startNeedle} » … « ${endNeedle} »`);
     }
-    return source.slice(start, end);
+    return text.slice(start, end);
 }
 
-/** Onglet Build uniquement : du rendu `build` jusqu'au rendu de l'onglet `arme`. */
-const BUILD_ZONE = between('activeTab === "build" && data ?', ') : activeTab === "arme" ?');
+/** Onglet Build uniquement : les sous-composants qui composent le rendu de l'onglet. */
+const BUILD_FILES = ["build-tab.tsx", "build-stats-panel.tsx", "paperdoll.tsx", "set-bonuses.tsx", "forge-panel.tsx"];
+const BUILD_ZONE = BUILD_FILES.map(previewFile).join("\n");
 const BUILD_CODE = codeOnly(BUILD_ZONE);
 /** Slot d'équipement rendu dans l'onglet Build (pastilles rune, variante). */
-const GEAR_SLOT = codeOnly(between("function GearSlotItem(", "export const DofusbookPreview"));
+const PAPERDOLL = previewFile("paperdoll.tsx");
+const GEAR_SLOT = codeOnly(
+    between(PAPERDOLL, "paperdoll.tsx", "function GearSlotItem(", "export function BuildPaperdoll("),
+);
 /** Pastilles de runes sur les emplacements (rendues dans l'onglet Build). */
-const FM_BADGES = codeOnly(between("function FmBadges(", "function ItemDetailModal("));
+const FM_BADGES = codeOnly(previewFile("fm-badges.tsx"));
 
 const FORBIDDEN: Array<[string, RegExp]> = [
     ["palette en dur", /\b(?:bg|text|border|from|to|via|ring|shadow|divide|fill|stroke|outline)-(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\d{2,3}\b/],

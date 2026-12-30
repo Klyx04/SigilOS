@@ -19,11 +19,11 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describeSavedVariants } from "@/lib/dofus-variant-utils";
 import type { DofusbookItem } from "@/lib/dofusbook-utils";
+import { readPreviewSources } from "./preview-sources";
 
 const ROOT = process.cwd();
 const read = (rel: string) => readFileSync(path.join(ROOT, rel), "utf8");
-
-const PREVIEW = "src/components/dofus/dofusbook-preview.tsx";
+const readPreview = () => readPreviewSources();
 const GALLERY = "src/app/dashboard/[guildId]/galerie-stuff/gallery-client.tsx";
 const BUILDS_CARD = "src/components/profile/builds-card.tsx";
 
@@ -76,7 +76,7 @@ describe("describeSavedVariants — récapitulatif affichable", () => {
 });
 
 describe("miniature — la variante s'affiche au clic", () => {
-    const preview = read(PREVIEW);
+    const preview = readPreview();
 
     it("la grille d'icônes lit les objets de la variante quand la bascule est active", () => {
         expect(preview).toContain("const cardItems = variantShown && effectiveData ? effectiveData.items : data?.items;");
@@ -121,7 +121,7 @@ describe("galerie — variante visible au clic", () => {
 });
 
 describe("lecture seule — on ne modifie pas la variante d'un autre membre", () => {
-    const preview = read(PREVIEW);
+    const preview = readPreview();
 
     it("l'éditeur de slot et sa modale sont réservés à l'auteur", () => {
         expect(preview).toContain("onOpenVariant={canPersistVariant ? setVariantModalSlot : undefined}");
@@ -141,7 +141,7 @@ describe("lecture seule — on ne modifie pas la variante d'un autre membre", ()
 });
 
 describe("déslop — actions de la variante et lien de partage", () => {
-    const preview = read(PREVIEW);
+    const preview = readPreview();
 
     it("un seul état lisible : plus de couple « Enregistré / Enregistrer »", () => {
         expect(preview).toContain('? "Publiée dans la galerie"');

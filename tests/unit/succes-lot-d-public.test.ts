@@ -31,15 +31,18 @@ describe("Public — bloc de navigation unique et DA", () => {
 });
 
 describe("Public — perf et filtres alignés", () => {
-  it("/boss ne monte plus des centaines de cartes d'images d'un coup", () => {
+  it("/boss ne monte plus des centaines de cartes : pagination réelle 48 par page et sprites lazy", () => {
+    // Lot A `/boss` V2 : la liste est paginée (48 cartes/page) au lieu d'un lot « Afficher plus ».
+    const catalogLib = read("src/lib/boss-catalog.ts");
+    expect(catalogLib).toContain("BOSS_CATALOG_PAGE_SIZE = 48");
+    expect(catalogLib).toContain("paginateBossCatalog");
     const catalog = read("src/app/boss/_components/PublicBossCatalogClient.tsx");
-    expect(catalog).toContain("VISIBLE_CARDS_BATCH = 36");
-    expect(catalog).toContain("filteredBosses.slice(0, visibleCount)");
-    expect(catalog).toContain("visibleBosses.map((boss) => {");
-    expect(catalog).toContain("setVisibleCount((count) => count + VISIBLE_CARDS_BATCH)");
-    // Contrats existants préservés (recherche serveur + famille).
-    expect(catalog).toContain("searchNormalMonsters(search, MONSTER_LIST_LIMIT, monsterFamilyId)");
-    expect(catalog).toContain("<MonsterFamilyFilter");
+    expect(catalog).toContain("paginateBossCatalog(filteredBosses, params.page)");
+    expect(catalog).toContain("pagination.items.map((boss) => {");
+    expect(catalog).toContain('loading="lazy"');
+    // Les monstres normaux ne sont plus chargés depuis `/boss` (périmètre Boss & Donjons).
+    expect(catalog).not.toContain("searchNormalMonsters");
+    expect(catalog).not.toContain("<MonsterFamilyFilter");
   });
 
   it("/bestiaire charge les sprites à l'approche du viewport et filtre par niveau", () => {

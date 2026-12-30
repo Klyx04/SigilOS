@@ -15,7 +15,7 @@ import { VisitorSection } from "./visitor-section";
 
 /**
  * Écran de **création** du profil public : le serveur est obligatoire (`dofusServerId` est
- * NOT NULL en base — c'est la clé du ladder Ankama et le filtre de l'annuaire).
+ * NOT NULL en base — c'est le filtre par défaut de l'annuaire).
  *
  * Première arrivée : l'écran **accueille** (ce que l'espace apporte, étape 1/2)
  * au lieu de poser un formulaire nu. Deux ancres `data-tour` portent la visite de

@@ -95,7 +95,7 @@ const GUIDE_REGISTRY: readonly GuideEntry[] = [
         slug: poidsRunesForgemagieDofusFr.slug,
         category: { fr: "Forgemagie", en: "Smithmagic" },
         coverImage: "/images/guides/fm/rune_ga_pa.png",
-        readingTime: "10 min",
+        readingTime: "13 min",
         badgeColor: "amber",
         fr: poidsRunesForgemagieDofusFr,
         en: poidsRunesForgemagieDofusEn,

@@ -77,17 +77,19 @@ describe("Snapshot ladder — un seul noyau, un seul mapping", () => {
         expect(code).toContain("return {}");
     });
 
-    it("le profil public écrit son classement sans toucher à la classe", () => {
+    it("le profil public n'écrit plus de classement (lot profil public + nettoyage)", () => {
         const code = stripComments(read(PUBLIC_ACTIONS));
-        expect(code).toContain("fetchLadderSnapshot(");
-        expect(code).toContain("lastLadderSync: snapshot.lastLadderUpdate");
+        expect(code).not.toContain("fetchLadderSnapshot(");
+        expect(code).not.toContain("lastLadderSync:");
+        expect(code).not.toContain("successPoints:");
         expect(code).not.toContain("classe: snapshot");
         expect(code).not.toContain("classe: ladderData");
     });
 
-    it("« Vérifier » son propre pseudo rafraîchit le classement, pas celui d'un autre", () => {
+    it("aucune action publique ne relit ni ne rafraîchit le ladder", () => {
         const code = stripComments(read(PUBLIC_ACTIONS));
-        expect(code).toContain("profile.pseudoDofus.toLowerCase() === parsed.data.pseudo.toLowerCase()");
-        expect(code).toContain("profile.dofusServerId === parsed.data.dofusServerId");
+        expect(code).not.toContain("verifyPublicPseudo");
+        expect(code).not.toContain("checkPseudoExistsOnLadder");
+        expect(code).not.toContain("isLadderManualFallbackEnabled");
     });
 });

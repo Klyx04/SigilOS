@@ -6,6 +6,7 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { cellToScreen } from "@/lib/dofus-grid";
+import { readPreviewSources } from "./preview-sources";
 
 /** Retire les commentaires : on verrouille le code, pas la prose. */
 const codeOf = (p: string) =>
@@ -14,7 +15,10 @@ const codeOf = (p: string) =>
         .replace(/(^|[^:])\/\/[^\n]*/g, "$1");
 
 const GRID = codeOf("src/components/succes/SpellRangeGrid.tsx");
-const PREVIEW = codeOf("src/components/dofus/dofusbook-preview.tsx");
+// Union orchestrateur + sous-composants du découpage : même fiche stuff.
+const PREVIEW = readPreviewSources()
+    .replace(/\/\*[\s\S]*?\*\//g, "")
+    .replace(/(^|[^:])\/\/[^\n]*/g, "$1");
 const FR = codeOf("src/lib/i18n/locales/fr.ts");
 const EN = codeOf("src/lib/i18n/locales/en.ts");
 

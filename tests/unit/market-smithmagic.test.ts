@@ -19,6 +19,7 @@ import {
     resolveElementPotions,
     resolveStrikeElement,
 } from "@/lib/market/smithmagic";
+import { FM_TRANSCENDENCE_PALIERS, fmTranscendenceFamily } from "@/lib/market/fm-effects";
 
 /**
  * Module « Marché » — forge réelle S8.1 (décisions D40/D41).
@@ -35,6 +36,7 @@ describe("smithmagic — référentiel de forge réelle (S8.1)", () => {
         expect(SMITHMAGIC_TRANSCENDENCE_TYPE_ID).toBe(211);
         expect(SMITHMAGIC_ELEMENT_POTION_TYPE_ID).toBe(26);
         expect([...SMITHMAGIC_PALIERS]).toEqual(["Ta", "PaTa", "RaTa"]);
+        expect(SMITHMAGIC_PALIERS).toBe(FM_TRANSCENDENCE_PALIERS);
         expect([...SMITHMAGIC_POTION_TIERS]).toEqual([10, 100]);
         expect(TRANSCENDENCE_LABEL).toBe("Empêche les futures forgemagies");
     });
@@ -70,6 +72,33 @@ describe("smithmagic — référentiel de forge réelle (S8.1)", () => {
         expect(RUNE_CODE_LABELS["re per di"]).toBe("Résistance Distance (%)");
         expect(RUNE_CODE_LABELS.pod).toBe("Pods");
         expect(RUNE_CODE_LABELS.vi).toBe("Vitalité");
+        // Chaque libellé de rune de Transcendance entre dans une famille de seuils
+        // (aucun trou : le référentiel des 36 codes est réellement exploitable).
+        for (const [code, label] of Object.entries(RUNE_CODE_LABELS)) {
+            expect(fmTranscendenceFamily(label), `famille manquante pour ${code} (${label})`).not.toBeNull();
+        }
+    });
+
+    it("résout des noms réels de runes de Transcendance des 3 paliers mesurés en base", () => {
+        const examples = [
+            "Rune Ta Age",
+            "Rune Pata Ré Per Di",
+            "Rune Rata Do Per Mé",
+            "Rune Ta Ré Pou",
+            "Rune Pata Ret Pme",
+            "Rune Rata Do Neutre",
+        ];
+        for (const name of examples) {
+            expect(parseTranscendenceRune({ ankamaId: 1, name, nativeEffects: [{ from: 1, effectId: 1 }] })).not.toBeNull();
+        }
+        expect(parseTranscendenceRuneName("Rune Rata Ré Per Di")).toEqual({
+            palier: "RaTa",
+            code: "re per di",
+        });
+        expect(parseTranscendenceRuneName("Rune Ta Do Per Mé")).toEqual({
+            palier: "Ta",
+            code: "do per me",
+        });
     });
 
 

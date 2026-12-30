@@ -21,68 +21,12 @@
  */
 
 import { isPlaceholderStatLabel } from "./effects";
+import { FM_EFFECT_UNIT_WEIGHTS, type FmEffectKey } from "./fm-weights";
+
+export type { FmEffectKey } from "./fm-weights";
 
 /** Plafond de densité **supplémentaire** ajoutable à un objet (règle FM). */
 export const FM_DENSITY_CAP = 101;
-
-/**
- * Clés techniques des lignes FM. Elles sont **stables** et servent de pont entre
- * le référentiel, l'éditeur de jet et l'affichage (jamais persistées telles
- * quelles : la base stocke `effectId` / `characteristic` DofusDB).
- */
-export type FmEffectKey =
-    | "actionPoints"
-    | "movementPoints"
-    | "range"
-    | "summons"
-    | "vitality"
-    | "strength"
-    | "intelligence"
-    | "chance"
-    | "agility"
-    | "wisdom"
-    | "power"
-    | "initiative"
-    | "pods"
-    | "prospecting"
-    | "criticalHits"
-    | "heals"
-    | "reflectDamage"
-    | "tackle"
-    | "dodge"
-    | "apReduction"
-    | "mpReduction"
-    | "apDodge"
-    | "mpDodge"
-    | "damage"
-    | "neutralDamage"
-    | "earthDamage"
-    | "fireDamage"
-    | "waterDamage"
-    | "airDamage"
-    | "criticalDamage"
-    | "pushbackDamage"
-    | "trapDamage"
-    | "weaponDamagePercent"
-    | "spellDamagePercent"
-    | "meleeDamagePercent"
-    | "rangedDamagePercent"
-    | "trapPower"
-    | "neutralResistance"
-    | "earthResistance"
-    | "fireResistance"
-    | "waterResistance"
-    | "airResistance"
-    | "criticalResistance"
-    | "pushbackResistance"
-    | "neutralResistancePercent"
-    | "earthResistancePercent"
-    | "fireResistancePercent"
-    | "waterResistancePercent"
-    | "airResistancePercent"
-    | "meleeResistancePercent"
-    | "rangedResistancePercent"
-    | "huntingWeapon";
 
 /**
  * Définition d'une ligne forgeable.
@@ -119,7 +63,7 @@ export const FM_EFFECTS: FmEffectDefinition[] = [
         label: "PA",
         shortLabel: "PA",
         rune: "Ga Pa",
-        unitWeight: 100,
+        unitWeight: FM_EFFECT_UNIT_WEIGHTS.actionPoints,
         maxOverStandalone: 1,
         canExo: true,
         canOver: false,
@@ -129,7 +73,7 @@ export const FM_EFFECTS: FmEffectDefinition[] = [
         label: "PM",
         shortLabel: "PM",
         rune: "Ga Pme",
-        unitWeight: 90,
+        unitWeight: FM_EFFECT_UNIT_WEIGHTS.movementPoints,
         maxOverStandalone: 1,
         canExo: true,
         canOver: false,
@@ -143,7 +87,7 @@ export const FM_EFFECTS: FmEffectDefinition[] = [
         label: "Portée",
         shortLabel: "PO",
         rune: "Po",
-        unitWeight: 51,
+        unitWeight: FM_EFFECT_UNIT_WEIGHTS.range,
         maxOverStandalone: 1,
         canExo: true,
         canOver: false,
@@ -153,7 +97,7 @@ export const FM_EFFECTS: FmEffectDefinition[] = [
         label: "Invocations",
         shortLabel: "Invo",
         rune: "Invo",
-        unitWeight: 30,
+        unitWeight: FM_EFFECT_UNIT_WEIGHTS.summons,
         maxOverStandalone: 3,
         canExo: true,
         canOver: true,
@@ -163,7 +107,7 @@ export const FM_EFFECTS: FmEffectDefinition[] = [
         label: "Vitalité",
         shortLabel: "Vita",
         rune: "Vi",
-        unitWeight: 0.2,
+        unitWeight: FM_EFFECT_UNIT_WEIGHTS.vitality,
         maxOverStandalone: 505,
         canExo: true,
         canOver: true,
@@ -173,7 +117,7 @@ export const FM_EFFECTS: FmEffectDefinition[] = [
         label: "Force",
         shortLabel: "Fo",
         rune: "Fo",
-        unitWeight: 1,
+        unitWeight: FM_EFFECT_UNIT_WEIGHTS.strength,
         maxOverStandalone: 101,
         canExo: true,
         canOver: true,
@@ -183,7 +127,7 @@ export const FM_EFFECTS: FmEffectDefinition[] = [
         label: "Intelligence",
         shortLabel: "Int",
         rune: "Ine",
-        unitWeight: 1,
+        unitWeight: FM_EFFECT_UNIT_WEIGHTS.intelligence,
         maxOverStandalone: 101,
         canExo: true,
         canOver: true,
@@ -193,7 +137,7 @@ export const FM_EFFECTS: FmEffectDefinition[] = [
         label: "Chance",
         shortLabel: "Cha",
         rune: "Cha",
-        unitWeight: 1,
+        unitWeight: FM_EFFECT_UNIT_WEIGHTS.chance,
         maxOverStandalone: 101,
         canExo: true,
         canOver: true,
@@ -203,7 +147,7 @@ export const FM_EFFECTS: FmEffectDefinition[] = [
         label: "Agilité",
         shortLabel: "Agi",
         rune: "Age",
-        unitWeight: 1,
+        unitWeight: FM_EFFECT_UNIT_WEIGHTS.agility,
         maxOverStandalone: 101,
         canExo: true,
         canOver: true,
@@ -213,7 +157,7 @@ export const FM_EFFECTS: FmEffectDefinition[] = [
         label: "Sagesse",
         shortLabel: "Sa",
         rune: "Sa",
-        unitWeight: 3,
+        unitWeight: FM_EFFECT_UNIT_WEIGHTS.wisdom,
         maxOverStandalone: 33,
         canExo: true,
         canOver: true,
@@ -223,7 +167,7 @@ export const FM_EFFECTS: FmEffectDefinition[] = [
         label: "Puissance",
         shortLabel: "Pui",
         rune: "Pui",
-        unitWeight: 2,
+        unitWeight: FM_EFFECT_UNIT_WEIGHTS.power,
         maxOverStandalone: 50,
         canExo: true,
         canOver: true,
@@ -233,7 +177,7 @@ export const FM_EFFECTS: FmEffectDefinition[] = [
         label: "Initiative",
         shortLabel: "Ini",
         rune: "Ini",
-        unitWeight: 0.1,
+        unitWeight: FM_EFFECT_UNIT_WEIGHTS.initiative,
         maxOverStandalone: 1010,
         canExo: true,
         canOver: true,
@@ -251,9 +195,9 @@ export const FM_EFFECTS: FmEffectDefinition[] = [
         // 1 PWR ⇒ 0,2 (valeur déjà en base) ; « Rune Ini » (`7448`) = +10 Ini pour
         // 1 PWR ⇒ 0,1. ⚠️ Le « 0,25 » communautaire supposerait une rune à
         // **+4 Pods** : elle n'existe pas (`Rune Pa Pod` = +30, `Rune Ra Pod` =
-        // +100). C'est le guide SEO `poids-runes-forgemagie-dofus` (0,025) qui
-        // portait la coquille — corrigée.
-        unitWeight: 0.1,
+        // +100). Le guide SEO `poids-runes-forgemagie-dofus` portait la coquille
+        // (0,025 puis 0,25) — réaligné sur 0,1 le 30/12/2026 (parité testée).
+        unitWeight: FM_EFFECT_UNIT_WEIGHTS.pods,
         maxOverStandalone: 1010,
         canExo: true,
         canOver: true,
@@ -263,7 +207,7 @@ export const FM_EFFECTS: FmEffectDefinition[] = [
         label: "Prospection",
         shortLabel: "Pros",
         rune: "Prospe",
-        unitWeight: 3,
+        unitWeight: FM_EFFECT_UNIT_WEIGHTS.prospecting,
         maxOverStandalone: 33,
         canExo: true,
         canOver: true,
@@ -273,7 +217,7 @@ export const FM_EFFECTS: FmEffectDefinition[] = [
         label: "Coups critiques",
         shortLabel: "CC",
         rune: "Cri",
-        unitWeight: 10,
+        unitWeight: FM_EFFECT_UNIT_WEIGHTS.criticalHits,
         maxOverStandalone: 10,
         canExo: true,
         canOver: true,
@@ -283,7 +227,7 @@ export const FM_EFFECTS: FmEffectDefinition[] = [
         label: "Soins",
         shortLabel: "So",
         rune: "So",
-        unitWeight: 10,
+        unitWeight: FM_EFFECT_UNIT_WEIGHTS.heals,
         maxOverStandalone: 10,
         canExo: true,
         canOver: true,
@@ -293,8 +237,9 @@ export const FM_EFFECTS: FmEffectDefinition[] = [
         label: "Renvoi de dommages",
         shortLabel: "Do Ren",
         rune: "Do Ren",
-        unitWeight: 10,
-        maxOverStandalone: 10,
+        // Tableau PWR FR/EN : +1 Renv = 5 PWR ⇒ over théorique ⌊101/5⌋ = 20.
+        unitWeight: FM_EFFECT_UNIT_WEIGHTS.reflectDamage,
+        maxOverStandalone: 20,
         canExo: true,
         canOver: true,
     },
@@ -303,7 +248,7 @@ export const FM_EFFECTS: FmEffectDefinition[] = [
         label: "Tacle",
         shortLabel: "Tac",
         rune: "Tac",
-        unitWeight: 4,
+        unitWeight: FM_EFFECT_UNIT_WEIGHTS.tackle,
         maxOverStandalone: 25,
         canExo: true,
         canOver: true,
@@ -313,7 +258,7 @@ export const FM_EFFECTS: FmEffectDefinition[] = [
         label: "Fuite",
         shortLabel: "Fui",
         rune: "Fui",
-        unitWeight: 4,
+        unitWeight: FM_EFFECT_UNIT_WEIGHTS.dodge,
         maxOverStandalone: 25,
         canExo: true,
         canOver: true,
@@ -323,7 +268,7 @@ export const FM_EFFECTS: FmEffectDefinition[] = [
         label: "Retrait PA",
         shortLabel: "Ret Pa",
         rune: "Ret Pa",
-        unitWeight: 7,
+        unitWeight: FM_EFFECT_UNIT_WEIGHTS.apReduction,
         maxOverStandalone: 14,
         canExo: true,
         canOver: true,
@@ -333,7 +278,7 @@ export const FM_EFFECTS: FmEffectDefinition[] = [
         label: "Retrait PM",
         shortLabel: "Ret Pme",
         rune: "Ret Pme",
-        unitWeight: 7,
+        unitWeight: FM_EFFECT_UNIT_WEIGHTS.mpReduction,
         maxOverStandalone: 14,
         canExo: true,
         canOver: true,
@@ -343,7 +288,7 @@ export const FM_EFFECTS: FmEffectDefinition[] = [
         label: "Esquive PA",
         shortLabel: "Ré Pa",
         rune: "Ré Pa",
-        unitWeight: 7,
+        unitWeight: FM_EFFECT_UNIT_WEIGHTS.apDodge,
         maxOverStandalone: 14,
         canExo: true,
         canOver: true,
@@ -353,7 +298,7 @@ export const FM_EFFECTS: FmEffectDefinition[] = [
         label: "Esquive PM",
         shortLabel: "Ré Pme",
         rune: "Ré Pme",
-        unitWeight: 7,
+        unitWeight: FM_EFFECT_UNIT_WEIGHTS.mpDodge,
         maxOverStandalone: 14,
         canExo: true,
         canOver: true,
@@ -363,7 +308,7 @@ export const FM_EFFECTS: FmEffectDefinition[] = [
         label: "Dommages",
         shortLabel: "Do",
         rune: "Do",
-        unitWeight: 20,
+        unitWeight: FM_EFFECT_UNIT_WEIGHTS.damage,
         maxOverStandalone: 5,
         canExo: true,
         canOver: true,
@@ -373,7 +318,7 @@ export const FM_EFFECTS: FmEffectDefinition[] = [
         label: "Dommages Neutre",
         shortLabel: "Do Neutre",
         rune: "Do Neutre",
-        unitWeight: 5,
+        unitWeight: FM_EFFECT_UNIT_WEIGHTS.neutralDamage,
         maxOverStandalone: 20,
         canExo: true,
         canOver: true,
@@ -383,7 +328,7 @@ export const FM_EFFECTS: FmEffectDefinition[] = [
         label: "Dommages Terre",
         shortLabel: "Do Terre",
         rune: "Do Terre",
-        unitWeight: 5,
+        unitWeight: FM_EFFECT_UNIT_WEIGHTS.earthDamage,
         maxOverStandalone: 20,
         canExo: true,
         canOver: true,
@@ -393,7 +338,7 @@ export const FM_EFFECTS: FmEffectDefinition[] = [
         label: "Dommages Feu",
         shortLabel: "Do Feu",
         rune: "Do Feu",
-        unitWeight: 5,
+        unitWeight: FM_EFFECT_UNIT_WEIGHTS.fireDamage,
         maxOverStandalone: 20,
         canExo: true,
         canOver: true,
@@ -403,7 +348,7 @@ export const FM_EFFECTS: FmEffectDefinition[] = [
         label: "Dommages Eau",
         shortLabel: "Do Eau",
         rune: "Do Eau",
-        unitWeight: 5,
+        unitWeight: FM_EFFECT_UNIT_WEIGHTS.waterDamage,
         maxOverStandalone: 20,
         canExo: true,
         canOver: true,
@@ -413,7 +358,7 @@ export const FM_EFFECTS: FmEffectDefinition[] = [
         label: "Dommages Air",
         shortLabel: "Do Air",
         rune: "Do Air",
-        unitWeight: 5,
+        unitWeight: FM_EFFECT_UNIT_WEIGHTS.airDamage,
         maxOverStandalone: 20,
         canExo: true,
         canOver: true,
@@ -423,7 +368,7 @@ export const FM_EFFECTS: FmEffectDefinition[] = [
         label: "Dommages critiques",
         shortLabel: "Do Cri",
         rune: "Do Cri",
-        unitWeight: 5,
+        unitWeight: FM_EFFECT_UNIT_WEIGHTS.criticalDamage,
         maxOverStandalone: 20,
         canExo: true,
         canOver: true,
@@ -433,7 +378,7 @@ export const FM_EFFECTS: FmEffectDefinition[] = [
         label: "Dommages poussée",
         shortLabel: "Do Pou",
         rune: "Do Pou",
-        unitWeight: 5,
+        unitWeight: FM_EFFECT_UNIT_WEIGHTS.pushbackDamage,
         maxOverStandalone: 20,
         canExo: true,
         canOver: true,
@@ -443,7 +388,7 @@ export const FM_EFFECTS: FmEffectDefinition[] = [
         label: "Dommages pièges",
         shortLabel: "Pi",
         rune: "Pi",
-        unitWeight: 5,
+        unitWeight: FM_EFFECT_UNIT_WEIGHTS.trapDamage,
         maxOverStandalone: 20,
         canExo: true,
         canOver: true,
@@ -453,7 +398,7 @@ export const FM_EFFECTS: FmEffectDefinition[] = [
         label: "% Dommages d'armes",
         shortLabel: "% Do Ar",
         rune: "Do Per Ar",
-        unitWeight: 15,
+        unitWeight: FM_EFFECT_UNIT_WEIGHTS.weaponDamagePercent,
         maxOverStandalone: 6,
         canExo: true,
         canOver: true,
@@ -463,7 +408,7 @@ export const FM_EFFECTS: FmEffectDefinition[] = [
         label: "% Dommages aux sorts",
         shortLabel: "% Do So",
         rune: "Do Per So",
-        unitWeight: 15,
+        unitWeight: FM_EFFECT_UNIT_WEIGHTS.spellDamagePercent,
         maxOverStandalone: 6,
         canExo: true,
         canOver: true,
@@ -473,7 +418,7 @@ export const FM_EFFECTS: FmEffectDefinition[] = [
         label: "% Dommages mêlée",
         shortLabel: "% Do mêlée",
         rune: "Do Per Mé",
-        unitWeight: 15,
+        unitWeight: FM_EFFECT_UNIT_WEIGHTS.meleeDamagePercent,
         maxOverStandalone: 6,
         canExo: true,
         canOver: true,
@@ -483,7 +428,7 @@ export const FM_EFFECTS: FmEffectDefinition[] = [
         label: "% Dommages distance",
         shortLabel: "% Do dist",
         rune: "Do Per Di",
-        unitWeight: 15,
+        unitWeight: FM_EFFECT_UNIT_WEIGHTS.rangedDamagePercent,
         maxOverStandalone: 6,
         canExo: true,
         canOver: true,
@@ -493,7 +438,7 @@ export const FM_EFFECTS: FmEffectDefinition[] = [
         label: "Puissance des pièges",
         shortLabel: "Pi Per",
         rune: "Pi Per",
-        unitWeight: 2,
+        unitWeight: FM_EFFECT_UNIT_WEIGHTS.trapPower,
         maxOverStandalone: 50,
         canExo: true,
         canOver: true,
@@ -503,7 +448,7 @@ export const FM_EFFECTS: FmEffectDefinition[] = [
         label: "Résistance Neutre",
         shortLabel: "Ré Neutre",
         rune: "Ré Neutre",
-        unitWeight: 2,
+        unitWeight: FM_EFFECT_UNIT_WEIGHTS.neutralResistance,
         maxOverStandalone: 50,
         canExo: true,
         canOver: true,
@@ -513,7 +458,7 @@ export const FM_EFFECTS: FmEffectDefinition[] = [
         label: "Résistance Terre",
         shortLabel: "Ré Terre",
         rune: "Ré Terre",
-        unitWeight: 2,
+        unitWeight: FM_EFFECT_UNIT_WEIGHTS.earthResistance,
         maxOverStandalone: 50,
         canExo: true,
         canOver: true,
@@ -523,7 +468,7 @@ export const FM_EFFECTS: FmEffectDefinition[] = [
         label: "Résistance Feu",
         shortLabel: "Ré Feu",
         rune: "Ré Feu",
-        unitWeight: 2,
+        unitWeight: FM_EFFECT_UNIT_WEIGHTS.fireResistance,
         maxOverStandalone: 50,
         canExo: true,
         canOver: true,
@@ -533,7 +478,7 @@ export const FM_EFFECTS: FmEffectDefinition[] = [
         label: "Résistance Eau",
         shortLabel: "Ré Eau",
         rune: "Ré Eau",
-        unitWeight: 2,
+        unitWeight: FM_EFFECT_UNIT_WEIGHTS.waterResistance,
         maxOverStandalone: 50,
         canExo: true,
         canOver: true,
@@ -543,7 +488,7 @@ export const FM_EFFECTS: FmEffectDefinition[] = [
         label: "Résistance Air",
         shortLabel: "Ré Air",
         rune: "Ré Air",
-        unitWeight: 2,
+        unitWeight: FM_EFFECT_UNIT_WEIGHTS.airResistance,
         maxOverStandalone: 50,
         canExo: true,
         canOver: true,
@@ -553,7 +498,7 @@ export const FM_EFFECTS: FmEffectDefinition[] = [
         label: "Résistance critiques",
         shortLabel: "Ré Cri",
         rune: "Ré Cri",
-        unitWeight: 2,
+        unitWeight: FM_EFFECT_UNIT_WEIGHTS.criticalResistance,
         maxOverStandalone: 50,
         canExo: true,
         canOver: true,
@@ -563,7 +508,7 @@ export const FM_EFFECTS: FmEffectDefinition[] = [
         label: "Résistance poussée",
         shortLabel: "Ré Pou",
         rune: "Ré Pou",
-        unitWeight: 2,
+        unitWeight: FM_EFFECT_UNIT_WEIGHTS.pushbackResistance,
         maxOverStandalone: 50,
         canExo: true,
         canOver: true,
@@ -573,7 +518,7 @@ export const FM_EFFECTS: FmEffectDefinition[] = [
         label: "% Résistance Neutre",
         shortLabel: "% Ré Neutre",
         rune: "Ré Per Neutre",
-        unitWeight: 6,
+        unitWeight: FM_EFFECT_UNIT_WEIGHTS.neutralResistancePercent,
         maxOverStandalone: 16,
         canExo: true,
         canOver: true,
@@ -583,7 +528,7 @@ export const FM_EFFECTS: FmEffectDefinition[] = [
         label: "% Résistance Terre",
         shortLabel: "% Ré Terre",
         rune: "Ré Per Terre",
-        unitWeight: 6,
+        unitWeight: FM_EFFECT_UNIT_WEIGHTS.earthResistancePercent,
         maxOverStandalone: 16,
         canExo: true,
         canOver: true,
@@ -593,7 +538,7 @@ export const FM_EFFECTS: FmEffectDefinition[] = [
         label: "% Résistance Feu",
         shortLabel: "% Ré Feu",
         rune: "Ré Per Feu",
-        unitWeight: 6,
+        unitWeight: FM_EFFECT_UNIT_WEIGHTS.fireResistancePercent,
         maxOverStandalone: 16,
         canExo: true,
         canOver: true,
@@ -603,7 +548,7 @@ export const FM_EFFECTS: FmEffectDefinition[] = [
         label: "% Résistance Eau",
         shortLabel: "% Ré Eau",
         rune: "Ré Per Eau",
-        unitWeight: 6,
+        unitWeight: FM_EFFECT_UNIT_WEIGHTS.waterResistancePercent,
         maxOverStandalone: 16,
         canExo: true,
         canOver: true,
@@ -613,7 +558,7 @@ export const FM_EFFECTS: FmEffectDefinition[] = [
         label: "% Résistance Air",
         shortLabel: "% Ré Air",
         rune: "Ré Per Air",
-        unitWeight: 6,
+        unitWeight: FM_EFFECT_UNIT_WEIGHTS.airResistancePercent,
         maxOverStandalone: 16,
         canExo: true,
         canOver: true,
@@ -623,7 +568,7 @@ export const FM_EFFECTS: FmEffectDefinition[] = [
         label: "% Résistance mêlée",
         shortLabel: "% Ré mêlée",
         rune: "Ré Per Mé",
-        unitWeight: 15,
+        unitWeight: FM_EFFECT_UNIT_WEIGHTS.meleeResistancePercent,
         maxOverStandalone: 6,
         canExo: true,
         canOver: true,
@@ -633,7 +578,7 @@ export const FM_EFFECTS: FmEffectDefinition[] = [
         label: "% Résistance distance",
         shortLabel: "% Ré dist",
         rune: "Ré Per Di",
-        unitWeight: 15,
+        unitWeight: FM_EFFECT_UNIT_WEIGHTS.rangedResistancePercent,
         maxOverStandalone: 6,
         canExo: true,
         canOver: true,
@@ -645,7 +590,7 @@ export const FM_EFFECTS: FmEffectDefinition[] = [
         label: "Arme de chasse",
         shortLabel: "Chasse",
         rune: "Chasse",
-        unitWeight: 5,
+        unitWeight: FM_EFFECT_UNIT_WEIGHTS.huntingWeapon,
         maxOverStandalone: 1,
         canExo: true,
         canOver: false,

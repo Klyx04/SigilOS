@@ -16,8 +16,7 @@
  *   `transcendenceRuneId` (présence = « Transcendé ») · `transcendenceLabel`
  *   (libellé dénormalisé) · `strikeElement` · `elementPotionId` (pointeur
  *   d'icône, `null` si la potion n'est pas siphonnée) · `elementPotionTier`
- *   (palier 50/65/80 — porte la donnée de jeu, indispensable aux 4 potions du
- *   palier 65 % absentes de `GameItem`) · `huntingWeapon`.
+ *   (palier 10 / 100 % depuis la 3.8) · `huntingWeapon`.
  */
 
 import { z } from "zod";

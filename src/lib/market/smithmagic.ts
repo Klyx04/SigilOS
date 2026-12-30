@@ -7,13 +7,23 @@
  * 🎯 Rôle : décrire les **deux mécaniques de forge DofusDB** que le module ne
  * savait pas représenter jusqu'ici :
  *
- *   1. **Rune de Transcendance** (`GameItem.typeId = 211`, 81 items en base) :
- *      pose un bonus **définitif** et **empêche les futures forgemagies** (D40).
- *      Le bonus est porté par `effects[].from` (le `to` vaut `0` dans le siphon).
- *      Les 3 paliers sont **Ta** / **PaTa** / **RaTa**.
+ *   1. **Rune de Transcendance** (`GameItem.typeId = 211`, 81 items en base :
+ *      36 Ta + 25 PaTa + 20 RaTa) : pose un bonus **définitif** et **empêche
+ *      les futures forgemagies** (D40). Le bonus est porté par `effects[].from`
+ *      (le `to` vaut `0` dans le siphon). Les 3 paliers sont **Ta** / **PaTa** /
+ *      **RaTa**. Un **orbe régénérant** (`typeId 189`, « permet de réinitialiser
+ *      les caractéristiques d'un objet ») réinitialise l'objet, Transcendance
+ *      comprise : la rune est perdue.
  *   2. **Potion de forgemagie** (`GameItem.typeId = 26`) : fixe l'**élément de
  *      frappe** d'une arme (Feu / Eau / Terre / Air) et conserve
- *      50 / 65 / 80 % des dégâts selon le palier.
+ *      **10 / 100 %** des dégâts selon le palier 3.8.
+ *
+ * 🔎 **Consommables voisins vérifiés en base locale (30/12/2026, 3.8)** — hors
+ * référentiel de forge car jamais posés sur un équipement : **éclats** (`typeId
+ * 335`, 8 items, `effectId 700`), **gemmes régénérantes** (`typeId 336`, 4
+ * items, « réinitialise les effets d'une arme », `effectId 3185`), **orbes
+ * régénérants** (`typeId 189`, 8 items). Ils se vendent **tels quels** en
+ * Ressources / Autres (cf. `item-families.ts`).
  *
  * 🔌 **Data-driven (D41)** : la source de vérité est la table `GameItem` (siphon
  * DofusDB `/items`, **aucun nouveau siphon**). Ce fichier ne contient donc que :
@@ -27,14 +37,12 @@
  * bloquante est celle de D40 (recalc serveur, S8.11) : un objet **déclaré
  * transcendé** ne peut pas porter d'over/exo.
  *
- * 📌 Vérifié en base locale le 12/09/2026 : `typeId 211` = **81** runes
- * (36 Ta + 25 PaTa + 20 RaTa) · `typeId 26` = **8** potions siphonnées sur les
- * **12** existantes (le palier 65 % — Flambée / Éboulement / Averse / Rafale —
- * n'est pas encore dans `GameItem` ⇒ il est fourni **statiquement** ci-dessous et
- * sera repris automatiquement dès que le siphon l'aura ramené).
+ * 📌 Vérifié en base locale le 12/09/2026 puis le 30/12/2026 : `typeId 211` =
+ * **81** runes (36 Ta + 25 PaTa + 20 RaTa) · `typeId 26` = **8** potions 3.8
+ * (4 paliers 10 % + 4 paliers 100 %), toutes siphonnées.
  */
 
-import { FM_TRANSCENDENCE_LABEL } from "./fm-effects";
+import { FM_TRANSCENDENCE_LABEL, FM_TRANSCENDENCE_PALIERS } from "./fm-effects";
 import { getDracoruneDefinition } from "./dracorunes";
 
 /** `typeId` DofusDB des **runes de Transcendance**. */
@@ -48,8 +56,8 @@ export const SMITHMAGIC_ELEMENT_POTION_TYPE_ID = 26;
  */
 export const TRANSCENDENCE_LABEL = FM_TRANSCENDENCE_LABEL;
 
-/** Les 3 paliers de Transcendance, du plus faible au plus fort. */
-export const SMITHMAGIC_PALIERS = ["Ta", "PaTa", "RaTa"] as const;
+/** Les 3 paliers de Transcendance, du plus faible au plus fort (source unique : `fm-effects.ts`). */
+export const SMITHMAGIC_PALIERS = FM_TRANSCENDENCE_PALIERS;
 export type SmithmagicPalier = (typeof SMITHMAGIC_PALIERS)[number];
 
 /** Éléments de frappe possibles après application d'une potion de forgemagie. */
@@ -96,12 +104,12 @@ export type ElementPotion = {
     name: string;
     /** Élément de frappe appliqué à l'arme. */
     element: SmithmagicElement;
-    /** Palier de conservation des dégâts (50 / 65 / 80 %). */
+    /** Palier de conservation des dégâts (10 / 100 % depuis la 3.8). */
     tier: SmithmagicPotionTier;
     /**
-     * S8.9 — icône officielle de la potion siphonnée, `null` quand la ligne
-     * n'est **pas** en base (palier 65 %) : l'UI retombe alors sur l'icône de
-     * l'**élément** (`StatIcon`), jamais sur une image cassée.
+     * S8.9 — icône officielle de la potion siphonnée, `null` si la ligne n'est
+     * **pas** en base : l'UI retombe alors sur l'icône de l'**élément**
+     * (`StatIcon`), jamais sur une image cassée.
      */
     iconUrl: string | null;
 };
@@ -166,7 +174,7 @@ export function smithmagicItemIconUrl(ankamaId: number | null | undefined): stri
 /**
  * S8.9 — asset DofusBook (`/assets/dofus/stats/<asset>`, cf.
  * `dofusStatAssetUrl`) de l'icône d'un **élément de frappe**. C'est le repli
- * d'affichage d'une potion non siphonnée (palier 65 %) : jamais d'image cassée.
+ * d'affichage d'une potion non siphonnée : jamais d'image cassée.
  */
 export const STRIKE_ELEMENT_ASSET: Record<SmithmagicElement, string> = {
     Feu: "feu.png",
@@ -178,8 +186,7 @@ export const STRIKE_ELEMENT_ASSET: Record<SmithmagicElement, string> = {
 
 /**
  * Icône d'une **potion de forgemagie** : l'asset siphoné quand il existe, sinon
- * `null` (les 4 potions du palier 65 % ne sont pas encore dans `GameItem`) ⇒
- * l'UI affiche l'icône de l'**élément** à la place.
+ * `null` ⇒ l'UI affiche l'icône de l'**élément** à la place.
  */
 export function elementPotionIconUrl(potion: { ankamaId: number | null }): string | null {
     return smithmagicItemIconUrl(potion.ankamaId);
@@ -248,10 +255,10 @@ export function parseElementPotions(rows: SmithmagicItemRow[]): ElementPotion[] 
 }
 
 /**
- * Référentiel **complet** des 12 potions (S8.3) : les définitions canoniques,
- * enrichies de l'`ankamaId` réel quand la ligne existe en base. Une potion non
- * siphonnée garde `ankamaId: null` (elle reste proposable en saisie manuelle) —
- * l'éditeur n'est donc **jamais** amputé par un siphon partiel.
+ * Référentiel **complet** des 8 potions 3.8 (S8.3) : les définitions
+ * canoniques, enrichies de l'`ankamaId` réel quand la ligne existe en base.
+ * Une potion non siphonnée garde `ankamaId: null` (elle reste proposable en
+ * saisie manuelle) — l'éditeur n'est donc **jamais** amputé par un siphon partiel.
  */
 export function resolveElementPotions(rows: SmithmagicItemRow[]): ElementPotion[] {
     const idsByName = new Map<string, number>();

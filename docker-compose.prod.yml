@@ -41,6 +41,15 @@ x-healthchecks:
     timeout: 5s
     retries: 3
     start_period: 20s
+  # Sonde Redis authentifiée sans exposer le mot de passe dans le healthcheck :
+  # le mot de passe est relu depuis la ligne de commande du PID 1 et transmis
+  # à redis-cli par REDISCLI_AUTH (jamais affiché ni passé en argument).
+  redis-healthcheck: &redis-healthcheck
+    test: ["CMD-SHELL", "REDISCLI_AUTH=\"$$(tr '\\0' '\\n' < /proc/1/cmdline | sed -n '/^--requirepass$$/{n;p;}')\" redis-cli --no-auth-warning ping 2>/dev/null | grep -q PONG"]
+    interval: 30s
+    timeout: 5s
+    retries: 5
+    start_period: 15s
 
 services:
   # ===========================================================================
@@ -61,8 +70,11 @@ services:
       - AUTH_TRUST_HOST=true
       - PROMETHEUS_URL=http://prometheus:9090
     depends_on:
-      - db-prod
-      - redis
+      db-prod:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    stop_grace_period: 30s
     networks:
       - prod-net
     deploy:
@@ -97,8 +109,11 @@ services:
       - AUTH_TRUST_HOST=true
     command: [ "node", "./worker.js" ]
     depends_on:
-      - db-prod
-      - redis
+      db-prod:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    stop_grace_period: 30s
     networks:
       - prod-net
     volumes:
@@ -124,7 +139,8 @@ services:
       - NODE_ENV=production
     command: [ "npm", "run", "start:ws" ]
     depends_on:
-      - redis
+      redis:
+        condition: service_healthy
     networks:
       - prod-net
     deploy:
@@ -140,6 +156,27 @@ services:
     container_name: sigilos-db-prod
     restart: always
     env_file: .env.prod
+    # Tuning borné pour un conteneur plafonné à 1 Go de RAM (shared_buffers ~25 %,
+    # effective_cache_size borne haute logique, work_mem bas pour éviter les OOM
+    # sur requêtes parallèles). `shm_size` évite le défaut 64 Mo trop juste.
+    command:
+      - postgres
+      - -c
+      - shared_buffers=256MB
+      - -c
+      - effective_cache_size=768MB
+      - -c
+      - work_mem=4MB
+      - -c
+      - maintenance_work_mem=64MB
+      - -c
+      - max_connections=100
+      - -c
+      - wal_compression=on
+      - -c
+      - checkpoint_completion_target=0.9
+    shm_size: 256m
+    stop_grace_period: 60s
     volumes:
       - db-prod-data:/var/lib/postgresql/data
     networks:
@@ -160,7 +197,8 @@ services:
     restart: always
     env_file: .env.prod
     depends_on:
-      - db-prod
+      db-prod:
+        condition: service_healthy
     networks:
       - prod-net
     deploy:
@@ -189,8 +227,11 @@ services:
       - AUTH_TRUST_HOST=true
       - PROMETHEUS_URL=http://prometheus:9090
     depends_on:
-      - db-beta
-      - redis-beta
+      db-beta:
+        condition: service_healthy
+      redis-beta:
+        condition: service_healthy
+    stop_grace_period: 30s
     networks:
       - beta-net
     deploy:
@@ -221,8 +262,11 @@ services:
       - AUTH_TRUST_HOST=true
     command: [ "node", "./worker.js" ]
     depends_on:
-      - db-beta
-      - redis-beta
+      db-beta:
+        condition: service_healthy
+      redis-beta:
+        condition: service_healthy
+    stop_grace_period: 30s
     networks:
       - beta-net
     volumes:
@@ -248,7 +292,8 @@ services:
       - NODE_ENV=production
     command: [ "npm", "run", "start:ws" ]
     depends_on:
-      - redis-beta
+      redis-beta:
+        condition: service_healthy
     networks:
       - beta-net
     deploy:
@@ -268,6 +313,25 @@ services:
     ports:
       - "127.0.0.1:5432:5432"
     env_file: .env.beta
+    # Même tuning borné que db-prod (conteneur plafonné à 1 Go de RAM).
+    command:
+      - postgres
+      - -c
+      - shared_buffers=256MB
+      - -c
+      - effective_cache_size=768MB
+      - -c
+      - work_mem=4MB
+      - -c
+      - maintenance_work_mem=64MB
+      - -c
+      - max_connections=100
+      - -c
+      - wal_compression=on
+      - -c
+      - checkpoint_completion_target=0.9
+    shm_size: 256m
+    stop_grace_period: 60s
     volumes:
       - db-beta-data:/var/lib/postgresql/data
     networks:
@@ -335,7 +399,8 @@ services:
     restart: always
     env_file: .env.beta
     depends_on:
-      - db-beta
+      db-beta:
+        condition: service_healthy
     networks:
       - beta-net
     deploy:
@@ -374,6 +439,11 @@ services:
     networks:
       - prod-net
       - beta-net
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 256M # Caddy est le seul point d'entrée public : borné pour ne pas tuer l'hôte
     logging: *default-logging
 
   # ===========================================================================
@@ -407,6 +477,7 @@ services:
           cpus: '0.3'
           memory: 640M # marge au-dessus de `maxmemory` (tampons AOF, fragmentation)
     logging: *default-logging
+    healthcheck: *redis-healthcheck
 
   # ===========================================================================
   # 🟡 REDIS BETA — isolé de la prod (I-07 : anti SPOF, anti collision de clés/jobs)
@@ -430,6 +501,7 @@ services:
           cpus: '0.3'
           memory: 640M
     logging: *default-logging
+    healthcheck: *redis-healthcheck
 
   # ===========================================================================
   # 📊 MONITORING STACK
@@ -503,7 +575,8 @@ services:
     environment:
       DATA_SOURCE_NAME: "host=db-prod port=5432 user=${POSTGRES_USER} password=${POSTGRES_PASSWORD} database=${POSTGRES_DB} sslmode=disable"
     depends_on:
-      - db-prod
+      db-prod:
+        condition: service_healthy
     networks:
       - prod-net
     deploy:

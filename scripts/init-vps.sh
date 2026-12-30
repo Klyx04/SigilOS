@@ -1,5 +1,5 @@
 #!/bin/bash
-set -e
+set -euo pipefail
 
 # =============================================================================
 # 🚀 SigilOS - Master VPS Initializer
@@ -12,9 +12,11 @@ echo "🌟 Bienvenue dans l'initialiseur SigilOS 2026 🌟"
 # 1. Sécurisation et Pré-requis
 echo "--- 1/3 SÉCURISATION & OUTILS ---"
 
-# Install basics & Security Updates
-sudo apt-get update && sudo apt-get install -y unzip gnupg curl unattended-upgrades
-sudo dpkg-reconfigure -plow unattended-upgrades # Activer les mises à jour de sécurité auto
+# Install basics & Security Updates (même socle que secure_vps.sh / MAINTENANCE.md)
+sudo apt-get update -qq
+sudo apt-get install -y unzip gnupg curl ca-certificates
+chmod +x ./scripts/setup_security_updates.sh
+sudo ./scripts/setup_security_updates.sh
 
 # AWS CLI v2 (for R2 Backups)
 if ! command -v aws &> /dev/null; then
@@ -27,6 +29,15 @@ fi
 
 chmod +x ./scripts/secure_vps.sh
 sudo ./scripts/secure_vps.sh
+
+# Même socle CVE que secure_vps.sh (persistant dans /etc/sysctl.d/99-sigilos-security.conf) :
+# MPTCP coupé et migration de request socket interdite (CVE-2026-98432).
+if [ -e /proc/sys/net/mptcp/enabled ]; then
+    sudo sysctl -w net.mptcp.enabled=0 >/dev/null
+fi
+if [ -e /proc/sys/net/ipv4/tcp_migrate_req ]; then
+    sudo sysctl -w net.ipv4.tcp_migrate_req=0 >/dev/null
+fi
 
 # 2. Préparation des répertoires de stockage
 echo "--- 2/3 STRUCTURE ---"

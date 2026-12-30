@@ -98,6 +98,27 @@ describe("mini-jeux — Bomb : game feel sobre et modales accessibles", () => {
         expect(bomb).toContain("bomb:word-success");
         expect(bomb).toContain("initialSpectate");
     });
+
+    it("ajoute le game feel gamin sans dette visuelle ni animation pour reduced-motion / low", () => {
+        expect(bomb).toContain("da-minijeux-bomb-spark");
+        expect(bomb).toContain("da-minijeux-boom");
+        expect(bomb).toContain("da-minijeux-stamp-star");
+        expect(bomb).toContain("data-tension");
+        const css = read(CSS);
+        const block = css.slice(
+            css.indexOf("Mini-jeux — Bomb"),
+            css.indexOf("4 teintes de créneaux"),
+        );
+        expect(block).toContain("@keyframes da-minijeux-bomb-idle");
+        expect(block).toContain("@keyframes da-minijeux-bomb-throw");
+        expect(block).toContain("@keyframes da-minijeux-bomb-panic");
+        expect(block).toContain("@keyframes da-minijeux-spark");
+        expect(block).toContain("@keyframes da-minijeux-boom");
+        expect(block).toContain("[data-quality=\"low\"] .da-minijeux-boom");
+        expect(block).toContain("[data-quality=\"low\"] .da-minijeux-bomb-spark");
+        expect(block).toMatch(/prefers-reduced-motion[\s\S]*da-minijeux-bomb-spark/);
+        expect(block).not.toContain("gradient(");
+    });
 });
 
 describe("mini-jeux — Arène des Sigils : registre Gouache sans dette visuelle", () => {

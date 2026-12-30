@@ -54,6 +54,7 @@ export class SigilBombRoom {
     // ── Shared dictionary engine (static, chargé une seule fois) ──
     private static dictionary: BombDictionary | null = null;
     private static dictionaryLoaded = false;
+    private static prewarmScheduled = false;
     private static readonly EMPTY_WORDS: readonly string[] = [];
 
     private id: string;
@@ -105,7 +106,7 @@ export class SigilBombRoom {
     constructor(private io: Server, config: { id: string; guildId: string }) {
         this.id = config.id;
         this.guildId = config.guildId;
-        this.loadDictionary();
+        SigilBombRoom.ensureDictionaryLoaded();
     }
 
     public getGuildId(): string {
@@ -118,22 +119,44 @@ export class SigilBombRoom {
     }
 
     // ── Dictionary ────────────────────────────────────────────────
-    // Chargement paresseux synchrone au premier salon : JSON minifiés lus/parsés une
-    // seule fois, puis index (sets, catégories, décompositions, syllabes) préconstruits.
-    private loadDictionary() {
-        if (SigilBombRoom.dictionaryLoaded) return;
+    // Chargement unique des JSON minifiés (Sets O(1) + catégories). Les index de
+    // syllabes sont construits à la demande par mode (cf. BombDictionary), et le
+    // mode Dofus par défaut est préchauffé en arrière-plan au démarrage du manager.
+    private static ensureDictionaryLoaded(): boolean {
+        if (SigilBombRoom.dictionaryLoaded) return SigilBombRoom.dictionary !== null;
         try {
             const dictionary = loadBombDictionaryFromFiles();
             SigilBombRoom.dictionary = dictionary;
             SigilBombRoom.dictionaryLoaded = true;
-            const stats = dictionary.getIndexStats("mixed");
             logger.info(
                 `[SigilBomb] Dictionaries loaded: Dofus(${dictionary.getWordCount("dofus")}), ` +
-                `Mixed(${dictionary.getWordCount("fr")}), syllables(${stats.syllableCount})`,
+                `Mixed(${dictionary.getWordCount("fr")})`,
             );
+            return true;
         } catch (e) {
             logger.error("[SigilBomb] Failed to load dictionaries:", e as any);
+            return false;
         }
+    }
+
+    /**
+     * Préchauffage non bloquant au démarrage du manager : le chargement disque puis
+     * l'index Dofus (mode par défaut) sont planifiés dans des tours séparés, sans
+     * retarder la création du premier salon. Les minuteurs sont `unref` pour ne
+     * jamais retenir le processus.
+     */
+    public static prewarmDictionary(): void {
+        if (SigilBombRoom.dictionaryLoaded || SigilBombRoom.prewarmScheduled) return;
+        SigilBombRoom.prewarmScheduled = true;
+        const loadTimer = setTimeout(() => {
+            SigilBombRoom.prewarmScheduled = false;
+            if (!SigilBombRoom.ensureDictionaryLoaded()) return;
+            const indexTimer = setTimeout(() => {
+                SigilBombRoom.dictionary?.prewarmIndex("dofus");
+            }, 0);
+            indexTimer.unref?.();
+        }, 0);
+        loadTimer.unref?.();
     }
 
     private getActiveDictionary(): readonly string[] {

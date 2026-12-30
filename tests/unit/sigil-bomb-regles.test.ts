@@ -360,3 +360,73 @@ describe("Sigil-Bomb — invariants de source et UI", () => {
         expect(block).toContain("prefers-reduced-motion");
     });
 });
+
+describe("Sigil-Bomb — lobby de création, préparation de salle et plateau Gouache", () => {
+    const bomb = codeOnly(read("src/components/bomb/BombGame.tsx"));
+    const css = read("src/app/da-wakfu.css");
+    const cssStart = css.indexOf("Mini-jeux — Bomb");
+    const cssEnd = css.indexOf("HUD Guesser", cssStart + 100);
+    const block = css.slice(cssStart, cssEnd);
+    const styledBlock = css.slice(cssStart, css.indexOf("4 teintes de créneaux", cssStart));
+
+    it("affiche la bombe Roublard, l'explication en 3 étapes et un tutoriel partagé accessible", () => {
+        expect(bomb).toContain('/assets/dofus/classes/13.png');
+        expect(bomb).toContain('alt="Bombe Roublard"');
+        expect(bomb).not.toContain('<Zap className="w-8 h-8"');
+        expect(bomb).toContain("Attrape la bombe, trouve un mot qui contient la syllabe");
+        expect(bomb).toContain("Syllabe");
+        expect(bomb).toContain("Passe la bombe");
+        expect(bomb).toContain("Comment jouer ?");
+        // Un seul contenu de tutoriel, rendu sur l'écran de création ET en partie.
+        expect(bomb.match(/1\. Le Principe/g) ?? []).toHaveLength(1);
+        expect(bomb.match(/<BombTutorialModal/g) ?? []).toHaveLength(2);
+        expect(bomb).toContain("da-minijeux-lobby-steps");
+    });
+
+    it("bloque le double-clic et affiche un état « Préparation de la salle… » résiliable", () => {
+        expect(bomb).toContain("isCreatingRoom");
+        expect(bomb).toContain("creatingRoomRef");
+        expect(bomb).toContain("Préparation de la salle");
+        expect(bomb).toContain("disabled={isCreatingRoom}");
+        expect(bomb).toContain("aria-busy={isCreatingRoom");
+        expect(bomb).toContain("15_000");
+        // Garde-fous de reset : sync, erreur serveur et sortie du salon.
+        expect(bomb).toContain("resetCreatingRoom()");
+        expect(bomb).toContain("bomb:word-error");
+        expect(bomb).toContain("bomb:sync");
+    });
+
+    it("remplace le carré sombre par un plateau peint clair et une bombe sans fond opaque", () => {
+        expect(block).toContain("color-mix(in srgb, var(--da-amber)");
+        expect(block).toContain(".da-minijeux-bomb");
+        const bombCss = block.slice(block.indexOf(".da-minijeux-bomb {"), block.indexOf(".da-minijeux-bomb-img"));
+        expect(bombCss).toContain("background: transparent");
+        expect(bombCss).not.toContain("background: var(--da-field)");
+        const tableAfter = block.slice(block.indexOf(".da-minijeux-table::after"), block.indexOf(".da-minijeux-arena-fill"));
+        expect(tableAfter).not.toContain("background: var(--da-field)");
+        expect(tableAfter).not.toContain("inset: 21%");
+        expect(tableAfter).toContain("border-radius: 50%");
+        expect(block).not.toContain("gradient(");
+    });
+
+    it("anime la bombe vivante, le lancer, la tension, le tampon et l'explosion", () => {
+        expect(bomb).toContain("da-minijeux-bomb-spark");
+        expect(bomb).toContain("data-tension");
+        expect(bomb).toContain("da-minijeux-boom");
+        expect(bomb).toContain("da-minijeux-stamp-star");
+        expect(bomb).toContain('key={`bomb-${gameState.currentTurnIndex}');
+        for (const keyframe of [
+            "da-minijeux-bomb-idle",
+            "da-minijeux-bomb-throw",
+            "da-minijeux-bomb-panic",
+            "da-minijeux-bomb-squash",
+            "da-minijeux-spark",
+            "da-minijeux-star-pop",
+            "da-minijeux-boom",
+        ]) {
+            expect(styledBlock, keyframe).toContain(`@keyframes ${keyframe}`);
+        }
+        expect(styledBlock).toContain('[data-quality="low"] .da-minijeux-bomb');
+        expect(styledBlock).toContain('[data-da="wakfu"] .da-minijeux-bomb,');
+    });
+});

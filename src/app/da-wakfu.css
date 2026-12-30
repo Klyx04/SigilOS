@@ -5916,6 +5916,96 @@ html:has(.da-public) { scroll-padding-top: 4.5rem; }
   text-align: center;
 }
 
+[data-da="wakfu"] .da-minijeux-lobby-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: .55rem;
+}
+
+[data-da="wakfu"] .da-minijeux-lobby-bomb {
+  width: clamp(2.75rem, 10vw, 4rem);
+  height: clamp(2.75rem, 10vw, 4rem);
+  flex: none;
+  object-fit: contain;
+  animation: da-minijeux-bomb-idle 1.6s ease-in-out infinite;
+}
+
+[data-da="wakfu"] .da-minijeux-lobby-intro {
+  display: flex;
+  flex-direction: column;
+  gap: .7rem;
+  padding: .8rem .9rem;
+  border: 1.5px solid var(--da-line);
+  border-radius: 10px 5px 10px 5px;
+  background: color-mix(in srgb, var(--da-amber) 8%, var(--da-card));
+}
+
+[data-da="wakfu"] .da-minijeux-lobby-lead {
+  margin: 0;
+  color: var(--da-ink);
+  font: 600 13px/1.5 var(--da-font-text);
+}
+
+[data-da="wakfu"] .da-minijeux-lobby-steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(7.25rem, 100%), 1fr));
+  gap: .5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+[data-da="wakfu"] .da-minijeux-lobby-step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .25rem;
+  padding: .55rem .4rem;
+  border: 1.5px solid var(--da-line);
+  border-radius: 8px 4px 8px 4px;
+  background: var(--da-card);
+}
+
+[data-da="wakfu"] .da-minijeux-lobby-step-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 1.5px solid var(--da-outline);
+  border-radius: 6px 3px 6px 3px;
+  background: var(--da-amber);
+  color: var(--da-outline);
+  font: 700 12px/1 var(--da-font-title);
+}
+
+[data-da="wakfu"] .da-minijeux-lobby-step-desc {
+  color: var(--da-muted);
+  font: 600 10.5px/1.35 var(--da-font-text);
+  text-align: center;
+}
+
+[data-da="wakfu"] .da-minijeux-lobby-help {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+[data-da="wakfu"] .da-minijeux-choice-bomb {
+  width: 3.25rem;
+  height: 3.25rem;
+  object-fit: contain;
+  animation: da-minijeux-bomb-idle 1.3s ease-in-out infinite;
+}
+
+[data-da="wakfu"] .da-minijeux-choice-card:disabled {
+  opacity: .72;
+  cursor: wait;
+  transform: none;
+}
+
 [data-da="wakfu"] .da-minijeux-backbtn {
   align-self: flex-start;
   min-height: 36px;
@@ -6109,7 +6199,7 @@ html:has(.da-public) { scroll-padding-top: 4.5rem; }
   justify-content: center;
   border: 2px solid var(--da-outline);
   border-radius: 12px;
-  background: var(--da-card);
+  background: color-mix(in srgb, var(--da-amber) 10%, var(--da-card));
   box-shadow: 0 3px 0 color-mix(in srgb, var(--da-outline) 55%, transparent);
 }
 
@@ -6120,26 +6210,28 @@ html:has(.da-public) { scroll-padding-top: 4.5rem; }
   pointer-events: none;
   border: 1.5px solid var(--da-line);
   border-radius: 10px;
-  background: var(--da-card);
+  background: color-mix(in srgb, var(--da-amber) 6%, var(--da-card));
+  box-shadow: inset 0 0 0 5px color-mix(in srgb, var(--da-card) 55%, transparent);
 }
 
 [data-da="wakfu"] .da-minijeux-table::before {
   content: "";
   position: absolute;
   inset: 9%;
-  border: 1.5px dashed var(--da-line);
+  border: 1.5px dashed color-mix(in srgb, var(--da-amber) 45%, var(--da-line));
   border-radius: 50%;
-  opacity: .85;
+  opacity: .9;
 }
 
+/* Plateau central clair et peint (plus de carré sombre autour de la bombe). */
 [data-da="wakfu"] .da-minijeux-table::after {
   content: "";
   position: absolute;
-  inset: 21%;
-  border: 1.5px solid var(--da-line);
-  border-radius: 8px 4px 8px 4px;
-  background: var(--da-field);
-  opacity: .9;
+  inset: 22%;
+  border: 1.5px solid color-mix(in srgb, var(--da-amber) 55%, var(--da-line));
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--da-amber) 14%, var(--da-card));
+  opacity: 1;
 }
 
 [data-da="wakfu"] .da-minijeux-arena-fill {
@@ -6235,6 +6327,7 @@ html:has(.da-public) { scroll-padding-top: 4.5rem; }
   border-color: var(--da-acc);
   outline: 2px solid var(--da-acc);
   outline-offset: 2px;
+  animation: da-minijeux-turn-pop .3s cubic-bezier(.2, .9, .3, 1.2) both;
 }
 
 [data-da="wakfu"] .da-minijeux-avatar[data-ready="true"] { border-color: var(--da-ok); }
@@ -6369,20 +6462,70 @@ html:has(.da-public) { scroll-padding-top: 4.5rem; }
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: .5rem;
-  border: 2px solid var(--da-outline);
-  border-radius: 12px 6px 12px 6px;
-  background: var(--da-field);
-  box-shadow: 0 3px 0 color-mix(in srgb, var(--da-outline) 55%, transparent);
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  transform-origin: 50% 85%;
   transition: transform .18s ease;
+  animation:
+    da-minijeux-bomb-throw .28s cubic-bezier(.2, .9, .3, 1.15) both,
+    da-minijeux-bomb-idle 1.15s ease-in-out .28s infinite;
 }
 
-[data-da="wakfu"] .da-minijeux-bomb[data-urgent="true"] { transform: scale(1.06); }
+/* Ombre peinte au sol, sans boîte ni fond autour de l'image transparente. */
+[data-da="wakfu"] .da-minijeux-bomb::after {
+  content: "";
+  position: absolute;
+  bottom: 2%;
+  left: 50%;
+  z-index: -1;
+  width: 64%;
+  height: 12%;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--da-outline) 26%, transparent);
+  transform: translateX(-50%);
+}
+
+[data-da="wakfu"] .da-minijeux-bomb[data-tension="mid"] {
+  animation: da-minijeux-bomb-idle .82s ease-in-out infinite;
+}
+
+[data-da="wakfu"] .da-minijeux-bomb[data-tension="high"],
+[data-da="wakfu"] .da-minijeux-bomb[data-urgent="true"] {
+  transform: scale(1.12);
+  animation: da-minijeux-bomb-panic .26s ease-in-out infinite;
+}
 
 [data-da="wakfu"] .da-minijeux-bomb-img {
   width: 5.5rem;
   height: 5.5rem;
   object-fit: contain;
+  transform-origin: 50% 85%;
+  animation: da-minijeux-bomb-squash 1.15s ease-in-out infinite;
+}
+
+[data-da="wakfu"] .da-minijeux-bomb[data-tension="mid"] .da-minijeux-bomb-img {
+  animation-duration: .82s;
+}
+
+[data-da="wakfu"] .da-minijeux-bomb-spark {
+  position: absolute;
+  top: 0;
+  right: 12%;
+  z-index: 20;
+  width: 18px;
+  height: 18px;
+  pointer-events: none;
+  background: var(--da-amber);
+  clip-path: polygon(50% 0, 61% 35%, 100% 50%, 62% 61%, 50% 100%, 39% 62%, 0 50%, 38% 38%);
+  animation: da-minijeux-spark .42s steps(2, end) infinite;
+}
+
+[data-da="wakfu"] .da-minijeux-bomb[data-urgent="true"] .da-minijeux-bomb-spark {
+  background: var(--da-warn);
+  animation-duration: .2s;
 }
 
 @media (min-width: 768px) {
@@ -6393,7 +6536,7 @@ html:has(.da-public) { scroll-padding-top: 4.5rem; }
 }
 
 [data-da="wakfu"] .da-minijeux-bomb[data-urgent="true"] .da-minijeux-bomb-img {
-  animation: da-minijeux-bomb-throb .35s ease-out both;
+  animation: da-minijeux-bomb-throb .24s ease-in-out infinite;
 }
 
 /* ── Timer linéaire (jamais superposé à l'input) ─────────────────────────── */
@@ -6699,7 +6842,22 @@ html:has(.da-public) { scroll-padding-top: 4.5rem; }
   font: 700 1rem/1 var(--da-font-title);
   letter-spacing: .04em;
   font-variant-numeric: tabular-nums;
+  animation: da-minijeux-score-pop .75s cubic-bezier(.2, .9, .3, 1.2) both;
 }
+
+[data-da="wakfu"] .da-minijeux-stamp-star {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  background: var(--da-amber);
+  clip-path: polygon(50% 0, 61% 35%, 100% 50%, 62% 61%, 50% 100%, 39% 62%, 0 50%, 38% 38%);
+  pointer-events: none;
+  animation: da-minijeux-star-pop .75s ease-out both;
+}
+
+[data-da="wakfu"] .da-minijeux-stamp-star[data-pos="1"] { top: -14px; left: -14px; }
+[data-da="wakfu"] .da-minijeux-stamp-star[data-pos="2"] { top: -18px; right: -10px; width: 13px; height: 13px; background: var(--da-ok); }
+[data-da="wakfu"] .da-minijeux-stamp-star[data-pos="3"] { bottom: -14px; right: 18px; width: 12px; height: 12px; background: var(--da-warn); }
 
 [data-da="wakfu"] .da-minijeux-explosion {
   position: absolute;
@@ -6708,7 +6866,27 @@ html:has(.da-public) { scroll-padding-top: 4.5rem; }
   pointer-events: none;
   background: color-mix(in srgb, var(--da-warn) 42%, transparent);
   clip-path: polygon(50% 4%, 61% 27%, 88% 14%, 74% 41%, 97% 55%, 70% 63%, 79% 92%, 54% 72%, 38% 96%, 33% 67%, 5% 74%, 24% 48%, 2% 28%, 32% 31%, 38% 6%);
-  animation: da-minijeux-burst .45s ease-out both;
+  animation: da-minijeux-burst .55s ease-out both;
+}
+
+[data-da="wakfu"] .da-minijeux-boom {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 130;
+  padding: .35rem 1rem;
+  border: 2.5px solid var(--da-warn);
+  border-radius: 10px 4px 10px 4px;
+  background: var(--da-card);
+  box-shadow: 0 4px 0 color-mix(in srgb, var(--da-outline) 65%, transparent);
+  color: var(--da-warn);
+  font: 700 clamp(2rem, 9vw, 4rem)/1 var(--da-font-title);
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translate(-50%, -50%) rotate(-6deg);
+  animation: da-minijeux-boom .65s cubic-bezier(.2, .9, .3, 1.2) both;
 }
 
 [data-da="wakfu"] .da-minijeux-splat {
@@ -7553,9 +7731,16 @@ html:has(.da-public) { scroll-padding-top: 4.5rem; }
 }
 
 @keyframes da-minijeux-burst {
-  0% { opacity: 0; transform: scale(.72); }
-  35% { opacity: 1; transform: scale(1.02); }
-  100% { opacity: 0; transform: scale(1.12); }
+  0% { opacity: 0; transform: scale(.58); }
+  35% { opacity: 1; transform: scale(1.06); }
+  100% { opacity: 0; transform: scale(1.3); }
+}
+
+@keyframes da-minijeux-boom {
+  0% { opacity: 0; transform: translate(-50%, -50%) rotate(-6deg) scale(.45); }
+  30% { opacity: 1; transform: translate(-50%, -50%) rotate(-4deg) scale(1.18); }
+  55% { opacity: 1; transform: translate(-50%, -50%) rotate(-6deg) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -50%) rotate(-8deg) scale(1.08); }
 }
 
 @keyframes da-minijeux-splat {
@@ -7565,30 +7750,93 @@ html:has(.da-public) { scroll-padding-top: 4.5rem; }
 }
 
 @keyframes da-minijeux-avatar-boom {
-  0% { transform: scale(1) rotate(0); }
-  35% { transform: scale(1.16) rotate(-5deg); }
-  65% { transform: scale(.94) rotate(4deg); }
-  100% { transform: scale(1) rotate(0); }
+  0% { transform: translate(0, 0) scale(1) rotate(0); }
+  25% { transform: translate(-14px, -18px) scale(1.22) rotate(-12deg); }
+  55% { transform: translate(18px, -8px) scale(.9) rotate(10deg); opacity: .85; }
+  100% { transform: translate(0, 0) scale(1) rotate(0); opacity: 1; }
+}
+
+@keyframes da-minijeux-turn-pop {
+  0% { transform: scale(.9); }
+  55% { transform: scale(1.1); }
+  100% { transform: scale(1); }
+}
+
+@keyframes da-minijeux-bomb-idle {
+  0%, 100% { transform: translateY(0) scale(1, 1); }
+  35% { transform: translateY(-.55rem) scale(.96, 1.05); }
+  60% { transform: translateY(-.3rem) scale(1.04, .96); }
+  80% { transform: translateY(0) scale(.98, 1.02); }
+}
+
+@keyframes da-minijeux-bomb-throw {
+  0% { opacity: .55; transform: translateY(-2.2rem) scale(.78) rotate(-16deg); }
+  55% { opacity: 1; transform: translateY(.35rem) scale(1.08, .9) rotate(5deg); }
+  80% { transform: translateY(-.15rem) scale(.97, 1.04) rotate(-2deg); }
+  100% { opacity: 1; transform: translateY(0) scale(1) rotate(0); }
+}
+
+@keyframes da-minijeux-bomb-panic {
+  0%, 100% { transform: scale(1.12) translate(0, 0) rotate(0); }
+  20% { transform: scale(1.16) translate(-2px, 1px) rotate(-3deg); }
+  40% { transform: scale(1.1) translate(2px, -1px) rotate(3deg); }
+  60% { transform: scale(1.17) translate(-1px, -2px) rotate(-2deg); }
+  80% { transform: scale(1.12) translate(2px, 2px) rotate(2deg); }
+}
+
+@keyframes da-minijeux-bomb-squash {
+  0%, 100% { transform: scale(1, 1); }
+  30% { transform: scale(.94, 1.06); }
+  55% { transform: scale(1.06, .94); }
+  75% { transform: scale(.98, 1.02); }
 }
 
 @keyframes da-minijeux-bomb-throb {
   0% { transform: scale(1); }
-  45% { transform: scale(1.12); }
+  45% { transform: scale(1.14); }
   100% { transform: scale(1); }
 }
 
-/* Qualité basse : on coupe la scène peinte, les éclats et la secousse. */
+@keyframes da-minijeux-spark {
+  0% { opacity: .7; transform: scale(.7) rotate(0deg); }
+  50% { opacity: 1; transform: scale(1.15) rotate(24deg); }
+  100% { opacity: .65; transform: scale(.8) rotate(-12deg); }
+}
+
+@keyframes da-minijeux-star-pop {
+  0% { opacity: 0; transform: scale(.4) rotate(-30deg); }
+  35% { opacity: 1; transform: scale(1.25) rotate(10deg); }
+  100% { opacity: 0; transform: scale(.8) translateY(-14px) rotate(25deg); }
+}
+
+@keyframes da-minijeux-score-pop {
+  0% { transform: scale(.7); }
+  45% { transform: scale(1.25); }
+  100% { transform: scale(1); }
+}
+
+/* Qualité basse : on coupe la scène peinte, les éclats, les boucles et la secousse. */
 [data-quality="low"] .da-minijeux-scene { display: none; }
 [data-quality="low"] .da-minijeux-explosion,
+[data-quality="low"] .da-minijeux-boom,
 [data-quality="low"] .da-minijeux-splat,
 [data-quality="low"] .da-minijeux-sudden-flash { display: none; }
 [data-quality="low"] .da-minijeux-shake { animation: none !important; }
+[data-quality="low"] .da-minijeux-bomb,
+[data-quality="low"] .da-minijeux-bomb-img,
+[data-quality="low"] .da-minijeux-bomb-spark,
+[data-quality="low"] .da-minijeux-lobby-bomb,
+[data-quality="low"] .da-minijeux-choice-bomb,
+[data-quality="low"] .da-minijeux-stamp-star { animation: none !important; }
 
 @media (prefers-reduced-motion: reduce) {
   [data-da="wakfu"] .da-minijeux-shake,
   [data-da="wakfu"] .da-minijeux-spin,
   [data-da="wakfu"] .da-minijeux-stamp,
+  [data-da="wakfu"] .da-minijeux-stamp-star,
+  [data-da="wakfu"] .da-minijeux-stamp-points,
   [data-da="wakfu"] .da-minijeux-explosion,
+  [data-da="wakfu"] .da-minijeux-boom,
   [data-da="wakfu"] .da-minijeux-splat,
   [data-da="wakfu"] .da-minijeux-syllable,
   [data-da="wakfu"] .da-minijeux-countdown-num,
@@ -7598,7 +7846,13 @@ html:has(.da-public) { scroll-padding-top: 4.5rem; }
   [data-da="wakfu"] .da-minijeux-hud-status,
   [data-da="wakfu"] .da-minijeux-history-item,
   [data-da="wakfu"] .da-minijeux-streak,
+  [data-da="wakfu"] .da-minijeux-avatar[data-active="true"],
   [data-da="wakfu"] .da-minijeux-avatar[data-exploding="true"],
+  [data-da="wakfu"] .da-minijeux-bomb,
+  [data-da="wakfu"] .da-minijeux-bomb-img,
+  [data-da="wakfu"] .da-minijeux-bomb-spark,
+  [data-da="wakfu"] .da-minijeux-lobby-bomb,
+  [data-da="wakfu"] .da-minijeux-choice-bomb,
   [data-da="wakfu"] .da-minijeux-bomb[data-urgent="true"] .da-minijeux-bomb-img {
     animation: none !important;
   }
@@ -7608,6 +7862,7 @@ html:has(.da-public) { scroll-padding-top: 4.5rem; }
   [data-da="wakfu"] .da-minijeux-beam-wrap,
   [data-da="wakfu"] .da-minijeux-player,
   [data-da="wakfu"] .da-minijeux-avatar,
+  [data-da="wakfu"] .da-minijeux-bomb,
   [data-da="wakfu"] .da-minijeux-btn,
   [data-da="wakfu"] .da-minijeux-iconbtn {
     transition: none;

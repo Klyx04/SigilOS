@@ -164,6 +164,64 @@ function GameModal({
     );
 }
 
+/** Tutoriel partagé entre l'écran de création et la salle (une seule source). */
+function BombTutorialModal({ onClose }: { onClose: () => void }) {
+    return (
+        <GameModal titleId="bomb-tutorial-title" size="wide" onClose={onClose}>
+            <div className="da-minijeux-dialog-head">
+                <h2 id="bomb-tutorial-title" className="da-minijeux-dialog-title">
+                    <HelpCircle size={24} aria-hidden="true" />
+                    Comment jouer ?
+                </h2>
+                <button
+                    type="button"
+                    onClick={onClose}
+                    className="da-minijeux-iconbtn"
+                    aria-label="Fermer le tutoriel"
+                >
+                    <span className="da-minijeux-kicker">Fermer</span>
+                    <XCircle size={18} aria-hidden="true" />
+                </button>
+            </div>
+            <div className="da-minijeux-dialog-body">
+                <div className="da-minijeux-tutor-grid">
+                    <div className="da-minijeux-tutor-card">
+                        <h4>1. Le Principe</h4>
+                        <p>Une syllabe s&apos;affiche au centre. Tu dois trouver un mot qui la contient avant que la bombe n&apos;explose !</p>
+                    </div>
+                    <div className="da-minijeux-tutor-card">
+                        <h4>2. Lore Dofus</h4>
+                        <p>Par défaut, seuls les mots issus du monde des Douze (mobs, items, maps) sont acceptés.</p>
+                    </div>
+                    <div className="da-minijeux-tutor-card">
+                        <h4>3. Alphabet Bonus</h4>
+                        <p>Utilise chaque lettre de l&apos;alphabet à travers tes mots pour gagner une <strong>Vie Bonus</strong> !</p>
+                    </div>
+                    <div className="da-minijeux-tutor-card">
+                        <h4>4. Score et Mèche</h4>
+                        <p>Chaque mot rapporte des points : base, longueur, rapidité, série et bonus Dofus. La bombe se transmet avec le temps restant : réponds vite pour garder de la mèche !</p>
+                    </div>
+                    <div className="da-minijeux-tutor-card">
+                        <h4>5. Mode Solo</h4>
+                        <p>Active le Robot pour t&apos;entraîner. Sa réussite suit la difficulté des syllabes ; le solo n&apos;entre pas au classement.</p>
+                    </div>
+                </div>
+            </div>
+            <div className="da-minijeux-dialog-foot">
+                <button
+                    type="button"
+                    onClick={onClose}
+                    className="da-minijeux-btn w-full sm:w-auto"
+                    data-variant="main"
+                    data-size="lg"
+                >
+                    J&apos;ai compris !
+                </button>
+            </div>
+        </GameModal>
+    );
+}
+
 export default function BombGame({
     roomId: initialRoomId,
     guildId,
@@ -200,11 +258,15 @@ export default function BombGame({
     const [showSuddenDeathFlash, setShowSuddenDeathFlash] = useState(false);
     const [myStreak, setMyStreak] = useState(0);
     const [validatedStamp, setValidatedStamp] = useState<{ id: number; word: string; points?: number } | null>(null);
+    const [isCreatingRoom, setIsCreatingRoom] = useState(false);
+    const [explosionCount, setExplosionCount] = useState(0);
 
     const inputRef = useRef<HTMLInputElement>(null);
     const containerRef = useRef<HTMLDivElement>(null);
     const sessionRef = useRef(session);
     useEffect(() => { sessionRef.current = session; }, [session]);
+    const creatingRoomRef = useRef(false);
+    const createRoomTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
     const reducedMotion = useReducedMotion();
     const reducedMotionRef = useRef(reducedMotion);
@@ -224,6 +286,15 @@ export default function BombGame({
             } catch {
                 // Haptique non supportée : aucun impact sur le jeu.
             }
+        }
+    }, []);
+
+    const resetCreatingRoom = useCallback(() => {
+        creatingRoomRef.current = false;
+        setIsCreatingRoom(false);
+        if (createRoomTimeoutRef.current) {
+            clearTimeout(createRoomTimeoutRef.current);
+            createRoomTimeoutRef.current = null;
         }
     }, []);
 
@@ -287,6 +358,7 @@ export default function BombGame({
             if (shakeTimeoutRef.current) clearTimeout(shakeTimeoutRef.current);
             if (stampTimeoutRef.current) clearTimeout(stampTimeoutRef.current);
             if (suddenDeathTimeoutRef.current) clearTimeout(suddenDeathTimeoutRef.current);
+            if (createRoomTimeoutRef.current) clearTimeout(createRoomTimeoutRef.current);
             explosionTimeoutsRef.current.forEach(clearTimeout);
             explosionTimeoutsRef.current = [];
         };
@@ -335,6 +407,7 @@ export default function BombGame({
         });
 
         s.on("bomb:sync", (state) => {
+            resetCreatingRoom();
             setGameState(state);
             setIsSuddenDeath(state.isSuddenDeath || false);
             // Timer logic: prioritize timeLeft from server, fallback to config if playing
@@ -363,6 +436,7 @@ export default function BombGame({
         s.on("bomb:room:list", (list) => setLobbyRooms(list));
         s.on("bomb:explosion", (data) => {
             setExplosionFlash(true);
+            setExplosionCount((count) => count + 1);
             triggerShake();
             haptic(60);
             setExplosionPlayerId(data.playerId);
@@ -432,7 +506,10 @@ export default function BombGame({
         s.on("bomb:typing-reset", () => {
             setTypingMap({});
         });
-        s.on("bomb:word-error", (data) => toast.error(data.message));
+        s.on("bomb:word-error", (data) => {
+            resetCreatingRoom();
+            toast.error(data.message);
+        });
         s.on("bomb:bonus-life", (data) => {
             if (data.playerId === s.id) {
                 toast("ALPHABET COMPLÉTÉ ! +1 VIE", {
@@ -461,7 +538,7 @@ export default function BombGame({
         });
 
         return () => { s.disconnect(); };
-    }, [sessionStatus, session?.user?.id, initialRoomId, initialSpectate, guildId, triggerShake, haptic]);
+    }, [sessionStatus, session?.user?.id, initialRoomId, initialSpectate, guildId, triggerShake, haptic, resetCreatingRoom]);
 
     const prevState = useRef<string | null>(null);
     useLayoutEffect(() => {
@@ -493,10 +570,20 @@ export default function BombGame({
     }, [gameState?.state]);
 
     const handleCreateRoom = (isSolo = false) => {
+        if (creatingRoomRef.current || isCreatingRoom) return;
         const id = Math.random().toString(36).substring(2, 9).toUpperCase();
         const user = sessionRef.current?.user;
-        if (!user) return;
-        socket?.emit("bomb:room:join", {
+        if (!user || !socket) return;
+        creatingRoomRef.current = true;
+        setIsCreatingRoom(true);
+        if (createRoomTimeoutRef.current) clearTimeout(createRoomTimeoutRef.current);
+        createRoomTimeoutRef.current = setTimeout(() => {
+            createRoomTimeoutRef.current = null;
+            creatingRoomRef.current = false;
+            setIsCreatingRoom(false);
+            toast.error("La salle n'a pas pu être créée à temps. Réessaie.");
+        }, 15_000);
+        socket.emit("bomb:room:join", {
             roomId: id,
             playerObj: {
                 userId: user.id,
@@ -504,7 +591,7 @@ export default function BombGame({
                 userName: propUserName || user.name,
                 userAvatar: propUserAvatar || user.image,
                 guildId,
-                isSoloMode: isSolo  // Passed directly so server applies it synchronously on room creation
+                isSoloMode: isSolo // Passed directly so server applies it synchronously on room creation
             }
         });
         window.history.replaceState(null, "", `?room=${id}`);
@@ -551,6 +638,7 @@ export default function BombGame({
         setShowOptions(false);
         setShowTutorial(false);
         setShowQuitConfirm(false);
+        resetCreatingRoom();
 
         // Emit leave and disconnect socket to be sure
         socket?.emit("bomb:leave");
@@ -705,7 +793,12 @@ export default function BombGame({
 
         // ── ROOM LIST / CREATE SCREEN ────────────────────────────────
         return (
-            <div data-da="wakfu" data-block="emeraude" className="da-portal da-minijeux-root h-full w-full flex flex-col">
+            <div
+                data-da="wakfu"
+                data-block="emeraude"
+                data-quality={reducedMotion ? "low" : "high"}
+                className="da-portal da-minijeux-root h-full w-full flex flex-col"
+            >
                 <div className="da-minijeux-scene" aria-hidden="true" />
                 <div className="da-minijeux-shell da-minijeux-scroll">
                     <div className="da-minijeux-panel da-minijeux-lobby-panel">
@@ -722,8 +815,53 @@ export default function BombGame({
 
                         <div className="flex flex-col items-center gap-2">
                             <span className="da-minijeux-chip" data-tone="acc">Multijoueur</span>
-                            <h1 className="da-minijeux-title text-4xl sm:text-5xl">Sigil-Bomb</h1>
+                            <div className="da-minijeux-lobby-head">
+                                <Image
+                                    src="/assets/dofus/classes/13.png"
+                                    width={64}
+                                    height={64}
+                                    className="da-minijeux-lobby-bomb"
+                                    alt="Bombe Roublard"
+                                    priority
+                                />
+                                <h1 className="da-minijeux-title text-4xl sm:text-5xl">Sigil-Bomb</h1>
+                            </div>
                             <p className="da-minijeux-kicker">Le défi de la Reine des Voleurs</p>
+                        </div>
+
+                        <div className="da-minijeux-lobby-intro">
+                            <p className="da-minijeux-lobby-lead">
+                                Attrape la bombe, trouve un mot qui contient la syllabe et passe-la avant l&apos;explosion !
+                            </p>
+                            <ol className="da-minijeux-lobby-steps" aria-label="Déroulé d'une manche">
+                                <li className="da-minijeux-lobby-step">
+                                    <span className="da-minijeux-lobby-step-num" aria-hidden="true">1</span>
+                                    <span className="da-minijeux-title text-xs">Syllabe</span>
+                                    <span className="da-minijeux-lobby-step-desc">Elle s&apos;affiche au centre de la table.</span>
+                                </li>
+                                <li className="da-minijeux-lobby-step">
+                                    <span className="da-minijeux-lobby-step-num" aria-hidden="true">2</span>
+                                    <span className="da-minijeux-title text-xs">Mot</span>
+                                    <span className="da-minijeux-lobby-step-desc">Tape un mot valide qui la contient.</span>
+                                </li>
+                                <li className="da-minijeux-lobby-step">
+                                    <span className="da-minijeux-lobby-step-num" aria-hidden="true">3</span>
+                                    <span className="da-minijeux-title text-xs">Passe la bombe</span>
+                                    <span className="da-minijeux-lobby-step-desc">Le joueur suivant hérite de la mèche.</span>
+                                </li>
+                            </ol>
+                            <div className="da-minijeux-lobby-help">
+                                <button
+                                    type="button"
+                                    onClick={() => setShowTutorial(true)}
+                                    className="da-minijeux-btn"
+                                    data-variant="ghost"
+                                    data-size="sm"
+                                >
+                                    <HelpCircle size={15} aria-hidden="true" />
+                                    Comment jouer ?
+                                </button>
+                            </div>
                         </div>
 
                         <div className="da-minijeux-room-grid">
@@ -732,14 +870,32 @@ export default function BombGame({
                                 onClick={() => handleCreateRoom(false)}
                                 className="da-minijeux-choice-card"
                                 data-variant="main"
+                                disabled={isCreatingRoom}
+                                aria-busy={isCreatingRoom ? "true" : undefined}
                             >
-                                <Zap className="w-8 h-8" aria-hidden="true" />
-                                <span className="da-minijeux-title text-sm">Créer une salle</span>
+                                {isCreatingRoom ? (
+                                    <>
+                                        <Loader2 className="w-8 h-8 da-minijeux-spin" aria-hidden="true" />
+                                        <span className="da-minijeux-title text-sm">Préparation de la salle…</span>
+                                    </>
+                                ) : (
+                                    <>
+                                        <Image
+                                            src="/assets/dofus/classes/13.png"
+                                            width={56}
+                                            height={56}
+                                            className="da-minijeux-choice-bomb"
+                                            alt="Bombe Roublard"
+                                        />
+                                        <span className="da-minijeux-title text-sm">Créer une salle</span>
+                                    </>
+                                )}
                             </button>
                             <button
                                 type="button"
                                 onClick={() => socket?.emit("bomb:room:list")}
                                 className="da-minijeux-choice-card"
+                                disabled={isCreatingRoom}
                             >
                                 <Users className="w-8 h-8" aria-hidden="true" />
                                 <span className="da-minijeux-title text-sm">Voir les salons</span>
@@ -769,6 +925,7 @@ export default function BombGame({
                         )}
                     </div>
                 </div>
+                {showTutorial && <BombTutorialModal onClose={() => setShowTutorial(false)} />}
             </div>
         );
     }
@@ -934,8 +1091,15 @@ export default function BombGame({
                 </div>
 
                 <main className="da-minijeux-main">
-                    {/* Éclat d'explosion peint sec (aucun flou, one-shot) */}
-                    {explosionFlash && <div className="da-minijeux-explosion" aria-hidden="true" />}
+                    {/* Éclat d'explosion peint sec (aucun flou, one-shot) + bulle BOUM */}
+                    {explosionFlash && (
+                        <>
+                            <div key={`burst-${explosionCount}`} className="da-minijeux-explosion" aria-hidden="true" />
+                            <div key={`boom-${explosionCount}`} className="da-minijeux-boom" aria-hidden="true">
+                                BOUM !
+                            </div>
+                        </>
+                    )}
                     {bloodSplats.map((splat) => (
                         <span
                             key={splat.id}
@@ -960,6 +1124,9 @@ export default function BombGame({
                     {/* Tampon VALIDÉ (one-shot) */}
                     {validatedStamp && (
                         <div key={validatedStamp.id} className="da-minijeux-stamp" role="status" aria-live="polite">
+                            <span className="da-minijeux-stamp-star" data-pos="1" aria-hidden="true" />
+                            <span className="da-minijeux-stamp-star" data-pos="2" aria-hidden="true" />
+                            <span className="da-minijeux-stamp-star" data-pos="3" aria-hidden="true" />
                             VALIDÉ
                             {validatedStamp.word && <small>{validatedStamp.word}</small>}
                             {typeof validatedStamp.points === "number" && (
@@ -1241,9 +1408,12 @@ export default function BombGame({
                                             })()}
 
                                             <div
+                                                key={`bomb-${gameState.currentTurnIndex}-${currentPlayer?.id ?? "none"}`}
                                                 className="da-minijeux-bomb"
                                                 data-urgent={localTimeLeft <= 3 ? "true" : undefined}
+                                                data-tension={localTimeLeft <= 3 ? "high" : localTimeLeft <= 6 ? "mid" : undefined}
                                             >
+                                                <span className="da-minijeux-bomb-spark" aria-hidden="true" />
                                                 <Image
                                                     src="/assets/dofus/classes/13.png"
                                                     width={160}
@@ -1876,60 +2046,7 @@ export default function BombGame({
                 )}
 
                 {/* TUTORIAL MODAL */}
-                {showTutorial && (
-                    <GameModal titleId="bomb-tutorial-title" size="wide" onClose={() => setShowTutorial(false)}>
-                        <div className="da-minijeux-dialog-head">
-                            <h2 id="bomb-tutorial-title" className="da-minijeux-dialog-title">
-                                <HelpCircle size={24} aria-hidden="true" />
-                                Comment jouer ?
-                            </h2>
-                            <button
-                                type="button"
-                                onClick={() => setShowTutorial(false)}
-                                className="da-minijeux-iconbtn"
-                                aria-label="Fermer le tutoriel"
-                            >
-                                <span className="da-minijeux-kicker">Fermer</span>
-                                <XCircle size={18} aria-hidden="true" />
-                            </button>
-                        </div>
-                        <div className="da-minijeux-dialog-body">
-                            <div className="da-minijeux-tutor-grid">
-                                <div className="da-minijeux-tutor-card">
-                                    <h4>1. Le Principe</h4>
-                                    <p>Une syllabe s&apos;affiche au centre. Tu dois trouver un mot qui la contient avant que la bombe n&apos;explose !</p>
-                                </div>
-                                <div className="da-minijeux-tutor-card">
-                                    <h4>2. Lore Dofus</h4>
-                                    <p>Par défaut, seuls les mots issus du monde des Douze (mobs, items, maps) sont acceptés.</p>
-                                </div>
-                                <div className="da-minijeux-tutor-card">
-                                    <h4>3. Alphabet Bonus</h4>
-                                    <p>Utilise chaque lettre de l&apos;alphabet à travers tes mots pour gagner une <strong>Vie Bonus</strong> !</p>
-                                </div>
-                                <div className="da-minijeux-tutor-card">
-                                    <h4>4. Score et Mèche</h4>
-                                    <p>Chaque mot rapporte des points : base, longueur, rapidité, série et bonus Dofus. La bombe se transmet avec le temps restant : réponds vite pour garder de la mèche !</p>
-                                </div>
-                                <div className="da-minijeux-tutor-card">
-                                    <h4>5. Mode Solo</h4>
-                                    <p>Active le Robot pour t&apos;entraîner. Sa réussite suit la difficulté des syllabes ; le solo n&apos;entre pas au classement.</p>
-                                </div>
-                            </div>
-                        </div>
-                        <div className="da-minijeux-dialog-foot">
-                            <button
-                                type="button"
-                                onClick={() => setShowTutorial(false)}
-                                className="da-minijeux-btn w-full sm:w-auto"
-                                data-variant="main"
-                                data-size="lg"
-                            >
-                                J&apos;ai compris !
-                            </button>
-                        </div>
-                    </GameModal>
-                )}
+                {showTutorial && <BombTutorialModal onClose={() => setShowTutorial(false)} />}
             </div>
         </BombErrorBoundary>
     );

@@ -566,4 +566,24 @@ describe("classements et finitions serveur", () => {
         const bombRoom = codeOnly(read("src/server/games/SigilBomb/SigilBombRoom.ts"));
         expect(bombRoom).toContain("public destroy()");
     });
+
+    it("Sigil-Bomb construit les index de dictionnaire à la demande et préchauffe au boot", () => {
+        const engine = codeOnly(read("src/server/games/SigilBomb/BombDictionary.ts"));
+        expect(engine).toContain("getSyllableIndex");
+        expect(engine).toContain("getHintIndex");
+        expect(engine).toContain("getDeconstructions");
+        expect(engine).toContain("public prewarmIndex(mode: DictionaryMode)");
+        expect(engine).not.toContain("this.indices = {");
+        expect(engine).not.toContain("this.hintIndices = {");
+        // Le mode par défaut (Dofus) est construit sans forcer fr/mixed au constructeur.
+        expect(engine).toContain("private readonly syllableIndices = new Map<DictionaryMode");
+
+        const bombRoom = codeOnly(read("src/server/games/SigilBomb/SigilBombRoom.ts"));
+        expect(bombRoom).toContain("public static prewarmDictionary()");
+        expect(bombRoom).toContain('prewarmIndex("dofus")');
+        expect(bombRoom).toContain("unref?.()");
+
+        const bombManager = codeOnly(read("src/server/games/SigilBomb/BombManager.ts"));
+        expect(bombManager).toContain("SigilBombRoom.prewarmDictionary()");
+    });
 });

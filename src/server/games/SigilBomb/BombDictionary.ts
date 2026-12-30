@@ -191,10 +191,11 @@ export class BombDictionary {
     private readonly sets: Record<DictionaryMode, Set<string>>;
     private readonly dofusSet: Set<string>;
     private readonly categories: Map<string, string>;
-    private readonly deconstructions: Map<string, string[]>;
-    private readonly suspiciousCompounds: Set<string>;
-    private readonly indices: Record<DictionaryMode, Map<string, SyllableEntry>>;
-    private readonly hintIndices: Record<DictionaryMode, Map<string, HintEntry>>;
+    private deconstructionsCache: Map<string, string[]> | null = null;
+    private suspiciousCompoundsCache: Set<string> | null = null;
+    /** Index de syllabes construits à la demande, un seul fois par mode. */
+    private readonly syllableIndices = new Map<DictionaryMode, Map<string, SyllableEntry>>();
+    private readonly hintIndices = new Map<DictionaryMode, Map<string, HintEntry>>();
 
     constructor(input: BombDictionaryInput) {
         const dofusSet = new Set<string>();
@@ -231,28 +232,52 @@ export class BombDictionary {
             }
         }
         this.categories = categories;
+    }
 
-        const allWords = new Set<string>([...dofusSet, ...mixedSet]);
-        this.deconstructions = this.buildDeconstructions(dofusList, allWords);
-        this.suspiciousCompounds = new Set(
-            Array.from(this.deconstructions.keys()).filter((word) => word.length > 10),
-        );
+    // ── Index paresseux (par mode) et déconstructions à la demande ──────────
+    // Le constructeur ne fait que normaliser les mots et construire les Sets de
+    // validation O(1) : la construction des index de syllabes (le coût mesuré du
+    // premier chargement) est différée au premier usage d'un mode.
+    private getDeconstructions(): Map<string, string[]> {
+        if (!this.deconstructionsCache) {
+            this.deconstructionsCache = this.buildDeconstructions(this.lists.dofus, this.sets.mixed);
+        }
+        return this.deconstructionsCache;
+    }
 
-        this.indices = {
-            dofus: this.buildSyllableIndex(dofusList, dofusSet),
-            fr: this.buildSyllableIndex(frList, dofusSet),
-            mixed: this.buildSyllableIndex(mixedList, dofusSet),
-        };
-        this.hintIndices = {
-            dofus: this.buildHintIndex(dofusSet),
-            fr: this.buildHintIndex(mixedSet),
-            mixed: this.buildHintIndex(unionSet),
-        };
+    private getSuspiciousCompounds(): Set<string> {
+        if (!this.suspiciousCompoundsCache) {
+            this.suspiciousCompoundsCache = new Set(
+                Array.from(this.getDeconstructions().keys()).filter((word) => word.length > 10),
+            );
+        }
+        return this.suspiciousCompoundsCache;
+    }
+
+    private getSyllableIndex(mode: DictionaryMode): Map<string, SyllableEntry> {
+        const cached = this.syllableIndices.get(mode);
+        if (cached) return cached;
+        const built = this.buildSyllableIndex(this.lists[mode], this.dofusSet);
+        this.syllableIndices.set(mode, built);
+        return built;
+    }
+
+    private getHintIndex(mode: DictionaryMode): Map<string, HintEntry> {
+        const cached = this.hintIndices.get(mode);
+        if (cached) return cached;
+        const built = this.buildHintIndex(this.sets[mode]);
+        this.hintIndices.set(mode, built);
+        return built;
+    }
+
+    /** Construit l'index de syllabes d'un mode sans attendre le premier tour. */
+    public prewarmIndex(mode: DictionaryMode): void {
+        this.getSyllableIndex(mode);
     }
 
     private buildHintIndex(modeSet: ReadonlySet<string>): Map<string, HintEntry> {
         const index = new Map<string, HintEntry>();
-        for (const word of this.deconstructions.keys()) {
+        for (const word of this.getDeconstructions().keys()) {
             if (!modeSet.has(word)) continue;
             if (word.length > MAX_HINT_COMPOUND_LENGTH) continue;
             for (const syllable of extractSyllables(word)) {
@@ -322,7 +347,7 @@ export class BombDictionary {
      */
     public isSuspiciousCompound(word: string): boolean {
         if (word.length <= 10) return false;
-        return this.suspiciousCompounds.has(normalizeBombWord(word));
+        return this.getSuspiciousCompounds().has(normalizeBombWord(word));
     }
 
     private buildSyllableIndex(
@@ -424,7 +449,7 @@ export class BombDictionary {
     }
 
     public getDeconstruction(word: string): readonly string[] | null {
-        return this.deconstructions.get(normalizeBombWord(word)) ?? null;
+        return this.getDeconstructions().get(normalizeBombWord(word)) ?? null;
     }
 
     /** Indices affichés (parties composées masquées) dérivés d'un mot candidat. */
@@ -441,16 +466,16 @@ export class BombDictionary {
     }
 
     public getSyllables(mode: DictionaryMode): string[] {
-        return Array.from(this.indices[mode].keys());
+        return Array.from(this.getSyllableIndex(mode).keys());
     }
 
     public getSyllableCandidates(mode: DictionaryMode, syllable: string): readonly string[] {
-        const entry = this.indices[mode].get(normalizeBombWord(syllable));
+        const entry = this.getSyllableIndex(mode).get(normalizeBombWord(syllable));
         return entry ? entry.words : [];
     }
 
     public getPlayableCount(mode: DictionaryMode, syllable: string, minWordLength = 1): number {
-        const entry = this.indices[mode].get(normalizeBombWord(syllable));
+        const entry = this.getSyllableIndex(mode).get(normalizeBombWord(syllable));
         if (!entry) return 0;
         return countWordsFrom(entry, clampMinLengthToIndex(sanitizeMinWordLength(minWordLength)));
     }
@@ -458,13 +483,14 @@ export class BombDictionary {
     public getIndexStats(mode: DictionaryMode): SyllableIndexStats {
         let maxCandidates = 0;
         let totalCandidates = 0;
-        for (const entry of this.indices[mode].values()) {
+        const index = this.getSyllableIndex(mode);
+        for (const entry of index.values()) {
             const count = entry.words.length;
             if (count > maxCandidates) maxCandidates = count;
             totalCandidates += count;
         }
         return {
-            syllableCount: this.indices[mode].size,
+            syllableCount: index.size,
             maxCandidates,
             totalCandidates,
         };
@@ -473,7 +499,7 @@ export class BombDictionary {
     /** Candidats du bot issus de l'index (aucun scan du dictionnaire complet). */
     public getBotCandidates(options: BotCandidateOptions): string[] {
         const syllable = normalizeBombWord(options.syllable).replace(/\s+/g, "");
-        const entry = this.indices[options.mode].get(syllable);
+        const entry = this.getSyllableIndex(options.mode).get(syllable);
         if (!entry) return [];
 
         const minLength = sanitizeMinWordLength(options.minWordLength);
@@ -509,7 +535,7 @@ export class BombDictionary {
         minWordLength = 1,
     ): string | null {
         const normalizedSyllable = normalizeBombWord(syllable).replace(/\s+/g, "");
-        const entry = this.indices[mode].get(normalizedSyllable);
+        const entry = this.getSyllableIndex(mode).get(normalizedSyllable);
         if (!entry) return null;
         const minLength = sanitizeMinWordLength(minWordLength);
         const available = entry.words.filter(
@@ -528,7 +554,7 @@ export class BombDictionary {
         const difficulty = options.difficulty ?? "medium";
         const minLength = clampMinLengthToIndex(sanitizeMinWordLength(options.minWordLength));
         const rng = options.rng ?? Math.random;
-        const index = this.indices[mode];
+        const index = this.getSyllableIndex(mode);
         if (index.size === 0) return null;
 
         const recent = (options.recentSyllables ?? [])
@@ -629,7 +655,7 @@ export class BombDictionary {
         // Conserver la fonction d'indices (mots composés) hors difficulté facile :
         // le mot porteur reste cohérent avec la syllabe et le dictionnaire actif.
         if (difficulty !== "easy" && rng() < HINT_WORD_CHANCE) {
-            const hintEntry = this.hintIndices[mode].get(chosen.syllable);
+            const hintEntry = this.getHintIndex(mode).get(chosen.syllable);
             const hintPool = hintEntry
                 ? hintEntry.words.filter(
                     (w) => w.length >= minLength

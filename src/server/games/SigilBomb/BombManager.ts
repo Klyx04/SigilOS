@@ -37,7 +37,11 @@ export class BombManager {
     private userToRoom: Map<string, string> = new Map();   // userId (serveur) -> roomId
     private cleanupTimers = new Set<NodeJS.Timeout>();
 
-    constructor(private io: Server) {}
+    constructor(private io: Server) {
+        // Préchauffe le dictionnaire (JSON + index Dofus) sans bloquer le démarrage :
+        // la création du premier salon ne paie plus la latence de chargement.
+        SigilBombRoom.prewarmDictionary();
+    }
 
     /** Refuse l'action si le jeu est en maintenance (cache process 30 s). */
     private async isUnderMaintenance(socket: Socket): Promise<boolean> {

@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { FilterDropdown } from "@/components/ui/filter-dropdown";
+import { CancelTrialButton } from "./cancel-trial-button";
 import {
     assignTrialChecklist,
     getMemberTrialChecklist,
@@ -25,6 +26,8 @@ export function MemberTrialChecklistPanel({
     trialValidated,
     onValidateTrial,
     onExtendTrial,
+    onCancelTrial,
+    cancelPending,
 }: {
     guildId: string;
     subject: { profileId?: string | null; discordId?: string | null };
@@ -33,6 +36,8 @@ export function MemberTrialChecklistPanel({
     trialValidated?: boolean;
     onValidateTrial?: () => void;
     onExtendTrial?: (days: number) => void;
+    onCancelTrial?: () => void;
+    cancelPending?: boolean;
 }) {
     const [loading, setLoading] = useState(true);
     const [checklist, setChecklist] = useState<MemberTrialChecklistView | null>(null);
@@ -211,7 +216,7 @@ export function MemberTrialChecklistPanel({
                             : " Tu peux valider l'essai ci-dessous."}
                     </p>
                 )}
-                {canManageMembers && (onValidateTrial || onExtendTrial) && (
+                {canManageMembers && (onValidateTrial || onExtendTrial || onCancelTrial) && (
                     <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-border pt-3">
                         {onValidateTrial && (
                             <Button
@@ -244,6 +249,13 @@ export function MemberTrialChecklistPanel({
                                     +14 j
                                 </Button>
                             </>
+                        )}
+                        {onCancelTrial && !trialValidated && !checklist.validatedAt && (
+                            <CancelTrialButton
+                                displayName={displayName}
+                                onConfirm={onCancelTrial}
+                                disabled={cancelPending}
+                            />
                         )}
                     </div>
                 )}

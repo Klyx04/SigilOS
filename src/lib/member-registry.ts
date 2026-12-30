@@ -134,7 +134,8 @@ export function getTrialDecision(input: {
  *  - `expired` (rouge) : échéance dépassée sans validation (`Essai échu`) ;
  *  - `revoked` (rouge) : la base dit « validé » mais le rôle confirmé a disparu
  *    du Discord (retiré par un ticket, etc.) — plus de résidu « Essai validé » ;
- *  - `undated` : pas d'échéance posée (aucun état inventé).
+ *  - `undated` : pas d'échéance posée — hors essai (jamais d'état inventé : une annulation
+ *    remet l'essai à zéro et le badge ne prétend plus qu'un essai court).
  */
 export type MemberTrialTone = "validated" | "extended" | "running" | "expired" | "revoked" | "undated";
 
@@ -181,7 +182,7 @@ export function describeMemberTrial(
         return { tone: "revoked", label: "Essai non validé · rôle retiré", endsAtLabel: null };
     }
     if (input.validated) return { tone: "validated", label: "Essai validé", endsAtLabel: null };
-    if (!input.endsAt) return { tone: "undated", label: "Essai — sans échéance", endsAtLabel: null };
+    if (!input.endsAt) return { tone: "undated", label: "Hors essai", endsAtLabel: null };
 
     const endsAtLabel = formatTrialEndsAt(input.endsAt);
     const suffix = endsAtLabel ? ` (fin ${endsAtLabel})` : "";

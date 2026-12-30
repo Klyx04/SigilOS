@@ -62,8 +62,6 @@ export interface TrialEndNoticeInput {
      */
     hasDashboardProfile: boolean;
     scope: string;
-    /** Mentions de rôles staff (déjà résolues depuis `rolesMapping`), jamais un id en dur. */
-    staffMentions?: string;
 }
 
 export interface TrialEndNotice {
@@ -81,7 +79,6 @@ export function buildTrialEndNotice(input: TrialEndNoticeInput): TrialEndNotice 
     return {
         title: "⏳ Fin d'essai",
         description: [
-            ...(input.staffMentions ? [input.staffMentions] : []),
             `**Membre :** ${input.displayName}`,
             `**Échéance :** ${input.endsAtLabel}`,
             `**Dashboard :** ${
@@ -89,7 +86,7 @@ export function buildTrialEndNotice(input: TrialEndNoticeInput): TrialEndNotice 
             }`,
             `**Source :** ${input.scope}`,
             "",
-            "L'essai n'est **pas** validé automatiquement : le staff tranche (valider ou reprogrammer).",
+            "L'essai n'est **pas** validé automatiquement : le staff tranche (valider, reprogrammer ou annuler).",
         ].join("\n"),
         color: 0xf59e0b,
     };
@@ -135,7 +132,6 @@ export function buildTrialEndingSoonNotice(
     return {
         title: "⏰ Essai — échéance proche",
         description: [
-            ...(input.staffMentions ? [input.staffMentions] : []),
             `**Membre :** ${input.displayName}`,
             `**Échéance :** ${input.endsAtLabel} (dans ${input.daysRemaining} j)`,
             `**Dashboard :** ${
@@ -143,7 +139,7 @@ export function buildTrialEndingSoonNotice(
             }`,
             `**Source :** ${input.scope}`,
             "",
-            "L'essai n'est **pas** validé automatiquement : le staff tranche (valider ou reprogrammer).",
+            "L'essai n'est **pas** validé automatiquement : le staff tranche (valider, reprogrammer ou annuler).",
         ].join("\n"),
         color: 0x3b82f6,
     };
@@ -173,12 +169,10 @@ export function buildTrialExtendedNotice(input: {
     previousEndsAtLabel: string;
     endsAtLabel: string;
     hasDashboardProfile: boolean;
-    staffMentions?: string;
 }): TrialEndNotice {
     return {
         title: "🔄 Essai prolongé",
         description: [
-            ...(input.staffMentions ? [input.staffMentions] : []),
             `**Membre :** ${input.displayName}`,
             `**Ancienne échéance :** ${input.previousEndsAtLabel}`,
             `**Nouvelle échéance :** ${input.endsAtLabel}`,
@@ -196,9 +190,54 @@ export function buildTrialExtendedNotice(input: {
  * Mentions des rôles staff autorisés à gérer les membres (`staff:member_mgmt`), lues dans
  * `GuildConfig.rolesMapping`. Aucun rôle nommé en dur, aucun ping si rien n'est configuré.
  */
-export function resolveStaffMentions(rolesMapping: unknown): string {
+export function resolveStaffMentionRoleIds(rolesMapping: unknown): string[] {
     return Object.entries((rolesMapping ?? {}) as Record<string, unknown>)
         .filter(([, perms]) => Array.isArray(perms) && perms.includes("staff:member_mgmt"))
-        .map(([roleId]) => `<@&${roleId}>`)
+        .map(([roleId]) => roleId);
+}
+
+export function resolveStaffMentions(rolesMapping: unknown): string {
+    return resolveStaffMentionRoleIds(rolesMapping)
+        .map((roleId) => `<@&${roleId}>`)
         .join(" ");
+}
+
+/**
+ * En-tête de message qui déclenche une **vraie** notification Discord.
+ *
+ * Mesure du 30/12/2026 : une mention `<@&id>` placée dans la description d'un embed
+ * s'affiche mais ne ping personne — `allowed_mentions` ne s'applique qu'au contenu du
+ * message (doc officielle, *Allowed Mentions Object* : « message content, or the content
+ * of components attached to that message »). Les rôles staff sont donc écrits dans
+ * `content`, avec une liste explicite qui n'autorise qu'eux.
+ */
+export function buildStaffMentionsPing(rolesMapping: unknown): {
+    content?: string;
+    allowed_mentions?: { parse: []; roles: string[] };
+} {
+    const roleIds = resolveStaffMentionRoleIds(rolesMapping);
+    if (roleIds.length === 0) return {};
+    return {
+        content: roleIds.map((roleId) => `<@&${roleId}>`).join(" "),
+        allowed_mentions: { parse: [], roles: roleIds },
+    };
+}
+
+/**
+ * Valeurs d'essai écrites en base — source unique de l'action.
+ *
+ * `cancel` annule l'essai (membre en stand-by non recruté) : échéance effacée et
+ * validation remise à `false`, ce qui coupe les alertes J-3 / fin d'essai.
+ */
+export function resolveTrialStateWrite(input: {
+    validated: boolean;
+    trialEndsAt?: string | null;
+    cancel?: boolean;
+}): { trialValidated: boolean; trialEndsAt: Date | null } {
+    if (input.cancel) return { trialValidated: false, trialEndsAt: null };
+    return {
+        trialValidated: input.validated,
+        trialEndsAt:
+            input.validated || !input.trialEndsAt ? null : new Date(input.trialEndsAt),
+    };
 }

@@ -75,6 +75,40 @@ describe("buildAchievementRewardsByItem", () => {
         expect(map.get(999999)?.[0].achievementId).toBe(937);
     });
 
+    it("résout les jetons [challenge,id] des descriptions avec le dataset challenges", () => {
+        const achievements = [
+            {
+                id: 1472,
+                name: "Larve de Koutoulou (Prudent)",
+                description: "Vaincre la Larve de Koutoulou dans son donjon en validant le challenge [challenge, 361].",
+                icon_id: 325,
+                category_name: "Niveaux 191 à 200",
+                points: 10,
+                level: 200,
+                objective_ids: [4564],
+            },
+        ];
+        const objectives = [{ id: 4564, achievement_id: 1472, name: "Larve de Koutoulou", criterion: "(EH>361,0)", order: 0 }];
+        const rewards = [
+            {
+                id: 2273,
+                achievement_id: 1472,
+                items_reward: [17989],
+                items_quantity_reward: [2],
+                experience_ratio: 4,
+                kamas_ratio: 1,
+            },
+        ];
+        const resolved = buildAchievementRewardsByItem(achievements, objectives, rewards, [{ id: 361, name: "Prudent" }]);
+        expect(resolved.get(17989)?.[0].description).toBe(
+            "Vaincre la Larve de Koutoulou dans son donjon en validant le challenge Prudent.",
+        );
+        const fallback = buildAchievementRewardsByItem(achievements, objectives, rewards);
+        expect(fallback.get(17989)?.[0].description).toBe(
+            "Vaincre la Larve de Koutoulou dans son donjon en validant le challenge requis.",
+        );
+    });
+
     it("ignore les lignes corrompues et les succès sans récompense d'objet", () => {
         const map = buildAchievementRewardsByItem(
             [...ACHIEVEMENTS, null, { id: "x" }],

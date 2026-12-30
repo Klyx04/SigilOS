@@ -39,8 +39,9 @@ function CopyNpcPositionButton({ x, y }: { x: number; y: number }) {
     const [copied, setCopied] = useState(false);
     const command = `/travel ${x},${y}`;
     const handleCopy = () => {
+        if (typeof navigator === "undefined" || !navigator.clipboard) return;
         navigator.clipboard
-            ?.writeText(command)
+            .writeText(command)
             .then(() => {
                 setCopied(true);
                 window.setTimeout(() => setCopied(false), 1500);
@@ -52,7 +53,7 @@ function CopyNpcPositionButton({ x, y }: { x: number; y: number }) {
             type="button"
             onClick={handleCopy}
             title={`Copier ${command}`}
-            aria-label={`Copier la position ${x},${y}`}
+            aria-label={`Copier la position ${x},${y} (${command})`}
             className="reg-mono inline-flex cursor-pointer items-center gap-1 rounded-[4px] border border-border bg-surface px-1.5 py-0.5 text-caption text-muted-foreground transition-colors hover:border-foreground/40 hover:text-foreground"
         >
             <MapPin className="h-3 w-3" aria-hidden="true" />
@@ -63,6 +64,45 @@ function CopyNpcPositionButton({ x, y }: { x: number; y: number }) {
                 <Copy className="h-3 w-3 opacity-70" aria-hidden="true" />
             )}
         </button>
+    );
+}
+
+function formatRewardRatio(value: number): string {
+    if (Number.isInteger(value)) return String(value);
+    const fixed = value.toFixed(3).replace(/\.?0+$/, "");
+    const text = fixed === "" || fixed === "0" ? String(value) : fixed;
+    return text.replace(".", ",");
+}
+
+function RewardRatioChip({ kind, ratio }: { kind: "xp" | "kamas"; ratio: number }) {
+    if (!(ratio > 0)) return null;
+    const Icon = kind === "xp" ? Sparkles : Coins;
+    const label = kind === "xp" ? "XP" : "Kamas";
+    const suffix = ratio === 1 ? "" : ` ×${formatRewardRatio(ratio)}`;
+    return (
+        <span
+            className="da-encyclo-reward-chip"
+            title={`${label} : coefficient de récompense du client Dofus (le montant final dépend du niveau du personnage).`}
+        >
+            <Icon className="h-3 w-3" aria-hidden="true" />
+            {label}{suffix}
+        </span>
+    );
+}
+
+function QuestObjectiveRow({
+    objective,
+}: {
+    objective: EncyclopediaItemDetail["questRewards"][number]["objectives"][number];
+}) {
+    return (
+        <li className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+            {objective.npcId ? <NpcBadge npcId={objective.npcId} size="sm" bare /> : null}
+            <span className="break-words">{objective.text}</span>
+            {objective.x != null && objective.y != null && (
+                <CopyNpcPositionButton x={objective.x} y={objective.y} />
+            )}
+        </li>
     );
 }
 
@@ -330,6 +370,9 @@ export function EncyclopediaItemDetail({
                                             {detail.achievementRewards.length} succès
                                         </span>
                                     </div>
+                                    <p className="mt-1 text-[11px] text-muted-foreground">
+                                        XP et Kamas sont les coefficients de récompense du client Dofus ; le montant final dépend du niveau du personnage.
+                                    </p>
                                     <ul className="mt-2 space-y-2">
                                         {detail.achievementRewards.map((achievement) => (
                                             <li key={achievement.achievementId} className="da-encyclo-source p-3">
@@ -374,18 +417,8 @@ export function EncyclopediaItemDetail({
                                                             achievement.rewards.guildPoints > 0 ||
                                                             achievement.rewards.extraRewards.length > 0) && (
                                                             <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                                                                {achievement.rewards.xpRatio > 0 && (
-                                                                    <span className="da-encyclo-reward-chip">
-                                                                        <Sparkles className="h-3 w-3" aria-hidden="true" />
-                                                                        XP ×{achievement.rewards.xpRatio}
-                                                                    </span>
-                                                                )}
-                                                                {achievement.rewards.kamasRatio > 0 && (
-                                                                    <span className="da-encyclo-reward-chip">
-                                                                        <Coins className="h-3 w-3" aria-hidden="true" />
-                                                                        Kamas ×{achievement.rewards.kamasRatio}
-                                                                    </span>
-                                                                )}
+                                                                <RewardRatioChip kind="xp" ratio={achievement.rewards.xpRatio} />
+                                                                <RewardRatioChip kind="kamas" ratio={achievement.rewards.kamasRatio} />
                                                                 {achievement.rewards.guildPoints > 0 && (
                                                                     <span className="da-encyclo-reward-chip">
                                                                         <Trophy className="h-3 w-3" aria-hidden="true" />
@@ -439,6 +472,9 @@ export function EncyclopediaItemDetail({
                                             {detail.questRewards.length} quête{detail.questRewards.length > 1 ? "s" : ""}
                                         </span>
                                     </div>
+                                    <p className="mt-1 text-[11px] text-muted-foreground">
+                                        XP et Kamas sont les coefficients de récompense du client Dofus ; le montant final dépend du niveau du personnage.
+                                    </p>
                                     <ul className="mt-2 space-y-2">
                                         {detail.questRewards.map((quest) => (
                                             <li key={quest.questId} className="da-encyclo-source p-3">
@@ -471,40 +507,44 @@ export function EncyclopediaItemDetail({
                                                                 {quest.description}
                                                             </p>
                                                         )}
-                                                        {quest.objectives.length > 0 && (
-                                                            <ul className="space-y-1 border-l-2 border-border pl-2.5 text-caption text-muted-foreground">
-                                                                {quest.objectives.map((objective, index) => (
-                                                                    <li
-                                                                        key={`${quest.questId}-${index}`}
-                                                                        className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5"
-                                                                    >
-                                                                        {objective.npcId ? (
-                                                                            <NpcBadge npcId={objective.npcId} size="sm" bare />
-                                                                        ) : null}
-                                                                        <span className="break-words">{objective.text}</span>
-                                                                        {objective.x != null && objective.y != null && (
-                                                                            <span className="reg-mono inline-flex items-center gap-0.5 text-[10px] text-muted-foreground/80">
-                                                                                <MapPin className="h-3 w-3" aria-hidden="true" />
-                                                                                {objective.x},{objective.y}
-                                                                            </span>
-                                                                        )}
-                                                                    </li>
-                                                                ))}
-                                                            </ul>
+                                                        {(quest.steps?.length > 0 || quest.objectives.length > 0) && (
+                                                            <div className="space-y-2 border-l-2 border-border pl-2.5 text-caption text-muted-foreground">
+                                                                {quest.steps?.length > 0 ? (
+                                                                    quest.steps.map((step, stepIndex) => (
+                                                                        <div
+                                                                            key={`${quest.questId}-step-${stepIndex}`}
+                                                                            className="space-y-1"
+                                                                        >
+                                                                            {step.name && (quest.steps.length > 1 || step.name !== quest.name) && (
+                                                                                <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground/90">
+                                                                                    {step.name}
+                                                                                </p>
+                                                                            )}
+                                                                            <ul className="space-y-1">
+                                                                                {step.objectives.map((objective, index) => (
+                                                                                    <QuestObjectiveRow
+                                                                                        key={`${quest.questId}-${stepIndex}-${index}`}
+                                                                                        objective={objective}
+                                                                                    />
+                                                                                ))}
+                                                                            </ul>
+                                                                        </div>
+                                                                    ))
+                                                                ) : (
+                                                                    <ul className="space-y-1">
+                                                                        {quest.objectives.map((objective, index) => (
+                                                                            <QuestObjectiveRow
+                                                                                key={`${quest.questId}-${index}`}
+                                                                                objective={objective}
+                                                                            />
+                                                                        ))}
+                                                                    </ul>
+                                                                )}
+                                                            </div>
                                                         )}
                                                         <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                                                            {quest.rewards.xpRatio > 0 && (
-                                                                <span className="da-encyclo-reward-chip">
-                                                                    <Sparkles className="h-3 w-3" aria-hidden="true" />
-                                                                    XP ×{quest.rewards.xpRatio}
-                                                                </span>
-                                                            )}
-                                                            {quest.rewards.kamasRatio > 0 && (
-                                                                <span className="da-encyclo-reward-chip">
-                                                                    <Coins className="h-3 w-3" aria-hidden="true" />
-                                                                    Kamas ×{quest.rewards.kamasRatio}
-                                                                </span>
-                                                            )}
+                                                            <RewardRatioChip kind="xp" ratio={quest.rewards.xpRatio} />
+                                                            <RewardRatioChip kind="kamas" ratio={quest.rewards.kamasRatio} />
                                                             {quest.rewards.extraRewards.map((extra) => (
                                                                 <span key={extra} className="da-encyclo-reward-chip">
                                                                     {extra}

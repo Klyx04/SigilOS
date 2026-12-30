@@ -6,7 +6,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { buildQuestRewardsByItem } from "@/lib/encyclopedia-quest-rewards";
+import { buildQuestRewardsByItem, collectQuestObjectiveLookupIds } from "@/lib/encyclopedia-quest-rewards";
 import { buildRecipeCatalog, buildRecipeUsageByIngredient } from "@/lib/encyclopedia-recipes";
 import { buildNpcShopIndex, formatNpcShopBuyCriterion } from "@/lib/encyclopedia-npc-shops";
 import { collectGuildArtisans, metierLevelForArtisan } from "@/lib/guild-artisans";
@@ -91,17 +91,144 @@ describe("buildQuestRewardsByItem", () => {
             npcId: 2002,
         });
         expect(quests![0].objectives[1]).toMatchObject({
-            text: "Aller voir PNJ #2049",
+            text: "Aller voir un PNJ",
             x: -67,
             y: -75,
             npcId: 2049,
         });
+        expect(quests![0].steps).toEqual([
+            {
+                name: null,
+                objectives: quests![0].objectives.slice(0, 2),
+            },
+        ]);
         expect(quests![0].items).toEqual([
             { ankamaId: 11196, quantity: 6 },
             { ankamaId: 13917, quantity: 1 },
         ]);
         expect(quests![0].extraRewards).toEqual(["1 métier"]);
         expect(map.get(11196)?.[0].questId).toBe(1321);
+    });
+
+    it("résout objets, monstres, zones et cartes, groupe par étape dans l'ordre de la quête et masque les jetons non résolus", () => {
+        const quests = [
+            { id: 5001, name: "Quête test", level_min: 100, level_max: 100, step_ids: [20, 10] },
+        ];
+        const steps = [
+            {
+                id: 10,
+                quest_id: 5001,
+                name: "Étape A",
+                description: "Desc A",
+                objective_ids: [101, 102, 103],
+                rewards_ids: [300],
+            },
+            {
+                id: 20,
+                quest_id: 5001,
+                name: "Étape B",
+                description: "Desc B",
+                objective_ids: [104, 105, 106, 107, 108],
+                rewards_ids: [],
+            },
+        ];
+        const objectives = [
+            // Type 0 : texte narratif hors snapshot → ignoré (jamais de nombre brut).
+            { id: 101, type_id: 0, type_name: "#1", parameters: { parameter0: 885811 }, coords: { x: -2147483648, y: -2147483648 }, map_id: 0 },
+            { id: 102, type_id: 3, type_name: "Ramener à #1 : x#3 #2", parameters: { parameter0: 196, parameter1: 11213, parameter2: 10 }, coords: { x: -3, y: -45 }, map_id: 0 },
+            { id: 103, type_id: 4, type_name: "Découvrir la carte : #1", parameters: { parameter0: 452632 }, coords: { x: -80, y: -44 }, map_id: 0 },
+            { id: 104, type_id: 5, type_name: "Découvrir la zone #1", parameters: { parameter0: 165 }, coords: { x: -1, y: -2 }, map_id: 0 },
+            { id: 105, type_id: 6, type_name: "Vaincre x#2 #1 en un seul combat", parameters: { parameter0: 4453, parameter1: 1 }, coords: { x: -2147483648, y: -2147483648 }, map_id: 0 },
+            { id: 106, type_id: 12, type_name: "Rapporter #3 âme de #2 à #1.", parameters: { parameter0: 914, parameter1: 4453, parameter2: 1 }, coords: { x: -55, y: 15 }, map_id: 0 },
+            { id: 107, type_id: 16, type_name: "Vaincre x#2 #1 sur la carte #3 en un seul combat", parameters: { parameter0: 4453, parameter1: 1, parameter2: 999 }, coords: { x: -2147483648, y: -2147483648 }, map_id: 0 },
+            { id: 108, type_id: 17, type_name: "Fabriquer #2 #1 et fermer l'interface", parameters: { parameter0: 17989, parameter1: 1 }, coords: { x: -2147483648, y: -2147483648 }, map_id: 0 },
+        ];
+        const rewards = [{ id: 300, step_id: 10, items: [{ id: 11196, name: "Kama de glace", quantity: 1 }], experience_ratio: 2, kamas_ratio: 0.035 }];
+        const lookups = {
+            itemNames: new Map([[11213, "Tiques de Boufmouth"], [17989, "Aile de Larve de Koutoulou"]]),
+            monsterNames: new Map([[4453, "Larve de Koutoulou"]]),
+            subareaNames: new Map([[165, "Port de Madrestam"]]),
+        };
+
+        expect(collectQuestObjectiveLookupIds(objectives)).toEqual({
+            itemIds: [11213, 17989],
+            monsterIds: [4453],
+        });
+
+        const map = buildQuestRewardsByItem(
+            quests,
+            steps,
+            objectives,
+            rewards,
+            [{ id: 196, name: "Wogew l'hewmite" }, { id: 914, name: "Otomaï" }],
+            [{ id: 999, pos_x: -4, pos_y: -24 }],
+            lookups,
+        );
+        const summary = map.get(11196)?.[0];
+        expect(summary).toBeDefined();
+        expect(summary!.description).toBe("Desc B");
+        expect(summary!.steps.map((step) => step.name)).toEqual(["Étape B", "Étape A"]);
+        expect(summary!.steps[0].objectives.map((objective) => objective.text)).toEqual([
+            "Découvrir la zone Port de Madrestam",
+            "Vaincre x1 Larve de Koutoulou en un seul combat",
+            "Rapporter 1 âme de Larve de Koutoulou à Otomaï.",
+            "Vaincre x1 Larve de Koutoulou sur la carte [-4, -24] en un seul combat",
+            "Fabriquer 1 Aile de Larve de Koutoulou et fermer l'interface",
+        ]);
+        expect(summary!.steps[1].objectives).toEqual([
+            { text: "Ramener à Wogew l'hewmite : x10 Tiques de Boufmouth", x: -3, y: -45, npcId: 196 },
+            { text: "Découvrir la carte", x: -80, y: -44, npcId: null },
+        ]);
+        expect(summary!.objectives).toEqual([
+            ...summary!.steps[0].objectives,
+            ...summary!.steps[1].objectives,
+        ]);
+        // Aucun id technique brut dans les textes formatés.
+        for (const objective of summary!.objectives) {
+            expect(objective.text).not.toMatch(/#\d|\[challenge|11213|4453|452632/);
+        }
+        expect(summary!.objectives.find((objective) => objective.text.startsWith("Rapporter"))?.npcId).toBe(914);
+    });
+
+    it("infère le type sans type_id et ne laisse jamais fuiter un identifiant brut", () => {
+        const objectives = [
+            {
+                id: 1,
+                type_id: null,
+                type_name: "Ramener à #1 : x#3 #2",
+                parameters: { parameter0: 196, parameter1: 11213, parameter2: 2 },
+                coords: { x: 1, y: 2 },
+                map_id: 0,
+            },
+            {
+                // Type inconnu du formateur : le placeholder disparaît, jamais l'id 999999.
+                id: 2,
+                type_id: null,
+                type_name: "Type inconnu #1",
+                parameters: { parameter0: 999999 },
+                coords: { x: 1, y: 2 },
+                map_id: 0,
+            },
+        ];
+        expect(collectQuestObjectiveLookupIds(objectives).itemIds).toEqual([11213]);
+        const map = buildQuestRewardsByItem(
+            [{ id: 7001, name: "Quête sans type_id", level_min: 1, step_ids: [700] }],
+            [{ id: 700, quest_id: 7001, name: "Étape", objective_ids: [1, 2], rewards_ids: [7000] }],
+            objectives,
+            [{ id: 7000, items: [{ id: 11196, name: "Kama de glace", quantity: 1 }] }],
+            [{ id: 196, name: "Wogew l'hewmite" }],
+            [],
+            { itemNames: new Map([[11213, "Tiques de Boufmouth"]]) },
+        );
+        const summary = map.get(11196)?.[0];
+        expect(summary?.objectives[0]).toEqual({
+            text: "Ramener à Wogew l'hewmite : x2 Tiques de Boufmouth",
+            x: 1,
+            y: 2,
+            npcId: 196,
+        });
+        expect(summary?.objectives[1]).toMatchObject({ text: "Type inconnu", npcId: null });
+        expect(summary?.objectives.some((objective) => objective.text.includes("999999"))).toBe(false);
     });
 
     it("garde les coordonnées nulles et retombe sur la position de la carte", () => {
@@ -360,6 +487,10 @@ describe("fiche objet — câblage UI et action", () => {
         expect(ui).toContain("jobIconUrl");
         expect(ui).toContain("Utilisation — recettes");
         expect(ui).toContain("Voir les recettes");
+        expect(ui).toContain("quest.steps");
+        expect(ui).toContain("QuestObjectiveRow");
+        expect(ui).toContain("RewardRatioChip");
+        expect(ui).toContain("CopyNpcPositionButton");
 
         const page = readFileSync(
             path.join(

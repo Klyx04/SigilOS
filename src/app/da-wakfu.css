@@ -14910,6 +14910,160 @@ html.light [data-da="wakfu"].da-public .da-public-hero-title { text-shadow: none
 }
 .da-overlay-encyclo .da-encyclo-client .font-black { font-weight: 700; }
 
+/* Overlay Encyclopédie V2 — filtres, cartes et fiche en Gouache compacte */
+.da-overlay-encyclo .da-overlay-tabs button[aria-selected="true"] {
+  position: relative;
+}
+.da-overlay-encyclo .da-overlay-tabs button[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  bottom: 2px;
+  height: 2px;
+  background: var(--da-acc2);
+  pointer-events: none;
+}
+.da-overlay-encyclo .da-encyclo-client input:not([type="checkbox"]):not([type="radio"]) {
+  border: 1.5px solid var(--da-line);
+  border-radius: 8px 4px 8px 4px;
+  background: var(--da-field);
+  color: var(--da-ink);
+}
+.da-overlay-encyclo .da-encyclo-search-input {
+  height: 38px;
+  padding-left: 30px;
+  padding-right: 28px;
+  font-size: 12px;
+  font-family: var(--da-font-text);
+}
+.da-overlay-encyclo .da-encyclo-search-input::placeholder {
+  color: var(--da-muted);
+}
+.da-overlay-encyclo .da-encyclo-search-input:focus {
+  border-color: var(--da-acc2);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--da-acc) 25%, transparent);
+  outline: none;
+}
+.da-overlay-encyclo .da-encyclo-search-wrap > svg {
+  left: 10px;
+  width: 14px;
+  height: 14px;
+  color: var(--da-muted);
+}
+.da-overlay-encyclo .da-encyclo-search-clear {
+  right: 8px;
+}
+.da-overlay-encyclo .da-encyclo-search-clear svg {
+  width: 14px;
+  height: 14px;
+}
+.da-overlay-encyclo .da-encyclo-count {
+  color: var(--da-muted);
+  font-family: var(--da-font-mono);
+  font-size: 10px;
+  font-weight: 600;
+}
+.da-overlay-encyclo .da-encyclo-levels {
+  gap: 4px;
+  padding-top: 6px;
+  border-top: 1px dashed color-mix(in srgb, var(--da-line) 55%, transparent);
+}
+.da-overlay-encyclo .da-encyclo-levels-label {
+  color: var(--da-muted);
+  font-family: var(--da-font-mono);
+  font-size: 10px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.da-overlay-encyclo .da-encyclo-level-chip {
+  position: relative;
+  min-height: 28px;
+  padding: 3px 8px;
+  border: 1.5px solid var(--da-line);
+  border-radius: 7px 3px 7px 3px;
+  background: var(--da-field);
+  color: var(--da-muted);
+  font-family: var(--da-font-text);
+  font-size: 10px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color .15s, background-color .15s, color .15s;
+}
+.da-overlay-encyclo .da-encyclo-level-chip:hover {
+  border-color: var(--da-acc2);
+  background: color-mix(in srgb, var(--da-acc2) 14%, var(--da-card));
+  color: var(--da-ink);
+}
+.da-overlay-encyclo .da-encyclo-level-chip[aria-pressed="true"] {
+  border-color: var(--da-acc2);
+  background: color-mix(in srgb, var(--da-acc2) 20%, var(--da-card));
+  color: var(--da-ink);
+}
+.da-overlay-encyclo .da-encyclo-level-chip[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  left: 3px;
+  right: 3px;
+  bottom: 2px;
+  height: 2px;
+  background: var(--da-acc2);
+  pointer-events: none;
+}
+.da-overlay-encyclo .da-encyclo-level-chip:focus-visible {
+  outline: 2px solid var(--da-acc);
+  outline-offset: 2px;
+}
+.da-overlay-encyclo .da-encyclo-boss-grid {
+  gap: 8px;
+}
+.da-overlay-encyclo .da-encyclo-boss-card {
+  border: 1.5px solid var(--da-line);
+  border-radius: 9px 5px 9px 5px;
+  background: var(--da-card);
+  color: var(--da-ink);
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--da-outline) 45%, transparent);
+  overflow: hidden;
+  transition: border-color .15s, background-color .15s;
+}
+.da-overlay-encyclo .da-encyclo-boss-card:hover {
+  border-color: var(--da-acc2);
+  background: color-mix(in srgb, var(--da-acc2) 10%, var(--da-card));
+}
+.da-overlay-encyclo .da-encyclo-boss-card[data-active="true"] {
+  border-color: var(--da-acc2);
+  background: color-mix(in srgb, var(--da-acc2) 14%, var(--da-card));
+}
+.da-overlay-encyclo .da-encyclo-boss-card:focus-visible {
+  outline: 2px solid var(--da-acc);
+  outline-offset: 2px;
+}
+.da-overlay-encyclo .da-encyclo-boss-card > div:first-child {
+  background: color-mix(in srgb, var(--da-field) 55%, var(--da-card));
+}
+.da-overlay-encyclo .da-encyclo-boss-card > div:last-child {
+  padding: 6px 8px;
+  border-top: 1px solid var(--da-line);
+}
+.da-overlay-encyclo .da-encyclo-level-badge {
+  border: 1px solid var(--da-line);
+  border-radius: 5px 2px 5px 2px;
+  background: var(--da-panel);
+  color: var(--da-ink);
+  font-family: var(--da-font-mono);
+  font-size: 9px;
+}
+.da-overlay-encyclo .da-encyclo-type-badge {
+  border-radius: 5px 2px 5px 2px;
+  font-size: 9px;
+}
+.da-overlay-encyclo .da-encyclo-detail {
+  padding: 10px;
+  border: 1.5px solid var(--da-line);
+  border-radius: 10px 6px 10px 6px;
+  background: var(--da-card);
+}
+
 /* ── 9. Simulateur (SpellRangeGrid) — habillage Gouache ─────────────────────────── */
 [data-da="wakfu"] .da-sim { color: var(--da-ink); }
 [data-da="wakfu"] .da-sim.da-sim-frame {

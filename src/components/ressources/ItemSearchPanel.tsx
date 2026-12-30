@@ -7,6 +7,7 @@ import { GameIcon } from "@/components/shared/game-icon";
 import { EncyclopediaSelect } from "@/components/ressources/EncyclopediaSelect";
 import { cn } from "@/lib/utils";
 import { iconVersionOf, withItemImageVersion } from "@/lib/market/item-image";
+import { statIconForCharacteristic } from "@/lib/dofus-stat-icons";
 import {
     ENCYCLOPEDIA_CATEGORY_LABELS,
     type EncyclopediaCategory,
@@ -222,7 +223,11 @@ export function ItemSearchPanel({ guildId }: { guildId?: string }) {
                             }}
                             options={[
                                 { value: "", label: "Toutes les panoplies" },
-                                ...facets.itemSets.map((set) => ({ value: String(set.id), label: set.name })),
+                                ...facets.itemSets.map((set) => ({
+                                    value: String(set.id),
+                                    label: set.name,
+                                    icons: set.icons,
+                                })),
                             ]}
                             placeholder="Toutes les panoplies"
                             ariaLabel="Panoplie"
@@ -245,6 +250,7 @@ export function ItemSearchPanel({ guildId }: { guildId?: string }) {
                                 ...facets.characteristics.map((characteristic) => ({
                                     value: String(characteristic.id),
                                     label: characteristic.name,
+                                    icon: statIconForCharacteristic(characteristic),
                                 })),
                             ]}
                             placeholder="Toutes"

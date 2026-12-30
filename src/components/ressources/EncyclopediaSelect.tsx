@@ -9,7 +9,41 @@ export type EncyclopediaSelectOption = {
     label: string;
     /** Texte secondaire (compteur, niveau…). */
     hint?: string;
+    /** Icône unique optionnelle (caractéristique, type…). */
+    icon?: string | null;
+    /** Plusieurs icônes affichées côte à côte en petit (pièces d'une panoplie). */
+    icons?: readonly string[] | null;
 };
+
+function OptionIcons({ option }: { option: EncyclopediaSelectOption | undefined }) {
+    const icons = option?.icons && option.icons.length > 0
+        ? option.icons
+        : option?.icon
+            ? [option.icon]
+            : [];
+    if (icons.length === 0) return null;
+    const visible = icons.slice(0, 6);
+    const extra = icons.length - visible.length;
+    return (
+        <span className="da-encyclo-select-icons" aria-hidden="true">
+            {visible.map((src, index) => (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                    key={`${src}-${index}`}
+                    src={src}
+                    alt=""
+                    loading="lazy"
+                    decoding="async"
+                    className="da-encyclo-select-icon"
+                    onError={(event) => {
+                        event.currentTarget.style.display = "none";
+                    }}
+                />
+            ))}
+            {extra > 0 && <span className="da-encyclo-select-icon-more">+{extra}</span>}
+        </span>
+    );
+}
 
 function normalize(value: string): string {
     return value
@@ -127,8 +161,11 @@ export function EncyclopediaSelect({
                 aria-label={ariaLabel}
                 onClick={() => setOpen((state) => !state)}
             >
-                <span className={cn("min-w-0 flex-1 truncate", !current && "da-encyclo-select-placeholder")}>
-                    {current ? current.label : placeholder}
+                <span className="flex min-w-0 flex-1 items-center gap-2">
+                    <OptionIcons option={current} />
+                    <span className={cn("min-w-0 truncate", !current && "da-encyclo-select-placeholder")}>
+                        {current ? current.label : placeholder}
+                    </span>
                 </span>
                 {current?.hint && <span className="da-encyclo-select-hint shrink-0">{current.hint}</span>}
                 <ChevronDown
@@ -176,6 +213,7 @@ export function EncyclopediaSelect({
                                                 selected && "da-encyclo-select-option-selected",
                                             )}
                                         >
+                                            <OptionIcons option={option} />
                                             <span className="min-w-0 flex-1 truncate">{option.label}</span>
                                             {option.hint && (
                                                 <span className="da-encyclo-select-hint shrink-0">{option.hint}</span>

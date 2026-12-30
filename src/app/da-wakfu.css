@@ -14032,6 +14032,23 @@ html.light [data-da="wakfu"].da-ressources-header .da-title { text-shadow: none;
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--da-acc2) 32%, transparent);
 }
 .da-encyclo-select-placeholder { color: var(--da-muted); font-weight: 500; }
+.da-encyclo-select-icons {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+.da-encyclo-select-icon {
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+.da-encyclo-select-icon-more {
+  font-family: var(--da-font-mono);
+  font-size: 9.5px;
+  color: var(--da-muted);
+}
 .da-encyclo-select-hint {
   font-family: var(--da-font-mono);
   font-size: 10.5px;

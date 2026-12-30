@@ -10,6 +10,7 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import {
     STAT_ICON_URLS,
+    statIconForCharacteristic,
     statIconForEffect,
     statIconForLabel,
     normalizeStatLabel,
@@ -52,6 +53,17 @@ describe("icônes de statistiques Dofus", () => {
         expect(statIconForEffect({ characteristic: 14 })).toBe(STAT_ICON_URLS.air);
         expect(statIconForEffect(null)).toBeNull();
     });
+
+    it("associe chaque caractéristique DofusDB à son pictogramme local (icône du filtre)", () => {
+        expect(statIconForCharacteristic({ name: "Agilité", iconKey: "tx_agility" })).toBe(STAT_ICON_URLS.air);
+        expect(statIconForCharacteristic({ name: "Air (%)", iconKey: "tx_agilityRes" })).toBe(STAT_ICON_URLS.resAir);
+        expect(statIconForCharacteristic({ name: "Force", iconKey: "tx_strength" })).toBe(STAT_ICON_URLS.terre);
+        expect(statIconForCharacteristic({ name: "Vitalité", iconKey: "tx_vitality" })).toBe(STAT_ICON_URLS.pv);
+        expect(statIconForCharacteristic({ name: "Retrait PM", iconKey: "tx_attackMP" })).toBe(STAT_ICON_URLS.retraitPM);
+        // Clé vide : repli par libellé (les variantes « % » restent couvertes).
+        expect(statIconForCharacteristic({ name: "Force %", iconKey: "" })).toBe(STAT_ICON_URLS.terre);
+        expect(statIconForCharacteristic({ name: "Alignement", iconKey: "" })).toBe("/assets/dofus/icons/flag.png");
+    });
 });
 
 describe("Encyclopédie — filtres Gouache et images rapides", () => {
@@ -69,6 +81,12 @@ describe("Encyclopédie — filtres Gouache et images rapides", () => {
         const css = read("src/app/da-wakfu.css");
         expect(css).toContain(".da-encyclo-select-trigger");
         expect(css).toContain(".da-encyclo-select-menu");
+        // Les filtres affichent les pictos locaux : pièces de panoplie côte à côte + carac.
+        expect(select).toContain("OptionIcons");
+        expect(select).toContain("da-encyclo-select-icons");
+        expect(panel).toContain("statIconForCharacteristic");
+        expect(panel).toContain("icons: set.icons");
+        expect(css).toContain(".da-encyclo-select-icon");
     });
 
     it("les icônes d'objets sont servies en statique local sans jamais pointer un fichier absent", () => {

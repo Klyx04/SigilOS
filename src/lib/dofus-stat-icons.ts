@@ -164,3 +164,87 @@ export function statIconForEffect(effect: unknown): string | null {
     }
     return null;
 }
+
+/**
+ * Pictogrammes locaux des caractéristiques DofusDB (`iconKey` `tx_*` du référentiel
+ * `/characteristics`), repli sur le libellé FR pour les clés vides.
+ */
+const CHARACTERISTIC_ICON_KEYS: Record<string, string> = {
+    tx_agility: STAT_ICON_URLS.air,
+    tx_agilityres: STAT_ICON_URLS.resAir,
+    tx_chance: STAT_ICON_URLS.eau,
+    tx_chanceres: STAT_ICON_URLS.resEau,
+    tx_intelligence: STAT_ICON_URLS.feu,
+    tx_intelligenceres: STAT_ICON_URLS.resFeu,
+    tx_strength: STAT_ICON_URLS.terre,
+    tx_strengthres: STAT_ICON_URLS.resTerre,
+    tx_neutral: STAT_ICON_URLS.neutre,
+    tx_neutralres: STAT_ICON_URLS.resNeutre,
+    tx_vitality: STAT_ICON_URLS.pv,
+    tx_wisdom: STAT_ICON_URLS.sagesse,
+    tx_crit: STAT_ICON_URLS.critique,
+    tx_criticaldamage: STAT_ICON_URLS.dmgCritique,
+    tx_criticalreduction: STAT_ICON_URLS.resCritique,
+    tx_damage: STAT_ICON_URLS.dommages,
+    tx_damagespercent: STAT_ICON_URLS.puissance,
+    tx_damagemelee: STAT_ICON_URLS.dmgMelee,
+    tx_resmelee: STAT_ICON_URLS.resMelee,
+    tx_distance: STAT_ICON_URLS.dmgDistance,
+    tx_distanceres: STAT_ICON_URLS.resDistance,
+    tx_spells: STAT_ICON_URLS.dmgSort,
+    tx_spellsres: STAT_ICON_URLS.bouclier,
+    tx_trap: STAT_ICON_URLS.dommages,
+    tx_trapp: STAT_ICON_URLS.puissance,
+    tx_trapppercent: STAT_ICON_URLS.puissance,
+    tx_dodgeap: STAT_ICON_URLS.esquivePA,
+    tx_dodgemp: STAT_ICON_URLS.esquivePM,
+    tx_attackap: STAT_ICON_URLS.retraitPA,
+    tx_attackmp: STAT_ICON_URLS.retraitPM,
+    tx_tackle: STAT_ICON_URLS.tacle,
+    tx_escape: STAT_ICON_URLS.fuite,
+    tx_initiative: STAT_ICON_URLS.initiative,
+    tx_summonablecreaturesboost: STAT_ICON_URLS.invocation,
+    tx_range: STAT_ICON_URLS.po,
+    tx_pods: STAT_ICON_URLS.pod,
+    tx_prospecting: STAT_ICON_URLS.pp,
+    tx_heal: STAT_ICON_URLS.soin,
+    tx_return: STAT_ICON_URLS.renvoi,
+    tx_push: STAT_ICON_URLS.resPoussee,
+    tx_pushreduction: STAT_ICON_URLS.resPoussee,
+    tx_weapon: STAT_ICON_URLS.dmgArme,
+    tx_weaponres: STAT_ICON_URLS.bouclier,
+    tx_weapondamage: STAT_ICON_URLS.dmgArme,
+};
+
+const ELEMENT_NAME_ICONS: Record<string, string> = {
+    air: STAT_ICON_URLS.air,
+    terre: STAT_ICON_URLS.terre,
+    feu: STAT_ICON_URLS.feu,
+    eau: STAT_ICON_URLS.eau,
+    neutre: STAT_ICON_URLS.neutre,
+};
+
+/** URL locale du pictogramme d'une caractéristique (`{ name, keyword, iconKey }`). */
+export function statIconForCharacteristic(
+    characteristic: { name?: unknown; keyword?: unknown; iconKey?: unknown } | null | undefined,
+): string | null {
+    if (!characteristic) return null;
+    const iconKey = String(characteristic.iconKey ?? "").trim().toLowerCase();
+    if (iconKey) {
+        const mapped = CHARACTERISTIC_ICON_KEYS[iconKey];
+        if (mapped) return mapped;
+    }
+    const normalizedName = normalizeStatLabel(characteristic.name);
+    const keyword = String(characteristic.keyword ?? "").trim().toLowerCase();
+    if (normalizedName.includes("alignement") || keyword.startsWith("alignement")) {
+        return "/assets/dofus/icons/flag.png";
+    }
+    if (ELEMENT_NAME_ICONS[normalizedName]) return ELEMENT_NAME_ICONS[normalizedName];
+    const byLabel = statIconForLabel(characteristic.name);
+    if (byLabel) return byLabel;
+    const numericCharacteristic = Number(characteristic.keyword);
+    if (Number.isInteger(numericCharacteristic) && CHARACTERISTIC_ICONS[numericCharacteristic]) {
+        return STAT_ICON_URLS[CHARACTERISTIC_ICONS[numericCharacteristic]];
+    }
+    return null;
+}

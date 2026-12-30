@@ -6,6 +6,16 @@
 # 1. Config & Context
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(dirname "$SCRIPT_DIR")"
+export LC_ALL=C # sorties `free`/`df`/`docker` stables pour les analyses awk/grep
+
+# 🔒 Verrou global : deux exécutions simultanées (cron + manuel) se marcheraient
+# dessus (prune, janitor, rotation). `-n` ne bloque jamais le cron.
+LOCK_FILE="${MAINTENANCE_LOCK_FILE:-/tmp/sigilos-maintenance.lock}"
+exec 9>"$LOCK_FILE" || { echo "❌ Impossible d'ouvrir le verrou $LOCK_FILE" >&2; exit 1; }
+if ! flock -n 9; then
+    echo "⏳ Une autre maintenance est déjà en cours (verrou $LOCK_FILE) — sortie."
+    exit 0
+fi
 
 # 🛡️ SAFER ENV LOADING
 load_env() {
@@ -18,14 +28,33 @@ load_env() {
     fi
 }
 
-# Environnement cible : on déduit de GOD_NOTIFY_BASE/NEXT_PUBLIC_APP_URL (défaut beta = cas courant).
-TARGET_BASE="${GOD_NOTIFY_BASE:-${NEXT_PUBLIC_APP_URL:-}}"
-if [ -n "$TARGET_BASE" ] && [[ "$TARGET_BASE" == *"sigilos.fr"* ]] && [[ "$TARGET_BASE" != *"beta."* ]]; then
-    ENV_FILE=".env.prod"
-    FALLBACK_URL="https://sigilos.fr"
+# Environnement cible : argument optionnel `beta|prod` (explicite), sinon on déduit
+# de GOD_NOTIFY_BASE/NEXT_PUBLIC_APP_URL (défaut beta = cas courant du cron).
+TARGET_ARG="${1:-}"
+if [ -n "$TARGET_ARG" ]; then
+    case "$TARGET_ARG" in
+        beta)
+            ENV_FILE=".env.beta"
+            FALLBACK_URL="https://beta.sigilos.fr"
+            ;;
+        prod)
+            ENV_FILE=".env.prod"
+            FALLBACK_URL="https://sigilos.fr"
+            ;;
+        *)
+            echo "Usage: $0 [beta|prod]" >&2
+            exit 2
+            ;;
+    esac
 else
-    ENV_FILE=".env.beta"
-    FALLBACK_URL="https://beta.sigilos.fr"
+    TARGET_BASE="${GOD_NOTIFY_BASE:-${NEXT_PUBLIC_APP_URL:-}}"
+    if [ -n "$TARGET_BASE" ] && [[ "$TARGET_BASE" == *"sigilos.fr"* ]] && [[ "$TARGET_BASE" != *"beta."* ]]; then
+        ENV_FILE=".env.prod"
+        FALLBACK_URL="https://sigilos.fr"
+    else
+        ENV_FILE=".env.beta"
+        FALLBACK_URL="https://beta.sigilos.fr"
+    fi
 fi
 load_env "$ROOT_DIR/$ENV_FILE"
 
@@ -51,7 +80,7 @@ send_alert() {
         echo "⚠️  DISCORD_ADMIN_WEBHOOK absent de $ENV_FILE : alerte NON envoyée → $message"
         return
     fi
-    curl -X POST -H "Content-Type: application/json" -d "{\"content\": \"🚨 **[SigilOS Infra]** $message\"}" "$DISCORD_WEBHOOK_URL"
+    curl -sS -m 10 -X POST -H "Content-Type: application/json" -d "{\"content\": \"🚨 **[SigilOS Infra]** $message\"}" "$DISCORD_WEBHOOK_URL" >/dev/null || true
 }
 
 send_god_notif() {
@@ -68,7 +97,7 @@ send_god_notif() {
         return
     fi
 
-    local response=$(curl -s -o /dev/null -w "%{http_code}" -X POST "$GOD_NOTIFY_URL" \
+    local response=$(curl -s -m 15 -o /dev/null -w "%{http_code}" -X POST "$GOD_NOTIFY_URL" \
         -H "Authorization: Bearer $CRON_SECRET" \
         -H "Content-Type: application/json" \
         -d "{
@@ -127,8 +156,9 @@ done
 # Cache de build : 100 % récupérable, ne touche ni aux images ni aux conteneurs.
 docker builder prune -a --force
 
-# Supprimer volumes orphelins (inchangé, déjà OK)
-docker volume prune --force
+# ⛔ Aucun prune de volumes ici : après un incident, un volume non monté
+# (db-prod/db-beta, uploads, redis, caddy) serait détruit définitivement.
+# Un volume orphelin se vérifie à la main : `docker volume ls -f dangling=true`.
 
 # 2. Nettoyage Système (APT & Logs)
 echo "📟 Nettoyage Système..."
@@ -172,6 +202,67 @@ DISK_USAGE=$(df / | tail -1 | awk '{print $5}' | sed 's/%//')
 if [ "$DISK_USAGE" -gt "$DISK_ALERT_PCT" ]; then
     echo "⚠️ Alerte : Disque saturé à $DISK_USAGE% (seuil $DISK_ALERT_PCT%)"
     send_alert "Attention ! L'espace disque du VPS est saturé à **$DISK_USAGE%** (seuil d'alerte : ${DISK_ALERT_PCT}%). Un nettoyage manuel ou un agrandissement du disque est recommandé."
+fi
+
+# 4a. Santé de l'hôte : RAM, swap, load, OOM récent et conteneurs dégradés.
+# Alertes légères (un message Discord par anomalie, seuils surchargeables par env).
+RAM_ALERT_PCT="${RAM_ALERT_PCT:-90}"
+SWAP_ALERT_PCT="${SWAP_ALERT_PCT:-80}"
+LOAD_ALERT_FACTOR="${LOAD_ALERT_FACTOR:-2}"
+
+RAM_USED_PCT="$(free | awk '/^Mem:/ { if ($2 > 0) printf "%d", $3 * 100 / $2 }')"
+if [ -n "$RAM_USED_PCT" ] && [ "$RAM_USED_PCT" -ge "$RAM_ALERT_PCT" ]; then
+    echo "⚠️  RAM à $RAM_USED_PCT% (seuil $RAM_ALERT_PCT%)"
+    send_alert "RAM élevée sur le VPS : **${RAM_USED_PCT}%** utilisés (seuil ${RAM_ALERT_PCT}%)."
+fi
+
+SWAP_TOTAL_MB="$(free -m | awk '/^Swap:/ { print $2 }')"
+SWAP_USED_MB="$(free -m | awk '/^Swap:/ { print $3 }')"
+if [ "${SWAP_TOTAL_MB:-0}" -gt 0 ]; then
+    SWAP_USED_PCT=$(( SWAP_USED_MB * 100 / SWAP_TOTAL_MB ))
+    if [ "$SWAP_USED_PCT" -ge "$SWAP_ALERT_PCT" ]; then
+        echo "⚠️  Swap à $SWAP_USED_PCT% (seuil $SWAP_ALERT_PCT%)"
+        send_alert "Swap élevé sur le VPS : **${SWAP_USED_PCT}%** (${SWAP_USED_MB} Mo / ${SWAP_TOTAL_MB} Mo)."
+    fi
+fi
+
+LOAD1="$(awk '{print $1}' /proc/loadavg 2>/dev/null || echo 0)"
+NPROC="$(nproc 2>/dev/null || echo 1)"
+LOAD_HIGH="$(awk -v l="$LOAD1" -v n="$NPROC" -v f="$LOAD_ALERT_FACTOR" 'BEGIN { print (l > n * f) ? 1 : 0 }')"
+if [ "$LOAD_HIGH" = "1" ]; then
+    echo "⚠️  Load average élevée : $LOAD1 (seuil $NPROC × $LOAD_ALERT_FACTOR)"
+    send_alert "Load average élevée sur le VPS : **$LOAD1** pour $NPROC CPU (seuil ${LOAD_ALERT_FACTOR}×)."
+fi
+
+OOM_COUNT="$(sudo -n journalctl -k --since '24 hours ago' --no-pager 2>/dev/null | grep -ciE 'Out of memory|oom-kill|Killed process' || true)"
+if [ "${OOM_COUNT:-0}" -gt 0 ]; then
+    echo "⚠️  OOM détecté $OOM_COUNT fois dans le noyau (24 h)"
+    send_alert "$OOM_COUNT événement(s) **OOM** détecté(s) dans le noyau sur les dernières 24 h (\`journalctl -k\`)."
+fi
+
+BAD_CONTAINERS="$(docker ps --format '{{.Names}}\t{{.Status}}' 2>/dev/null | grep -Ei 'unhealthy|restarting' || true)"
+if [ -n "$BAD_CONTAINERS" ]; then
+    echo "⚠️  Conteneur(s) unhealthy/restarting :"
+    printf '%s\n' "$BAD_CONTAINERS"
+    BAD_SUMMARY="$(printf '%s' "$BAD_CONTAINERS" | tr '\n' ';' | sed 's/; */; /g; s/; $//')"
+    send_alert "Conteneur(s) **unhealthy/restarting** : $BAD_SUMMARY"
+fi
+
+# 4e. Fraîcheur de la sauvegarde locale (backup_db.sh → backups/db/sigilos_*.sql.gz.gpg).
+BACKUP_MAX_AGE_HOURS="${BACKUP_MAX_AGE_HOURS:-36}"
+BACKUP_DIR="$ROOT_DIR/backups/db"
+if [ -d "$BACKUP_DIR" ]; then
+    LATEST_BACKUP="$(find "$BACKUP_DIR" -maxdepth 1 -type f -name 'sigilos_*.sql.gz.gpg' -printf '%T@ %p\n' 2>/dev/null | sort -nr | head -n 1 | cut -d' ' -f2- || true)"
+    if [ -z "$LATEST_BACKUP" ]; then
+        echo "⚠️  Aucune sauvegarde locale dans $BACKUP_DIR"
+        send_alert "Aucune sauvegarde locale trouvée dans \`backups/db\` — vérifier le cron \`backup_db.sh\`."
+    else
+        BACKUP_AGE_H=$(( ( $(date +%s) - $(stat -c %Y "$LATEST_BACKUP") ) / 3600 ))
+        if [ "$BACKUP_AGE_H" -gt "$BACKUP_MAX_AGE_HOURS" ]; then
+            echo "⚠️  Dernière sauvegarde : il y a ${BACKUP_AGE_H} h (seuil ${BACKUP_MAX_AGE_HOURS} h)"
+            send_alert "Dernière sauvegarde locale vieille de **${BACKUP_AGE_H} h** (seuil ${BACKUP_MAX_AGE_HOURS} h) : \`$(basename "$LATEST_BACKUP")\`."
+        fi
+    fi
 fi
 
 # 4b. Contrôle de la mémoire Redis — le seul conteneur plafonné depuis le 15/10/2026.
@@ -251,12 +342,12 @@ fi
 # ──────────────────────────────────────────────────────────────
 # Pour une détection plus rapide (recommandé : toutes les 30 min),
 # ajouter cette ligne dans le crontab du VPS (crontab -e) :
-#   */30 * * * * curl -s -H "x-cron-secret: $CRON_SECRET" "${APP_URL}/api/cron/sync-members" > /dev/null 2>&1
+#   */30 * * * * curl -s -m 30 -H "x-cron-secret: $CRON_SECRET" "${APP_URL}/api/cron/sync-members" > /dev/null 2>&1
 # ──────────────────────────────────────────────────────────────
 echo "🔄 Sync des départs Discord..."
 APP_URL="${NEXT_PUBLIC_APP_URL:-$FALLBACK_URL}"
 if [ -n "$CRON_SECRET" ] && [ -n "$APP_URL" ]; then
-    SYNC_RESPONSE=$(curl -s -o /tmp/sync-members-response.json -w "%{http_code}" \
+    SYNC_RESPONSE=$(curl -s -m 30 -o /tmp/sync-members-response.json -w "%{http_code}" \
         -H "x-cron-secret: $CRON_SECRET" \
         "$APP_URL/api/cron/sync-members")
     if [ "$SYNC_RESPONSE" -eq 200 ]; then
@@ -273,7 +364,7 @@ fi
 # Envoyé avec la maintenance quotidienne → aucun créneau dédié à ajouter.
 # (Idempotent via lastReminderAt : max 1 rappel / 24h par prêt.)
 if [ -n "$CRON_SECRET" ] && [ -n "$APP_URL" ]; then
-    REMINDER_RESPONSE=$(curl -s -o /tmp/loan-reminders-response.json -w "%{http_code}" \
+    REMINDER_RESPONSE=$(curl -s -m 30 -o /tmp/loan-reminders-response.json -w "%{http_code}" \
         -H "x-cron-secret: $CRON_SECRET" \
         "$APP_URL/api/cron/loan-reminders")
     if [ "$REMINDER_RESPONSE" -eq 200 ]; then
@@ -289,7 +380,7 @@ fi
 # 6c. Relance & Purge des posts inactifs DJ / Quêtes / Songes (chantier #107)
 # Règle 7 > 15 > 20 > Fini (3 rappels progressifs puis clôture + suppression Discord)
 if [ -n "$CRON_SECRET" ] && [ -n "$APP_URL" ]; then
-    INACTIVE_RESPONSE=$(curl -s -o /tmp/inactive-posts-response.json -w "%{http_code}" \
+    INACTIVE_RESPONSE=$(curl -s -m 30 -o /tmp/inactive-posts-response.json -w "%{http_code}" \
         -H "x-cron-secret: $CRON_SECRET" \
         "$APP_URL/api/cron/cleanup-inactive-posts")
     if [ "$INACTIVE_RESPONSE" -eq 200 ]; then
@@ -304,7 +395,7 @@ fi
 # 6d. Purge réelle des guildes supprimées arrivées à échéance (J+30, chantier guildes-cycle-de-vie)
 # Ne concerne que les guildes DÉSACTIVÉES (deletedAt non nul) dont scheduledDeletion est atteinte.
 if [ -n "$CRON_SECRET" ] && [ -n "$APP_URL" ]; then
-    GUILD_PURGE_RESPONSE=$(curl -s -o /tmp/guild-purge-response.json -w "%{http_code}" \
+    GUILD_PURGE_RESPONSE=$(curl -s -m 120 -o /tmp/guild-purge-response.json -w "%{http_code}" \
         -H "x-cron-secret: $CRON_SECRET" \
         "$APP_URL/api/cron/guild-purge")
     if [ "$GUILD_PURGE_RESPONSE" -eq 200 ]; then
@@ -320,7 +411,7 @@ fi
 # 6c2. Purge auto des demandes de service inactives (sans réponse du passeur)
 # Règle : rappels au demandeur J+7 (sera supprimée dans 14 j) et J+14 (dans 7 j), clôture CANCELLED à J+21
 if [ -n "$CRON_SECRET" ] && [ -n "$APP_URL" ]; then
-    SVC_INACTIVE_RESPONSE=$(curl -s -o /tmp/svc-inactive-response.json -w "%{http_code}" \
+    SVC_INACTIVE_RESPONSE=$(curl -s -m 30 -o /tmp/svc-inactive-response.json -w "%{http_code}" \
         -H "x-cron-secret: $CRON_SECRET" \
         "$APP_URL/api/cron/cleanup-inactive-service-requests")
     if [ "$SVC_INACTIVE_RESPONSE" -eq 200 ]; then
@@ -335,7 +426,7 @@ fi
 # 6d. Clôture auto des sondages expirés / « sans date » de plus de 30 jours
 # (cron close-old-polls — plafond durée sondage : 30 jours max)
 if [ -n "$CRON_SECRET" ] && [ -n "$APP_URL" ]; then
-    POLLS_RESPONSE=$(curl -s -o /tmp/polls-response.json -w "%{http_code}" \
+    POLLS_RESPONSE=$(curl -s -m 30 -o /tmp/polls-response.json -w "%{http_code}" \
         -H "x-cron-secret: $CRON_SECRET" \
         "$APP_URL/api/cron/close-old-polls")
     if [ "$POLLS_RESPONSE" -eq 200 ]; then
@@ -350,12 +441,12 @@ fi
 # 6d2. Sondages PROGRAMMÉS (module staff) — filet de rattrapage quotidien.
 # La voie normale est une ligne de crontab dédiée **chaque minute** (à poser une
 # fois sur le VPS, voir docs/MAINTENANCE.md § Crontab) :
-#   * * * * * curl -s -H "x-cron-secret: $CRON_SECRET" "$APP_URL/api/cron/publish-scheduled-polls" >> "$LOG_DIR/publish-scheduled-polls.log" 2>&1
+#   * * * * * curl -s -m 30 -H "x-cron-secret: $CRON_SECRET" "$APP_URL/api/cron/publish-scheduled-polls" >> "$LOG_DIR/publish-scheduled-polls.log" 2>&1
 # Cet appel-ci ne sert qu'à rattraper des créneaux si la ligne minute a été
 # oubliée : la publication est idempotente (revendication atomique en base),
 # donc un double déclenchement ne publie jamais deux fois le même sondage.
 if [ -n "$CRON_SECRET" ] && [ -n "$APP_URL" ]; then
-    SCHEDULED_POLLS_RESPONSE=$(curl -s -o /tmp/scheduled-polls-response.json -w "%{http_code}" \
+    SCHEDULED_POLLS_RESPONSE=$(curl -s -m 30 -o /tmp/scheduled-polls-response.json -w "%{http_code}" \
         -H "x-cron-secret: $CRON_SECRET" \
         "$APP_URL/api/cron/publish-scheduled-polls")
     if [ "$SCHEDULED_POLLS_RESPONSE" -eq 200 ]; then

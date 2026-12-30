@@ -93,13 +93,16 @@ describe("Guide Sylvestre — données du guide complet", () => {
             if (step.iconSrc) {
                 expect(existsSync(path.join(ROOT, "public", step.iconSrc)), step.iconSrc).toBe(true);
             }
-            if (step.imageSrc) {
-                expect(step.imageAlt?.length ?? 0, step.key).toBeGreaterThan(10);
-                expect(existsSync(path.join(ROOT, "public", step.imageSrc)), step.imageSrc).toBe(true);
+            // Illustration systématique : chaque étape a son visuel local et son texte alternatif.
+            expect(step.imageSrc, step.key).toBeTruthy();
+            expect(step.imageAlt?.length ?? 0, step.key).toBeGreaterThan(10);
+            expect(existsSync(path.join(ROOT, "public", step.imageSrc ?? "")), step.key).toBe(true);
+            // Les séries d'alignement partagent le même pictogramme pour rester cohérentes.
+            if (step.status === "alignement" && step.key !== "ordres") {
+                expect(step.iconSrc, step.key).toBe("/assets/dofus/modules/alignment.png");
             }
         }
-        const illustrated = SYLVESTRE_STEPS.filter((step) => step.imageSrc || step.iconSrc);
-        expect(illustrated.length).toBeGreaterThanOrEqual(18);
+        expect(SYLVESTRE_STEPS.every((step) => Boolean(step.imageSrc))).toBe(true);
     });
 
     it("présente tous les Dofus de la route avec des icônes locales existantes", () => {

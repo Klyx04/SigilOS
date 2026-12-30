@@ -193,6 +193,9 @@ export const SYLVESTRE_STEPS: readonly SylvestreStep[] = [
         ],
         trap: "Le stuff d'Incarnam n'est pas un objectif : ne perds pas de temps à le farmer.",
         rushHref: "/guides/rush-sylvestre",
+        iconSrc: "/assets/dofus/game-icons/zaap.png",
+        imageSrc: "/assets/landing/guides-carte.webp",
+        imageAlt: "La carte du monde : cap sur Astrub après Incarnam",
     },
     {
         id: "astrub",
@@ -241,6 +244,9 @@ export const SYLVESTRE_STEPS: readonly SylvestreStep[] = [
         ],
         trap: "Côté Veilleurs, seule la série « D'un monde à l'autre » est requise, via le Dom de Pin.",
         rushHref: "/guides/rush-sylvestre",
+        iconSrc: "/module-dofus/Dofus_Veilleur.png",
+        imageSrc: "/assets/dofus/modules/quest.png",
+        imageAlt: "Le carnet de quêtes : la série « D'un monde à l'autre » et les prérequis communs",
     },
     {
         id: "prereq_ivoire_ebene",
@@ -264,6 +270,9 @@ export const SYLVESTRE_STEPS: readonly SylvestreStep[] = [
         ],
         trap: "Cinq quêtes d'Ordre (paliers 80/100) exigent d'autres joueurs : prévois-le avant de bloquer ta progression.",
         rushHref: "/guides/rush-sylvestre",
+        iconSrc: "/assets/dofus/modules/alignment.png",
+        imageSrc: "/assets/dofus/modules/alignment.png",
+        imageAlt: "La balance de l'alignement : Bonta ou Brâkmar, paliers et Ordres",
     },
     {
         id: "align1",
@@ -287,6 +296,9 @@ export const SYLVESTRE_STEPS: readonly SylvestreStep[] = [
         ],
         trap: "Un choix de Cité ou de dialogue validé trop vite ne se défait pas : vérifie avant de confirmer.",
         rushHref: "/guides/rush-sylvestre",
+        iconSrc: "/assets/dofus/modules/alignment.png",
+        imageSrc: "/assets/dofus/modules/alignment.png",
+        imageAlt: "L'entraînement avec Tarche et les bases de ta Cité",
     },
 
     /* ── Partie 2 : Émeraude, Pourpre, Turquoise ──────────────────────────── */
@@ -313,6 +325,8 @@ export const SYLVESTRE_STEPS: readonly SylvestreStep[] = [
         trap: "Sans cartes ni captures prêtes, la série se transforme en allers-retours : prépare-les avant.",
         rushHref: "/guides/rush-sylvestre",
         iconSrc: "/module-dofus/Dofus_Emeraude.png",
+        imageSrc: "/module-dofus/Dofus_Emeraude.png",
+        imageAlt: "Le Dofus Émeraude, premier Dofus primordial",
     },
     {
         id: "pourpre",
@@ -362,6 +376,9 @@ export const SYLVESTRE_STEPS: readonly SylvestreStep[] = [
         ],
         trap: "Ne change pas de Cité en cours de parcours : toute la série d'alignement et les Ordres en dépendent.",
         rushHref: "/guides/rush-sylvestre",
+        iconSrc: "/assets/dofus/modules/alignment.png",
+        imageSrc: "/game-data/dungeons/kanigroula.webp",
+        imageAlt: "Kanigroula, donjon scoré au programme de la deuxième série d'alignement",
     },
     {
         id: "turquoise",
@@ -411,6 +428,9 @@ export const SYLVESTRE_STEPS: readonly SylvestreStep[] = [
         ],
         trap: "Un donjon lancé sans la quête d'alignement associée est un run à refaire : vérifie avant d'entrer.",
         rushHref: "/guides/rush-sylvestre",
+        iconSrc: "/assets/dofus/modules/alignment.png",
+        imageSrc: "/game-data/dungeons/antre-du-korriandre.webp",
+        imageAlt: "Le Korriandre, à valider avec la troisième série d'alignement",
     },
 
     /* ── Partie 3 : Ébène, Ivoire, Ocre ───────────────────────────────────── */
@@ -462,6 +482,9 @@ export const SYLVESTRE_STEPS: readonly SylvestreStep[] = [
         ],
         trap: "Le palier 100 ne se rattrape pas en un jour : bloque du temps et des coéquipiers.",
         rushHref: "/guides/rush-sylvestre",
+        iconSrc: "/assets/dofus/modules/alignment.png",
+        imageSrc: "/game-data/dungeons/capitaine-meno.webp",
+        imageAlt: "Le capitaine Meno, dernier grand stop avant le palier 100",
     },
     {
         id: "ordres",
@@ -485,6 +508,9 @@ export const SYLVESTRE_STEPS: readonly SylvestreStep[] = [
         ],
         trap: "Cinq quêtes d'Ordre exigent d'autres joueurs : ne les garde pas pour la dernière minute.",
         rushHref: "/guides/rush-sylvestre",
+        iconSrc: "/ordres/bontarien/vaillant.png",
+        imageSrc: "/ordres/bontarien/vaillant.png",
+        imageAlt: "L'emblème du Cœur Vaillant, l'un des trois Ordres bontariens",
     },
     {
         id: "ivoire",
@@ -560,6 +586,9 @@ export const SYLVESTRE_STEPS: readonly SylvestreStep[] = [
         ],
         trap: "Le Fléau de Burin se fait au bon moment : lancé trop tôt, il faudra y retourner.",
         rushHref: "/guides/rush-sylvestre",
+        iconSrc: "/assets/dofus/modules/quest.png",
+        imageSrc: "/assets/dofus/modules/quest.png",
+        imageAlt: "Le carnet de quêtes : la série Quatre sur six et la Fratrie des oubliés",
     },
 
     /* ── Partie 4 : Les prérequis ─────────────────────────────────────────── */
@@ -818,6 +847,8 @@ export const SYLVESTRE_STEPS: readonly SylvestreStep[] = [
         trap: "Le Dofus Argenté est requis en objet : inutile de faire ses 58 quêtes si tu peux l'obtenir autrement.",
         rushHref: "/guides/rush-sylvestre",
         iconSrc: "/module-dofus/Dofus_Sylvestre.png",
+        imageSrc: "/module-dofus/Dofus_Sylvestre.png",
+        imageAlt: "Le Dofus Sylvestre, récompense de l'Apogée",
     },
     {
         id: "apres_sylvestre",
@@ -842,6 +873,8 @@ export const SYLVESTRE_STEPS: readonly SylvestreStep[] = [
         trap: "Ne te sépare pas de ton Dofus Sylvestre : la version améliorée du Dofus de la Source, annoncée pour une prochaine mise à jour, exigera d'avoir fini ses quêtes.",
         rushHref: "/guides/rush-sylvestre",
         iconSrc: "/module-dofus/Dofus_Source.png",
+        imageSrc: "/module-dofus/Dofus_Source.png",
+        imageAlt: "Le Dofus de la Source, la suite du Dofus Sylvestre en 3.8",
     },
 ];
 

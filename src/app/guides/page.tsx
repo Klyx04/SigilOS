@@ -110,6 +110,45 @@ export default async function GuidesPage() {
                         </div>
                     </header>
 
+                    <div className="mt-8">
+                        <Link
+                            href="/guides/obtenir-dofus-sylvestre"
+                            data-da="wakfu"
+                            data-block="emeraude"
+                            className="da-landing-panel group flex flex-col sm:flex-row items-start sm:items-center gap-4 p-5 transition-colors hover:border-border-strong"
+                        >
+                            <div className="h-16 w-16 shrink-0 overflow-hidden rounded-lg border border-border bg-elevated p-1.5 flex items-center justify-center">
+                                {/* eslint-disable-next-line @next/next/no-img-element */}
+                                <img
+                                    src="/module-dofus/Dofus_Sylvestre.png"
+                                    alt="Dofus Sylvestre"
+                                    className="h-full w-full object-contain"
+                                    width={56}
+                                    height={56}
+                                />
+                            </div>
+                            <div className="min-w-0 flex-1">
+                                <p className="da-landing-kicker">
+                                    {locale === "en" ? "Complete guide · Dofus" : "Guide complet · Dofus"}
+                                </p>
+                                <h2 className="mt-1 text-base font-bold text-foreground group-hover:text-[var(--da-acc-ink)]">
+                                    {locale === "en"
+                                        ? "Sylvan Dofus: how to get it — the complete guide"
+                                        : "Dofus Sylvestre : comment l'obtenir — le guide complet"}
+                                </h2>
+                                <p className="mt-1 text-sm text-muted-foreground leading-relaxed">
+                                    {locale === "en"
+                                        ? "Prerequisites, 28 explained steps, every Dofus, Bonta/Brâkmar alignment, traps and the 3.8 follow-up with the Source Dofus."
+                                        : "Prérequis, 28 étapes expliquées, tous les Dofus, alignement Bonta/Brâkmar, pièges et suite 3.8 avec le Dofus de la Source."}
+                                </p>
+                            </div>
+                            <ChevronRight
+                                className="h-5 w-5 shrink-0 text-muted-foreground self-center"
+                                aria-hidden="true"
+                            />
+                        </Link>
+                    </div>
+
                     {showRushFeatured && (
                         <div className="mt-8">
                             <Link

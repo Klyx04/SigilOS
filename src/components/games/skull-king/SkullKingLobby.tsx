@@ -7,21 +7,26 @@ import {
     Check,
     Copy,
     Crown,
+    Link2,
     LogIn,
     Play,
     RefreshCw,
     Trash2,
+    UserMinus,
     Users,
 } from "lucide-react";
 import type { SkullKingConfig } from "@/lib/games/skull-king";
 import {
     classAvatarUrl,
     SKULL_KING_PRESETS,
+    SKULL_KING_TEMPO_LABELS,
     type BotLevel,
+    type SkullKingActiveRoomMessage,
     type SkullKingPreset,
     type SkullKingPresetId,
     type SkullKingRoomSummary,
     type SkullKingStateMessage,
+    type SkullKingTempo,
 } from "@/lib/games/skull-king/protocol";
 import {
     MiniGameButton,
@@ -183,6 +188,7 @@ function PresetPicker({
 
 export function SkullKingRoomBrowser({
     roomList,
+    activeRoom,
     connected,
     busy,
     draftConfig,
@@ -194,6 +200,7 @@ export function SkullKingRoomBrowser({
     onList,
 }: {
     roomList: SkullKingRoomSummary[];
+    activeRoom: SkullKingActiveRoomMessage | null;
     connected: boolean;
     busy: boolean;
     draftConfig: SkullKingConfig;
@@ -220,6 +227,33 @@ export function SkullKingRoomBrowser({
 
     return (
         <div className="da-sk-browser">
+            {activeRoom ? (
+                <div className="da-sk-resume-banner" role="region" aria-label="Reprendre ma partie">
+                    <div className="da-sk-resume-copy">
+                        <p className="da-sk-kicker">Reprendre ma partie</p>
+                        <p className="da-sk-resume-title">
+                            {activeRoom.status === "IN_GAME"
+                                ? `Partie en cours dans le salon ${activeRoom.roomId}${
+                                      activeRoom.round !== null && activeRoom.totalRounds !== null
+                                          ? ` — manche ${activeRoom.round}/${activeRoom.totalRounds}`
+                                          : ""
+                                  }.`
+                                : `Ton salon ${activeRoom.roomId} est encore ouvert.`}
+                            {activeRoom.absent
+                                ? " Ton siège est joué par un bot : reprends le contrôle en rejoignant."
+                                : ""}
+                        </p>
+                    </div>
+                    <MiniGameButton
+                        variant="main"
+                        disabled={busy || !connected}
+                        onClick={() => onJoin(activeRoom.roomId)}
+                    >
+                        <LogIn size={15} aria-hidden="true" />
+                        Reprendre
+                    </MiniGameButton>
+                </div>
+            ) : null}
             <p className="da-sk-note">
                 Partie amicale en guilde, salons en mémoire : pas de classement ni d&apos;historique
                 pour cette première version.
@@ -348,11 +382,15 @@ export function SkullKingLobbyRoom({
     guildId,
     busy,
     copied,
+    linkCopied,
     onCopyCode,
+    onCopyLink,
     onConfigUpdate,
+    onTempoChange,
     onReady,
     onAddBot,
     onRemoveBot,
+    onKick,
     onStart,
     onLeave,
 }: {
@@ -360,11 +398,15 @@ export function SkullKingLobbyRoom({
     guildId: string;
     busy: boolean;
     copied: boolean;
+    linkCopied: boolean;
     onCopyCode: () => void;
+    onCopyLink: () => void;
     onConfigUpdate: (partial: Partial<SkullKingConfig>) => void;
+    onTempoChange: (tempo: SkullKingTempo) => void;
     onReady: (ready: boolean) => void;
     onAddBot: (level: BotLevel) => void;
     onRemoveBot: (botId: string) => void;
+    onKick: (playerId: string) => void;
     onStart: () => void;
     onLeave: () => void;
 }) {
@@ -374,6 +416,7 @@ export function SkullKingLobbyRoom({
     const me = lobby.players.find((player) => player.id === you?.playerId);
     const activePreset = SKULL_KING_PRESETS.find((preset) => sameConfig(preset.config, lobby.config));
     const full = lobby.players.length >= lobby.maxPlayers;
+    const tempoOptions: readonly SkullKingTempo[] = ["tranquille", "normal", "rapide"];
 
     return (
         <div className="da-sk-lobby">
@@ -401,13 +444,26 @@ export function SkullKingLobbyRoom({
                             )}
                             {copied ? "Code copié" : "Copier le code"}
                         </MiniGameButton>
+                        <MiniGameButton variant="ghost" size="sm" onClick={onCopyLink}>
+                            {linkCopied ? (
+                                <Check size={14} aria-hidden="true" />
+                            ) : (
+                                <Link2 size={14} aria-hidden="true" />
+                            )}
+                            {linkCopied ? "Lien copié" : "Copier le lien"}
+                        </MiniGameButton>
                         <span className="da-sk-muted" aria-live="polite">
-                            {copied ? "Code du salon copié dans le presse-papiers." : ""}
+                            {copied
+                                ? "Code du salon copié dans le presse-papiers."
+                                : linkCopied
+                                  ? "Lien direct du salon copié dans le presse-papiers."
+                                  : ""}
                         </span>
                     </div>
                     <p className="da-sk-note">
                         Partie amicale en mémoire : pas de classement ni d&apos;historique pour cette
-                        v1. Partage le code {state.roomId} à tes alliés de la guilde.
+                        v1. Partage le code {state.roomId} ou le lien direct à tes alliés de la guilde.
+                        Rythme des chronos : {SKULL_KING_TEMPO_LABELS[lobby.tempo]}.
                     </p>
 
                     <div className="da-sk-seat-list" aria-label="Joueurs du salon">
@@ -478,6 +534,19 @@ export function SkullKingLobbyRoom({
                                             onClick={() => onRemoveBot(player.id)}
                                         >
                                             <Trash2 size={14} aria-hidden="true" />
+                                        </MiniGameButton>
+                                    ) : null}
+                                    {isHost && !player.isBot && !player.isHost && player.id !== you?.playerId ? (
+                                        <MiniGameButton
+                                            variant="ghost"
+                                            size="sm"
+                                            className="da-sk-kick-btn"
+                                            aria-label={`Exclure ${player.name} du salon`}
+                                            disabled={busy}
+                                            onClick={() => onKick(player.id)}
+                                        >
+                                            <UserMinus size={14} aria-hidden="true" />
+                                            Exclure
                                         </MiniGameButton>
                                     ) : null}
                                 </span>
@@ -570,13 +639,41 @@ export function SkullKingLobbyRoom({
                                 onChange={onConfigUpdate}
                                 disabled={busy}
                             />
+                            <div className="da-sk-config-row">
+                                <span className="da-sk-config-label">Rythme des chronos</span>
+                                <div
+                                    className="da-sk-toggle-row"
+                                    role="group"
+                                    aria-label="Rythme des chronos"
+                                >
+                                    {tempoOptions.map((tempo) => (
+                                        <MiniGameButton
+                                            key={tempo}
+                                            variant={lobby.tempo === tempo ? "main" : "ghost"}
+                                            size="sm"
+                                            aria-pressed={lobby.tempo === tempo}
+                                            disabled={busy}
+                                            onClick={() => onTempoChange(tempo)}
+                                        >
+                                            {SKULL_KING_TEMPO_LABELS[tempo]}
+                                        </MiniGameButton>
+                                    ))}
+                                </div>
+                            </div>
+                            <p className="da-sk-muted">
+                                Mise 30 s, carte 20 s + réserve de 30 s par joueur et par partie,
+                                pouvoir 20 s, scores 20 s — multipliés par le rythme choisi.
+                            </p>
                         </>
                     ) : (
                         <div className="da-sk-config-readonly">
                             <MiniGameChip tone="acc">{configSummary(lobby.config)}</MiniGameChip>
+                            <MiniGameChip tone="amber">
+                                Rythme : {SKULL_KING_TEMPO_LABELS[lobby.tempo]}
+                            </MiniGameChip>
                             <p className="da-sk-muted">
-                                L&apos;hôte choisit le preset et les options. Tu peux consulter les
-                                règles à tout moment avec « Comment jouer ? ».
+                                L&apos;hôte choisit le preset, les options et le rythme. Tu peux
+                                consulter les règles à tout moment avec « Comment jouer ? ».
                             </p>
                         </div>
                     )}

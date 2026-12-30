@@ -7,7 +7,10 @@ import { getTutorialDeck } from "@/lib/games/tutorials";
 import { ARENA_GAME_IDS, getArenaGame } from "@/lib/games/arena-registry";
 import { TutorialDemo } from "@/components/games/tutorial/TutorialScene";
 import { SkullKingTable } from "@/components/games/skull-king/SkullKingTable";
+import { SkullKingRoundScore } from "@/components/games/skull-king/SkullKingScore";
+import { SkullKingRoomBrowser } from "@/components/games/skull-king/SkullKingLobby";
 import type { PlayerView } from "@/lib/games/skull-king/view";
+import type { RoundScoreBreakdown } from "@/lib/games/skull-king";
 
 const read = (file: string) => readFileSync(resolve(process.cwd(), file), "utf8");
 const codeOnly = (source: string) =>
@@ -153,12 +156,16 @@ describe("Le Roi des Crânes — page, socket et sécurité client", () => {
             '"skullking:room:join"',
             '"skullking:room:leave"',
             '"skullking:room:list"',
+            '"skullking:room:active"',
             '"skullking:room:config"',
             '"skullking:room:ready"',
             '"skullking:room:add-bot"',
             '"skullking:room:remove-bot"',
             '"skullking:room:start"',
             '"skullking:room:rematch"',
+            '"skullking:room:tempo"',
+            '"skullking:room:kick"',
+            '"skullking:room:reclaim"',
             '"skullking:bid"',
             '"skullking:play-card"',
             '"skullking:ability"',
@@ -178,6 +185,15 @@ describe("Le Roi des Crânes — page, socket et sécurité client", () => {
             "aria-live",
             "role=\"status\"",
             "getPlayableCardIdsFromView",
+            "history.replaceState",
+            "?room=",
+            "ROOM_NOT_FOUND",
+            "KICKED",
+            "PLAYER_LEFT",
+            "role=\"timer\"",
+            "Je reviens",
+            "ActionTimer",
+            "serverTime",
         ]) {
             expect(game, needle).toContain(needle);
         }
@@ -225,6 +241,12 @@ describe("Le Roi des Crânes — page, socket et sécurité client", () => {
             "Manche suivante",
             "Rejouer",
             "Copier le code",
+            "Copier le lien",
+            "Exclure",
+            "Reprendre ma partie",
+            "Je reviens",
+            "En attente…",
+            "Absent · bot",
             "Je suis prêt",
             "Lancer la partie",
             "Mousse",
@@ -264,6 +286,12 @@ describe("Le Roi des Crânes — page, socket et sécurité client", () => {
             "classique",
             "capitaine",
             "legende",
+            "Tranquille (×2)",
+            "Normal (×1)",
+            "Rapide (×0,6)",
+            "SKULL_KING_TEMPO_FACTORS",
+            "SkullKingTimerMessage",
+            "SkullKingActiveRoomMessage",
         ]) {
             expect(protocol, needle).toContain(needle);
         }
@@ -284,6 +312,8 @@ describe("Le Roi des Crânes — page, socket et sécurité client", () => {
                         ready: true,
                         connected: true,
                         isHost: false,
+                        absent: false,
+                        left: false,
                     },
                 ],
                 activeSeat: 0,
@@ -301,6 +331,133 @@ describe("Le Roi des Crânes — page, socket et sécurité client", () => {
         expect(html).toContain("/assets/games/skull-king/cards/v1/card-back-280.webp");
         expect(html).toContain("aria-label");
         expect(html).not.toMatch(HEX_COLOR);
+
+        const absentHtml = renderToStaticMarkup(
+            React.createElement(SkullKingTable, {
+                view: sampleView(),
+                lobbyPlayers: [
+                    {
+                        id: "p1",
+                        name: "Alice",
+                        avatar: null,
+                        isBot: false,
+                        botLevel: null,
+                        ready: true,
+                        connected: false,
+                        isHost: true,
+                        absent: true,
+                        left: false,
+                    },
+                ],
+                activeSeat: null,
+                lastWinnerTick: 0,
+            }),
+        );
+        expect(absentHtml).toContain("Absent · bot");
+        expect(absentHtml).toContain('data-absent="true"');
+    });
+
+    it("l'écran des scores attend la confirmation de chacun (bouton « En attente… ») et le bandeau de reprise s'affiche", () => {
+        const breakdown = (seat: number, name: string): RoundScoreBreakdown => ({
+            round: 1,
+            seat,
+            bid: 1,
+            tricksWon: 1,
+            cardsDealt: 1,
+            scoringMode: "classic",
+            stance: "grapeshot",
+            outcome: "exact",
+            base: 20,
+            bonusLines: [],
+            bonusTotal: 0,
+            sideBet: 0,
+            total: 20,
+        });
+        const baseView = {
+            ...sampleView(),
+            phase: "ROUND_SCORING" as const,
+            turnSeat: null,
+            roundScore: [breakdown(0, "Alice"), breakdown(1, "Mousse")],
+        };
+        const lobbyPlayers = [
+            {
+                id: "p1",
+                name: "Alice",
+                avatar: null,
+                isBot: false,
+                botLevel: null,
+                ready: true,
+                connected: true,
+                isHost: true,
+                absent: false,
+                left: false,
+            },
+            {
+                id: "bot-1",
+                name: "Mousse",
+                avatar: null,
+                isBot: true,
+                botLevel: "mousse" as const,
+                ready: true,
+                connected: true,
+                isHost: false,
+                absent: false,
+                left: false,
+            },
+        ];
+        const waitingHtml = renderToStaticMarkup(
+            React.createElement(SkullKingRoundScore, {
+                view: baseView,
+                lobbyPlayers,
+                scoreConfirmations: ["bot-1"],
+                busy: false,
+                canAct: true,
+                onContinue: () => undefined,
+            }),
+        );
+        expect(waitingHtml).toContain("Manche suivante");
+        expect(waitingHtml).toContain("En attente de : Alice");
+        expect(waitingHtml).toContain("Confirmations 1/2");
+
+        const confirmedHtml = renderToStaticMarkup(
+            React.createElement(SkullKingRoundScore, {
+                view: baseView,
+                lobbyPlayers,
+                scoreConfirmations: ["p1", "bot-1"],
+                busy: false,
+                canAct: true,
+                onContinue: () => undefined,
+            }),
+        );
+        expect(confirmedHtml).toContain("En attente…");
+        expect(confirmedHtml).not.toContain("Manche suivante");
+        expect(confirmedHtml).toContain("Confirmations 2/2");
+
+        const browserHtml = renderToStaticMarkup(
+            React.createElement(SkullKingRoomBrowser, {
+                roomList: [],
+                activeRoom: {
+                    roomId: "SK-ABC234",
+                    status: "IN_GAME",
+                    round: 3,
+                    totalRounds: 10,
+                    absent: false,
+                },
+                connected: true,
+                busy: false,
+                draftConfig: baseView.config,
+                presetId: "classique",
+                onPresetSelect: () => undefined,
+                onDraftConfigChange: () => undefined,
+                onCreate: () => undefined,
+                onJoin: () => undefined,
+                onList: () => undefined,
+            }),
+        );
+        expect(browserHtml).toContain("Reprendre ma partie");
+        expect(browserHtml).toContain("SK-ABC234");
+        expect(browserHtml).toContain("manche 3/10");
+        expect(browserHtml).toContain("Reprendre");
     });
 });
 
@@ -325,6 +482,10 @@ describe("Le Roi des Crânes — CSS Gouache et tutoriel", () => {
             ".da-sk-ability",
             ".da-sk-score-card",
             ".da-sk-ranking-row",
+            ".da-sk-timer",
+            ".da-sk-absent-banner",
+            ".da-sk-resume-banner",
+            ".da-sk-kick-btn",
             ".da-sk-root[data-quality=\"low\"]",
             "prefers-reduced-motion",
             "min-width: 768px",

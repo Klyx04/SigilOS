@@ -1,13 +1,21 @@
 /**
  * Skull King — bots purs facultatifs (Mousse aléatoire légale + mise heuristique,
- * Capitaine espérance simple). Aucune I/O ; le hasard passe uniquement par le RNG
- * injecté. Utiles pour l'UI solo et les simulations.
+ * Capitaine qui vise sa mise). Aucune I/O ; le hasard passe uniquement par le RNG
+ * injecté. Utiles pour l'UI solo, les simulations et le remplacement des absents.
  */
 
-import { getCard, type CardId } from "./catalog";
-import { getLegalActions, getPlayerById, getPlayableOptionsForSeat } from "./legal-moves";
+import { getCard, type CardDef, type CardId } from "./catalog";
+import {
+    getLegalActions,
+    getPlayerById,
+    getPlayableOptionsForSeat,
+    optionMatchesAction,
+} from "./legal-moves";
+import { resolveTrick } from "./resolve-trick";
 import { pickOne, type RngInput } from "./rng";
-import type { GameState, SkullKingAction } from "./types";
+import type { CardPlayOption, GameState, SkullKingAction, TrickPlay } from "./types";
+
+type PlayCardAction = Extract<SkullKingAction, { type: "PLAY_CARD" }>;
 
 function clampBid(value: number, cardsDealt: number): number {
     return Math.max(0, Math.min(cardsDealt, Math.trunc(value)));
@@ -56,6 +64,60 @@ export function chooseBid(state: GameState, playerId: string): number {
 }
 
 /**
+ * Force relative d'une carte jouée (sert à ordonner « la plus petite carte »
+ * et à piloter le Capitaine). Les Fuites/Butins/cartes qui ne gagnent jamais
+ * sont les plus faibles ; les personnages forts sont au-dessus.
+ */
+export function playStrength(
+    card: CardDef,
+    option?: { tigress?: "pirate" | "escape"; zeroFourteen?: 0 | 14 },
+): number {
+    if (card.kind === "number") {
+        if (card.isZeroFourteen) return option?.zeroFourteen === 14 ? 14 : 0;
+        return card.rank ?? 0;
+    }
+    if (card.isWild15) return 15;
+    if (card.isTigress) return option?.tigress === "pirate" ? 16 : 0.5;
+    if (card.isSkullKing) return 20;
+    if (card.isMermaid) return 18;
+    if (card.isSecond) return 17;
+    if (card.isPirate) return 16;
+    if (card.isEscape || card.isLoot || card.isNeverWinner || card.isCreature) return 0.5;
+    return 1;
+}
+
+function declarationKey(action: PlayCardAction): string {
+    return `${action.tigress ?? ""}:${action.zeroFourteen ?? ""}:${action.wildSuit ?? ""}`;
+}
+
+function comparePlayActions(a: PlayCardAction, b: PlayCardAction): number {
+    const sa = playStrength(getCard(a.cardId), {
+        tigress: a.tigress,
+        zeroFourteen: a.zeroFourteen,
+    });
+    const sb = playStrength(getCard(b.cardId), {
+        tigress: b.tigress,
+        zeroFourteen: b.zeroFourteen,
+    });
+    if (sa !== sb) return sa - sb;
+    const byCard = a.cardId.localeCompare(b.cardId);
+    if (byCard !== 0) return byCard;
+    return declarationKey(a).localeCompare(declarationKey(b));
+}
+
+/**
+ * Plus petite action de pose légale, déterministe (déclarations par défaut
+ * valides : Tigresse en Fuite, 0/14 en 0). Utilisée aux expirations de chrono.
+ */
+export function chooseSmallestLegalPlay(state: GameState, playerId: string): SkullKingAction | null {
+    const plays = getLegalActions(state, playerId).filter(
+        (action): action is PlayCardAction => action.type === "PLAY_CARD",
+    );
+    if (plays.length === 0) return null;
+    return [...plays].sort(comparePlayActions)[0];
+}
+
+/**
  * Action Mousse : mise heuristique pendant BIDDING, sinon action légale tirée
  * au hasard par le RNG injecté (toujours légale).
  */
@@ -83,9 +145,47 @@ export function chooseCard(state: GameState, playerId: string, rng: RngInput): S
     return pickOne(actions, rng);
 }
 
+function isEscapeLike(card: CardDef, tigress: "pirate" | "escape" | undefined): boolean {
+    if (card.isEscape || card.isLoot || card.isNeverWinner || card.isCreature) return true;
+    return card.isTigress && tigress !== "pirate";
+}
+
+/** Le candidat remporterait-il le pli tel qu'il est actuellement posé ? */
+function wouldWinTrick(
+    state: GameState,
+    seat: number,
+    action: PlayCardAction,
+    option: CardPlayOption | undefined,
+): boolean {
+    const trick = state.trick;
+    if (!trick) return false;
+    const card = getCard(action.cardId);
+    if (isEscapeLike(card, action.tigress)) return false;
+    const candidate: TrickPlay = {
+        seat,
+        cardId: action.cardId,
+        isExtraVolley: option?.isExtraVolley ?? false,
+    };
+    if (action.tigress !== undefined) candidate.tigress = action.tigress;
+    if (action.zeroFourteen !== undefined) candidate.zeroFourteen = action.zeroFourteen;
+    if (action.wildSuit !== undefined) candidate.wildSuit = action.wildSuit;
+    try {
+        const result = resolveTrick({
+            plays: [...trick.plays, candidate],
+            demandedSuit: trick.demandedSuit,
+            plankTargetCardId: trick.plankTargetCardId,
+        });
+        return result.winnerSeat === seat;
+    } catch {
+        return false;
+    }
+}
+
 /**
- * Action Capitaine : même cadre légal que Mousse, mais privilégie une carte
- * basse / non gagnante pour economiser les atouts et les spéciales.
+ * Action Capitaine : même cadre légal que Mousse, mais pilote ses poses selon
+ * sa mise annoncée. S'il lui manque des plis, il tente de remporter le pli
+ * courant avec la carte gagnante la moins chère ; une fois sa mise atteinte,
+ * il se couche (joue la carte non gagnante la plus faible, sinon la plus faible).
  */
 export function chooseCaptainAction(state: GameState, playerId: string, rng: RngInput): SkullKingAction | null {
     const actions = getLegalActions(state, playerId);
@@ -99,38 +199,49 @@ export function chooseCaptainAction(state: GameState, playerId: string, rng: Rng
         return matching ?? actions[0];
     }
     const plays = actions.filter(
-        (action): action is Extract<SkullKingAction, { type: "PLAY_CARD" }> => action.type === "PLAY_CARD",
+        (action): action is PlayCardAction => action.type === "PLAY_CARD",
     );
-    if (plays.length > 0) {
-        const player = getPlayerById(state, playerId);
-        if (player) {
-            const options = getPlayableOptionsForSeat(state, player.seat).filter((option) => {
-                const card = getCard(option.cardId);
-                // Évite de gaspiller les spéciales fortes sur un pli sans enjeu.
-                return option.cardId !== undefined && (card.kind === "number" || card.isEscape);
-            });
-            const pool = options.length > 0
-                ? plays.filter((play) =>
-                      options.some(
-                          (option) =>
-                              option.cardId === play.cardId &&
-                              option.tigress === play.tigress &&
-                              option.zeroFourteen === play.zeroFourteen &&
-                              option.wildSuit === play.wildSuit,
-                      ),
-                  )
-                : [];
-            if (pool.length > 0) {
-                const scored = pool
-                    .map((play) => {
-                        const card = getCard(play.cardId);
-                        const strength = card.kind === "number" ? (card.rank ?? 0) : 20;
-                        return { play, strength };
-                    })
-                    .sort((a, b) => a.strength - b.strength || a.play.cardId.localeCompare(b.play.cardId));
-                return scored[0].play;
-            }
+    const player = getPlayerById(state, playerId);
+    if (player && plays.length > 0 && state.phase === "TRICK_PLAY" && state.trick) {
+        const options = getPlayableOptionsForSeat(state, player.seat);
+        const bid = player.bid ?? 0;
+        const needsTrick = player.tricksWon < bid;
+        const evaluated = plays
+            .map((play) => {
+                const option = options.find((entry) => optionMatchesAction(entry, play));
+                return {
+                    play,
+                    wins: wouldWinTrick(state, player.seat, play, option),
+                };
+            })
+            .sort((a, b) => comparePlayActions(a.play, b.play));
+        if (needsTrick) {
+            const winning = evaluated.find((entry) => entry.wins);
+            if (winning) return winning.play;
+            return evaluated[0].play;
         }
+        const duck = evaluated.find((entry) => !entry.wins);
+        if (duck) return duck.play;
+        return evaluated[0].play;
     }
     return pickOne(actions, rng);
+}
+
+/**
+ * Choix automatique à l'expiration d'un prompt de pouvoir : passe le pouvoir
+ * si `ABILITY_SKIP` est légal, sinon joue une action légale de bot (jamais
+ * d'action illégale).
+ */
+export function chooseTimeoutAbilityAction(
+    state: GameState,
+    playerId: string,
+    rng: RngInput,
+): SkullKingAction | null {
+    const actions = getLegalActions(state, playerId);
+    if (actions.length === 0) return null;
+    const skip = actions.find((action) => action.type === "ABILITY_SKIP");
+    if (skip) return skip;
+    const chosen = chooseCaptainAction(state, playerId, rng);
+    if (chosen) return chosen;
+    return actions[0];
 }

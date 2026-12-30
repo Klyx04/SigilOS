@@ -19,6 +19,9 @@ const { mockDb, mockRedis, mockGetKralamoureEvents } = vi.hoisted(() => ({
         postDatePoll: {
             findMany: vi.fn(),
         },
+        user: {
+            upsert: vi.fn(),
+        },
     },
     mockRedis: {
         get: vi.fn(),
@@ -48,6 +51,7 @@ import {
     KRALAMOURE_IMAGE_PATH,
     resolveEventImagePath,
 } from "@/lib/calendar-event-images";
+import { kralamoureParticipantsCount } from "@/lib/kralamoure-event";
 
 const read = (rel: string) => readFileSync(rel, "utf8");
 const codeOnly = (rel: string) =>
@@ -63,6 +67,7 @@ beforeEach(() => {
     mockRedis.set.mockResolvedValue("OK");
     mockDb.guildEvent.findMany.mockResolvedValue([]);
     mockDb.postDatePoll.findMany.mockResolvedValue([]);
+    mockDb.user.upsert.mockResolvedValue({ id: "system-kralamoure" });
     mockDb.guildEvent.create.mockImplementation(async ({ data }: any) => ({
         id: "event-created",
         ...data,
@@ -93,6 +98,12 @@ describe("Metamob — serveur Dofus → serveur Metamob", () => {
         expect(body).toContain("cacheFirst: false");
         expect(body).toContain("revalidate: 0");
     });
+
+    it("le calendrier synchronise toujours depuis aujourd'hui, jamais depuis la fenêtre affichée", () => {
+        const calendar = codeOnly("src/server/actions/calendar-actions.ts");
+        expect(calendar).toContain("from: now.toISOString().slice(0, 10)");
+        expect(calendar).not.toContain("from: start.toISOString().slice(0, 10)");
+    });
 });
 
 describe("Import automatique des événements Kralamoure par serveur", () => {
@@ -116,16 +127,17 @@ describe("Import automatique des événements Kralamoure par serveur", () => {
             serverName: "Draconiros",
             guildApiKey: "api-key",
             from: "2026-12-30",
-            creatorUserId: "user-1",
             now: NOW,
         });
 
         expect(result.ok).toBe(true);
         expect(result.events).toHaveLength(1);
+        expect(mockDb.user.upsert).toHaveBeenCalledOnce();
         expect(mockDb.guildEvent.create).toHaveBeenCalledOnce();
         const data = mockDb.guildEvent.create.mock.calls[0][0].data;
         expect(data.title).toBe("Ouverture Kralamoure (Draconiros)");
-        expect(data.creatorId).toBe("user-1");
+        // Créateur technique : aucun membre lecteur ne devient gestionnaire de l'event.
+        expect(data.creatorId).toBe("system-kralamoure");
         expect(data.metadata).toMatchObject({
             isKralamoure: true,
             metamobId: 5128,
@@ -175,7 +187,6 @@ describe("Import automatique des événements Kralamoure par serveur", () => {
             serverName: "Draconiros",
             guildApiKey: "api-key",
             from: "2026-12-30",
-            creatorUserId: "user-1",
             now: NOW,
         });
 
@@ -223,7 +234,6 @@ describe("Import automatique des événements Kralamoure par serveur", () => {
             serverName: "Draconiros",
             guildApiKey: "api-key",
             from: "2026-12-30",
-            creatorUserId: "user-1",
             now: NOW,
         });
 
@@ -233,6 +243,54 @@ describe("Import automatique des événements Kralamoure par serveur", () => {
                 data: expect.objectContaining({ status: "CANCELLED" }),
             }),
         );
+    });
+
+    it("réactive un import annulé automatiquement (sans recréer de doublon)", async () => {
+        mockGetKralamoureEvents.mockResolvedValue([
+            {
+                id: 5128,
+                event_datetime: "2026-12-30T17:00:00.000Z",
+                description: "Raid Kralamoure",
+                creator: "HighVi",
+                participants_count: 24,
+                character_count: 30,
+                server: { id: 12, name: "Draconiros", community: "France", game_version: { id: 1, name: "Dofus (Unity)" } },
+            },
+        ]);
+        mockDb.guildEvent.findMany.mockResolvedValue([
+            {
+                id: "event-auto-cancelled",
+                title: "Ouverture Kralamoure (Draconiros)",
+                description: "old",
+                startDate: new Date("2026-12-30T17:00:00.000Z"),
+                endDate: new Date("2026-12-30T18:00:00.000Z"),
+                status: "CANCELLED",
+                metadata: {
+                    isKralamoure: true,
+                    metamobId: 5128,
+                    metamobServerId: 12,
+                    serverName: "Draconiros",
+                    metamobParticipantsCount: 13,
+                    kralamoureAutoCancelled: true,
+                },
+            },
+        ]);
+
+        await syncGuildKralamoureEvents({
+            guildId: "guild-internal-1",
+            serverId: 12,
+            serverName: "Draconiros",
+            guildApiKey: "api-key",
+            from: "2026-12-30",
+            now: NOW,
+        });
+
+        expect(mockDb.guildEvent.create).not.toHaveBeenCalled();
+        const payload = mockDb.guildEvent.update.mock.calls[0][0];
+        expect(payload.where).toEqual({ id: "event-auto-cancelled" });
+        expect(payload.data.status).toBe("PUBLISHED");
+        expect(payload.data.metadata.kralamoureAutoCancelled).toBeUndefined();
+        expect(payload.data.metadata.metamobParticipantsCount).toBe(24);
     });
 
     it("ne réconcilie rien si la récupération Metamob échoue", async () => {
@@ -254,7 +312,6 @@ describe("Import automatique des événements Kralamoure par serveur", () => {
             serverName: "Draconiros",
             guildApiKey: "api-key",
             from: "2026-12-30",
-            creatorUserId: "user-1",
             now: NOW,
         });
 
@@ -313,8 +370,13 @@ describe("Icône officielle du Kralamoure (monstre 423) partout", () => {
     });
 
     it("les compteurs Kralamoure partagent la même source (carte liste + métadonnées détail)", () => {
+        expect(kralamoureParticipantsCount({ metamobParticipantsCount: 24, metamobParticipants: [] })).toBe(24);
+        expect(kralamoureParticipantsCount({ metamobParticipantsCount: 0, metamobParticipants: [{ username: "A" }] })).toBe(0);
+        expect(kralamoureParticipantsCount({ metamobParticipants: [{ username: "A" }, { username: "B" }] })).toBe(2);
+        expect(kralamoureParticipantsCount(null)).toBe(0);
         const card = read("src/components/calendar/event-card.tsx");
         expect(card).toMatch(/\{displayAttendeeCount\}\{event\.maxParticipants/);
+        expect(card).toContain("kralamoureParticipantsCount(eventMetadata)");
         const actions = read("src/server/actions/calendar-actions.ts");
         expect(actions).toContain("metamobParticipantsCount: details.participants_count");
     });

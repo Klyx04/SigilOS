@@ -46,7 +46,7 @@ describe("Metamob Kralove — date `from` au format YYYY-MM-DD", () => {
         expect(eventActions).not.toContain('logger.error("[getUpcomingGuildEvents] Failed to fetch Kralamoure events:"');
         expect(eventActions).toContain('logger.warn("[getUpcomingGuildEvents] Failed to fetch Kralamoure events:"');
         const calendar = codeOnly(read("src/server/actions/calendar-actions.ts"));
-        expect(calendar).toContain("from: start.toISOString().slice(0, 10)");
+        expect(calendar).toContain("from: now.toISOString().slice(0, 10)");
     });
 
     it("la référence documente la route Kralove et le format de `from`", () => {

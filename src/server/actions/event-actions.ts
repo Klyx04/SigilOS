@@ -147,7 +147,6 @@ export async function getUpcomingGuildEvents(guildId: string, limit = 5): Promis
                 serverName: kralaServer.name,
                 guildApiKey: apiKey,
                 from: now.toISOString().slice(0, 10),
-                creatorUserId: session.user.id,
                 now,
             });
             kralaEvents = sync.events;

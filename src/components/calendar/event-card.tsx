@@ -4,6 +4,7 @@ import Image from "next/image";
 import { getDisplayName } from "@/lib/display-name";
 import { eventThumbnailUrl } from "@/lib/calendar-event-visual";
 import { KRALAMOURE_ICON_PATH } from "@/lib/calendar-event-images";
+import { kralamoureParticipantsCount } from "@/lib/kralamoure-event";
 
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
@@ -102,7 +103,7 @@ export function EventCard({
     // (miroirs : effectif du groupe d'origine).
     const displayAttendeeCount = mirror?.memberCount
         ?? (isKralamoure
-            ? (eventMetadata?.metamobParticipantsCount || attendeesGoing.length)
+            ? kralamoureParticipantsCount(eventMetadata)
             : (event.participants?.length || 0));
 
     // View: List (Horizontal Row)

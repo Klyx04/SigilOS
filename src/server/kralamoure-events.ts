@@ -21,6 +21,19 @@ const SYNC_COOLDOWN_SECONDS = 60;
 const KRALAMOURE_DURATION_MS = 60 * 60 * 1000;
 const KRALAMOURE_LOCATION = "Antre du Kralamoure Géant (-60, -8)";
 
+/** Compte technique créateur des imports automatiques (aucun membre ne devient « créateur »). */
+export const KRALAMOURE_SYSTEM_USER_ID = "system-kralamoure";
+export const KRALAMOURE_SYSTEM_USER_NAME = "Metamob";
+
+async function ensureKralamoureSystemUser(): Promise<string> {
+    await db.user.upsert({
+        where: { id: KRALAMOURE_SYSTEM_USER_ID },
+        create: { id: KRALAMOURE_SYSTEM_USER_ID, name: KRALAMOURE_SYSTEM_USER_NAME },
+        update: { name: KRALAMOURE_SYSTEM_USER_NAME },
+    });
+    return KRALAMOURE_SYSTEM_USER_ID;
+}
+
 export interface SyncGuildKralamoureInput {
     /** Identifiant interne `GuildConfig.id` — jamais le snowflake Discord. */
     guildId: string;
@@ -29,10 +42,8 @@ export interface SyncGuildKralamoureInput {
     serverName: string;
     /** Clé Metamob déchiffrée (utilisateur ou membre de la guilde en repli). */
     guildApiKey?: string | null;
-    /** Date `YYYY-MM-DD` attendue par `GET /v1/kralove?from=`. */
+    /** Date `YYYY-MM-DD` attendue par `GET /v1/kralove?from=` (toujours aujourd'hui). */
     from: string;
-    /** `User.id` utilisé comme créateur des événements auto-importés. */
-    creatorUserId?: string | null;
     now?: Date;
 }
 
@@ -111,7 +122,6 @@ async function reconcileDatabase(
         where: {
             guildId: input.guildId,
             startDate: { gte: startOfToday },
-            status: { not: "CANCELLED" },
         },
         select: {
             id: true,
@@ -131,11 +141,17 @@ async function reconcileDatabase(
     const byMetamobId = new Map<number, GuildEventRow>();
     for (const row of kralaRows) {
         const id = Number((row.metadata as { metamobId?: unknown }).metamobId);
-        if (Number.isFinite(id)) byMetamobId.set(id, row);
+        if (!Number.isFinite(id)) continue;
+        const current = byMetamobId.get(id);
+        // Un import annulé ne doit pas masquer un jumeau encore actif.
+        if (!current || (current.status === "CANCELLED" && row.status !== "CANCELLED")) {
+            byMetamobId.set(id, row);
+        }
     }
 
     const liveIds = new Set<number>();
     const targetServerName = input.serverName.trim().toLowerCase();
+    let systemCreatorId: string | null = null;
 
     for (const event of events) {
         if (!event || typeof event.id !== "number") continue;
@@ -155,6 +171,7 @@ async function reconcileDatabase(
 
         if (existing) {
             const prevMeta = (existing.metadata as Record<string, unknown> | null) ?? {};
+            const autoCancelled = prevMeta.kralamoureAutoCancelled === true;
             const nextMeta: Record<string, unknown> = {
                 ...prevMeta,
                 isKralamoure: true,
@@ -165,11 +182,21 @@ async function reconcileDatabase(
                 metamobParticipantsCount: event.participants_count ?? 0,
                 metamobCharacterCount: event.character_count ?? prevMeta.metamobCharacterCount ?? 0,
             };
+            delete nextMeta.kralamoureAutoCancelled;
+            // Un import annulé par la synchro (autre serveur / disparition passagère)
+            // revit ; une annulation manuelle du staff reste respectée.
+            const nextStatus =
+                existing.status === "CANCELLED"
+                    ? autoCancelled
+                        ? "PUBLISHED"
+                        : "CANCELLED"
+                    : existing.status;
             const changed =
                 existing.title !== title ||
                 (existing.description ?? "") !== description ||
                 new Date(existing.startDate).getTime() !== startDate.getTime() ||
                 new Date(existing.endDate).getTime() !== endDate.getTime() ||
+                existing.status !== nextStatus ||
                 JSON.stringify(prevMeta) !== JSON.stringify(nextMeta);
 
             if (changed) {
@@ -180,6 +207,7 @@ async function reconcileDatabase(
                         description,
                         startDate,
                         endDate,
+                        status: nextStatus as any,
                         metadata: nextMeta as any,
                     },
                 });
@@ -187,11 +215,13 @@ async function reconcileDatabase(
             continue;
         }
 
-        if (!input.creatorUserId) continue;
+        if (!systemCreatorId) {
+            systemCreatorId = await ensureKralamoureSystemUser();
+        }
         await db.guildEvent.create({
             data: {
                 guildId: input.guildId,
-                creatorId: input.creatorUserId,
+                creatorId: systemCreatorId,
                 title,
                 description,
                 type: "EVENT_GUILD",
@@ -230,9 +260,10 @@ async function reconcileDatabase(
             (rowServerName.length > 0 && rowServerName !== targetServerName);
 
         if (!isLive || wrongServer) {
+            const nextMeta = { ...meta, kralamoureAutoCancelled: true };
             await db.guildEvent.update({
                 where: { id: row.id },
-                data: { status: "CANCELLED" },
+                data: { status: "CANCELLED", metadata: nextMeta as any },
             });
         }
     }

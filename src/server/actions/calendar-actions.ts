@@ -16,6 +16,7 @@ import { buildClassSelectRow } from "@/server/discord-class-dispatch";
 import { rateLimit } from "@/lib/ratelimit";
 import { decrypt } from "@/lib/encryption";
 import { getMetamobServerName, resolveMetamobServer } from "@/lib/metamob-servers";
+import { kralamoureParticipantsCount } from "@/lib/kralamoure-event";
 import { syncGuildKralamoureEvents } from "@/server/kralamoure-events";
 import { isAgendaMirror, agendaMirrorSource } from "@/lib/agenda-mirror";
 import { shouldBlindAutoClose } from "@/lib/calendar-auto-close";
@@ -168,8 +169,9 @@ type GuildKralamoureConfig = {
 async function syncGuildKralamoureForCalendar(
     guildConfig: GuildKralamoureConfig,
     preferredUserId: string | null | undefined,
-    options: { from: string; now?: Date },
+    options: { now?: Date } = {},
 ): Promise<{ server: { id: number; name: string } | null; events: any[] }> {
+    const now = options.now ?? new Date();
     const userProfile = preferredUserId
         ? await db.userProfile.findFirst({
               where: { userId: preferredUserId, guildId: guildConfig.id },
@@ -212,9 +214,11 @@ async function syncGuildKralamoureForCalendar(
             serverId: server.id,
             serverName: server.name,
             guildApiKey: apiKey,
-            from: options.from,
-            creatorUserId: preferredUserId ?? null,
-            now: options.now,
+            // Toujours « aujourd'hui » : la synchro ne dépend jamais de la fenêtre
+            // affichée dans le calendrier (sinon naviguer au mois prochain annulerait
+            // les événements intermédiaires).
+            from: now.toISOString().slice(0, 10),
+            now,
         });
         return { server, events: sync.events };
     } catch (error) {
@@ -269,10 +273,7 @@ export async function getCalendarEvents(guildId: string, start: Date, end: Date)
 
         // Import automatique des ouvertures Kralamoure du serveur de la guilde
         // (avant la lecture : les nouveaux événements doivent apparaître tout de suite).
-        const kralaSync = await syncGuildKralamoureForCalendar(guildConfig, ctx.id, {
-            from: start.toISOString().slice(0, 10),
-            now,
-        });
+        const kralaSync = await syncGuildKralamoureForCalendar(guildConfig, ctx.id, { now });
         const liveKralaEvents = kralaSync.events;
 
         // ⚠️ LECTURE SEULE : la clôture d'office vit désormais dans la passe de fond
@@ -333,7 +334,7 @@ export async function getCalendarEvents(guildId: string, start: Date, end: Date)
             const effectiveStatus = (isPast && event.status === "PUBLISHED") ? "COMPLETED" : event.status;
             const meta = event.metadata as any;
             if (meta?.isKralamoure) {
-                let liveCount = meta.metamobParticipantsCount || 0;
+                let liveCount = kralamoureParticipantsCount(meta);
                 if (meta.metamobId && liveKralaEvents.length > 0) {
                     const match = liveKralaEvents.find(k => k.id === meta.metamobId);
                     if (match) liveCount = match.participants_count || 0;
@@ -493,16 +494,21 @@ export async function getCalendarEventDetails(guildId: string, eventId: string) 
                     }));
                     (eventData as any)._count = { participants: details.participants_count };
 
-                    // Also update metadata cache (participants ET compteur) pour que
-                    // la carte / le header affichent le même effectif que cette fiche.
+                    // Fraîcheur : relire la metadata juste avant l'écriture pour ne pas
+                    // écraser un compteur mis à jour par la synchro pendant l'appel réseau.
+                    const freshRow = await db.guildEvent.findUnique({
+                        where: { id: eventId, guildId: guildConfig.id },
+                        select: { metadata: true },
+                    });
+                    const latestMeta = (freshRow?.metadata as any) ?? meta;
                     db.guildEvent.update({
-                        where: { id: eventId },
+                        where: { id: eventId, guildId: guildConfig.id },
                         data: {
                             metadata: {
-                                ...meta,
+                                ...latestMeta,
                                 metamobParticipants: details.participants,
                                 metamobParticipantsCount: details.participants_count ?? details.participants.length,
-                                metamobCharacterCount: details.character_count ?? meta.metamobCharacterCount ?? 0,
+                                metamobCharacterCount: details.character_count ?? latestMeta.metamobCharacterCount ?? 0,
                             },
                         }
                     }).catch(() => { }); // Fire-and-forget
@@ -708,10 +714,7 @@ export async function getDashboardCalendar(guildId: string) {
 
         // Le widget Agenda (et le focus) doivent voir les ouvertures Kralamoure
         // importées automatiquement, avec leur compteur Metamob à jour.
-        await syncGuildKralamoureForCalendar(guildConfig, ctx.id, {
-            from: now.toISOString().slice(0, 10),
-            now,
-        });
+        await syncGuildKralamoureForCalendar(guildConfig, ctx.id, { now });
 
         const weekStart = startOfWeek(now, { weekStartsOn: 1 });
         const weekEnd = addDays(weekStart, 7);
@@ -734,12 +737,12 @@ export async function getDashboardCalendar(guildId: string) {
         });
 
         const eventsWithKralaCounts = events.map((event) => {
-            const meta = event.metadata as { isKralamoure?: boolean; metamobParticipantsCount?: number } | null;
+            const meta = event.metadata as { isKralamoure?: boolean } | null;
             if (!meta?.isKralamoure) return event;
             return {
                 ...event,
                 _count: {
-                    participants: meta.metamobParticipantsCount ?? event._count.participants,
+                    participants: kralamoureParticipantsCount(event.metadata),
                 },
             };
         });

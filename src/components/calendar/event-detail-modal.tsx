@@ -66,6 +66,7 @@ import { SongesRunDetailModal } from "@/components/songes/SongesRunDetailModal";
 import { getDjPostById, type DjPostWithDetails } from "@/server/actions/dungeon-finder-actions";
 import { getDreamRunById } from "@/server/actions/songes/dream-run-actions";
 import { KRALAMOURE_ICON_PATH, resolveEventImagePath } from "@/lib/calendar-event-images";
+import { kralamoureParticipantsCount } from "@/lib/kralamoure-event";
 import { calendarEventTheme } from "@/lib/calendar-event-theme";
 import { expeditionModeLabel } from "@/lib/mission-payloads";
 import { PseudoChip } from "@/components/shared/pseudo-chip";
@@ -621,7 +622,7 @@ export function EventDetailModal({
 
     // SaaS 2026: Live count calculation
     const isKrala = isDirectKralamoure || isImportedKralamoure;
-    const cachedCount = isKrala ? (eventMetadata?.metamobParticipantsCount || 0) : 0;
+    const cachedCount = isKrala ? kralamoureParticipantsCount(eventMetadata) : 0;
     const displayCount = registeredCount > 0 ? registeredCount : cachedCount;
 
     // #179 — la copie des pseudos est UNITAIRE (voir `PseudoChip` dans `ParticipantRow`) :

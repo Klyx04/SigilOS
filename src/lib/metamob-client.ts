@@ -500,6 +500,7 @@ export function isUserResourceFromUrl(url: string): boolean {
         url.startsWith("/v1/quests") ||
         url.includes("/users/") ||
         url.includes("/v1/me") ||
+        url.includes("/v1/kralove") ||
         url.includes("/conversations")
     );
 }

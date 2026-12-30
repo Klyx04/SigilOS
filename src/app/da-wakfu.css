@@ -5554,10 +5554,8 @@ html:has(.da-public) { scroll-padding-top: 4.5rem; }
   inset: 0;
   z-index: 0;
   pointer-events: none;
-  background:
-    radial-gradient(58% 48% at 80% 10%, color-mix(in srgb, var(--da-acc) 9%, transparent) 0 42%, transparent 43%),
-    radial-gradient(46% 42% at 12% 90%, color-mix(in srgb, var(--da-tint) 46%, transparent) 0 54%, transparent 55%),
-    repeating-linear-gradient(112deg, color-mix(in srgb, var(--da-line) 16%, transparent) 0 1px, transparent 1px 15px);
+  background: var(--da-bg);
+  box-shadow: inset 0 0 0 6px var(--da-field);
 }
 
 [data-da="wakfu"].da-minijeux-error {
@@ -5757,6 +5755,16 @@ html:has(.da-public) { scroll-padding-top: 4.5rem; }
   color: var(--da-acc-ink);
 }
 
+[data-da="wakfu"] .da-minijeux-btn:focus-visible,
+[data-da="wakfu"] .da-minijeux-iconbtn:focus-visible,
+[data-da="wakfu"] .da-minijeux-choice:focus-visible,
+[data-da="wakfu"] .da-minijeux-choice-card:focus-visible,
+[data-da="wakfu"] .da-minijeux-room-card:focus-visible,
+[data-da="wakfu"] .da-minijeux-switch:focus-visible {
+  outline: 2px solid var(--da-acc);
+  outline-offset: 2px;
+}
+
 /* ── Champs, sliders, interrupteurs ──────────────────────────────────────── */
 [data-da="wakfu"] .da-minijeux-input {
   width: 100%;
@@ -5789,8 +5797,17 @@ html:has(.da-public) { scroll-padding-top: 4.5rem; }
 
 [data-da="wakfu"] .da-minijeux-word-input {
   height: 3.75rem;
-  padding: 0 3.5rem 0 .75rem;
+  padding: 0 3.5rem 0 .9rem;
+  border-width: 2px;
+  border-color: var(--da-outline);
+  background: var(--da-card);
+  box-shadow: inset 0 2px 0 color-mix(in srgb, var(--da-outline) 32%, transparent);
   font-size: clamp(1.15rem, 4.5vw, 1.75rem);
+}
+
+[data-da="wakfu"] .da-minijeux-word-input:focus-visible {
+  outline: 2px solid var(--da-acc);
+  outline-offset: 2px;
 }
 
 @media (min-width: 768px) {
@@ -5965,32 +5982,63 @@ html:has(.da-public) { scroll-padding-top: 4.5rem; }
   background: var(--da-card);
 }
 
-[data-da="wakfu"] .da-minijeux-controls {
-  position: absolute;
-  top: .75rem;
-  right: .75rem;
+[data-da="wakfu"] .da-minijeux-topbar {
+  position: relative;
   z-index: 80;
   display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: .5rem;
+  padding: .55rem .6rem 0;
+}
+
+[data-da="wakfu"] .da-minijeux-controls {
+  display: flex;
+  flex: none;
+  margin-left: auto;
   align-items: center;
-  gap: .4rem;
+  justify-content: flex-end;
+  gap: .35rem;
 }
 
 [data-da="wakfu"] .da-minijeux-stats {
-  position: absolute;
-  top: .75rem;
-  left: .75rem;
-  z-index: 80;
   display: flex;
+  min-width: 0;
   flex-direction: column;
   align-items: flex-start;
-  gap: .5rem;
+  gap: .4rem;
 }
 
-[data-da="wakfu"] .da-minijeux-exit-fs {
-  position: fixed;
-  top: 1rem;
-  right: 1rem;
-  z-index: 10001;
+[data-da="wakfu"] .da-minijeux-share {
+  min-width: 0;
+  max-width: 100%;
+}
+
+[data-da="wakfu"] .da-minijeux-share button {
+  max-width: 100%;
+  padding: .35rem .55rem !important;
+  gap: .4rem !important;
+  min-height: 44px;
+}
+
+[data-da="wakfu"] .da-minijeux-share button > div:first-child > span:first-child {
+  display: none;
+}
+
+[data-da="wakfu"] .da-minijeux-share button > div:first-child > span:last-child {
+  max-width: 6.5rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+}
+
+@media (min-width: 768px) {
+  [data-da="wakfu"] .da-minijeux-topbar {
+    padding: .75rem 1rem 0;
+  }
 }
 
 [data-da="wakfu"] .da-minijeux-share button {
@@ -6002,11 +6050,6 @@ html:has(.da-public) { scroll-padding-top: 4.5rem; }
 }
 
 [data-da="wakfu"] .da-minijeux-share button .animate-shine { display: none !important; }
-
-@media (min-width: 768px) {
-  [data-da="wakfu"] .da-minijeux-controls { top: 2rem; right: 2rem; }
-  [data-da="wakfu"] .da-minijeux-stats { top: 2rem; left: 2rem; }
-}
 
 [data-da="wakfu"] .da-minijeux-spectators {
   display: inline-flex;
@@ -6060,10 +6103,43 @@ html:has(.da-public) { scroll-padding-top: 4.5rem; }
   position: relative;
   display: flex;
   width: 100%;
-  max-width: min(85vw, 45vh, 500px);
+  max-width: min(88vw, 46dvh, 500px);
   aspect-ratio: 1;
   align-items: center;
   justify-content: center;
+  border: 2px solid var(--da-outline);
+  border-radius: 12px;
+  background: var(--da-card);
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--da-outline) 55%, transparent);
+}
+
+[data-da="wakfu"] .da-minijeux-table {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  border: 1.5px solid var(--da-line);
+  border-radius: 10px;
+  background: var(--da-card);
+}
+
+[data-da="wakfu"] .da-minijeux-table::before {
+  content: "";
+  position: absolute;
+  inset: 9%;
+  border: 1.5px dashed var(--da-line);
+  border-radius: 50%;
+  opacity: .85;
+}
+
+[data-da="wakfu"] .da-minijeux-table::after {
+  content: "";
+  position: absolute;
+  inset: 21%;
+  border: 1.5px solid var(--da-line);
+  border-radius: 8px 4px 8px 4px;
+  background: var(--da-field);
+  opacity: .9;
 }
 
 [data-da="wakfu"] .da-minijeux-arena-fill {
@@ -6140,11 +6216,12 @@ html:has(.da-public) { scroll-padding-top: 4.5rem; }
   flex: none;
   align-items: center;
   justify-content: center;
-  padding: 2px;
-  border: 2px solid var(--da-line);
+  padding: 3px;
+  border: 2px solid var(--da-outline);
   border-radius: 10px 5px 10px 5px;
-  background: var(--da-bg);
-  transition: border-color .2s, box-shadow .2s, opacity .2s;
+  background: var(--da-field);
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--da-outline) 55%, transparent);
+  transition: border-color .2s, outline-color .2s, opacity .2s;
 }
 
 @media (min-width: 768px) {
@@ -6156,7 +6233,8 @@ html:has(.da-public) { scroll-padding-top: 4.5rem; }
 
 [data-da="wakfu"] .da-minijeux-avatar[data-active="true"] {
   border-color: var(--da-acc);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--da-acc) 35%, transparent);
+  outline: 2px solid var(--da-acc);
+  outline-offset: 2px;
 }
 
 [data-da="wakfu"] .da-minijeux-avatar[data-ready="true"] { border-color: var(--da-ok); }
@@ -6217,12 +6295,16 @@ html:has(.da-public) { scroll-padding-top: 4.5rem; }
   position: absolute;
   left: 50%;
   z-index: 30;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
   transform: translateX(-50%);
   white-space: nowrap;
 }
 
-[data-da="wakfu"] .da-minijeux-player-label[data-position="bottom"] { bottom: -2.5rem; }
-[data-da="wakfu"] .da-minijeux-player-label[data-position="top"] { top: -2.5rem; }
+[data-da="wakfu"] .da-minijeux-player-label[data-position="bottom"] { bottom: -3.1rem; }
+[data-da="wakfu"] .da-minijeux-player-label[data-position="top"] { top: -3.1rem; }
 
 [data-da="wakfu"] .da-minijeux-player-name {
   display: inline-block;
@@ -6239,6 +6321,18 @@ html:has(.da-public) { scroll-padding-top: 4.5rem; }
   color: var(--da-on);
 }
 
+[data-da="wakfu"] .da-minijeux-player-score {
+  display: inline-block;
+  padding: .05rem .3rem;
+  border: 1px solid var(--da-line);
+  border-radius: 4px;
+  background: var(--da-field);
+  color: var(--da-amber-ink);
+  font: 700 9px/1.3 var(--da-font-text);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .02em;
+}
+
 [data-da="wakfu"] .da-minijeux-beam-wrap {
   position: absolute;
   inset: 0;
@@ -6253,9 +6347,10 @@ html:has(.da-public) { scroll-padding-top: 4.5rem; }
   position: absolute;
   top: 50%;
   left: 50%;
-  width: 2px;
+  width: 3px;
   height: 35%;
-  background: linear-gradient(to top, transparent, var(--da-acc2) 55%, var(--da-acc));
+  border-left: 2px dotted var(--da-acc2);
+  background: transparent;
   transform: translateX(-50%) translateY(-100%);
 }
 
@@ -6274,21 +6369,26 @@ html:has(.da-public) { scroll-padding-top: 4.5rem; }
   display: flex;
   align-items: center;
   justify-content: center;
+  padding: .5rem;
+  border: 2px solid var(--da-outline);
+  border-radius: 12px 6px 12px 6px;
+  background: var(--da-field);
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--da-outline) 55%, transparent);
   transition: transform .18s ease;
 }
 
 [data-da="wakfu"] .da-minijeux-bomb[data-urgent="true"] { transform: scale(1.06); }
 
 [data-da="wakfu"] .da-minijeux-bomb-img {
-  width: 6.5rem;
-  height: 6.5rem;
+  width: 5.5rem;
+  height: 5.5rem;
   object-fit: contain;
 }
 
 @media (min-width: 768px) {
   [data-da="wakfu"] .da-minijeux-bomb-img {
-    width: 9rem;
-    height: 9rem;
+    width: 8rem;
+    height: 8rem;
   }
 }
 
@@ -6304,9 +6404,13 @@ html:has(.da-public) { scroll-padding-top: 4.5rem; }
   width: min(100%, 30rem);
   flex: none;
   flex-direction: column;
-  gap: .3rem;
+  gap: .35rem;
   margin: 0 auto;
-  padding: .35rem .75rem .5rem;
+  padding: .45rem .8rem .6rem;
+  border: 1.5px solid var(--da-line);
+  border-radius: 10px 5px 10px 5px;
+  background: var(--da-card);
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--da-outline) 55%, transparent);
   pointer-events: none;
 }
 
@@ -6397,10 +6501,16 @@ html:has(.da-public) { scroll-padding-top: 4.5rem; }
 
 [data-da="wakfu"] .da-minijeux-syllable-card {
   display: flex;
+  width: 100%;
   flex-direction: column;
   align-items: center;
-  gap: .45rem;
-  padding: .7rem .85rem;
+  gap: .5rem;
+  padding: .85rem .9rem;
+  border-width: 2px;
+  border-color: var(--da-outline);
+  border-radius: 12px 6px 12px 6px;
+  background: var(--da-field);
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--da-outline) 55%, transparent);
   text-align: center;
 }
 
@@ -6456,6 +6566,26 @@ html:has(.da-public) { scroll-padding-top: 4.5rem; }
   letter-spacing: .04em;
   text-transform: uppercase;
   animation: da-minijeux-pop .22s ease-out both;
+}
+
+[data-da="wakfu"] .da-minijeux-score-chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: .3rem;
+  padding: .2rem .55rem;
+  border: 1.5px solid var(--da-amber);
+  border-radius: 6px 3px 6px 3px;
+  background: var(--da-amber-soft);
+  color: var(--da-amber-ink);
+  font: 700 10px/1.2 var(--da-font-text);
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+
+[data-da="wakfu"] .da-minijeux-score-chip strong {
+  color: var(--da-ink);
+  font: 700 1.15rem/1 var(--da-font-title);
+  font-variant-numeric: tabular-nums;
 }
 
 [data-da="wakfu"] .da-minijeux-typing {
@@ -6564,13 +6694,19 @@ html:has(.da-public) { scroll-padding-top: 4.5rem; }
   white-space: nowrap;
 }
 
+[data-da="wakfu"] .da-minijeux-stamp-points {
+  color: var(--da-amber-ink);
+  font: 700 1rem/1 var(--da-font-title);
+  letter-spacing: .04em;
+  font-variant-numeric: tabular-nums;
+}
+
 [data-da="wakfu"] .da-minijeux-explosion {
   position: absolute;
   inset: 0;
   z-index: 100;
   pointer-events: none;
-  background:
-    radial-gradient(circle at 50% 48%, color-mix(in srgb, var(--da-warn) 48%, transparent) 0 30%, color-mix(in srgb, var(--da-amber) 22%, transparent) 31% 45%, transparent 46%);
+  background: color-mix(in srgb, var(--da-warn) 42%, transparent);
   clip-path: polygon(50% 4%, 61% 27%, 88% 14%, 74% 41%, 97% 55%, 70% 63%, 79% 92%, 54% 72%, 38% 96%, 33% 67%, 5% 74%, 24% 48%, 2% 28%, 32% 31%, 38% 6%);
   animation: da-minijeux-burst .45s ease-out both;
 }
@@ -6653,6 +6789,33 @@ html:has(.da-public) { scroll-padding-top: 4.5rem; }
   flex-direction: column;
   gap: .85rem;
   padding: clamp(.9rem, 3vw, 1.5rem);
+  border: 2px solid var(--da-outline);
+  border-radius: 12px 6px 12px 6px;
+  background: var(--da-card);
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--da-outline) 55%, transparent);
+}
+
+[data-da="wakfu"] .da-minijeux-end-score {
+  margin: 0;
+  color: var(--da-muted);
+  font: 700 11px/1.3 var(--da-font-text);
+  letter-spacing: .05em;
+  text-transform: uppercase;
+}
+
+[data-da="wakfu"] .da-minijeux-end-score strong {
+  color: var(--da-amber-ink);
+  font: 700 1.25rem/1 var(--da-font-title);
+  font-variant-numeric: tabular-nums;
+}
+
+[data-da="wakfu"] .da-minijeux-end-board {
+  display: flex;
+  flex-direction: column;
+  gap: .4rem;
+  padding-top: .5rem;
+  border-top: 1.5px solid var(--da-line);
+  text-align: left;
 }
 
 [data-da="wakfu"] .da-minijeux-winner-avatar {
@@ -6700,6 +6863,30 @@ html:has(.da-public) { scroll-padding-top: 4.5rem; }
 
 [data-da="wakfu"] .da-minijeux-rank[data-rank="1"] { color: var(--da-amber-ink); }
 
+[data-da="wakfu"] .da-minijeux-leader-score {
+  display: inline-flex;
+  flex: none;
+  align-items: baseline;
+  gap: .25rem;
+  color: var(--da-muted);
+  font: 700 11px/1.2 var(--da-font-text);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .03em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+[data-da="wakfu"] .da-minijeux-leader-score strong {
+  font: 700 1rem/1 var(--da-font-title);
+}
+
+[data-da="wakfu"] .da-minijeux-leader-score small {
+  color: var(--da-muted);
+  font: 600 9px/1.2 var(--da-font-text);
+  letter-spacing: .02em;
+  text-transform: none;
+}
+
 @media (min-width: 1280px) {
   [data-da="wakfu"] .da-minijeux-history {
     position: fixed;
@@ -6735,6 +6922,17 @@ html:has(.da-public) { scroll-padding-top: 4.5rem; }
   overflow-wrap: anywhere;
 }
 
+[data-da="wakfu"] .da-minijeux-history-points {
+  flex: none;
+  padding: .05rem .3rem;
+  border: 1px solid var(--da-amber);
+  border-radius: 4px;
+  background: var(--da-amber-soft);
+  color: var(--da-amber-ink);
+  font: 700 10px/1.2 var(--da-font-text);
+  font-variant-numeric: tabular-nums;
+}
+
 /* ── Pied de page : saisie, indicateur de tour, alphabet ─────────────────── */
 [data-da="wakfu"] .da-minijeux-footer {
   position: relative;
@@ -6745,9 +6943,9 @@ html:has(.da-public) { scroll-padding-top: 4.5rem; }
   align-items: center;
   justify-content: center;
   gap: .4rem;
-  padding: .35rem .5rem .75rem;
-  border-top: 1.5px solid var(--da-line);
-  background: var(--da-bg);
+  padding: .45rem .5rem .75rem;
+  border-top: 2px solid var(--da-outline);
+  background: var(--da-card);
 }
 
 [data-da="wakfu"] .da-minijeux-footer-inner {
@@ -6950,6 +7148,17 @@ html:has(.da-public) { scroll-padding-top: 4.5rem; }
   display: flex;
   flex-direction: column;
   gap: .35rem;
+}
+
+[data-da="wakfu"] .da-minijeux-choice-row[data-inline="true"] {
+  flex-direction: row;
+  flex-wrap: wrap;
+}
+
+[data-da="wakfu"] .da-minijeux-choice-row[data-inline="true"] .da-minijeux-choice {
+  flex: 1 1 6rem;
+  width: auto;
+  text-align: center;
 }
 
 [data-da="wakfu"] .da-minijeux-choice {
@@ -7396,7 +7605,11 @@ html:has(.da-public) { scroll-padding-top: 4.5rem; }
 
   [data-da="wakfu"] .da-minijeux-gauge-fill,
   [data-da="wakfu"] .da-minijeux-sap-fill,
-  [data-da="wakfu"] .da-minijeux-beam-wrap {
+  [data-da="wakfu"] .da-minijeux-beam-wrap,
+  [data-da="wakfu"] .da-minijeux-player,
+  [data-da="wakfu"] .da-minijeux-avatar,
+  [data-da="wakfu"] .da-minijeux-btn,
+  [data-da="wakfu"] .da-minijeux-iconbtn {
     transition: none;
   }
 }

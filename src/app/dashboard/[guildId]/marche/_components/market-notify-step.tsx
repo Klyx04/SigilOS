@@ -1,11 +1,12 @@
 "use client";
 
 /**
- * Module « Marché » — **étape 5 « Notification Discord »** (décision user 18/09/2026).
+ * Module « Marché » — **bloc « Notification Discord » de l'étape 4 « Publication »**.
  *
- * Objectif : sortir le choix des rôles à mentionner de l'étape « Publication »
- * (où il était noyé) et en faire une **page dédiée**, lisible, avec un **aperçu
- * en direct** du nombre de membres qui seront réellement pingés :
+ * Le choix des rôles à mentionner a d'abord eu sa page dédiée (étape 5, décision
+ * user 18/09/2026) ; il est désormais réuni avec l'aperçu Discord dans l'étape
+ * unique de publication (wizard en 4 étapes). Il reste un bloc lisible avec un
+ * **aperçu en direct** du nombre de membres qui seront réellement pingés :
  * - compteur **serveur** (`estimateMarketPingAudience`) : dédupliqué par membre,
  *   bots exclus, jamais de liste de membres affichée (§13.7) ;
  * - détail **par rôle** coché pour comprendre d'où vient le chiffre ;

@@ -54,6 +54,7 @@ vi.mock("@/server/games/SigilGuesser/WorldMapService", () => ({
 import { GeoguesserManager } from "@/server/games/SigilGuesser/GeoguesserManager";
 import { GeoguesserRoom } from "@/server/games/SigilGuesser/GeoguesserRoom";
 import { BombManager } from "@/server/games/SigilBomb/BombManager";
+import { SigilBombRoom } from "@/server/games/SigilBomb/SigilBombRoom";
 import { getGeoguesserLadder } from "@/server/actions/geoguesser-actions";
 import { getBombLadder } from "@/server/actions/bomb-actions";
 import {
@@ -302,6 +303,218 @@ describe("rate limiting WebSocket par userId", () => {
         }
         expect(geo).toContain("socket.data?.userId");
         expect(bomb).toContain("socket.data?.userId");
+    });
+
+    it("bomb:update-config : plusieurs réglages valides passent sans message de rate limit, plafond toujours actif", async () => {
+        const manager = new BombManager(makeIo());
+        const { socket, handlers } = makeSocket("socket-secret-xyz", "user-42", "guild-1");
+        manager.registerSocket(socket);
+        try {
+            const room = { updateConfig: vi.fn(), destroy: vi.fn(), getPlayers: () => [] };
+            (manager as any).rooms.set("room-1", room);
+            (manager as any).socketToRoom.set(socket.id, "room-1");
+            m.rateLimitMock.mockResolvedValue({ success: true, remaining: 39, reset: Date.now() + 10_000 });
+
+            const patches = [
+                { startingLives: 5 },
+                { turnTime: 18 },
+                { minTurnDuration: 4 },
+                { suddenDeathExchanges: 20 },
+                { dictionaryMode: "mixed" },
+                { syllableDifficulty: "hard" },
+                { isSoloMode: true },
+            ];
+            for (const patch of patches) {
+                handlers.get("bomb:update-config")!(patch);
+            }
+            await vi.waitFor(() => {
+                expect(room.updateConfig).toHaveBeenCalledTimes(patches.length);
+            });
+            expect(m.rateLimitMock).toHaveBeenCalledWith("bomb:update-config:user-42", 40, 10_000);
+            expect(socket.emit).not.toHaveBeenCalledWith(
+                "bomb:word-error",
+                expect.objectContaining({ message: expect.stringMatching(/Trop de requêtes/) }),
+            );
+
+            // Un réglage hors bornes est rejeté par Zod avant tout rate limit / salle,
+            // puis le plafond refuse le réglage suivant sans toucher la salle.
+            room.updateConfig.mockClear();
+            m.rateLimitMock.mockClear();
+            handlers.get("bomb:update-config")!({ turnTime: 999 });
+            m.rateLimitMock.mockResolvedValue({ success: false, remaining: 0, reset: Date.now() });
+            handlers.get("bomb:update-config")!({ startingLives: 4 });
+            await vi.waitFor(() => {
+                expect(socket.emit).toHaveBeenCalledWith("bomb:word-error", {
+                    message: expect.stringMatching(/Trop de requêtes/),
+                });
+            });
+            expect(m.rateLimitMock).toHaveBeenCalledTimes(1);
+            expect(room.updateConfig).not.toHaveBeenCalled();
+        } finally {
+            manager.destroy();
+        }
+    });
+
+    it("bomb:update-config puis bomb:start-game sont sérialisés : la config est appliquée avant le lancement", async () => {
+        const manager = new BombManager(makeIo());
+        const { socket, handlers } = makeSocket("socket-secret-xyz", "user-42", "guild-1");
+        manager.registerSocket(socket);
+        try {
+            const order: string[] = [];
+            const room = {
+                updateConfig: vi.fn(() => order.push("config")),
+                startGame: vi.fn(() => order.push("start")),
+                destroy: vi.fn(),
+                getPlayers: () => [],
+            };
+            (manager as any).rooms.set("room-1", room);
+            (manager as any).socketToRoom.set(socket.id, "room-1");
+            m.rateLimitMock.mockImplementation(async () => {
+                await new Promise((resolve) => setTimeout(resolve, 10));
+                return { success: true, remaining: 38, reset: Date.now() + 10_000 };
+            });
+            handlers.get("bomb:update-config")!({ turnTime: 20 });
+            handlers.get("bomb:start-game")!();
+            await vi.waitFor(() => {
+                expect(order).toEqual(["config", "start"]);
+            });
+        } finally {
+            manager.destroy();
+        }
+    });
+
+    it("bomb:typing ignore les rafales hors quota sans toast et ne transmet que le texte borné", async () => {
+        const manager = new BombManager(makeIo());
+        const { socket, handlers } = makeSocket("socket-secret-xyz", "user-42", "guild-1");
+        manager.registerSocket(socket);
+        try {
+            const handleTyping = vi.fn();
+            const room = { handleTyping, destroy: vi.fn(), getPlayers: () => [] };
+            (manager as any).rooms.set("room-1", room);
+            (manager as any).socketToRoom.set(socket.id, "room-1");
+
+            // Payload hors borne : rejeté par Zod avant rate limit tout de suite.
+            handlers.get("bomb:typing")!("A".repeat(41));
+            await vi.waitFor(() => {
+                expect(handleTyping).not.toHaveBeenCalled();
+            });
+
+            m.rateLimitMock.mockResolvedValue({ success: true, remaining: 119, reset: Date.now() + 10_000 });
+            handlers.get("bomb:typing")!("BONJOUR");
+            await vi.waitFor(() => {
+                expect(handleTyping).toHaveBeenCalledWith("socket-secret-xyz", "BONJOUR");
+            });
+            expect(m.rateLimitMock).toHaveBeenCalledWith("bomb:typing:user-42", 120, 10_000);
+
+            handleTyping.mockClear();
+            m.rateLimitMock.mockResolvedValue({ success: false, remaining: 0, reset: Date.now() });
+            handlers.get("bomb:typing")!("ENCORE");
+            await vi.waitFor(() => {
+                expect(m.rateLimitMock).toHaveBeenCalledTimes(2);
+            });
+            expect(handleTyping).not.toHaveBeenCalled();
+            expect(socket.emit).not.toHaveBeenCalledWith(
+                "bomb:word-error",
+                expect.objectContaining({ message: expect.stringMatching(/Trop de requêtes/) }),
+            );
+        } finally {
+            manager.destroy();
+        }
+    });
+
+    it("bomb:typing et bomb:sync:request sont bornés (pas de broadcast déclenché par un seul socket)", () => {
+        const bombManager = codeOnly(read("src/server/games/SigilBomb/BombManager.ts"));
+        expect(bombManager).toContain('"bomb:typing"');
+        expect(bombManager).toContain("bomb:typing:${userId}");
+        expect(bombManager).toContain('"bomb:sync:request"');
+        expect(bombManager).toContain("syncStateTo(socket)");
+        expect(bombManager).toContain('"bomb:sync:request", 20, 10_000');
+        const bombRoom = codeOnly(read("src/server/games/SigilBomb/SigilBombRoom.ts"));
+        expect(bombRoom).toContain("public syncStateTo(");
+        expect(bombRoom).toContain("current.id !== socketId");
+    });
+});
+
+describe("Sigil-Bomb — salons publics sans fantômes et nettoyage", () => {
+    function makeBombRoomOnPrototype(players: any[], state = "LOBBY") {
+        const room = Object.create(SigilBombRoom.prototype) as any;
+        room.id = "room-ghost";
+        room.guildId = "guild-1";
+        room.state = state;
+        room.hostId = "s1";
+        room.players = players;
+        room.botTimeout = null;
+        room.botTimeouts = [];
+        room.tickInterval = null;
+        return room as SigilBombRoom;
+    }
+
+    it("filtre les salons sans humain connecté et getPublicInfo ne compte pas les fantômes", () => {
+        const manager = new BombManager(makeIo());
+        try {
+            const room = makeBombRoomOnPrototype([
+                { id: "s1", userId: "u1", userName: "Alice", isConnected: false, isSpectator: false, isBot: false },
+                { id: "bot-1", userId: "bot", userName: "Bot", isConnected: true, isSpectator: false, isBot: true },
+            ]);
+            (manager as any).rooms.set("room-ghost", room);
+
+            // Tous les humains sont déconnectés : le salon n'est plus listé,
+            // même si le bot (ou un timer de grâce) est encore présent.
+            expect((manager as any).publicRoomsForGuild("guild-1")).toEqual([]);
+            const ghostInfo = room.getPublicInfo();
+            expect(ghostInfo.playerCount).toBe(1);
+            expect(ghostInfo.hostName).toBe("Inconnu");
+
+            // L'humain revient : le salon réapparaît avec son hôte et son compte réel.
+            (room as any).players[0].isConnected = true;
+            (room as any).players.push(
+                { id: "s2", userId: "u2", userName: "Bob", isConnected: true, isSpectator: true, isBot: false },
+                { id: "s3", userId: "u3", userName: "Carol", isConnected: false, isSpectator: false, isBot: false },
+            );
+            const list = (manager as any).publicRoomsForGuild("guild-1");
+            expect(list).toHaveLength(1);
+            expect(list[0]).toMatchObject({ roomId: "room-ghost", playerCount: 2, hostName: "Alice" });
+        } finally {
+            manager.destroy();
+        }
+    });
+
+    it("détruit une salle vide après le délai de grâce (sans bot fantôme)", () => {
+        const manager = new BombManager(makeIo());
+        vi.useFakeTimers();
+        try {
+            const leave = vi.fn();
+            const destroy = vi.fn();
+            const room = {
+                getGuildId: () => "guild-1",
+                getState: () => "LOBBY",
+                getPlayers: () => [],
+                leave,
+                destroy,
+            };
+            (manager as any).rooms.set("room-empty", room);
+            (manager as any).socketToRoom.set("s-left", "room-empty");
+
+            (manager as any).cleanupRoom("room-empty", "s-left");
+            expect(leave).toHaveBeenCalledWith("s-left");
+            expect(destroy).not.toHaveBeenCalled();
+
+            vi.advanceTimersByTime(10_000);
+            expect(destroy).toHaveBeenCalledTimes(1);
+            expect((manager as any).rooms.has("room-empty")).toBe(false);
+        } finally {
+            manager.destroy();
+            vi.useRealTimers();
+        }
+    });
+
+    it("désenregistre les timers de jeu Sigil-Bomb (unref) en plus de destroy()", () => {
+        const bombRoom = codeOnly(read("src/server/games/SigilBomb/SigilBombRoom.ts"));
+        expect(bombRoom).toContain("this.tickInterval.unref?.()");
+        expect(bombRoom).toContain("this.botTimeout.unref?.()");
+        expect(bombRoom).toContain("typingTimeout.unref?.()");
+        expect(bombRoom).toContain("submitTimeout.unref?.()");
+        expect(bombRoom).toContain("public destroy()");
     });
 });
 

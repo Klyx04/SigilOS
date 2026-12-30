@@ -1093,7 +1093,7 @@ const MINIJEU_STEPS: TourStep[] = [
         target: '[data-tour="minijeu-header"]',
         title: "Mini-Jeux",
         description:
-            "Sigil-Guesser, Sigil-Bomb et L'Atelier de Kerubim : trois épreuves de guilde, chacune avec son tutoriel interactif accessible par « Comment jouer ? ».",
+            "Sigil-Guesser, Sigil-Bomb, L'Atelier de Kerubim et Le Roi des Crânes : quatre épreuves de guilde, chacune avec son tutoriel interactif accessible par « Comment jouer ? ».",
         placement: "bottom",
         module: "minigames",
     },

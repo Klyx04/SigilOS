@@ -1072,8 +1072,9 @@ export function PublicGuesserClient() {
                                 Score total : {totalScore} pts / {MAX_SCORE_TOTAL}
                             </h2>
                             <p className="da-worldmap-lead">
-                                {TOTAL_ROUNDS} rounds joués. Aucun score n'est enregistré : relance
-                                une partie pour retenter ta chance.
+                                {TOTAL_ROUNDS} rounds joués. En solo, aucun score n'est enregistré :
+                                relance une partie ou ouvre un salon public pour figurer au
+                                classement public séparé.
                             </p>
                             <ol className="da-guesser-history">
                                 {history.map((item) => (
@@ -1136,7 +1137,9 @@ export function PublicGuesserClient() {
 
                     <p className="da-worldmap-note da-guesser-footnote">
                         Anti-triche : la carte cible est tirée et scellée côté serveur, le score
-                        est recalculé à la validation. Aucune donnée de partie n'est stockée.
+                        est recalculé à la validation. En solo, aucune donnée de partie n'est
+                        stockée ; les salons publics ci-dessous alimentent un classement public
+                        séparé (parties publiques sans compte, scores publics pseudonymes).
                     </p>
                 </div>
             </section>

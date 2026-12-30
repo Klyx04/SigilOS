@@ -258,6 +258,8 @@ export type UserContext = {
     canViewStuffGallery: boolean;
     canViewMiniGames: boolean;
     canViewPolls: boolean;
+    /** Sondages — créer/modifier ses sondages (`polls:create`, admin ou rôle permanent attribué via RBAC). */
+    canCreatePolls: boolean;
     /** Sondages programmés (staff) : créer / annuler des créneaux (module `scheduledPolls` + `staff:scheduled_polls`). */
     canSchedulePolls: boolean;
     canViewCalendar: boolean;
@@ -625,6 +627,7 @@ async function _getUserContext(targetGuildId?: string): Promise<UserContext> {
         canViewStuffGallery: false,
         canViewMiniGames: false,
         canViewPolls: false,
+        canCreatePolls: false,
         canSchedulePolls: false,
         canViewCalendar: false,
         canManageCalendar: false,
@@ -1342,6 +1345,7 @@ async function _getUserContext(targetGuildId?: string): Promise<UserContext> {
     const canJoinRaid = permissionSet.has(PERMISSIONS.RAID_MEMBER) || isAdminFinal;
     const canEditVacation = permissionSet.has(PERMISSIONS.STAFF_MEMBER_MGMT) || isAdminFinal;
     const canViewPolls = permissionSet.has(PERMISSIONS.COMMUNITY_ACCESS) || isAdminFinal;
+    const canCreatePolls = permissionSet.has(PERMISSIONS.POLLS_CREATE) || isAdminFinal;
     const canManageRelance = permissionSet.has(PERMISSIONS.STAFF_MEMBER_MGMT) || isAdminFinal;
     const canManageReactionRoles = permissionSet.has(PERMISSIONS.STAFF_REACTION_ROLES) || isAdminFinal;
     const canManageTickets = permissionSet.has(PERMISSIONS.STAFF_TICKETS) || isAdminFinal;
@@ -1452,6 +1456,7 @@ async function _getUserContext(targetGuildId?: string): Promise<UserContext> {
         canViewStuffGallery: !!applyModule(!!mod?.gallery, !!canViewStuffGallery),
         canViewMiniGames: !!applyModule(!!mod?.minigames, !!canViewMiniGames),
         canViewPolls: !!applyModule(!!mod?.polls, !!canViewPolls),
+        canCreatePolls: !!applyModule(!!mod?.polls, !!canCreatePolls),
         canSchedulePolls: !!applyModule(!!mod?.scheduledPolls, !!canSchedulePolls),
         canViewCalendar: !!applyModule(!!mod?.calendar, !!canViewCalendar),
         canManageCalendar: !!applyModule(!!mod?.calendar, !!canManageCalendar),
@@ -1551,6 +1556,7 @@ async function _getUserContext(targetGuildId?: string): Promise<UserContext> {
         finalContext.canViewStuffGallery = false;
         finalContext.canViewMiniGames = false;
         finalContext.canViewPolls = false;
+        finalContext.canCreatePolls = false;
         finalContext.canSchedulePolls = false;
         finalContext.canViewCalendar = false;
         finalContext.canManageCalendar = false;

@@ -91,7 +91,7 @@ const ACTION_LABELS: Record<string, string> = {
     POLL_CREATED: "📊 Sondage créé",
     POLL_CLOSED: "🔒 Sondage clôturé",
     POLL_DELETED: "🗑️ Sondage supprimé",
-    POLL_CREATOR_ROLE_ACQUIRED: "🎤 Micro acquis",
+    POLL_CREATOR_ROLE_ACQUIRED: "Droit de création attribué (historique)",
     // Sondages programmés (module staff)
     SCHEDULED_POLL_CREATED: "🗓️ Sondage programmé créé",
     SCHEDULED_POLL_UPDATED: "🗓️ Sondage programmé modifié",

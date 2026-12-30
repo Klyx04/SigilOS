@@ -45,24 +45,28 @@ describe("Public — perf et filtres alignés", () => {
     expect(catalog).not.toContain("<MonsterFamilyFilter");
   });
 
-  it("/bestiaire charge les sprites à l'approche du viewport et filtre par niveau", () => {
-    const hub = read("src/app/bestiaire/_components/bestiary-hub-client.tsx");
+  it("/bestiaire V2 : pagination serveur 60, filtres URL et cartes lazy (pas de hub massif au client)", () => {
+    const lib = read("src/lib/bestiary-catalog.ts");
     const page = read("src/app/bestiaire/page.tsx");
-    expect(hub).toContain("IntersectionObserver");
-    expect(hub).toContain("function LazySprite(");
-    expect(hub).toContain("<LazySprite");
-    expect(hub).toContain('loading="lazy"');
-    expect(hub).toContain('fetchPriority="low"');
+    const filters = read("src/app/bestiaire/_components/bestiary-filters.tsx");
+    const card = read("src/app/bestiaire/_components/bestiary-monster-card.tsx");
+    expect(lib).toContain("BESTIARY_PAGE_SIZE = 60");
+    expect(lib).toContain("paginateBestiary");
     // Filtre tranche de niveau : même échelle que /boss et le dashboard.
-    expect(hub).toContain("from \"@/lib/level-brackets\"");
-    expect(hub).toContain("FilterDropdown");
-    expect(hub).toContain("matchesLevelBracket(m.level, levelBracket)");
-    expect(page).toContain("<BestiaryHubClient hub={hub} labels={labels} locale={locale} />");
-    // Contrats existants préservés (SEO / hors-écran / dimensions).
-    expect(hub).toContain("contentVisibility");
-    expect(hub).toContain("containIntrinsicSize");
-    expect(hub).toContain("width={30}");
-    expect(hub).toContain("router.push(`/bestiaire/${monster.slug}`)");
+    expect(lib).toContain("from \"@/lib/level-brackets\"");
+    expect(lib).toContain("matchesLevelBracket(monster.level, bracket)");
+    expect(filters).toContain("<FilterDropdown");
+    expect(filters).toContain("<MonsterFamilyFilter");
+    expect(page).toContain("<BestiaryFilters params={params}");
+    expect(page).toContain("<BestiaryMonsterCard");
+    expect(page).not.toContain("BestiaryHubClient");
+    // Contrats existants préservés (SEO / hors-écran / dimensions / navigation noindex).
+    expect(card).toContain("contentVisibility");
+    expect(card).toContain("containIntrinsicSize");
+    expect(card).toContain('loading="lazy"');
+    expect(card).toContain('fetchPriority="low"');
+    expect(card).toContain("width={64}");
+    expect(card).toContain("router.push(`/bestiaire/${monster.slug}`)");
   });
 });
 

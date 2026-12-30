@@ -18,3 +18,5 @@ export * from "./legal-moves";
 export * from "./reducer";
 export * from "./view";
 export * from "./bots";
+export * from "./protocol";
+export * from "./client-playable";

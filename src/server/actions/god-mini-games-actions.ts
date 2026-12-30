@@ -18,7 +18,7 @@ import { logger } from "@/lib/logger";
 const mapIdSchema = z.number().int().positive().max(Number.MAX_SAFE_INTEGER);
 const guildIdSchema = z.string().trim().min(1).max(80);
 const updateMiniGameStatusSchema = z.object({
-    gameId: z.enum(["guesser", "bomb"]),
+    gameId: z.enum(["guesser", "bomb", "atelier", "skullking"]),
     isEnabled: z.boolean(),
     maintenanceMsg: z.string().trim().min(1).max(300).optional(),
 });

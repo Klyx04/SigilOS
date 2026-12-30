@@ -70,7 +70,7 @@ export function getTrickOrder(state: GameState, leaderSeat: number, trickIndex: 
 }
 
 /** Filtre la contrainte de couleur demandée (les spéciales restent toujours jouables). */
-function applyFollowSuit(hand: readonly CardId[], demandedSuit: Suit | null): CardId[] {
+export function filterFollowSuit(hand: readonly CardId[], demandedSuit: Suit | null): CardId[] {
     if (demandedSuit === null) return [...hand];
     const hasSuit = hand.some((id) => {
         const card = getCard(id);
@@ -102,10 +102,10 @@ export function getPlayableOptionsForSeat(state: GameState, seat: number): CardP
         if (forced && candidates.includes(forced)) {
             candidates = [forced];
         } else {
-            candidates = applyFollowSuit(candidates, trick.demandedSuit);
+            candidates = filterFollowSuit(candidates, trick.demandedSuit);
         }
     } else {
-        candidates = applyFollowSuit(candidates, trick.demandedSuit);
+        candidates = filterFollowSuit(candidates, trick.demandedSuit);
     }
 
     const options: CardPlayOption[] = [];

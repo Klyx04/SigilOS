@@ -39,6 +39,7 @@ interface MiniGame {
 const GAMES: MiniGame[] = [
     { gameId: "guesser", name: "Sigil-Guesser", color: "emerald" },
     { gameId: "bomb", name: "Sigil-Bomb", color: "red" },
+    { gameId: "skullking", name: "Le Roi des Crânes", color: "amber" },
 ];
 
 type Tab = "MAINTENANCE" | "GUESSER";

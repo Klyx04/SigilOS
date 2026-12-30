@@ -2,6 +2,7 @@ import React from "react";
 import {
     Bomb,
     Compass,
+    Crown,
     Hammer,
     HelpCircle,
     Loader2,
@@ -22,6 +23,7 @@ export function ArenaGameIcon({ name, size = 16 }: { name: ArenaIconName; size?:
     if (name === "hammer") return <Hammer size={size} strokeWidth={2} aria-hidden="true" />;
     if (name === "plus") return <Plus size={size} aria-hidden="true" />;
     if (name === "compass") return <Compass size={size} aria-hidden="true" />;
+    if (name === "crown") return <Crown size={size} strokeWidth={2} aria-hidden="true" />;
     return <Target size={size} strokeWidth={2} aria-hidden="true" />;
 }
 

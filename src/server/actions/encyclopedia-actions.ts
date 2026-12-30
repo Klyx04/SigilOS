@@ -117,7 +117,8 @@ export type EncyclopediaItemQuestReward = {
     description: string | null;
     levelMin: number | null;
     levelMax: number | null;
-    objectives: { text: string; x: number | null; y: number | null }[];
+    iconUrl: string;
+    objectives: { text: string; x: number | null; y: number | null; npcId: number | null }[];
     rewards: {
         items: { ankamaId: number; name: string; iconUrl: string; quantity: number }[];
         xpRatio: number;
@@ -826,6 +827,7 @@ export async function getEncyclopediaItemDetail(
                 description: summary.description,
                 levelMin: summary.levelMin,
                 levelMax: summary.levelMax,
+                iconUrl: summary.iconUrl,
                 objectives: summary.objectives,
                 rewards: {
                     items: summary.items.map((entry) => resolveRewardItem(entry.ankamaId, entry.quantity)),

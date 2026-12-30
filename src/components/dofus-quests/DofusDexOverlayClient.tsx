@@ -35,6 +35,7 @@ import { useOverlayToast } from "@/components/rush/overlay-toast";
 import { DaThemeProvider } from "@/components/da/da-theme";
 import { getClass } from "@/lib/dofus-assets";
 import { DofusBossModal } from "@/components/dofus-quests/DofusBossModal";
+import { NpcBadge } from "@/components/dofus-quests/rush/NpcBadge";
 import { DofusEntryMembersModal } from "@/components/dofus-quests/DofusEntryMembersModal";
 import type { DofusFicheDungeon, DofusFicheEntry, DofusFicheObjective, DofusFicheStatus } from "@/lib/dofus-fiche";
 import { useDofusdexOverlayStore, type DofusdexOverlayPayload } from "@/store/dofusdex-overlay-store";
@@ -530,6 +531,7 @@ export function DofusDexOverlayClient({
             return (
                 <div key={entry.id} id={overlayEntryDomId(entry.id)} className="da-overlay-link-row">
                     <span className="da-fiche-kicker">PNJ</span>
+                    {entry.npcId ? <NpcBadge npcId={entry.npcId} name={entry.name} size="sm" bare /> : null}
                     <span className="truncate">{entry.name}</span>
                 </div>
             );

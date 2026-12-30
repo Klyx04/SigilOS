@@ -524,7 +524,7 @@ describe("module Quête Ocre — garde anti-slop", () => {
   /** Le garde porte sur le CODE : les commentaires qui EXPLIQUENT la charte sont légitimes. */
   const codeOnly = (src: string) => src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
   const FILES = [
-    "src/app/dashboard/[guildId]/quete-ocre/page.tsx",
+    "src/components/profile/profile-ocre-tab.tsx",
     "src/components/ocre/ocre-stats.tsx",
     "src/components/ocre/ocre-monster-card.tsx",
     "src/components/ocre/ocre-filter-bar.tsx",
@@ -538,7 +538,7 @@ describe("module Quête Ocre — garde anti-slop", () => {
 
   it("l'encart pierres est le seul rendu des pierres (pas de recette dupliquée)", () => {
     expect(read("src/components/ocre/ocre-dashboard.tsx")).not.toContain("Astuce Ocre");
-    expect(read("src/app/dashboard/[guildId]/quete-ocre/page.tsx")).toContain("<OcreSoulStonesCard");
+    expect(read("src/components/profile/profile-ocre-tab.tsx")).toContain("<OcreSoulStonesCard");
   });
 });
 

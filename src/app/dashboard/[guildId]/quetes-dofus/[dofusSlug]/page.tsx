@@ -190,7 +190,7 @@ export default async function DofusDetailPage({ params, searchParams }: Props) {
                                     </div>
                                 </div>
                                 <div className="da-ocre-community-actions">
-                                    <Link href={`/dashboard/${guildId}/quete-ocre`} className="da-btn">
+                                    <Link href={`/dashboard/${guildId}/profile?tab=ocre`} className="da-btn">
                                         Suivi Ocre &amp; échanges
                                     </Link>
                                     {metamobUrl ? (
@@ -205,7 +205,7 @@ export default async function DofusDetailPage({ params, searchParams }: Props) {
                                             Profil Metamob · {user.metamobPseudo}
                                         </a>
                                     ) : (
-                                        <Link href={`/dashboard/${guildId}/quete-ocre`} className="da-btn">
+                                        <Link href={`/dashboard/${guildId}/profile?tab=ocre`} className="da-btn">
                                             Lier mon compte Metamob
                                         </Link>
                                     )}

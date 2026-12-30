@@ -26,7 +26,7 @@ vi.mock("@/server/actions/songes/dream-run-actions", () => ({ getDreamRuns: mock
 import { getDashboardFocus } from "@/server/actions/intelligence-actions";
 
 const USER = {
-    canViewOcre: false,
+    canViewProfile: false,
     canViewSonges: true,
     canViewCalendar: false,
     canViewMissions: false,
@@ -73,7 +73,7 @@ describe("getDashboardFocus — recrutements Songes", () => {
 
         const focus = await getDashboardFocus(
             "discord-g1",
-            { ...USER, canViewOcre: true } as never,
+            { ...USER, canViewProfile: true } as never,
             null,
             null,
         );

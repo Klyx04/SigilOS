@@ -1106,7 +1106,7 @@ La copie est <em>unitaire</em> : plus de bouton qui copiait toute la liste d'un 
         accessLevel: 'ADMIN' as any,
         content: `
 <h2>Contrôle d'Accès Basé sur les Rôles (RBAC)</h2>
-<p>SigilOS utilise une matrice granulaire de <strong>28 permissions réelles</strong> réparties sur 6 domaines indépendants pour s'adapter à n'importe quelle hiérarchie de guilde.</p>
+<p>SigilOS utilise une matrice granulaire de <strong>29 permissions réelles</strong> réparties sur 6 domaines indépendants pour s'adapter à n'importe quelle hiérarchie de guilde.</p>
 
 
 
@@ -1148,6 +1148,7 @@ La copie est <em>unitaire</em> : plus de bouton qui copiait toute la liste d'un 
         <tr><td><strong>Communauté</strong></td><td><code>community:access</code></td><td>Vie de Guilde : Annuaire, Calendrier, Sondages, Ressources et Disponibilités de base ; permet de voter.</td></tr>
         <tr><td><strong>Communauté</strong></td><td><code>community:mod</code></td><td>Gestion du Calendrier : créer, modifier, annuler, clôturer et supprimer tous les événements.</td></tr>
         <tr><td><strong>Communauté</strong></td><td><code>availability:view</code></td><td>Voir les disponibilités et absences des membres, remplir son planning perso.</td></tr>
+        <tr><td><strong>Communauté</strong></td><td><code>polls:create</code></td><td>Sondages : créer et modifier ses propres sondages (rôle permanent attribué par un admin ; remplace l'ancien verrou « micro » temporaire).</td></tr>
         <tr><td><strong>Missions</strong></td><td><code>missions:play</code></td><td>Inscription et participation aux missions de guilde.</td></tr>
         <tr><td><strong>Missions</strong></td><td><code>missions:officer</code></td><td>Création, planification et validation des missions, preuves et boutique.</td></tr>
         <tr><td><strong>Jeu</strong></td><td><code>challenges:manage</code></td><td>Créer, modifier et supprimer les défis PvM personnalisés (module Succès).</td></tr>

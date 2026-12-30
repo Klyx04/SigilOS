@@ -250,7 +250,7 @@ function buildCapabilities(guildId: string): CapabilityDef[] {
         },
         {
             id: "ocre-notify", module: "Quête Ocre",
-            appliesTo: (_c, m) => moduleEnabled(m, "ocre"),
+            appliesTo: (_c, m) => moduleEnabled(m, "profile"),
             check: (ctx) => [checkChannelPerms(ctx, ctx.config.ocreNotifyChannelId as string | null, "ocre-notify", {
                 label: "Notifications de Quête Ocre",
                 impact: "Les échanges et validations de la Quête Ocre ne seront pas annoncés sur Discord.",

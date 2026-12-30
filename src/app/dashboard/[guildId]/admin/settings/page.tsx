@@ -93,7 +93,7 @@ function buildNavGroups(): SettingsGroup[] {
                 { id: "missions", label: "Missions & Bonus", icon: Target, description: "Notifications & oracles", accent: "emerald", module: "missions", dofusAsset: "/assets/dofus/modules/quest.png" },
                 { id: "kamas", label: "Don de Kamas", icon: HandCoins, description: "Seuil, règle raid & preuves", accent: "emerald", module: null, dofusAsset: "/assets/dofus/modules/kamas.png" },
                 { id: "prets", label: "Prêts", icon: HandCoins, description: "Notifications internes", accent: "emerald", module: null, dofusAsset: "/assets/dofus/modules/chest.png" },
-                { id: "metamob", label: "Quête Ocre", icon: Key, description: "Suivi & Échanges d'Archis", accent: "emerald", module: "ocre", dofusAsset: "/assets/dofus/modules/dofus_ocre.png" },
+                { id: "metamob", label: "Quête Ocre", icon: Key, description: "Suivi & Échanges d'Archis", accent: "emerald", module: null, dofusAsset: "/assets/dofus/modules/dofus_ocre.png" },
                 { id: "gallery", label: "Galerie", icon: Layout, description: "Salons Stuffs & Skins", accent: "emerald", module: "gallery", dofusAsset: "/assets/dofus/modules/cosmetics.png" },
                 { id: "services", label: "Services Guilde", icon: Trophy, description: "Salon mention des passeurs", accent: "emerald", module: "services", dofusAsset: "/assets/dofus/modules/guildExperience.png" },
                 { id: "marche", label: "Marché", icon: Store, description: "Salon, rôles & annonces", accent: "emerald", module: "marche", dofusAsset: "/assets/dofus/modules/auctionHouseEquipments.png" },

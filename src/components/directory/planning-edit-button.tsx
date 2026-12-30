@@ -11,23 +11,16 @@ import {
     DialogDescription,
 } from "@/components/ui/dialog";
 import { AvailabilityHeatmap } from "@/components/profile/availability-heatmap";
-import { VacationMode } from "@/components/profile/vacation-mode";
-import { updateAvailability, updateVacationMode } from "@/server/actions/profile-actions";
+import { VacationMode, type AbsenceView, type VacationSavePayload } from "@/components/profile/vacation-mode";
+import { deleteProfileAbsence, updateAvailability, updateVacationMode } from "@/server/actions/profile-actions";
 import type { GlobalAvailability, AvailabilityMap } from "@/lib/dofus-assets";
+import type { GlobalAvailabilityV2 } from "@/lib/planning-availability";
 import { toast } from "sonner";
 import { Loader2, Palmtree } from "lucide-react";
 import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
 import { DofusUiIcon } from "@/components/shared/dofus-ui-icon";
 
 type EditTab = "availability" | "absences";
-
-interface VacationSaveData {
-    start: Date | null;
-    end: Date | null;
-    notify: boolean;
-    noEndDate: boolean;
-    reason: string | null;
-}
 
 interface PlanningEditButtonProps {
     guildId: string;
@@ -36,6 +29,7 @@ interface PlanningEditButtonProps {
     vacationEnd?: Date | null;
     vacationNotify?: boolean;
     vacationReason?: string | null;
+    absences?: AbsenceView[];
     pseudo?: string;
     profileId?: string;
     hasAbsenceChannel?: boolean;
@@ -45,8 +39,8 @@ interface PlanningEditButtonProps {
  * #132 — « Éditer mon planning » directement depuis /planning.
  * Chaque membre édite sa propre disponibilité (synchro avec le profil perso,
  * même action serveur `updateAvailability` — targetUserId absent = soi-même)
- * et peut désormais déclarer une absence depuis le même dialogue (onglet
- * « Absences » → `updateVacationMode`, synchro profil et planning).
+ * et gère ses absences multiples depuis le même dialogue (onglet « Absences » →
+ * `updateVacationMode` / `deleteProfileAbsence`, synchro profil et planning).
  */
 export function PlanningEditButton({
     guildId,
@@ -55,6 +49,7 @@ export function PlanningEditButton({
     vacationEnd,
     vacationNotify = false,
     vacationReason = null,
+    absences: initialAbsences,
     pseudo,
     profileId,
     hasAbsenceChannel = false,
@@ -63,9 +58,22 @@ export function PlanningEditButton({
     const [tab, setTab] = useState<EditTab>("availability");
     const [isSaving, setIsSaving] = useState(false);
     const [isSavingVacation, setIsSavingVacation] = useState(false);
+    const [absences, setAbsences] = useState<AbsenceView[]>(() => {
+        if (Array.isArray(initialAbsences)) return initialAbsences;
+        if (vacationStart) {
+            return [{
+                id: "legacy",
+                startDate: vacationStart,
+                endDate: vacationEnd ?? null,
+                reason: vacationReason,
+                visibility: "GUILD",
+            }];
+        }
+        return [];
+    });
     const router = useRouter();
 
-    const handleSave = async (availability: GlobalAvailability) => {
+    const handleSave = async (availability: GlobalAvailabilityV2) => {
         setIsSaving(true);
         try {
             const res = await updateAvailability({ guildId, availability });
@@ -82,24 +90,46 @@ export function PlanningEditButton({
         }
     };
 
-    const handleVacationSave = async (data: VacationSaveData) => {
+    const handleVacationSave = async (data: VacationSavePayload) => {
         setIsSavingVacation(true);
         try {
             const res = await updateVacationMode({
                 guildId,
+                absenceId: data.absenceId && data.absenceId !== "legacy" ? data.absenceId : undefined,
                 vacationStart: data.start?.toISOString() ?? null,
                 vacationEnd: data.noEndDate ? null : (data.end?.toISOString() ?? null),
                 vacationNotify: data.notify,
                 vacationReason: data.reason ?? null,
+                absenceVisibility: data.visibility ?? "GUILD",
+                mode: data.mode,
             });
             if (res.success) {
-                toast.success("Mode vacances mis à jour");
+                if (res.data?.absences) setAbsences(res.data.absences);
+                toast.success("Absence mise à jour");
                 router.refresh();
             } else {
-                toast.error(res.error || "Erreur lors de la sauvegarde");
+                const message = res.error || "Erreur lors de la sauvegarde";
+                toast.error(message);
+                throw new Error(message);
             }
-        } catch {
-            toast.error("Erreur lors de la sauvegarde");
+        } finally {
+            setIsSavingVacation(false);
+        }
+    };
+
+    const handleVacationDelete = async (absenceId: string) => {
+        setIsSavingVacation(true);
+        try {
+            const res = await deleteProfileAbsence({ guildId, absenceId });
+            if (res.success) {
+                if (res.data?.absences) setAbsences(res.data.absences);
+                toast.success("Absence supprimée");
+                router.refresh();
+            } else {
+                const message = res.error || "Erreur lors de la suppression";
+                toast.error(message);
+                throw new Error(message);
+            }
         } finally {
             setIsSavingVacation(false);
         }
@@ -181,6 +211,7 @@ export function PlanningEditButton({
                                     readOnly={false}
                                     vacationStart={vacationStart}
                                     vacationEnd={vacationEnd}
+                                    absences={absences}
                                 />
                             </div>
                         ) : (
@@ -194,7 +225,9 @@ export function PlanningEditButton({
                                     vacationEnd={vacationEnd}
                                     vacationNotify={vacationNotify}
                                     vacationReason={vacationReason}
+                                    absences={absences}
                                     onSave={handleVacationSave}
+                                    onDelete={handleVacationDelete}
                                     readOnly={false}
                                     guildId={guildId}
                                     pseudo={pseudo}

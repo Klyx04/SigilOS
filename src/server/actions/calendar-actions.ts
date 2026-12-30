@@ -1155,7 +1155,7 @@ export async function importKralaEvent(guildId: string, kralaEvent: {
         }
 
         revalidatePath(`/dashboard/${guildId}/calendar`);
-        revalidatePath(`/dashboard/${guildId}/quete-ocre`); // Refresh widget too if needed?
+        revalidatePath(`/dashboard/${guildId}/profile`); // Refresh le widget Kralamoure du profil si besoin
 
         return { success: true, eventId: event.id };
     } catch (error) {

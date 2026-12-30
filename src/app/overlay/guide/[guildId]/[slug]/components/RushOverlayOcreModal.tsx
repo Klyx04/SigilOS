@@ -250,7 +250,7 @@ export function RushOverlayOcreModal({ guildId, onClose, initial, state = "ready
               <RefreshCw className={cn("h-3.5 w-3.5", (loading || refreshing) && "animate-spin")} />
             </button>
             <a
-              href={`/dashboard/${guildId}/quete-ocre`}
+              href={`/dashboard/${guildId}/profile?tab=ocre`}
               target="_blank"
               rel="noopener noreferrer"
               aria-label="Ouvrir la quête complète"

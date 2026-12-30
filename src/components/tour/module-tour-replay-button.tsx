@@ -16,7 +16,6 @@ const TOUR_PHASE_TO_DOC_SLUG: Record<string, { slug: string; title: string }> = 
     annuaire:          { slug: "members",                           title: "Annuaire de Guilde" },
     missions:          { slug: "missions",                          title: "Missions & Défis" },
     presentation:      { slug: "admin-presentation",                title: "Identité & Présentation" },
-    ocre:              { slug: "quete-ocre",                        title: "Quête Ocre" },
     quetesDofus:       { slug: "quetes-dofus",                      title: "Objectif Dofus" },
     ressources:        { slug: "ressources",                        title: "Ressources Dofus" },
     services:          { slug: "services",                          title: "Services de Guilde" },

@@ -18,7 +18,7 @@ export async function PrioritySection({
     user: UserContext;
 }) {
     const calendarPromise = loadDashboardCalendar(guildId);
-    const ocrePromise = user.canViewOcre
+    const ocrePromise = user.canViewProfile
         ? loadDashboardOcreProgress(guildId)
         : Promise.resolve({ success: false as const, data: undefined });
     const [calendar, ocreProgress] = await Promise.all([calendarPromise, ocrePromise]);

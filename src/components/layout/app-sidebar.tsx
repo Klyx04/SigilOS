@@ -114,7 +114,6 @@ export function AppSidebar({
         if (href.endsWith("/sondages")) return notifications.filter(n => n.category === "POLL").length;
         if (href.endsWith("/donjons-et-quetes")) return notifications.filter(n => n.category === "DONJONS").length;
         if (href.endsWith("/ladder")) return notifications.filter(n => n.category === "SUCCESS").length;
-        if (href.endsWith("/quete-ocre")) return notifications.filter(n => n.category === "OCRE").length;
         return 0;
     };
 
@@ -193,7 +192,6 @@ export function AppSidebar({
         { name: "Succès", href: `/dashboard/${guildId}/succes`, icon: Award, imgSrc: "/assets/dofus/modules/success.png", color: "amber", tourKey: "succes", visible: user.canViewSucces && modules.succes },
         { name: "Défis de Guilde", href: `/dashboard/${guildId}/defis`, icon: Swords, imgSrc: "/assets/dofus/icons/challenges.png", color: "amber", visible: user.canViewDefis && modules.defis },
         { name: "Objectif Dofus", href: `/dashboard/${guildId}/quetes-dofus`, imgSrc: "/assets/dofus/modules/dofus.png", color: "amber", tourKey: "quetes", visible: user.canViewQuests && modules.quests },
-        { name: "Quête Ocre", href: `/dashboard/${guildId}/quete-ocre`, imgSrc: "/assets/dofus/modules/dofus_ocre.png", color: "amber", tourKey: "ocre", visible: user.canViewOcre && modules.ocre },
     ];
 
     // 4. OUTILS
@@ -298,8 +296,7 @@ export function AppSidebar({
         (user.canViewLadder && modules.ladder && !localPinnedHrefs.includes(`/dashboard/${guildId}/ladder`) && !localHiddenHrefs.includes(`/dashboard/${guildId}/ladder`)) ||
         (user.canViewSucces && modules.succes && !localPinnedHrefs.includes(`/dashboard/${guildId}/succes`) && !localHiddenHrefs.includes(`/dashboard/${guildId}/succes`)) ||
         (user.canViewDefis && modules.defis && !localPinnedHrefs.includes(`/dashboard/${guildId}/defis`) && !localHiddenHrefs.includes(`/dashboard/${guildId}/defis`)) ||
-        (user.isMember && user.canViewQuests && modules.quests && !localPinnedHrefs.includes(`/dashboard/${guildId}/quetes-dofus`) && !localHiddenHrefs.includes(`/dashboard/${guildId}/quetes-dofus`)) ||
-        (user.canViewOcre && modules.ocre && !localPinnedHrefs.includes(`/dashboard/${guildId}/quete-ocre`) && !localHiddenHrefs.includes(`/dashboard/${guildId}/quete-ocre`))
+        (user.isMember && user.canViewQuests && modules.quests && !localPinnedHrefs.includes(`/dashboard/${guildId}/quetes-dofus`) && !localHiddenHrefs.includes(`/dashboard/${guildId}/quetes-dofus`))
     );
 
     const showAdminGroup = hasAnyAdminPermission && !localPinnedHrefs.includes(NAV_ADMIN_TOP.href) && !localHiddenHrefs.includes(NAV_ADMIN_TOP.href);

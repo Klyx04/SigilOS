@@ -221,8 +221,7 @@ describe("S-2 ② — config publique transmise au créateur côté membre", () 
         const creator = codeOnly(POLL_CREATOR);
         expect(creator).toContain("initialPollSettings?:");
         expect(creator).toContain("getPollPublicConfig");
-        expect(creator).toMatch(/isAdminUser\s*\?\s*await getPollSettings\(guildId\)\s*:\s*await getPollPublicConfig\(guildId\)/);
-        // Plus d'appel caché dans refreshMicroStatus ni dans un Promise.all systématique.
+        expect(creator).toMatch(/isAdmin\s*\?\s*await getPollSettings\(guildId\)\s*:\s*await getPollPublicConfig\(guildId\)/);
         expect(creator).not.toContain('import("@/server/actions/poll-actions").then(m => m.getPollSettings(guildId))');
     });
 });
@@ -320,24 +319,26 @@ describe("S-2 ⑤ — éligibilité des sondages de dates calculée en lot (pas 
     });
 });
 
-describe("S-2 ⑥ — polling micro unique, espacé et suspendu onglet caché", () => {
-    it("le hook utilise 30 s et document.visibilityState", () => {
-        const hook = codeOnly(POLL_HOOK);
-        expect(hook).toContain("MICRO_STATUS_POLL_INTERVAL_MS = 30_000");
-        expect(hook).toContain('document.visibilityState !== "visible"');
-        expect(hook).toContain('document.addEventListener("visibilitychange"');
-        expect(hook).toContain("setInterval(tick, MICRO_STATUS_POLL_INTERVAL_MS)");
-    });
-
-    it("PollList est le seul poller ; PollCreator rafraîchit à l'ouverture/après action", () => {
+describe("S-2 ⑥ — verrou « micro » temporaire supprimé (rôle RBAC permanent)", () => {
+    it("aucun composant ne polle ni n'affiche le micro", () => {
         const list = codeOnly(POLL_LIST);
-        expect(list).toContain("useMicroStatusPolling(guildId, refreshMicroStatus)");
-        expect(list).not.toContain("setInterval(refreshMicroStatus");
-        expect(list).not.toContain("10000");
+        expect(list).not.toContain("useMicroStatusPolling");
+        expect(list).not.toContain("getMicroStatus");
+        expect(list).not.toContain("acquirePollCreatorRole");
+        expect(list).not.toContain("releasePollCreatorRole");
+        expect(list).not.toContain("Prendre le Micro");
+        expect(list).not.toContain("setInterval");
         const creator = codeOnly(POLL_CREATOR);
         expect(creator).not.toContain("setInterval");
+        expect(creator).not.toContain("getMicroStatus");
+        expect(creator).not.toContain("acquirePollCreatorRole");
+        expect(creator).not.toContain("releasePollCreatorRole");
+        expect(creator).not.toContain("initialMicroStatus");
         expect(creator).toContain("if (open)");
-        expect(creator).toContain("refreshMicroStatus();");
+    });
+
+    it("le hook de polling micro n'existe plus", () => {
+        expect(() => codeOnly(POLL_HOOK)).toThrow();
     });
 });
 

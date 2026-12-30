@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Planning — lot P-2 : disponibilités flexibles v2, absences multiples et filtres.
  *
  * Couvre :
@@ -396,7 +396,7 @@ describe("planning P-2 — gardes de sources (sécurité, migration, UI)", () =>
         expect(schema).toContain("absences                   ProfileAbsence[]");
         expect(schema).toContain("profileAbsences                  ProfileAbsence[]");
 
-        const migrationPath = "prisma/migrations/20271230120000_add_profile_absences/migration.sql";
+        const migrationPath = "prisma/migrations/20271230130000_add_profile_absences/migration.sql";
         expect(existsSync(migrationPath)).toBe(true);
         const migration = read(migrationPath);
         expect(migration).toContain('CREATE TABLE IF NOT EXISTS "ProfileAbsence"');

@@ -1,10 +1,10 @@
-#!/usr/bin/env tsx
+﻿#!/usr/bin/env tsx
 /**
  * Lot P-2 Planning — backfill idempotent des congés historiques vers `ProfileAbsence`.
  *
  * Chaque `UserProfile` portant `vacationStart` sans aucune ligne `ProfileAbsence`
  * reçoit une absence `id = "legacy_" + profileId` (dates/reason historiques,
- * visibilité `GUILD`). La migration `20271230120000_add_profile_absences` fait
+ * visibilité `GUILD`). La migration `20271230130000_add_profile_absences` fait
  * déjà ce backfill en SQL ; ce script permet de rattraper un profil créé/modifié
  * entre la migration et la mise en service, ou de rejouer sans effet de bord.
  *

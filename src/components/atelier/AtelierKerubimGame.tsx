@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { io, type Socket } from "socket.io-client";
 import {
     Check,
@@ -167,6 +168,12 @@ function ItemIcon({
             loading="lazy"
             decoding="async"
             onError={() => setFailed(true)}
+            onLoad={(event) => {
+                // Le proxy d'assets renvoie un PNG transparent 1×1 quand l'icône manque :
+                // on bascule alors sur le pictogramme local plutôt qu'un carré vide.
+                const image = event.currentTarget;
+                if (image.naturalWidth <= 1 || image.naturalHeight <= 1) setFailed(true);
+            }}
         />
     );
 }
@@ -387,12 +394,14 @@ export default function AtelierKerubimGame({
                         {remainingSeconds}s
                     </span>
                 ) : null}
-                {sync ? (
-                    <button type="button" className="da-atelier-btn da-atelier-btn-ghost" onClick={handleLeave}>
-                        <LogOut className="h-4 w-4" aria-hidden="true" />
-                        Quitter
-                    </button>
-                ) : null}
+                <Link
+                    href={`/dashboard/${guildId}/mini-jeux`}
+                    className="da-atelier-btn da-atelier-btn-ghost"
+                    onClick={() => socketRef.current?.emit("atelier:room:leave")}
+                >
+                    <LogOut className="h-4 w-4" aria-hidden="true" />
+                    Quitter
+                </Link>
             </div>
         </header>
     );

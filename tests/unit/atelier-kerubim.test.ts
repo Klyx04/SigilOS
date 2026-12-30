@@ -194,7 +194,7 @@ describe("Atelier de Kerubim — tirage de manche sans fuite", () => {
         expect(serialized).not.toContain(`"id":${round!.hiddenIngredient.id}`);
     });
 
-    it("écarte les recettes avec moins de 3 ingrédients à icône locale résoluble", () => {
+    it("garde les recettes valides et remplace une icône statique absente par la route locale", () => {
         const recipeRows: AtelierRecipeDbRow[] = [
             {
                 ankamaId: 500,
@@ -242,9 +242,40 @@ describe("Atelier de Kerubim — tirage de manche sans fuite", () => {
             ingredientRows,
             (id) => id !== 999,
         );
-        expect(catalog.recipes.map((recipe) => recipe.resultId)).toEqual([502]);
-        expect(catalog.recipes[0].ingredientIds).toEqual([1, 2, 3]);
-        expect(catalog.recipes[0].jobName).toBe("Bijoutier");
+        expect(catalog.recipes.map((recipe) => recipe.resultId)).toEqual([501, 502]);
+        const recipe501 = catalog.recipes[0];
+        expect(recipe501.ingredientIds).toEqual([1, 2, 999]);
+        expect(recipe501.ingredients.find((ingredient) => ingredient.id === 999)?.iconUrl).toBe(
+            "/api/assets-dofus/items/999",
+        );
+        const recipe502 = catalog.recipes[1];
+        expect(recipe502.ingredientIds).toEqual([1, 2, 3]);
+        expect(recipe502.jobName).toBe("Bijoutier");
+    });
+
+    it("catalogue non vide et manches jouables même sans aucune icône locale statique", () => {
+        const recipeRows = makeRecipeRows(8);
+        const ingredientRows = recipeRows.flatMap((row) => {
+            const recipe = row.recipe as any;
+            return recipe.ingredients.map((ingredient: any) => ({
+                ankamaId: ingredient.id,
+                name: ingredient.name.fr,
+                level: 15,
+                updatedAt: new Date("2026-01-01T00:00:00.000Z"),
+            }));
+        });
+        const catalog = buildAtelierCatalog(recipeRows, ingredientRows, () => false);
+        expect(catalog.recipes).toHaveLength(8);
+        for (const recipe of catalog.recipes) {
+            for (const ingredient of recipe.ingredients) {
+                expect(ingredient.iconUrl).toBe(`/api/assets-dofus/items/${ingredient.id}`);
+            }
+            expect(recipe.resultIconUrl).toBe(`/api/assets-dofus/items/${recipe.resultId}`);
+        }
+        const round = createAtelierRound(catalog.recipes[0], catalog, () => 0.4);
+        expect(round).not.toBeNull();
+        expect(round!.options).toHaveLength(5);
+        expect(new Set(round!.options.map((option) => option.iconUrl)).size).toBe(5);
     });
 
     it("renvoie un catalogue vide proprement si la DB est vide ou en panne", async () => {
@@ -529,6 +560,10 @@ describe("Atelier de Kerubim — page, gardes de source et découverte", () => {
         expect(page).toContain("isSuperAdmin");
         expect(page).toContain("AccessDenied");
         expect(page).toContain("AtelierKerubimGame");
+        // Mise en page standard du dashboard : plus de fixed qui vole par-dessus le layout.
+        expect(page).toContain("MiniGamesImmersive");
+        expect(page).toContain("100dvh");
+        expect(page).not.toContain("fixed top-[64px]");
     });
 
     it("le client ne contient ni identité client, ni couleur en dur, ni classes proscrites", () => {
@@ -583,11 +618,16 @@ describe("Atelier de Kerubim — page, gardes de source et découverte", () => {
         expect(catalog).toContain("resetAtelierCatalogCache");
     });
 
-    it("le hub mini-jeux expose un lien visible vers L'Atelier de Kerubim", () => {
+    it("le hub mini-jeux expose L'Atelier de Kerubim sur la 3e carte de l'Arène", () => {
+        const arena = codeOnly(read("src/components/worldmap/interactive-map-v2.tsx"));
+        expect(arena).toContain("/mini-jeux/atelier-kerubim");
+        expect(arena).toContain("Atelier de Kerubim");
+        expect(arena).toContain("da-minijeux-arena-card");
+        expect(arena).toContain("Hammer");
+
         const hub = codeOnly(read("src/app/dashboard/[guildId]/mini-jeux/page.tsx"));
-        expect(hub).toContain("/mini-jeux/atelier-kerubim");
-        expect(hub).toContain("Atelier de Kerubim");
         expect(hub).toContain("ModuleTourReplayButton");
+        expect(hub).not.toContain("mini-jeux/atelier-kerubim");
     });
 
     it("le CSS de l'atelier est délimité et n'ajoute aucun hex ni rayon > 12 px", () => {

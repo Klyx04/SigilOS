@@ -4,6 +4,7 @@ import AccessDenied from "@/components/access-denied";
 import { getUserContext } from "@/server/actions/user-actions";
 import { isModuleEnabled } from "@/server/actions/module-actions";
 import AtelierKerubimGame from "@/components/atelier/AtelierKerubimGame";
+import { MiniGamesImmersive } from "@/components/games/mini-games-immersive";
 import { sanitizeRoomParam } from "@/lib/mini-game-room-link";
 
 type Props = {
@@ -26,17 +27,19 @@ export default async function AtelierKerubimPage({ params, searchParams }: Props
     if (!enabled && !user.isSuperAdmin) return <AccessDenied />;
 
     return (
-        <div
-            id="atelier-kerubim-page"
-            className="fixed top-[64px] md:top-[88px] bottom-[76px] left-0 md:left-[280px] right-0 z-[40] mx-2 flex min-h-0 flex-col overflow-hidden rounded-xl border border-border bg-background"
-        >
-            <AtelierKerubimGame
-                guildId={guildId}
-                userId={session.user.id}
-                userName={user.name ?? "Membre"}
-                userAvatar={user.image ?? undefined}
-                initialRoomId={initialRoomId ?? undefined}
-            />
-        </div>
+        <MiniGamesImmersive>
+            <div
+                id="atelier-kerubim-page"
+                className="flex h-[calc(100dvh-6rem)] min-h-0 w-full flex-col overflow-hidden rounded-xl border border-border bg-background sm:h-[calc(100dvh-7rem)] lg:h-[calc(100dvh-8rem)]"
+            >
+                <AtelierKerubimGame
+                    guildId={guildId}
+                    userId={session.user.id}
+                    userName={user.name ?? "Membre"}
+                    userAvatar={user.image ?? undefined}
+                    initialRoomId={initialRoomId ?? undefined}
+                />
+            </div>
+        </MiniGamesImmersive>
     );
 }

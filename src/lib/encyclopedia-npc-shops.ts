@@ -50,6 +50,38 @@ function toCoordinate(value: unknown): number | null {
     return null;
 }
 
+/**
+ * Traduit le critère d'achat PNJ en texte lisible ; retourne `null` pour les critères
+ * techniques du client (`(Sc=703&0f=626)`, etc.) qui ne doivent pas être affichés bruts.
+ */
+export function formatNpcShopBuyCriterion(raw: string | null): string | null {
+    if (typeof raw !== "string") return null;
+    const trimmed = raw.trim();
+    if (!trimmed) return null;
+    if (!/[=<>|&]/.test(trimmed)) return trimmed.slice(0, 200);
+    const tokens = trimmed
+        .replace(/^\(+|\)+$/g, "")
+        .split("&")
+        .map((token) => token.trim())
+        .filter(Boolean);
+    if (tokens.length === 0) return null;
+    const labels: string[] = [];
+    for (const token of tokens) {
+        const match = /^([A-Za-z0-9]+)=(.+)$/.exec(token);
+        if (!match) return null;
+        const [, code, value] = match;
+        if (code === "Ps") {
+            if (value === "1") labels.push("Alignement : Bontarien");
+            else if (value === "2") labels.push("Alignement : Brâkmarien");
+            else if (value === "0") labels.push("Alignement : Neutre");
+            else return null;
+        } else {
+            return null;
+        }
+    }
+    return labels.length > 0 ? labels.join(" · ") : null;
+}
+
 /** Normalise les lignes du dataset complémentaire `npc_shops` en résumés exploitables. */
 export function parseNpcShopRows(rows: readonly unknown[]): NpcShopSummary[] {
     const summaries: NpcShopSummary[] = [];

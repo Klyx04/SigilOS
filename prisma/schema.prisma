@@ -3428,6 +3428,90 @@ model AtelierScore {
   @@index([guildId, userId])
 }
 
+/// Le Roi des Crânes — parties terminées (additif, `guildId` = discordGuildId, sans FK).
+model SkullKingMatch {
+  id           String   @id @default(cuid())
+  matchKey     String   @unique
+  guildId      String
+  roomId       String
+  status       String   @default("FINISHED")
+  ruleVersion  String   @default("2024.1")
+  config       Json
+  totalRounds  Int      @default(10)
+  roundsPlayed Int      @default(0)
+  playerCount  Int      @default(0)
+  winnerIds    Json?
+  startedAt    DateTime
+  endedAt      DateTime
+  createdAt    DateTime @default(now())
+
+  players SkullKingMatchPlayer[]
+  scores  SkullKingScore[]
+
+  @@index([guildId, endedAt])
+  @@index([guildId, createdAt])
+  @@index([guildId, status])
+}
+
+/// Participants d'une partie terminée (données publiques uniquement, jamais de main).
+model SkullKingMatchPlayer {
+  id         String   @id @default(cuid())
+  guildId    String
+  matchId    String
+  seat       Int
+  userId     String?
+  name       String
+  isBot      Boolean  @default(false)
+  left       Boolean  @default(false)
+  absent     Boolean  @default(false)
+  finalScore Int      @default(0)
+  placement  Int      @default(0)
+  isWinner   Boolean  @default(false)
+  roundsJson Json?
+  match      SkullKingMatch @relation(fields: [matchId], references: [id], onDelete: Cascade)
+
+  @@unique([matchId, seat])
+  @@index([guildId, userId])
+  @@index([matchId, placement])
+}
+
+/// Score final d'un joueur humain par partie (idempotent par matchId + userId).
+model SkullKingScore {
+  id         String   @id @default(cuid())
+  guildId    String
+  matchId    String
+  userId     String
+  userName   String
+  userAvatar String?
+  score      Int
+  placement  Int
+  createdAt  DateTime @default(now())
+  match      SkullKingMatch @relation(fields: [matchId], references: [id], onDelete: Cascade)
+
+  @@unique([matchId, userId])
+  @@index([guildId, createdAt])
+  @@index([guildId, score])
+  @@index([guildId, userId])
+}
+
+/// Classement de guilde du Roi des Crânes (humains uniquement, bots exclus).
+model SkullKingRank {
+  id         String   @id @default(cuid())
+  guildId    String
+  userId     String
+  userName   String
+  userAvatar String?
+  matches    Int      @default(0)
+  wins       Int      @default(0)
+  totalScore Int      @default(0)
+  bestScore  Int
+  updatedAt  DateTime @updatedAt
+
+  @@unique([guildId, userId])
+  @@index([guildId, wins])
+  @@index([guildId, bestScore])
+}
+
 model GeoguesserRank {
   id          String   @id @default(cuid())
   guildId     String

@@ -103,6 +103,30 @@ export const GUILD_SCOPED_TABLES: GuildScopedTableSpec[] = [
         deleteOrphans: async (knownIds) => (await db.atelierScore.deleteMany({ where: orphanWhere(knownIds) })).count,
     },
     {
+        name: "SkullKingRank",
+        deleteForGuildIds: (ids) => db.skullKingRank.deleteMany({ where: guildIdsWhere(ids) }),
+        countOrphans: (knownIds) => db.skullKingRank.count({ where: orphanWhere(knownIds) }),
+        deleteOrphans: async (knownIds) => (await db.skullKingRank.deleteMany({ where: orphanWhere(knownIds) })).count,
+    },
+    {
+        name: "SkullKingScore",
+        deleteForGuildIds: (ids) => db.skullKingScore.deleteMany({ where: guildIdsWhere(ids) }),
+        countOrphans: (knownIds) => db.skullKingScore.count({ where: orphanWhere(knownIds) }),
+        deleteOrphans: async (knownIds) => (await db.skullKingScore.deleteMany({ where: orphanWhere(knownIds) })).count,
+    },
+    {
+        name: "SkullKingMatchPlayer",
+        deleteForGuildIds: (ids) => db.skullKingMatchPlayer.deleteMany({ where: guildIdsWhere(ids) }),
+        countOrphans: (knownIds) => db.skullKingMatchPlayer.count({ where: orphanWhere(knownIds) }),
+        deleteOrphans: async (knownIds) => (await db.skullKingMatchPlayer.deleteMany({ where: orphanWhere(knownIds) })).count,
+    },
+    {
+        name: "SkullKingMatch",
+        deleteForGuildIds: (ids) => db.skullKingMatch.deleteMany({ where: guildIdsWhere(ids) }),
+        countOrphans: (knownIds) => db.skullKingMatch.count({ where: orphanWhere(knownIds) }),
+        deleteOrphans: async (knownIds) => (await db.skullKingMatch.deleteMany({ where: orphanWhere(knownIds) })).count,
+    },
+    {
         name: "GeoguesserRank",
         deleteForGuildIds: (ids) => db.geoguesserRank.deleteMany({ where: guildIdsWhere(ids) }),
         countOrphans: (knownIds) => db.geoguesserRank.count({ where: orphanWhere(knownIds) }),

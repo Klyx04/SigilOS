@@ -9,9 +9,13 @@
  * absolue (`deadlineAt`, horloge injectable). Aucun `setInterval` par joueur.
  */
 
-import { randomInt } from "node:crypto";
+import { randomInt, randomUUID } from "node:crypto";
 import type { Socket } from "socket.io";
 import { logger } from "@/lib/logger";
+import {
+    buildFinishedMatchRecord,
+    type SkullKingMatchRecord,
+} from "./SkullKingMatchSummary";
 import {
     applyAction,
     chooseAdmiralAction,
@@ -200,6 +204,13 @@ export interface SkullKingRoomOptions {
     disconnectGraceMs?: number;
     /** Rythme initial du salon. */
     tempo?: SkullKingTempo;
+    /**
+     * Hook optionnel appelé **une seule fois** quand la partie atteint `GAME_END`,
+     * avec le résumé public prêt à persister. Absent : aucune écriture (salon en
+     * mémoire seul, tests synchrones). Une erreur ou un rejet est journalisé sans
+     * jamais casser la fin de partie.
+     */
+    onMatchFinished?: (record: SkullKingMatchRecord) => void | Promise<void>;
 }
 
 interface RoomPlayer {
@@ -272,6 +283,10 @@ export class SkullKingRoom {
     private readonly bidRevealPauseMs: number;
     private readonly disconnectGraceMs: number;
     private readonly timings: SkullKingTimings;
+    private readonly onMatchFinished?: (record: SkullKingMatchRecord) => void | Promise<void>;
+    private currentMatchKey: string | null = null;
+    private matchStartedAt = 0;
+    private matchFinishedNotified = false;
     private readonly sockets = new Map<string, AttachedSocket>();
     private tempo: SkullKingTempo;
     private config: SkullKingConfig;
@@ -336,6 +351,7 @@ export class SkullKingRoom {
         );
         this.timings = timings;
         this.tempo = tempo;
+        this.onMatchFinished = options.onMatchFinished;
         this.hostUserId = options.host.userId;
         this.config = mergeRoomConfig({ ...DEFAULT_SKULL_KING_CONFIG }, options.config);
         this.players.push({
@@ -902,6 +918,10 @@ export class SkullKingRoom {
         this.resetGameTracking();
         this.notice = null;
         this.resetPlayersForNewGame();
+        // Clé opaque par partie : idempotence de la persistance et rematch distinct.
+        this.currentMatchKey = `${this.id}:${randomUUID()}`;
+        this.matchStartedAt = this.now();
+        this.matchFinishedNotified = false;
         let state: GameState;
         try {
             state = createGame({
@@ -1151,6 +1171,8 @@ export class SkullKingRoom {
 
     public destroy(): void {
         this.destroyed = true;
+        this.matchFinishedNotified = true;
+        this.currentMatchKey = null;
         this.clearActionTimers();
         this.clearGraceTimers();
         this.scoreConfirmations.clear();
@@ -1230,6 +1252,9 @@ export class SkullKingRoom {
         this.clearActionTimers();
         this.resetGameTracking();
         this.notice = null;
+        this.currentMatchKey = null;
+        this.matchStartedAt = 0;
+        this.matchFinishedNotified = false;
         this.game = null;
         this.chatHistory = [];
         this.chatSeq = 0;
@@ -1378,6 +1403,50 @@ export class SkullKingRoom {
         this.emitPrivateForEvents(newEvents, finalState);
         this.scheduleTimers();
         this.broadcastState();
+        // Après les émissions : une panne DB ne doit jamais empêcher la fin de partie.
+        if (finalState.phase === "GAME_END") this.notifyMatchFinished(finalState);
+    }
+
+    /** Transmet une seule fois le résumé public de fin de partie au hook de persistance. */
+    private notifyMatchFinished(state: GameState): void {
+        if (this.matchFinishedNotified || this.destroyed) return;
+        this.matchFinishedNotified = true;
+        const hook = this.onMatchFinished;
+        if (!hook) return;
+        const record = buildFinishedMatchRecord({
+            guildId: this.guildId,
+            matchKey: this.currentMatchKey ?? `${this.id}:${randomUUID()}`,
+            roomId: this.id,
+            startedAt: this.matchStartedAt || this.now(),
+            endedAt: this.now(),
+            state,
+            roomPlayers: this.players.map((player) => ({
+                id: player.id,
+                userId: player.isBot ? null : (player.userId ?? player.id),
+                name: player.name,
+                avatar: player.avatar ?? null,
+                isBot: player.isBot,
+                left: player.left,
+                absent: player.absent,
+            })),
+        });
+        if (!record) return;
+        try {
+            const outcome = hook(record);
+            if (outcome && typeof (outcome as Promise<void>).then === "function") {
+                void (outcome as Promise<void>).catch((error) => {
+                    logger.error("[SkullKing] Persistance de fin de partie échouée", {
+                        roomId: this.id,
+                        error: error instanceof Error ? error.message : String(error),
+                    });
+                });
+            }
+        } catch (error) {
+            logger.error("[SkullKing] Persistance de fin de partie échouée", {
+                roomId: this.id,
+                error: error instanceof Error ? error.message : String(error),
+            });
+        }
     }
 
     /** Transitions sans décision : plis, résolution, score (confirmation auto ou pause). */

@@ -20,6 +20,9 @@ import {
     SKULL_KING_CANNONBALL_NOTE,
     SKULL_KING_OPTION_COPY,
     SKULL_KING_SCORING_COPY,
+    SKULL_KING_TEMPO_HINT,
+    describeSkullKingConfig,
+    describeSkullKingTempo,
 } from "@/lib/games/skull-king/lobby-copy";
 import {
     classAvatarUrl,
@@ -33,11 +36,6 @@ import {
     type SkullKingStateMessage,
     type SkullKingTempo,
 } from "@/lib/games/skull-king/protocol";
-import {
-    SKULL_KING_TEMPO_HINT,
-    describeSkullKingConfig,
-    describeSkullKingTempo,
-} from "@/lib/games/skull-king/lobby-copy";
 import {
     MiniGameButton,
     MiniGameChip,
@@ -90,11 +88,7 @@ function ConfigControls({
             <div className="da-sk-config-group" role="group" aria-label="Mode de score">
                 <div className="da-sk-config-head">
                     <span className="da-sk-config-label">Mode de score</span>
-                    <div
-                        className="da-sk-toggle-row"
-                        role="group"
-                        aria-label="Choix du mode de score"
-                    >
+                    <div className="da-sk-toggle-row">
                         <MiniGameButton
                             variant={toggleStyle(config.scoringMode === "classic")}
                             size="sm"
@@ -701,7 +695,7 @@ export function SkullKingLobbyRoom({
                                     variant={editing ? "main" : "ghost"}
                                     size="sm"
                                     aria-expanded={editing}
-                                    aria-controls={editPanelId}
+                                    aria-controls={editing ? editPanelId : undefined}
                                     disabled={busy}
                                     onClick={() => setEditing((value) => !value)}
                                 >

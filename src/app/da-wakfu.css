@@ -19944,8 +19944,7 @@ body:has([data-pwa-install]) .support-orb {
   background: color-mix(in srgb, var(--da-acc) 12%, var(--da-field));
 }
 
-[data-da="wakfu"] .da-sk-config,
-[data-da="wakfu"] .da-sk-config-readonly {
+[data-da="wakfu"] .da-sk-config {
   display: flex;
   flex-direction: column;
   gap: .35rem;

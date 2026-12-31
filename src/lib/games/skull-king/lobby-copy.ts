@@ -4,11 +4,7 @@
  * Aucune I/O ; le moteur et le serveur n'en dépendent pas.
  */
 
-import {
-    SKULL_KING_TEMPO_FACTORS,
-    SKULL_KING_TEMPO_LABELS,
-    type SkullKingTempo,
-} from "./protocol";
+import { SKULL_KING_TEMPO_FACTORS, type SkullKingTempo } from "./protocol";
 import type { ScoringMode, SkullKingConfig } from "./types";
 
 export interface SkullKingScoringCopy {
@@ -19,11 +15,11 @@ export interface SkullKingScoringCopy {
 export const SKULL_KING_SCORING_COPY: Record<ScoringMode, SkullKingScoringCopy> = {
     classic: {
         label: "Classique",
-        help: "20 points par pli annoncé réussi, −10 par pli d'écart. Une mise à 0 réussie rapporte 10 points par carte.",
+        help: "20 points par pli annoncé réussi, −10 par pli d'écart. Mise à 0 réussie : 10 points par carte distribuée ; ratée : −10 par carte.",
     },
     rascal: {
         label: "Rascal",
-        help: "10 points par pli, moitié à 1 pli près, rien au-delà, jamais de malus. Plus souple et plus nerveux.",
+        help: "10 points par carte distribuée si la mise est exacte, moitié à 1 pli d'écart (bonus compris), rien au-delà, jamais de malus. Plus souple et plus nerveux.",
     },
 };
 
@@ -49,7 +45,7 @@ export const SKULL_KING_OPTION_COPY: Record<SkullKingOptionKey, SkullKingOptionC
     },
     includeExtension: {
         label: "Cartes légendaires (19 cartes en plus)",
-        help: "Passe à 93 cartes : les 7 et 8 en double, le 0/14, le 15 joker, La Tisseuse, Le Second du Roi, La Raie des Abysses, La Planche, Le Casier de Davy Jones et La Dernière Salve.",
+        help: "Passe à 93 cartes : 4 sept et 4 huit supplémentaires, 4 cartes 0/14 (une par couleur), le 15 joker des Songes, La Tisseuse, Le Second du Roi, La Raie des Abysses, La Planche, Le Casier de Davy Jones et La Dernière Salve.",
         onLabel: "Activées (93)",
         offLabel: "Désactivées",
     },
@@ -61,7 +57,7 @@ export const SKULL_KING_OPTION_COPY: Record<SkullKingOptionKey, SkullKingOptionC
     },
     cannonball: {
         label: "Cannonball / Grapeshot",
-        help: "Avec le score Rascal, chaque joueur choisit à chaque manche : Grapeshot (10 points par pli, moitié à 1 près) ou Cannonball (15 points par pli si la mise est exacte, 0 sinon).",
+        help: "Avec le score Rascal, chaque joueur choisit à chaque manche : Grapeshot (10 points par carte distribuée, moitié à 1 pli d'écart) ou Cannonball (15 points par carte si la mise est exacte, 0 sinon).",
         onLabel: "Cannonball",
         offLabel: "Grapeshot",
     },
@@ -87,10 +83,6 @@ export function describeSkullKingTempo(tempo: SkullKingTempo): string {
     const seconds = (base: number) => Math.round(base * factor);
     const t = SKULL_KING_TIMER_BASE_SECONDS;
     return `Mise ${seconds(t.bid)} s · Carte ${seconds(t.card)} s + réserve ${seconds(t.reserve)} s · Pouvoirs ${seconds(t.ability)} s · Scores ${seconds(t.score)} s.`;
-}
-
-export function skullKingTempoLabel(tempo: SkullKingTempo): string {
-    return SKULL_KING_TEMPO_LABELS[tempo];
 }
 
 export interface SkullKingSummaryRow {

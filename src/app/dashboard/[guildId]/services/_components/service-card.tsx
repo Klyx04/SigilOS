@@ -21,6 +21,7 @@ import { getJob, DOFUS_CLASSES } from "@/lib/dofus-assets";
 import { cleanServiceListingTitle } from "@/lib/services/service-embeds";
 import { serviceCategoryIconPath, serviceOcrePackIconPaths } from "@/lib/services/service-icons";
 import { cn } from "@/lib/utils";
+import { formatGroupedInteger } from "@/lib/market/kamas";
 
 // ---------------------------------------------------------------------------
 // DESIGN TOKENS
@@ -452,7 +453,7 @@ export const ServiceCard = memo(function ServiceCard({ listing, guildId, current
                     <div className="flex flex-col">
                         <span className="font-bold text-foreground text-lg leading-none">
                             {/^\d+$/.test(listing.price.replace(/\s/g, ""))
-                                ? `${Number(listing.price.replace(/\s/g, "")).toLocaleString("fr-FR")}`
+                                ? formatGroupedInteger(Number(listing.price.replace(/\s/g, "")))
                                 : listing.price}
                         </span>
                         <span className="text-caption text-muted-foreground font-bold mt-0.5">kamas total</span>

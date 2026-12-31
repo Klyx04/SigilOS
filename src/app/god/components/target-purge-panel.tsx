@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 import { Trash2, AlertTriangle, UserX, Loader2, CheckCircle2, Search, Copy, Clock, Calendar, MousePointer2, CalendarCheck } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { formatParisDate } from "@/lib/date-format";
 
 interface TargetPurgePanelProps {
     ghostUsers: any[];
@@ -170,7 +171,7 @@ export function TargetPurgePanel({ ghostUsers }: TargetPurgePanelProps) {
                                         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                                             <div className="flex items-center gap-1.5 text-muted-foreground">
                                                 <Calendar className="h-3 w-3" aria-hidden="true" />
-                                                <span className="text-xs">Créé le {new Date(user.createdAt).toLocaleDateString("fr-FR")}</span>
+                                                <span className="text-xs">Créé le {formatParisDate(user.createdAt, { day: "2-digit", month: "2-digit", year: "numeric" })}</span>
                                             </div>
                                             
                                             <div className="flex items-center gap-1.5 text-muted-foreground">
@@ -188,7 +189,7 @@ export function TargetPurgePanel({ ghostUsers }: TargetPurgePanelProps) {
                                             {lastActivity && (
                                                 <div className="flex items-center gap-1.5 text-muted-foreground">
                                                     <Clock className="h-3 w-3" aria-hidden="true" />
-                                                    <span className="text-xs">Actif le {new Date(lastActivity).toLocaleDateString("fr-FR")}</span>
+                                                    <span className="text-xs">Actif le {formatParisDate(lastActivity, { day: "2-digit", month: "2-digit", year: "numeric" })}</span>
                                                 </div>
                                             )}
                                         </div>

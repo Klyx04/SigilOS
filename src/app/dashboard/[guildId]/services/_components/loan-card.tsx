@@ -14,6 +14,7 @@ import { toast } from "sonner";
 import { memo, useState } from "react";
 import Image from "next/image";
 import { cn } from "@/lib/utils";
+import { formatParisDate } from "@/lib/date-format";
 
 const STATUS_COLORS: Record<string, string> = {
     ACTIVE: "border-info/40 bg-info/10 text-info ",
@@ -141,7 +142,7 @@ export const LoanCard = memo(function LoanCard({ loan, guildId, currentProfileId
             {loan.dueDate && (
                 <div className="flex items-center gap-2 text-caption text-muted-foreground">
                     <Clock className="h-3 w-3 shrink-0" />
-                    <span>Échéance : {new Date(loan.dueDate).toLocaleDateString("fr-FR")}</span>
+                    <span>Échéance : {formatParisDate(loan.dueDate, { day: "2-digit", month: "2-digit", year: "numeric" })}</span>
                 </div>
             )}
 

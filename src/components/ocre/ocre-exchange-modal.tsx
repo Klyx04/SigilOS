@@ -38,6 +38,7 @@ import { Label } from "@/components/ui/label";
 import Link from "next/link";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { copyToClipboard } from "@/lib/clipboard";
 import {
     findOcreExchangePartners,
     getOcreExchangeJobStatus,
@@ -176,10 +177,15 @@ export function OcreExchangeModal({ guildId, hasOcreChannel, trigger }: OcreExch
 
     const handleCopyMP = (partnerName: string, monsterName: string) => {
         const message = `/w ${partnerName} Salut ! Tu aurais ${monsterName} en doublon à échanger ? :)`;
-        navigator.clipboard.writeText(message);
-        setCopiedUser(partnerName);
-        toast.success("Message copié !");
-        setTimeout(() => setCopiedUser(null), 2000);
+        void copyToClipboard(message).then((ok) => {
+            if (!ok) {
+                toast.error("Copie impossible : presse-papier indisponible.");
+                return;
+            }
+            setCopiedUser(partnerName);
+            toast.success("Message copié !");
+            setTimeout(() => setCopiedUser(null), 2000);
+        });
     };
 
     const submitTradeRequest = async () => {

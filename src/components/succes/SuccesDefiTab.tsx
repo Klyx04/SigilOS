@@ -30,6 +30,7 @@ import { Button } from "@/components/ui/button";
 import { AchievementIcon } from "@/components/ui/achievement-icon";
 import { MonsterImage } from "@/components/succes/BountyFicheView";
 import { BRAND_ICONS } from "@/lib/source-icons";
+import { formatParisDate } from "@/lib/date-format";
 import { getDungeonsWithAchievements } from "@/server/actions/game-data-actions";
 import {
     DEFI_GROUP_SIZE_TONE_LABELS,
@@ -68,8 +69,8 @@ interface GuildMemberRef {
 
 function formatPeriod(defi: SerializedGuildDefi): string {
     if (defi.isPermanent ?? true) return "Disponible en permanence";
-    const start = defi.startDate ? new Date(defi.startDate).toLocaleDateString("fr-FR") : "?";
-    const end = defi.endDate ? new Date(defi.endDate).toLocaleDateString("fr-FR") : "?";
+    const start = defi.startDate ? formatParisDate(defi.startDate, { day: "2-digit", month: "2-digit", year: "numeric" }) : "?";
+    const end = defi.endDate ? formatParisDate(defi.endDate, { day: "2-digit", month: "2-digit", year: "numeric" }) : "?";
     return `${start} → ${end}`;
 }
 

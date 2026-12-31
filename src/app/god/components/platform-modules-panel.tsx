@@ -10,6 +10,7 @@ import type { ModuleKey } from "@/lib/module-types";
 import { setPlatformModuleLock } from "@/server/actions/module-actions";
 import { GodBadge, GodCard, GodSectionHeader } from "@/app/god/ui";
 import { cn } from "@/lib/utils";
+import { formatParisDateTime } from "@/lib/date-format";
 
 /**
  * Vue God « Modules » (A2 · G12) — **coupure globale** d'un module pour TOUTES
@@ -80,7 +81,7 @@ export function PlatformModulesPanel({ overview }: { overview: PlatformModuleOve
                 />
                 {overview.updatedAt && (
                     <p className="text-xs text-muted-foreground">
-                        Dernière modification : {new Date(overview.updatedAt).toLocaleString("fr-FR")}
+                        Dernière modification : {formatParisDateTime(overview.updatedAt, { month: "2-digit", day: "2-digit" })}
                     </p>
                 )}
             </div>

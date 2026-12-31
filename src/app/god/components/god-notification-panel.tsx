@@ -1,8 +1,7 @@
 "use client";
 
 import { useState, useTransition, useMemo } from "react";
-import { format } from "date-fns";
-import { fr } from "date-fns/locale";
+import { formatParisDateTime } from "@/lib/date-format";
 import { 
     Bell, 
     CheckCircle2, 
@@ -310,7 +309,7 @@ export function GodNotificationPanel({ notifications: initialNotifications }: Go
                                             </span>
                                             <span className="text-muted-foreground text-caption flex items-center gap-1 font-mono whitespace-nowrap">
                                                 <Clock className="w-3 h-3" />
-                                                {format(new Date(notif.createdAt), "d MMMM HH:mm", { locale: fr })}
+                                                {formatParisDateTime(notif.createdAt, { month: "long", withYear: false })}
                                             </span>
                                             {link && (
                                                 <span className="text-info text-caption flex items-center gap-1 font-bold whitespace-nowrap hover:underline">

@@ -7,9 +7,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Clock, CheckCircle2, MessageSquare, Star, ArrowRight, UserCheck, ShieldCheck, Search, Filter, Trash2 } from "lucide-react";
-import { format } from "date-fns";
-import { fr } from "date-fns/locale";
 import { useRouter } from "next/navigation";
+import { formatParisDateTime } from "@/lib/date-format";
 import { CATEGORY_LABELS } from "@/server/actions/services-constants";
 import { ServiceRequestStatus } from "@prisma/client";
 import { toast } from "sonner";
@@ -305,7 +304,7 @@ export function ServiceRequestsView({
                                                 <span className="font-bold text-foreground">{providerName}</span>
                                             </div>
                                             <span className="text-caption text-muted-foreground">
-                                                • {format(new Date(r.createdAt), "d MMM yyyy à HH:mm", { locale: fr })}
+                                                • {formatParisDateTime(r.createdAt, { month: "short" })}
                                             </span>
                                         </div>
 

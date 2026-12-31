@@ -12,6 +12,7 @@ import {
   History,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { formatParisDate, formatParisTime } from "@/lib/date-format";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { StatusBadge, formatBytes, formatDetailValue, formatDuration, formatRelativeTime } from "./cron-ui";
 
@@ -150,7 +151,7 @@ function CronDetailModal({ task, onClose }: { task: CronTask | null; onClose: ()
               <MetaCell label="Dernière exécution" value={formatRelativeTime(task.lastRun)} />
               <MetaCell label="Durée" value={task.durationMs ? formatDuration(task.durationMs) : "—"} />
               <MetaCell label="Taille log" value={task.sizeBytes > 0 ? formatBytes(task.sizeBytes) : "—"} />
-              <MetaCell label="Dernier run (précis)" value={task.lastRun ? new Date(task.lastRun).toLocaleString("fr-FR") : "—"} />
+              <MetaCell label="Dernier run (précis)" value={task.lastRun ? formatParisDate(task.lastRun, { dateStyle: "short", timeStyle: "short" }) : "—"} />
               {task.staleness?.silent && (
                 <MetaCell
                   label="Silence"
@@ -295,7 +296,7 @@ export function CronStatusPanel() {
 
         <div className="flex items-center gap-2">
           <span className="text-xs text-muted-foreground">
-            Màj {new Date(data.generatedAt).toLocaleTimeString("fr-FR")}
+            Màj {formatParisTime(data.generatedAt, { hour: "2-digit", minute: "2-digit", second: "2-digit" })}
           </span>
           <button
             onClick={fetchData}

@@ -21,6 +21,7 @@ import {
 } from "@/server/actions/dofensive-actions";
 import { getAnomalyBossBattleMap, getAnomalyBossFamily } from "@/server/actions/anomaly-boss-actions";
 import { cn } from "@/lib/utils";
+import { copyToClipboard } from "@/lib/clipboard";
 import { isSafeDofusImageSrc, resolveMonsterDisplayImageUrl, resolveSpellIconUrl } from "@/lib/dofus-image-url";
 import { toast } from "sonner";
 import { getWorldName } from "@/lib/dofus-assets";
@@ -964,11 +965,17 @@ export function SuccesBossGuide({
                                                     type="button"
                                                     onClick={() => {
                                                         if (!travelCmd) return;
-                                                        navigator.clipboard.writeText(travelCmd).then(() => {
-                                                            setCopiedTravel(true);
-                                                            toast.success(`Commande ${travelCmd} copiée !`);
-                                                            window.setTimeout(() => setCopiedTravel(false), 2000);
-                                                        }).catch(() => {});
+                                                        void copyToClipboard(travelCmd)
+                                                            .then((ok) => {
+                                                                if (!ok) {
+                                                                    toast.error("Copie impossible : presse-papier indisponible.");
+                                                                    return;
+                                                                }
+                                                                setCopiedTravel(true);
+                                                                toast.success(`Commande ${travelCmd} copiée !`);
+                                                                window.setTimeout(() => setCopiedTravel(false), 2000);
+                                                            })
+                                                            .catch(() => toast.error("Copie impossible : presse-papier indisponible."));
                                                     }}
                                                     className="inline-flex items-center gap-2 px-2.5 py-1 rounded-lg bg-surface border border-border hover:border-border-strong text-foreground transition-colors cursor-pointer"
                                                     title="Cliquer pour copier la commande /travel"
@@ -1548,8 +1555,12 @@ export function SuccesBossGuide({
                                 <button
                                     type="button"
                                     onClick={() => {
-                                        navigator.clipboard.writeText(travelCmd);
-                                        toast.success(`Commande ${travelCmd} copiée !`);
+                                        void copyToClipboard(travelCmd)
+                                            .then((ok) => {
+                                                if (ok) toast.success(`Commande ${travelCmd} copiée !`);
+                                                else toast.error("Copie impossible : presse-papier indisponible.");
+                                            })
+                                            .catch(() => toast.error("Copie impossible : presse-papier indisponible."));
                                     }}
                                     className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-background border border-border hover:border-border-strong text-foreground transition-colors group"
                                     title="Cliquer pour copier la commande /travel"

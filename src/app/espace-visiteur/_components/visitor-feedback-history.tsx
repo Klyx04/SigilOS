@@ -1,6 +1,5 @@
-import { format } from "date-fns";
-import { fr } from "date-fns/locale";
 import { MessageSquare } from "lucide-react";
+import { formatParisDate } from "@/lib/date-format";
 import { VisitorFeedbackButton } from "@/components/feedback/visitor-feedback-button";
 import { TRACKER_STATUS_LABELS, type TrackerStatusValue } from "@/lib/feedback-ticket-mapping";
 import type { MyVisitorFeedbackItem } from "@/server/actions/feedback-actions";
@@ -45,7 +44,7 @@ export function VisitorFeedbackHistory({ items }: { items: MyVisitorFeedbackItem
                                     {TRACKER_STATUS_LABELS[item.status]}
                                 </span>
                                 <span className="text-caption text-muted-foreground">
-                                    {format(new Date(item.createdAt), "dd MMM yyyy", { locale: fr })}
+                                    {formatParisDate(item.createdAt, { day: "2-digit", month: "short", year: "numeric" })}
                                 </span>
                             </div>
                             <p className="whitespace-pre-wrap break-words text-sm text-foreground">{item.description}</p>

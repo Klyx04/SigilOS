@@ -36,6 +36,7 @@ export type SkullKingKeyboardAction =
     | { type: "confirm-bid" }
     | { type: "play-selected"; cardId: string }
     | { type: "toggle-tutorial" }
+    | { type: "toggle-scoreboard" }
     | { type: "open-help" }
     | { type: "close-modal" }
     | { type: "escape" };
@@ -151,6 +152,7 @@ export function resolveSkullKingKeyboardAction(
 
     if (key === "Escape") return { type: "escape" };
     if (key === "t" || key === "T") return { type: "toggle-tutorial" };
+    if (key === "s" || key === "S") return { type: "toggle-scoreboard" };
     if (key === "?" || (key === "/" && event.shiftKey)) return { type: "open-help" };
 
     if (context.spectator || context.absent) return null;

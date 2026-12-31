@@ -7,7 +7,7 @@
 
 import {
     getCard,
-    suitNameFr,
+    suitLabelFr,
     type CardDef,
     type CardId,
     type PiratePower,
@@ -51,9 +51,9 @@ const CREATURE_LABEL = "Créature marine";
 function familyLabelOf(card: CardDef): string {
     switch (card.family) {
         case "numbered":
-            if (card.isTrump) return "Atout — Pavillon du Chouque";
+            if (card.isTrump) return "Atout — Noir/atout (Pavillon du Chouque)";
             if (card.isExtension) return "Carte couleur — extension";
-            return "Carte couleur";
+            return `Carte couleur — ${suitLabelFr(card.suit)}`;
         case "pirate":
             return card.isExtension ? "Pirate — extension" : "Pirate";
         case "mermaid":
@@ -88,9 +88,9 @@ function familyLabelOf(card: CardDef): string {
 function valueLabelOf(card: CardDef): string {
     if (card.kind === "number" && card.suit !== null) {
         if (card.isZeroFourteen) {
-            return `${suitNameFr(card.suit)} · 0 ou 14`;
+            return `${suitLabelFr(card.suit)} · 0 ou 14`;
         }
-        return `${suitNameFr(card.suit)} · rang ${card.rank}${card.isTrump ? " · atout" : ""}`;
+        return `${suitLabelFr(card.suit)} · rang ${card.rank}${card.isTrump ? " · atout" : ""}`;
     }
     if (card.isWild15) return "Valeur 15 · joker";
     if (card.isCreature) return `Carte spéciale · ${CREATURE_LABEL}`;

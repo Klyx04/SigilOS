@@ -220,6 +220,8 @@ describe("Le Chouque — fiche de référence illustrée", () => {
                 match[1],
             ).toBe(true);
         }
+        expect(css).toContain("max-height: calc(100dvh - 2rem)");
+        expect(css).toContain("position: sticky");
         expect(css).toContain("/assets/games/skull-king/ui/texture-parchment.svg");
         expect(css).toContain("/assets/games/skull-king/ui/compass-rose.svg");
         expect(css).toContain("/assets/games/skull-king/ui/texture-sail.svg");
@@ -234,8 +236,8 @@ describe("Le Chouque — fiche de référence illustrée", () => {
         const original = Element.prototype.scrollIntoView;
         Element.prototype.scrollIntoView = scrollIntoView;
         try {
-            const container = mountReference();
-            const nav = container.querySelector(
+            mountReference();
+            const nav = document.querySelector(
                 'nav[aria-label="Sommaire de l\'aide et de la référence"]',
             );
             expect(nav).not.toBeNull();
@@ -254,7 +256,7 @@ describe("Le Chouque — fiche de référence illustrée", () => {
             expect(links[0]?.getAttribute("aria-current")).toBeNull();
             expect(scrollIntoView).toHaveBeenCalledTimes(1);
             expect(scrollIntoView.mock.instances[0]).toBe(
-                container.querySelector("section#skull-king-reference-scores"),
+                document.querySelector("section#skull-king-reference-scores"),
             );
         } finally {
             if (original) Element.prototype.scrollIntoView = original;

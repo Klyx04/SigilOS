@@ -230,10 +230,10 @@ describe("Le Roi des Crânes — page, socket et sécurité client", () => {
             "Déclarer Fuite",
             "Déclarer 0",
             "Déclarer 14",
-            // Les libellés des couleurs viennent désormais de la source unique suitNameFr.
-            'suitNameFr("G")',
-            'suitNameFr("Y")',
-            'suitNameFr("B")',
+            // Les libellés des couleurs viennent désormais de la source unique suitLabelFr.
+            'suitLabelFr("G")',
+            'suitLabelFr("Y")',
+            'suitLabelFr("B")',
             "Mode spectateur",
         ]) {
             expect(game, needle).toContain(needle);

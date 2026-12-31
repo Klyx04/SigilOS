@@ -10,7 +10,7 @@ import {
     type SkullKingLobbyPlayerMessage,
     type SkullKingTimerMessage,
 } from "@/lib/games/skull-king/protocol";
-import { suitNameFr } from "@/lib/games/skull-king/catalog";
+import { suitLabelFr } from "@/lib/games/skull-king/catalog";
 import {
     SKULL_KING_RESOLUTION_EFFECT_LABELS,
     phaseNominalLabel,
@@ -140,6 +140,8 @@ function SeatCard({
     const isAbsent = !player.isBot && Boolean(lobbyPlayer?.absent);
     const hasLeft = !player.isBot && Boolean(lobbyPlayer?.left);
     const isDisconnected = !player.isBot && lobbyPlayer?.connected === false && !isAbsent;
+    const botActive = isActive && (player.isBot || isAbsent || hasLeft);
+    const selfAbsent = isSelf && isAbsent && !hasLeft;
     const avatar = lobbyPlayer?.avatar || classAvatarUrl(player.seat);
     const tricksLabel = `${player.tricksWon} pli${player.tricksWon > 1 ? "s" : ""}`;
     const cardsLabel = `${player.handCount} carte${player.handCount > 1 ? "s" : ""}`;
@@ -152,6 +154,8 @@ function SeatCard({
             data-bot={player.isBot ? "true" : undefined}
             data-connected={lobbyPlayer?.connected === false ? "false" : "true"}
             data-absent={isAbsent ? "true" : undefined}
+            data-my-turn={isSelf && isActive ? "true" : undefined}
+            data-thinking={botActive ? "true" : undefined}
         >
             <div className="da-sk-seat-head">
                 <span className="da-sk-avatar">
@@ -225,6 +229,15 @@ function SeatCard({
             </div>
             <div className="da-sk-seat-flags">
                 {isActive ? <span className="da-sk-turn-tag">À jouer</span> : null}
+                {isActive && isSelf ? (
+                    <span className="da-sk-turn-self">À toi</span>
+                ) : null}
+                {botActive ? (
+                    <span className="da-sk-turn-think">réfléchit…</span>
+                ) : null}
+                {selfAbsent ? (
+                    <span className="da-sk-seat-absent-tag">Bot actif · Je reviens</span>
+                ) : null}
                 {isAbsent ? (
                     <span className="da-sk-stat" data-tone="warn">
                         {hasLeft ? "Parti · bot" : "Absent · bot"}
@@ -267,7 +280,7 @@ function TrickCard({
         : play.zeroFourteen !== undefined
           ? String(play.zeroFourteen)
           : play.wildSuit
-            ? `Couleur : ${suitNameFr(play.wildSuit)}`
+            ? `Couleur : ${suitLabelFr(play.wildSuit)}`
             : null;
     return (
         <div
@@ -541,7 +554,7 @@ export function SkullKingTable({
                     {demandedSuit ? (
                         <span className="da-sk-stat" data-tone="suit" data-suit={demandedSuit}>
                             <SuitIcon suit={demandedSuit} />
-                            {`Couleur demandée : ${suitNameFr(demandedSuit)}`}
+                            {`Couleur demandée : ${suitLabelFr(demandedSuit)}`}
                         </span>
                     ) : suitOpen ? (
                         <span className="da-sk-stat" data-tone="suit">

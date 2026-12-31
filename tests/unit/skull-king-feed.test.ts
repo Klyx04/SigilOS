@@ -334,7 +334,7 @@ describe("Le Roi des Crânes — fil de la partie pur", () => {
             cardId: "X_WILD15",
             wildSuit: "Y",
         });
-        expect(wild[0].text).toContain("couleur Pulpe de Nodkoko");
+        expect(wild[0].text).toContain("couleur Jaune (Pulpe de Nodkoko)");
         const volley = entriesFor({
             type: "CARD_PLAYED",
             seat: 0,

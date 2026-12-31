@@ -96,17 +96,21 @@ function click(element: Element) {
 }
 
 function buttonByLabel(container: ParentNode, label: string): HTMLButtonElement {
-    const button = Array.from(container.querySelectorAll("button")).find(
-        (item) => item.getAttribute("aria-label") === label,
-    );
+    const find = (scope: ParentNode) =>
+        Array.from(scope.querySelectorAll("button")).find(
+            (item) => item.getAttribute("aria-label") === label,
+        );
+    const button = find(container) ?? find(document);
     if (!button) throw new Error(`Bouton introuvable : ${label}`);
     return button;
 }
 
 function buttonByText(container: ParentNode, text: string): HTMLButtonElement {
-    const button = Array.from(container.querySelectorAll("button")).find(
-        (item) => item.textContent?.trim() === text,
-    );
+    const find = (scope: ParentNode) =>
+        Array.from(scope.querySelectorAll("button")).find(
+            (item) => item.textContent?.trim() === text,
+        );
+    const button = find(container) ?? find(document);
     if (!button) throw new Error(`Bouton introuvable : ${text}`);
     return button;
 }
@@ -357,8 +361,12 @@ describe("Le Roi des Crânes — composant Aide & référence", () => {
         const container = mount(
             React.createElement(SkullKingReference, { open: true, onClose }),
         );
-        const dialog = container.querySelector('[role="dialog"]');
+        const dialog = document.querySelector('[role="dialog"]');
         expect(dialog).not.toBeNull();
+        // Portail hors du conteneur d'origine, sous un hôte DA dans document.body.
+        expect(container.querySelector('[role="dialog"]')).toBeNull();
+        expect(dialog?.closest(".da-minijeux-dialog-portal")).not.toBeNull();
+        expect(dialog?.closest('[data-da="wakfu"]')).not.toBeNull();
         expect(document.activeElement).toBe(dialog);
 
         click(buttonByLabel(container, "Fermer l'aide et la référence"));
@@ -374,7 +382,7 @@ describe("Le Roi des Crânes — composant Aide & référence", () => {
         });
         expect(onClose).toHaveBeenCalledTimes(3);
 
-        const backdrop = container.querySelector(".da-minijeux-dialog-backdrop");
+        const backdrop = document.querySelector(".da-minijeux-dialog-backdrop");
         expect(backdrop).not.toBeNull();
         act(() => {
             dialog!.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true }));
@@ -390,7 +398,7 @@ describe("Le Roi des Crânes — composant Aide & référence", () => {
         const container = mount(
             React.createElement(SkullKingReference, { open: true, onClose: () => undefined }),
         );
-        const dialog = container.querySelector('[role="dialog"]') as HTMLElement;
+        const dialog = document.querySelector('[role="dialog"]') as HTMLElement;
         const closeBtn = buttonByLabel(container, "Fermer l'aide et la référence");
         closeBtn.focus();
         expect(document.activeElement).toBe(closeBtn);
@@ -460,26 +468,26 @@ describe("Le Roi des Crânes — bouton Règles dans la partie", () => {
         expect(buttonByText(container, "Comment jouer ?")).toBeTruthy();
         const rulesButton = buttonByText(container, "Règles");
         expect(rulesButton.getAttribute("aria-label")).toBe("Aide et référence du jeu");
-        expect(container.querySelector('[role="dialog"]')).toBeNull();
+        expect(document.querySelector('[role="dialog"]')).toBeNull();
 
         click(rulesButton);
-        const dialog = container.querySelector('[role="dialog"]');
+        const dialog = document.querySelector('[role="dialog"]');
         expect(dialog).not.toBeNull();
         expect(dialog?.querySelector("h2")?.textContent).toBe(SKULL_KING_REFERENCE.title);
         expect(dialog?.textContent).toContain("Barèmes de score et bonus");
         expect(dialog?.textContent).toContain("Chronos et réserve");
 
         click(buttonByLabel(container, "Fermer l'aide et la référence"));
-        expect(container.querySelector('[role="dialog"]')).toBeNull();
+        expect(document.querySelector('[role="dialog"]')).toBeNull();
 
         click(buttonByText(container, "Règles"));
-        expect(container.querySelector('[role="dialog"]')).not.toBeNull();
+        expect(document.querySelector('[role="dialog"]')).not.toBeNull();
         act(() => {
             document.dispatchEvent(
                 new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }),
             );
         });
-        expect(container.querySelector('[role="dialog"]')).toBeNull();
+        expect(document.querySelector('[role="dialog"]')).toBeNull();
         expect(buttonByText(container, "Comment jouer ?")).toBeTruthy();
     });
 });

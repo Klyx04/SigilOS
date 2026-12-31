@@ -68,8 +68,11 @@ import {
     type SkullKingFeedEntry,
 } from "@/lib/games/skull-king/feed";
 import {
+    mergeSkullKingChatMessages,
+    normalizeSkullKingChatText,
     type BotLevel,
     type SkullKingActiveRoomMessage,
+    type SkullKingChatMessage,
     type SkullKingErrorPayload,
     type SkullKingEventPayload,
     type SkullKingLobbyPlayerMessage,
@@ -116,6 +119,7 @@ import {
 } from "./SkullKingScoreboard";
 import { SkullKingLiveAssist, nextTimerMilestone } from "./SkullKingLiveAssist";
 import { SkullKingFeed } from "./SkullKingFeed";
+import { parseChatHistoryPayload, parseChatMessagePayload } from "./SkullKingChat";
 import { useSkullKingSound } from "./useSkullKingSound";
 
 function seatPlayerName(view: PlayerView, seat: number): string {
@@ -356,6 +360,7 @@ export default function SkullKingGame({
     const [lastEvent, setLastEvent] = useState<GameEvent | null>(null);
     const [feedEntries, setFeedEntries] = useState<SkullKingFeedEntry[]>([]);
     const [feedSheetOpen, setFeedSheetOpen] = useState(false);
+    const [chatMessages, setChatMessages] = useState<SkullKingChatMessage[]>([]);
     const [privateNotice, setPrivateNotice] = useState<string | null>(null);
     const [draftConfig, setDraftConfig] = useState<SkullKingConfig>({
         ...DEFAULT_SKULL_KING_CONFIG,
@@ -432,6 +437,10 @@ export default function SkullKingGame({
         setFeedSheetOpen(false);
     }, []);
 
+    const resetChat = useCallback(() => {
+        setChatMessages([]);
+    }, []);
+
     useEffect(() => {
         setWebgl2Available(probeWebgl2());
     }, []);
@@ -499,6 +508,10 @@ export default function SkullKingGame({
         });
         s.on("skullking:state", (payload: SkullKingStateMessage) => {
             initialJoinRef.current = null;
+            const previousRoomId = stateRef.current?.roomId ?? null;
+            if (previousRoomId !== null && previousRoomId !== payload.roomId) {
+                resetChat();
+            }
             const context = feedContextForState(payload);
             const now = Date.now();
             const previousView = previousViewRef.current;
@@ -548,6 +561,15 @@ export default function SkullKingGame({
             if (payload.event.type === "CARD_PLAYED") playSound("land");
             else if (payload.event.type === "BIDS_REVEALED") playSound("flip");
         });
+        s.on("skullking:chat-message", (payload: unknown) => {
+            const message = parseChatMessagePayload(payload);
+            if (!message) return;
+            setChatMessages((previous) => mergeSkullKingChatMessages(previous, [message]));
+        });
+        s.on("skullking:chat-history", (payload: unknown) => {
+            const history = parseChatHistoryPayload(payload);
+            setChatMessages((previous) => mergeSkullKingChatMessages(previous, history));
+        });
         s.on("skullking:private", (payload: SkullKingPrivatePayload) => {
             if (payload?.kind === "peek") {
                 setPrivateNotice(
@@ -584,6 +606,7 @@ export default function SkullKingGame({
                 assistKeyRef.current = null;
                 timerAnnounceRef.current = { key: "", announced: new Set() };
                 resetFeed();
+                resetChat();
                 setActiveRoom(null);
                 syncRoomUrl(null);
                 setError(
@@ -601,7 +624,7 @@ export default function SkullKingGame({
             s.removeAllListeners();
             s.disconnect();
         };
-    }, [applyFeedBatch, guildId, playSound, resetFeed]);
+    }, [applyFeedBatch, guildId, playSound, resetChat, resetFeed]);
 
     useEffect(() => {
         return () => {
@@ -1012,6 +1035,7 @@ export default function SkullKingGame({
         assistKeyRef.current = null;
         timerAnnounceRef.current = { key: "", announced: new Set() };
         resetFeed();
+        resetChat();
         setError(null);
         setPending(false);
         setDealing(false);
@@ -1022,7 +1046,19 @@ export default function SkullKingGame({
         setDragY(0);
         syncRoomUrl(null);
         socket?.emit("skullking:room:list", {});
-    }, [resetFeed, socket]);
+    }, [resetChat, resetFeed, socket]);
+
+    const handleSendChat = useCallback(
+        (text: string): boolean => {
+            const current = stateRef.current;
+            if (!socket || !current) return false;
+            const normalized = normalizeSkullKingChatText(text);
+            if (!normalized) return false;
+            socket.emit("skullking:chat", { roomId: current.roomId, text: normalized });
+            return true;
+        },
+        [socket],
+    );
 
     const isGameInProgress = shouldConfirmLeave(state?.status, view?.phase);
     const requestLeave = useCallback(() => {
@@ -1506,6 +1542,13 @@ export default function SkullKingGame({
     }, []);
 
     const statusText = statusLine(view, isSpectator);
+    const feedChat = {
+        messages: chatMessages,
+        onSend: handleSendChat,
+        disabled: !socket,
+        isSpectator,
+        viewerId: userId,
+    };
 
     return (
         <MiniGameShell
@@ -2277,11 +2320,12 @@ export default function SkullKingGame({
                                 id="da-sk-feed-sheet"
                                 variant="sheet"
                                 entries={feedEntries}
+                                chat={feedChat}
                                 onClose={() => setFeedSheetOpen(false)}
                             />
                         ) : null}
                     </div>
-                    <SkullKingFeed variant="sidebar" entries={feedEntries} />
+                    <SkullKingFeed variant="sidebar" entries={feedEntries} chat={feedChat} />
                     </div>
                 ) : (
                     <p className="da-sk-muted">Chargement de la table...</p>

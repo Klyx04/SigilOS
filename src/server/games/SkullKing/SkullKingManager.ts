@@ -21,6 +21,7 @@ import {
 } from "./SkullKingRoom";
 import { SkullKingError } from "@/lib/games/skull-king";
 import {
+    SKULL_KING_CHAT_MAX_LENGTH,
     SKULL_KING_ERROR_MESSAGES,
     type SkullKingActiveRoomMessage,
     type SkullKingErrorPayload,
@@ -239,6 +240,18 @@ export const SkullKingVoteSchema = z
     })
     .strict();
 
+export const SkullKingChatSchema = z
+    .object({
+        roomId: RoomIdSchema.optional(),
+        text: z
+            .string()
+            .trim()
+            .min(1)
+            .max(SKULL_KING_CHAT_MAX_LENGTH)
+            .regex(/^[^\u0000-\u0009\u000B-\u001F\u007F-\u009F]+$/u),
+    })
+    .strict();
+
 export class SkullKingManager {
     private rooms = new Map<string, SkullKingRoom>();
     private socketToRoom = new Map<string, string>();
@@ -310,6 +323,9 @@ export class SkullKingManager {
         });
         socket.on("skullking:continue-round", (data) => {
             void this.handleContinueRound(socket, data);
+        });
+        socket.on("skullking:chat", (data) => {
+            void this.handleChat(socket, data);
         });
         socket.on("skullking:sync:request", (data) => {
             void this.handleSync(socket, data);
@@ -854,6 +870,29 @@ export class SkullKingManager {
         if (!room) return;
         try {
             room.handleContinueRound(identity.userId, parsed.data);
+        } catch (error) {
+            this.handleActionError(socket, error);
+        }
+    }
+
+    private async handleChat(socket: Socket, data: unknown) {
+        const parsed = SkullKingChatSchema.safeParse(data ?? {});
+        if (!parsed.success) {
+            this.emitInvalidPayload(socket);
+            return;
+        }
+        // Chat libre : autorisé aux joueurs comme aux spectateurs attachés au salon,
+        // jamais inter-guild ni hors salon (vérifié par getRoomFor + room.postChat).
+        const identity = await this.guard(socket, "chat", 20, 10_000, false);
+        if (!identity) return;
+        const room = this.getRoomFor(socket, identity, false);
+        if (!room) return;
+        if (parsed.data.roomId !== undefined && parsed.data.roomId !== room.id) {
+            this.emitError(socket, "NOT_IN_ROOM", "Vous n'êtes pas dans ce salon.");
+            return;
+        }
+        try {
+            room.postChat(socket.id, parsed.data.text);
         } catch (error) {
             this.handleActionError(socket, error);
         }

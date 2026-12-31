@@ -1727,6 +1727,7 @@ export default function SkullKingGame({
                         onCreate={handleCreate}
                         onJoin={handleJoin}
                         onList={handleList}
+                        viewerId={userId}
                     />
                 ) : isLobby ? (
                     <SkullKingLobbyRoom

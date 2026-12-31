@@ -11,6 +11,8 @@ import {
     HelpCircle,
     Loader2,
     LogOut,
+    Maximize2,
+    Minimize2,
     RotateCcw,
     Users,
     Volume2,
@@ -37,9 +39,12 @@ import {
 import {
     dealAnimationMs,
     dealStaggerMs,
+    formatTimerTotal,
     isPlayCardDrag,
+    phaseNominalLabel,
     resolutionEffectKind,
     timerRemainingMs,
+    timerRingFraction,
 } from "@/lib/games/skull-king/ui";
 import type { PlayerView } from "@/lib/games/skull-king/view";
 import {
@@ -87,13 +92,6 @@ function seatPlayerName(view: PlayerView, seat: number): string {
     if (view.ghost && view.ghost.seat === seat) return "Le Fantôme de Barbe-Grise";
     return view.players.find((player) => player.seat === seat)?.name ?? `Siège ${seat + 1}`;
 }
-
-const TIMER_KIND_LABELS: Record<SkullKingTimerMessage["kind"], string> = {
-    bid: "Mise",
-    card: "Carte",
-    ability: "Pouvoir / choix",
-    score: "Scores",
-};
 
 /** Synchronise `?room=SK-...` dans l'URL (F5 réutilise `initialRoomId`) et nettoie en sortie. */
 function syncRoomUrl(roomId: string | null, spectate = false): void {
@@ -154,20 +152,27 @@ function ActionTimer({
             }
         };
     }, [timer.deadlineAt, timer.kind, timer.seat]);
-    const remainingMs = Math.max(
-        0,
-        now === null
-            ? timer.deadlineAt - serverTime
-            : timer.deadlineAt - (now + serverOffset),
+    const remainingMs = timerRemainingMs(
+        timer.deadlineAt,
+        serverTime,
+        serverOffset,
+        now,
     );
     const seconds = Math.ceil(remainingMs / 1000);
-    const kindLabel = TIMER_KIND_LABELS[timer.kind];
+    const phaseText = phaseNominalLabel(view.phase);
     const seatName = timer.seat !== null ? seatPlayerName(view, timer.seat) : null;
     const reserveSeconds =
         timer.kind === "card" && timer.reserveMs !== undefined
             ? Math.ceil(timer.reserveMs / 1000)
             : null;
-    const label = `${kindLabel}${seatName ? ` — ${seatName}` : ""} : ${seconds} seconde${seconds > 1 ? "s" : ""} restante${seconds > 1 ? "s" : ""}`;
+    const ringFraction = timerRingFraction(remainingMs, timer.durationMs);
+    const totalSeconds =
+        timer.durationMs !== undefined &&
+        Number.isFinite(timer.durationMs) &&
+        timer.durationMs > 0
+            ? Math.ceil(timer.durationMs / 1000)
+            : null;
+    const label = `${phaseText}${seatName ? ` — ${seatName}` : ""} : ${seconds} seconde${seconds > 1 ? "s" : ""} restante${seconds > 1 ? "s" : ""}`;
     return (
         <span
             className="da-sk-timer"
@@ -176,12 +181,25 @@ function ActionTimer({
             data-kind={timer.kind}
             data-urgent={remainingMs <= 5000 ? "true" : undefined}
         >
-            <Clock size={13} aria-hidden="true" />
+            <Clock size={15} aria-hidden="true" />
             <span className="da-sk-timer-kind">
-                {kindLabel}
+                {phaseText}
                 {seatName ? ` · ${seatName}` : ""}
             </span>
-            <strong className="da-sk-timer-value">{seconds}s</strong>
+            <span className="da-sk-timer-clock">
+                {ringFraction !== null ? (
+                    <span className="da-sk-timer-gauge" aria-hidden="true">
+                        <span
+                            className="da-sk-timer-gauge-fill"
+                            style={{ width: `${Math.round(ringFraction * 100)}%` }}
+                        />
+                    </span>
+                ) : null}
+                <strong className="da-sk-timer-value">{seconds}s</strong>
+                {totalSeconds !== null ? (
+                    <span className="da-sk-timer-total">sur {formatTimerTotal(totalSeconds)}</span>
+                ) : null}
+            </span>
             {reserveSeconds !== null ? (
                 <span className="da-sk-timer-reserve">réserve {reserveSeconds}s</span>
             ) : null}
@@ -301,6 +319,8 @@ export default function SkullKingGame({
     const [dealing, setDealing] = useState(false);
     const [dragCardId, setDragCardId] = useState<string | null>(null);
     const [dragY, setDragY] = useState(0);
+    const [fullscreenSupported, setFullscreenSupported] = useState(false);
+    const [isFullscreen, setIsFullscreen] = useState(false);
     const stateRef = useRef<SkullKingStateMessage | null>(null);
     const actionSeqRef = useRef(0);
     const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -325,6 +345,17 @@ export default function SkullKingGame({
     useEffect(() => {
         stateRef.current = state;
     }, [state]);
+
+    useEffect(() => {
+        if (typeof document === "undefined") return;
+        const syncFullscreen = () => {
+            setFullscreenSupported(Boolean(document.fullscreenEnabled));
+            setIsFullscreen(Boolean(document.fullscreenElement));
+        };
+        syncFullscreen();
+        document.addEventListener("fullscreenchange", syncFullscreen);
+        return () => document.removeEventListener("fullscreenchange", syncFullscreen);
+    }, []);
 
     const tutorial = useMiniGameTutorial({
         gameId: "skullking",
@@ -470,6 +501,9 @@ export default function SkullKingGame({
     const mySeat = view?.self?.seat ?? null;
     const selfLobbyPlayer = lobby?.players.find((player) => player.id === lobby?.you?.playerId) ?? null;
     const selfAbsent = Boolean(view && !isSpectator && selfLobbyPlayer?.absent && !selfLobbyPlayer.left);
+    const shellMode: "game" | "lobby" | "browser" =
+        state && view && !isLobby ? "game" : isLobby ? "lobby" : "browser";
+    const isGameMode = shellMode === "game";
 
     useEffect(() => {
         if (state?.roomId) syncRoomUrl(state.roomId, isSpectator);
@@ -1013,6 +1047,25 @@ export default function SkullKingGame({
         setDraftConfig((previous) => ({ ...previous, ...partial }));
     }, []);
 
+    const toggleFullscreen = useCallback(() => {
+        if (typeof document === "undefined") return;
+        const target = document.getElementById("skull-king-page");
+        const run = async () => {
+            if (document.fullscreenElement) {
+                if (typeof document.exitFullscreen === "function") {
+                    await document.exitFullscreen();
+                }
+                return;
+            }
+            if (target && typeof target.requestFullscreen === "function") {
+                await target.requestFullscreen();
+            }
+        };
+        void run().catch(() => {
+            // Plein écran refusé ou indisponible : fullscreenchange resynchronise l'état.
+        });
+    }, []);
+
     const statusText = statusLine(view, isSpectator);
 
     return (
@@ -1020,6 +1073,7 @@ export default function SkullKingGame({
             block="emeraude"
             quality={reducedMotion ? "low" : "high"}
             data-reduced={reducedMotion ? "true" : "false"}
+            data-mode={shellMode}
             className="da-sk-root flex min-h-0 flex-1 flex-col overflow-hidden"
         >
             <MiniGameHeader
@@ -1027,8 +1081,25 @@ export default function SkullKingGame({
                 kicker="L'Arène des Sigils · Skull King × SigilOS"
                 title="Le Roi des Crânes"
                 subtitle="Le jeu de plis à contrat exact de la guilde : mise juste, lecture de la table et coups de théâtre."
+                compact={isGameMode}
                 actions={
                     <>
+                        {fullscreenSupported ? (
+                            <MiniGameButton
+                                variant="ghost"
+                                size="sm"
+                                onClick={toggleFullscreen}
+                                aria-pressed={isFullscreen}
+                                aria-label={isFullscreen ? "Quitter le plein écran" : "Plein écran"}
+                            >
+                                {isFullscreen ? (
+                                    <Minimize2 size={15} aria-hidden="true" />
+                                ) : (
+                                    <Maximize2 size={15} aria-hidden="true" />
+                                )}
+                                {isFullscreen ? "Quitter le plein écran" : "Plein écran"}
+                            </MiniGameButton>
+                        ) : null}
                         <MiniGameButton
                             variant="ghost"
                             size="sm"
@@ -1078,45 +1149,54 @@ export default function SkullKingGame({
 
             {state && view ? (
                 <div className="da-sk-hud">
-                    <MiniGameChip tone="acc">
-                        Manche {view.round}/{view.totalRounds}
-                    </MiniGameChip>
-                    <MiniGameChip>{phaseLabel(view.phase)}</MiniGameChip>
-                    <MiniGameChip>
-                        {view.cardsDealt} carte{view.cardsDealt > 1 ? "s" : ""} en main
-                    </MiniGameChip>
-                    <MiniGameChip>
-                        <Users size={13} aria-hidden="true" />
-                        {lobby?.players.length ?? view.players.length}/
-                        {lobby?.maxPlayers ?? 8}
-                    </MiniGameChip>
-                    {lobby && lobby.spectators > 0 ? (
-                        <MiniGameChip>Spectateur{lobby.spectators > 1 ? "s" : ""} {lobby.spectators}</MiniGameChip>
-                    ) : null}
-                    {isSpectator ? <MiniGameChip tone="amber">Mode spectateur</MiniGameChip> : null}
-                    {state.timer ? (
-                        <ActionTimer
-                            timer={state.timer}
-                            serverTime={state.serverTime}
-                            serverOffset={serverOffset}
-                            view={view}
-                        />
-                    ) : null}
-                    <MiniGameButton
-                        variant="ghost"
-                        size="sm"
-                        className="da-sk-hud-code"
-                        onClick={handleCopyCode}
-                        aria-label={`Copier le code du salon ${state.roomId}`}
-                    >
-                        {copied ? (
-                            <Check size={13} aria-hidden="true" />
-                        ) : (
-                            <Copy size={13} aria-hidden="true" />
-                        )}
-                        <span>{state.roomId}</span>
-                    </MiniGameButton>
-                    <span className="da-sk-hud-config">{configSummary(view.config)}</span>
+                    <div className="da-sk-hud-meta">
+                        <MiniGameChip tone="acc">
+                            Manche {view.round}/{view.totalRounds}
+                        </MiniGameChip>
+                        <MiniGameChip>{phaseLabel(view.phase)}</MiniGameChip>
+                        <MiniGameChip>
+                            {view.cardsDealt} carte{view.cardsDealt > 1 ? "s" : ""} en main
+                        </MiniGameChip>
+                        <MiniGameChip>
+                            <Users size={13} aria-hidden="true" />
+                            {lobby?.players.length ?? view.players.length}/
+                            {lobby?.maxPlayers ?? 8}
+                        </MiniGameChip>
+                        {lobby && lobby.spectators > 0 ? (
+                            <MiniGameChip>
+                                Spectateur{lobby.spectators > 1 ? "s" : ""} {lobby.spectators}
+                            </MiniGameChip>
+                        ) : null}
+                        {isSpectator ? <MiniGameChip tone="amber">Mode spectateur</MiniGameChip> : null}
+                    </div>
+                    <div className="da-sk-hud-actions">
+                        {state.timer ? (
+                            <ActionTimer
+                                timer={state.timer}
+                                serverTime={state.serverTime}
+                                serverOffset={serverOffset}
+                                view={view}
+                            />
+                        ) : null}
+                        <div className="da-sk-hud-room">
+                            <span className="da-sk-hud-room-label">Salon</span>
+                            <MiniGameButton
+                                variant="ghost"
+                                size="sm"
+                                className="da-sk-hud-code"
+                                onClick={handleCopyCode}
+                                aria-label={`Copier le code du salon ${state.roomId}`}
+                            >
+                                {copied ? (
+                                    <Check size={13} aria-hidden="true" />
+                                ) : (
+                                    <Copy size={13} aria-hidden="true" />
+                                )}
+                                <span>{state.roomId}</span>
+                            </MiniGameButton>
+                        </div>
+                        <span className="da-sk-hud-config">{configSummary(view.config)}</span>
+                    </div>
                 </div>
             ) : null}
 
@@ -1182,7 +1262,7 @@ export default function SkullKingGame({
                         onLeave={handleLeave}
                     />
                 ) : view ? (
-                    <>
+                    <div className="da-sk-playfield">
                         {isSpectator ? (
                             <p className="da-sk-note" role="status">
                                 Tu observes cette table en spectateur : les mains restent cachées et
@@ -1390,8 +1470,9 @@ export default function SkullKingGame({
                         ) : null}
 
                         {showHand && view.self ? (
-                            <MiniGamePanel className="da-sk-hand-panel">
-                                <div className="da-sk-hand-head">
+                            <div className="da-sk-hand-dock">
+                                <MiniGamePanel className="da-sk-hand-panel">
+                                    <div className="da-sk-hand-head">
                                     <div className="da-sk-section-head">
                                         <div>
                                             <p className="da-sk-kicker">Ta main</p>
@@ -1646,9 +1727,10 @@ export default function SkullKingGame({
                                         </div>
                                     </div>
                                 ) : null}
-                            </MiniGamePanel>
+                                </MiniGamePanel>
+                            </div>
                         ) : null}
-                    </>
+                    </div>
                 ) : (
                     <p className="da-sk-muted">Chargement de la table...</p>
                 )}

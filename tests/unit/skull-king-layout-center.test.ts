@@ -139,9 +139,9 @@ describe("Skull King — centre du pli compact et sièges", () => {
         );
         expect(html).toContain('data-phase="TRICK_PLAY"');
         expect(html).toContain("Aucune carte posée sur ce pli.");
-        expect(html).not.toContain("da-sk-trick-outcome");
-        expect(html).toContain("Entame : Wylan");
-        expect(html).not.toContain("Wylan entame le pli");
+        expect(html).toContain("Wylan entame le pli");
+        expect(html).not.toContain("Entame : Wylan");
+        expect(html).not.toContain("X_SKULL_KING");
         expect(html).toContain("Bot · Amiral");
     });
 

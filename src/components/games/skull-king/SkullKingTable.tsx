@@ -531,7 +531,7 @@ export function SkullKingTable({
                     </div>
                 )}
 
-                {trickOutcome && (plays.length > 0 || !activeTrick) ? (
+                {trickOutcome ? (
                     <p className="da-sk-trick-outcome" data-winner={winnerSeat !== null ? "true" : undefined}>
                         {trickOutcome}
                     </p>
@@ -552,7 +552,7 @@ export function SkullKingTable({
                             <Lock size={11} aria-hidden="true" />
                             Aucune couleur à suivre
                         </span>
-                    ) : leaderSeat !== null ? (
+                    ) : leaderSeat !== null && !activeTrick ? (
                         <span className="da-sk-stat" data-tone="suit">
                             Entame : {seatName(view, leaderSeat)}
                         </span>

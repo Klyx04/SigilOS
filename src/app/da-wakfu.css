@@ -22877,7 +22877,7 @@ body:has([data-pwa-install]) .support-orb {
 }
 
 [data-da="wakfu"] .da-sk-hand-dock[data-my-turn="true"] .da-sk-hand-card[data-playable="false"] .da-sk-card-img {
-  filter: grayscale(0.45);
+  opacity: 0.72;
 }
 
 [data-da="wakfu"] .da-sk-status-row {

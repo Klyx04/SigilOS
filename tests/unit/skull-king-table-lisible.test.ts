@@ -180,11 +180,25 @@ function expectRootHooks(html: string, classes: string[], dataSheet?: string): v
     }
 }
 
+function textOutsideTags(markup: string): string {
+    let text = "";
+    let inTag = false;
+    for (const char of markup) {
+        if (char === "<") {
+            inTag = true;
+        } else if (char === ">") {
+            inTag = false;
+        } else if (!inTag) {
+            text += char;
+        }
+    }
+    return text;
+}
+
 function buttons(html: string): Array<{ attrs: string; text: string }> {
     return [...html.matchAll(/<button\b([^>]*)>([\s\S]*?)<\/button>/g)].map((match) => ({
         attrs: match[1],
-        text: match[2]
-            .replace(/<[^>]*>/g, "")
+        text: textOutsideTags(match[2])
             .replace(/&#x27;|&apos;/g, "'")
             .replace(/&amp;/g, "&")
             .trim(),

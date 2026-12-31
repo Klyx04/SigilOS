@@ -416,7 +416,7 @@ export function SkullKingTable({
     }
 
     return (
-        <div className="da-sk-stage" data-round={view.round}>
+        <div className="da-sk-stage da-sk-stage-fit" data-round={view.round}>
             <picture className="da-sk-board-bg">
                 <source media="(max-width: 767px)" srcSet={SKULL_KING_BOARD_MOBILE} />
                 <img

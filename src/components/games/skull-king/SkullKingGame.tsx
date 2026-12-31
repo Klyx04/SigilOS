@@ -14,6 +14,7 @@ import {
     Maximize2,
     Minimize2,
     RotateCcw,
+    ScrollText,
     Users,
     Volume2,
     VolumeX,
@@ -49,10 +50,21 @@ import {
 } from "@/lib/games/skull-king/ui";
 import type { PlayerView } from "@/lib/games/skull-king/view";
 import {
+    feedContextFromView,
+    feedEntriesForEvent,
+    lobbyFeedEntries,
+    mergeFeedEntries,
+    viewFeedEntries,
+    type SkullKingFeedBatch,
+    type SkullKingFeedContext,
+    type SkullKingFeedEntry,
+} from "@/lib/games/skull-king/feed";
+import {
     type BotLevel,
     type SkullKingActiveRoomMessage,
     type SkullKingErrorPayload,
     type SkullKingEventPayload,
+    type SkullKingLobbyPlayerMessage,
     type SkullKingPreset,
     type SkullKingPresetId,
     type SkullKingPrivatePayload,
@@ -87,11 +99,20 @@ import {
 } from "./SkullKingLobby";
 import { SkullKingAbilityPrompt, type SkullKingAbilityIntent } from "./SkullKingAbilityPrompt";
 import { SkullKingGameEnd, SkullKingRoundScore } from "./SkullKingScore";
+import { SkullKingFeed } from "./SkullKingFeed";
 import { useSkullKingSound } from "./useSkullKingSound";
 
 function seatPlayerName(view: PlayerView, seat: number): string {
     if (view.ghost && view.ghost.seat === seat) return "Le Fantôme de Barbe-Grise";
     return view.players.find((player) => player.seat === seat)?.name ?? `Siège ${seat + 1}`;
+}
+
+function feedContextForState(state: SkullKingStateMessage | null): SkullKingFeedContext {
+    if (!state) return {};
+    if (state.view) return feedContextFromView(state.view);
+    return {
+        players: state.lobby.players.map((player, seat) => ({ seat, name: player.name })),
+    };
 }
 
 /** Synchronise `?room=SK-...` dans l'URL (F5 réutilise `initialRoomId`) et nettoie en sortie. */
@@ -312,6 +333,8 @@ export default function SkullKingGame({
     const [serverOffset, setServerOffset] = useState(0);
     const [liveMessage, setLiveMessage] = useState("");
     const [lastEvent, setLastEvent] = useState<GameEvent | null>(null);
+    const [feedEntries, setFeedEntries] = useState<SkullKingFeedEntry[]>([]);
+    const [feedSheetOpen, setFeedSheetOpen] = useState(false);
     const [privateNotice, setPrivateNotice] = useState<string | null>(null);
     const [draftConfig, setDraftConfig] = useState<SkullKingConfig>({
         ...DEFAULT_SKULL_KING_CONFIG,
@@ -324,6 +347,9 @@ export default function SkullKingGame({
     const [fullscreenSupported, setFullscreenSupported] = useState(false);
     const [isFullscreen, setIsFullscreen] = useState(false);
     const stateRef = useRef<SkullKingStateMessage | null>(null);
+    const feedSeqRef = useRef(0);
+    const previousViewRef = useRef<PlayerView | null>(null);
+    const previousLobbyPlayersRef = useRef<SkullKingLobbyPlayerMessage[] | null>(null);
     const actionSeqRef = useRef(0);
     const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const dealKeyRef = useRef<string | null>(null);
@@ -347,6 +373,20 @@ export default function SkullKingGame({
     useEffect(() => {
         stateRef.current = state;
     }, [state]);
+
+    const applyFeedBatch = useCallback((batch: SkullKingFeedBatch) => {
+        feedSeqRef.current = batch.nextSeq;
+        if (batch.entries.length === 0) return;
+        setFeedEntries((previous) => mergeFeedEntries(previous, batch.entries));
+    }, []);
+
+    const resetFeed = useCallback(() => {
+        feedSeqRef.current = 0;
+        previousViewRef.current = null;
+        previousLobbyPlayersRef.current = null;
+        setFeedEntries([]);
+        setFeedSheetOpen(false);
+    }, []);
 
     useEffect(() => {
         if (typeof document === "undefined") return;
@@ -405,6 +445,28 @@ export default function SkullKingGame({
         });
         s.on("skullking:state", (payload: SkullKingStateMessage) => {
             initialJoinRef.current = null;
+            const context = feedContextForState(payload);
+            const now = Date.now();
+            const previousView = previousViewRef.current;
+            if (payload.view) {
+                const reference =
+                    previousView === null && feedSeqRef.current > 0 ? payload.view : previousView;
+                applyFeedBatch(
+                    viewFeedEntries(payload.view, reference, context, feedSeqRef.current, now),
+                );
+                previousViewRef.current = payload.view;
+            } else {
+                previousViewRef.current = null;
+            }
+            applyFeedBatch(
+                lobbyFeedEntries(
+                    payload.lobby.players,
+                    previousLobbyPlayersRef.current,
+                    feedSeqRef.current,
+                    now,
+                ),
+            );
+            previousLobbyPlayersRef.current = payload.lobby.players;
             setState(payload);
             setActiveRoom(null);
             setServerOffset(payload.serverTime - Date.now());
@@ -420,6 +482,14 @@ export default function SkullKingGame({
         });
         s.on("skullking:event", (payload: SkullKingEventPayload) => {
             if (!payload?.event) return;
+            applyFeedBatch(
+                feedEntriesForEvent(
+                    payload.event,
+                    feedContextForState(stateRef.current),
+                    feedSeqRef.current,
+                    Date.now(),
+                ),
+            );
             setLastEvent(payload.event);
             if (payload.event.type === "CARD_PLAYED") playSound("card");
             else if (payload.event.type === "BIDS_REVEALED") playSound("flip");
@@ -454,6 +524,7 @@ export default function SkullKingGame({
                 setPrivateNotice(null);
                 setLastEvent(null);
                 setLiveMessage("");
+                resetFeed();
                 setActiveRoom(null);
                 syncRoomUrl(null);
                 setError(
@@ -471,7 +542,7 @@ export default function SkullKingGame({
             s.removeAllListeners();
             s.disconnect();
         };
-    }, [guildId, playSound]);
+    }, [applyFeedBatch, guildId, playSound, resetFeed]);
 
     useEffect(() => {
         return () => {
@@ -754,6 +825,7 @@ export default function SkullKingGame({
         setPrivateNotice(null);
         setLastEvent(null);
         setLiveMessage("");
+        resetFeed();
         setError(null);
         setPending(false);
         setDealing(false);
@@ -764,7 +836,7 @@ export default function SkullKingGame({
         setDragY(0);
         syncRoomUrl(null);
         socket?.emit("skullking:room:list", {});
-    }, [socket]);
+    }, [resetFeed, socket]);
 
     const isGameInProgress = shouldConfirmLeave(state?.status, view?.phase);
     const requestLeave = useCallback(() => {
@@ -1187,6 +1259,17 @@ export default function SkullKingGame({
                                 view={view}
                             />
                         ) : null}
+                        <MiniGameButton
+                            variant="ghost"
+                            size="sm"
+                            className="da-sk-feed-toggle"
+                            aria-expanded={feedSheetOpen}
+                            aria-controls={feedSheetOpen ? "da-sk-feed-sheet" : undefined}
+                            onClick={() => setFeedSheetOpen((open) => !open)}
+                        >
+                            <ScrollText size={15} aria-hidden="true" />
+                            Fil de la partie ({feedEntries.length})
+                        </MiniGameButton>
                         <div className="da-sk-hud-room">
                             <span className="da-sk-hud-room-label">Salon</span>
                             <MiniGameButton
@@ -1271,6 +1354,7 @@ export default function SkullKingGame({
                         onLeave={handleLeave}
                     />
                 ) : view ? (
+                    <div className="da-sk-game-layout">
                     <div className="da-sk-playfield">
                         {isSpectator ? (
                             <p className="da-sk-note" role="status">
@@ -1755,6 +1839,16 @@ export default function SkullKingGame({
                                 />
                             </div>
                         ) : null}
+                        {feedSheetOpen ? (
+                            <SkullKingFeed
+                                id="da-sk-feed-sheet"
+                                variant="sheet"
+                                entries={feedEntries}
+                                onClose={() => setFeedSheetOpen(false)}
+                            />
+                        ) : null}
+                    </div>
+                    <SkullKingFeed variant="sidebar" entries={feedEntries} />
                     </div>
                 ) : (
                     <p className="da-sk-muted">Chargement de la table...</p>

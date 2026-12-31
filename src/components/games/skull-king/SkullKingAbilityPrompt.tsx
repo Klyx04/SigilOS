@@ -18,12 +18,12 @@ export type SkullKingAbilityIntent =
     | { kind: "walk-plank-target"; cardId: CardId };
 
 const POWER_LABELS: Record<PiratePower, string> = {
-    rosie: "La Marmitaine — désigner l'entameur du prochain pli",
-    bendt: "Le Contrebandier — piocher 2 cartes puis en défausser 2",
-    rascal: "Le Parieur — parier 0, 10 ou 20 points",
-    juanita: "L'Oracle — regarder la pioche non distribuée",
-    harry: "Le Colosse — ajuster sa mise de +/- 1",
-    mary: "La Tisseuse — forcer une carte dans la main d'un joueur",
+    rosie: "Jack Martel — désigner l'entameur du prochain pli",
+    bendt: "Pilpoil — piocher 2 cartes puis en défausser 2",
+    rascal: "Gros Bob — parier 0, 10 ou 20 points",
+    juanita: "Nomoon — regarder la pioche non distribuée",
+    harry: "L'Égorgeur — ajuster sa mise de +/- 1",
+    mary: "Mamie Voudou — forcer une carte dans la main d'un joueur",
 };
 
 function playerName(view: PlayerView, seat: number): string {
@@ -80,10 +80,10 @@ export function SkullKingAbilityPrompt({
         return (
             <MiniGamePanel strong className="da-sk-ability da-sk-sheet" data-sheet="ability">
                 <div className="da-sk-ability-head">
-                    <MiniGameChip tone="acc">Second du Roi</MiniGameChip>
+                    <MiniGameChip tone="acc">Kaponor</MiniGameChip>
                     <h2>Copie un pouvoir capturé</h2>
                     <p>
-                        {ownerName} remporte le pli avec {sourceName || "Le Second du Roi"} et peut
+                        {ownerName} remporte le pli avec {sourceName || "Kaponor, Second du Chouque"} et peut
                         utiliser un pouvoir de pirate capturé.
                     </p>
                 </div>
@@ -114,7 +114,7 @@ export function SkullKingAbilityPrompt({
         return (
             <MiniGamePanel strong className="da-sk-ability da-sk-sheet" data-sheet="ability">
                 <div className="da-sk-ability-head">
-                    <MiniGameChip tone="acc">La Marmitaine</MiniGameChip>
+                    <MiniGameChip tone="acc">Jack Martel</MiniGameChip>
                     <h2>Qui entame le prochain pli ?</h2>
                 </div>
                 <div className="da-sk-ability-options">
@@ -147,7 +147,7 @@ export function SkullKingAbilityPrompt({
         return (
             <MiniGamePanel strong className="da-sk-ability da-sk-sheet" data-sheet="ability">
                 <div className="da-sk-ability-head">
-                    <MiniGameChip tone="acc">Le Contrebandier</MiniGameChip>
+                    <MiniGameChip tone="acc">Pilpoil</MiniGameChip>
                     <h2>Défausse {prompt.mustDiscard} cartes</h2>
                     <p>
                         {ownerName} a pioché {prompt.drawn.length} carte
@@ -197,8 +197,8 @@ export function SkullKingAbilityPrompt({
         return (
             <MiniGamePanel strong className="da-sk-ability da-sk-sheet" data-sheet="ability">
                 <div className="da-sk-ability-head">
-                    <MiniGameChip tone="acc">Le Parieur</MiniGameChip>
-                    <h2>Pari de Rascal</h2>
+                    <MiniGameChip tone="acc">Gros Bob</MiniGameChip>
+                    <h2>Pari de Gros Bob</h2>
                     <p>
                         {ownerName} parie 0, 10 ou 20 points : le pari est gagné si sa mise de manche
                         est exacte, perdu sinon.
@@ -224,7 +224,7 @@ export function SkullKingAbilityPrompt({
         return (
             <MiniGamePanel strong className="da-sk-ability da-sk-sheet" data-sheet="ability">
                 <div className="da-sk-ability-head">
-                    <MiniGameChip tone="acc">L'Oracle</MiniGameChip>
+                    <MiniGameChip tone="acc">Nomoon</MiniGameChip>
                     <h2>Regarder la pioche non distribuée</h2>
                     <p>
                         {ownerName} peut consulter en privé les cartes qui ne sont pas en jeu pour
@@ -250,7 +250,7 @@ export function SkullKingAbilityPrompt({
         return (
             <MiniGamePanel strong className="da-sk-ability da-sk-sheet" data-sheet="ability">
                 <div className="da-sk-ability-head">
-                    <MiniGameChip tone="acc">Le Colosse</MiniGameChip>
+                    <MiniGameChip tone="acc">L'Égorgeur</MiniGameChip>
                     <h2>Ajuster la mise de {ownerName}</h2>
                     <p>
                         Mise actuelle : <strong>{currentBid}</strong> (0 à {view.cardsDealt}).
@@ -285,7 +285,7 @@ export function SkullKingAbilityPrompt({
         return (
             <MiniGamePanel strong className="da-sk-ability da-sk-sheet" data-sheet="ability">
                 <div className="da-sk-ability-head">
-                    <MiniGameChip tone="acc">La Tisseuse</MiniGameChip>
+                    <MiniGameChip tone="acc">Mamie Voudou</MiniGameChip>
                     <h2>Forcer une carte au prochain pli</h2>
                     <p>
                         {ownerName} choisit un joueur : une carte au hasard de sa main devra être
@@ -312,7 +312,7 @@ export function SkullKingAbilityPrompt({
         return (
             <MiniGamePanel strong className="da-sk-ability da-sk-sheet" data-sheet="ability">
                 <div className="da-sk-ability-head">
-                    <MiniGameChip tone="acc">La Planche</MiniGameChip>
+                    <MiniGameChip tone="acc">La Planche du Chouque</MiniGameChip>
                     <h2>Retirer le Pirate du pli</h2>
                     <p>Choisis le Pirate standard à retirer du pli avant la résolution.</p>
                 </div>

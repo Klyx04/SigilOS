@@ -153,10 +153,10 @@ function renderTable(view: PlayerView): string {
 
 describe("Le Roi des Crânes — noms des couleurs", () => {
     it("traduit chaque couleur en son nom français lisible", () => {
-        expect(suitNameFr("G")).toBe("Plume d'Émeraude");
-        expect(suitNameFr("Y")).toBe("Coffre de Kamas");
-        expect(suitNameFr("B")).toBe("Carte des Songes");
-        expect(suitNameFr("K")).toBe("Pavillon du Roi");
+        expect(suitNameFr("G")).toBe("Feuille de Vieux Grokoko");
+        expect(suitNameFr("Y")).toBe("Pulpe de Nodkoko");
+        expect(suitNameFr("B")).toBe("Carte de Moon");
+        expect(suitNameFr("K")).toBe("Pavillon du Chouque");
     });
 
     it("retombe sur un libellé sûr sans jamais exposer une lettre brute", () => {
@@ -239,7 +239,7 @@ describe("Le Roi des Crânes — dernier pli résolu affiché", () => {
             winningPlayIndex: null,
             plays: [{ seat: 0, cardId: "X_KRAKEN", isExtraVolley: false, removed: null }],
         });
-        expect(renderTable(destroyedView)).toContain("Pli détruit par le Kraken");
+        expect(renderTable(destroyedView)).toContain("Pli détruit par la Tortue Colossale de Moon");
 
         const discardedView = sampleView();
         discardedView.trick = null;
@@ -291,8 +291,8 @@ describe("Le Roi des Crânes — dernier pli résolu affiché", () => {
         };
 
         const html = renderTable(view);
-        expect(html).toContain("Couleur demandée : Coffre de Kamas");
-        expect(html).toMatch(/Couleur : Plume d(?:&#x27;|&apos;|')Émeraude/);
+        expect(html).toContain("Couleur demandée : Pulpe de Nodkoko");
+        expect(html).toContain("Couleur : Feuille de Vieux Grokoko");
         expect(html).toContain('data-suit="Y"');
         expect(html).toContain('data-suit="G"');
         expect(html).not.toMatch(/Couleur demandée : [GYBK]\b/);

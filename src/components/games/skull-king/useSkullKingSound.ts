@@ -17,7 +17,7 @@ export interface SkullKingSoundPlayOptions {
 }
 
 /**
- * Sons courts synthétisés du Roi des Crânes (Web Audio, aucun fichier) avec
+ * Sons courts synthétisés du Chouque (Web Audio, aucun fichier) avec
  * coupure persistée. N'échoue jamais bruyamment : si l'audio est indisponible
  * ou bloqué par le navigateur, le jeu reste entièrement jouable.
  */

@@ -177,7 +177,7 @@ describe("Le Roi des Crânes — jouabilité et raisons des cartes", () => {
         const locked = getCardPlayability(view, "Y02");
         expect(locked).toEqual({ playable: false, selectable: false, reason: "follow-suit" });
         expect(cardBlockReasonLabel(locked.reason, view)).toBe(
-            "Suit la couleur : Plume d'Émeraude",
+            "Suit la couleur : Feuille de Vieux Grokoko",
         );
     });
 
@@ -188,7 +188,7 @@ describe("Le Roi des Crânes — jouabilité et raisons des cartes", () => {
         const locked = getCardPlayability(view, "G01");
         expect(locked).toEqual({ playable: false, selectable: false, reason: "forced" });
         expect(cardBlockReasonLabel(locked.reason, view)).toContain("Carte forcée");
-        expect(cardBlockReasonLabel(locked.reason, view)).toContain("Coffre de Kamas");
+        expect(cardBlockReasonLabel(locked.reason, view)).toContain("Pulpe de Nodkoko");
     });
 
     it("autorise la pré-sélection hors de son tour sans la déclarer jouable", () => {
@@ -290,7 +290,7 @@ describe("Le Roi des Crânes — gestes, distribution et chrono", () => {
         suitView.trick = { ...suitView.trick!, demandedSuit: "G" };
         const suitHtml = renderTable(suitView);
         expect(suitHtml).toContain("lucide-feather");
-        expect(suitHtml).toContain("Couleur demandée : Plume d");
+        expect(suitHtml).toContain("Couleur demandée : Feuille de Vieux Grokoko");
     });
 
     it("déclenche un effet dédié pour le Kraken, la Baleine et le Roi des Crânes", () => {
@@ -299,7 +299,7 @@ describe("Le Roi des Crânes — gestes, distribution et chrono", () => {
         expect(resolutionEffectKind([{ cardId: "X_SKULL_KING" }])).toBe("skull");
         expect(resolutionEffectKind([{ cardId: "G01" }])).toBeNull();
         expect(resolutionEffectKind([], "kraken")).toBe("kraken");
-        expect(SKULL_KING_RESOLUTION_EFFECT_LABELS.skull).toContain("Roi des Crânes");
+        expect(SKULL_KING_RESOLUTION_EFFECT_LABELS.skull).toContain("Chouque");
 
         const view = sampleView();
         view.trick = { ...view.trick!, plays: [] };
@@ -313,7 +313,7 @@ describe("Le Roi des Crânes — gestes, distribution et chrono", () => {
         const html = renderTable(view);
         expect(html).toContain("da-sk-effect");
         expect(html).toContain('data-kind="kraken"');
-        expect(html).toContain("Le Kraken engloutit le pli");
+        expect(html).toContain("La Tortue Colossale de Moon renverse le pli");
         expect(html).toContain('data-collect-dir="seat"');
     });
 });

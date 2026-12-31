@@ -1,5 +1,5 @@
 /**
- * Chorégraphie pure de la scène PixiJS du Roi des Crânes.
+ * Chorégraphie pure de la scène PixiJS du Chouque.
  *
  * Aucun import PixiJS ni DOM obligatoire ici : uniquement des types et des
  * fonctions déterministes, testables en environnement `node`. Le DOM reste la

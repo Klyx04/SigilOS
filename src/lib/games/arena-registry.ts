@@ -87,17 +87,17 @@ export const ARENA_GAMES: readonly ArenaGameDef[] = [
     },
     {
         id: "skullking",
-        title: "Le Roi des Crânes",
+        title: "Le Chouque",
         badge: "Stratégie",
         icon: "crown",
-        tagline: "« Annonce tes plis, défie le Roi des Crânes »",
+        tagline: "« Annonce tes plis, défie le Chouque »",
         description:
-            "Le jeu de plis à contrat exact de la guilde : mise sur le nombre exact de plis que tu remporteras, retourne la table avec le Kraken, la Baleine blanche ou le Butin et deviens corsaire redouté.",
-        maintenanceFallback: "Le Roi des Crânes est momentanément indisponible.",
-        ladderLabel: "Roi des Crânes",
-        ladderRole: "Corsaire",
+            "Le jeu de plis à contrat exact de la guilde : mise sur le nombre exact de plis que tu remporteras, retourne la table avec la Tortue Colossale de Moon, la Baleine de Moon ou l'Œuf de Kokoko et deviens flibustier de l'Île de Moon.",
+        maintenanceFallback: "Le Chouque est momentanément indisponible.",
+        ladderLabel: "Chouque",
+        ladderRole: "Flibustier",
         ladderEmptyMessage:
-            "Les parties amicales du Roi des Crânes ne sont pas encore classées (bientôt au Panthéon)...",
+            "Les parties amicales du Chouque ne sont pas encore classées (bientôt au Panthéon)...",
         hasLadder: false,
         tutorialGameId: "skullking",
         actions: [

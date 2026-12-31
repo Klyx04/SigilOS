@@ -106,7 +106,7 @@ export function SkullKingOnboardingDialog({
         >
             <header className="da-minijeux-dialog-head">
                 <div>
-                    <p className="da-sk-kicker">Le Roi des Crânes · 5 concepts en 30 s</p>
+                    <p className="da-sk-kicker">Le Chouque · 5 concepts en 30 s</p>
                     <h2 id={ONBOARDING_TITLE_ID} className="da-minijeux-dialog-title">
                         Découvrir les bases
                     </h2>

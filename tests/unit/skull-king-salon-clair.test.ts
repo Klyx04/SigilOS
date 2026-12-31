@@ -263,10 +263,10 @@ describe("Skull King — Salon clair : textes des options", () => {
         expect(SKULL_KING_SCORING_COPY.classic.help).toContain("Mise à 0 réussie");
         expect(SKULL_KING_SCORING_COPY.classic.help).toContain("ratée : −10 par carte");
         expect(SKULL_KING_SCORING_COPY.rascal.help).toContain("10 points par carte distribuée");
-        expect(SKULL_KING_OPTION_COPY.includeAdvanced.help).toContain("Kraken");
-        expect(SKULL_KING_OPTION_COPY.includeExtension.help).toContain("La Tisseuse");
+        expect(SKULL_KING_OPTION_COPY.includeAdvanced.help).toContain("Tortue Colossale de Moon");
+        expect(SKULL_KING_OPTION_COPY.includeExtension.help).toContain("Mamie Voudou");
         expect(SKULL_KING_OPTION_COPY.includeExtension.help).toContain("une par couleur");
-        expect(SKULL_KING_OPTION_COPY.piratePowers.help).toContain("La Marmitaine");
+        expect(SKULL_KING_OPTION_COPY.piratePowers.help).toContain("Jack Martel");
         expect(SKULL_KING_OPTION_COPY.cannonball.help).toContain("Grapeshot");
         expect(SKULL_KING_OPTION_COPY.cannonball.help).toContain("10 points par carte distribuée");
         expect(SKULL_KING_OPTION_COPY.cannonball.help).toContain("Cannonball");

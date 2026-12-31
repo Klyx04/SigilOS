@@ -1,5 +1,5 @@
 /**
- * Protocole partagé client/serveur « Le Roi des Crânes — Skull King × SigilOS ».
+ * Protocole partagé client/serveur « Le Chouque — Skull King à la sauce SigilOS ».
  * Types purs uniquement : aucun secret, aucune main adverse, aucune logique serveur.
  */
 
@@ -20,16 +20,16 @@ export interface SkullKingPreset {
 export const SKULL_KING_PRESETS: readonly SkullKingPreset[] = [
     {
         id: "classique",
-        label: "Classique",
+        label: "Mousse",
         cards: "70 cartes",
-        description: "Règles de base 2024, sans pouvoir de pirate. Idéal pour découvrir.",
+        description: "Règles de base 2024, sans pouvoir de pirate. Idéal pour découvrir l'Île de Moon.",
         config: { ...DEFAULT_SKULL_KING_CONFIG },
     },
     {
         id: "capitaine",
-        label: "Capitaine",
+        label: "Flibustier",
         cards: "74 cartes + pouvoirs",
-        description: "Kraken, Baleine blanche, Butin et pouvoirs des 5 pirates.",
+        description: "Tortue Colossale de Moon, Baleine de Moon, Œuf de Kokoko et pouvoirs des 5 pirates.",
         config: {
             includeAdvanced: true,
             includeExtension: false,
@@ -40,7 +40,7 @@ export const SKULL_KING_PRESETS: readonly SkullKingPreset[] = [
     },
     {
         id: "legende",
-        label: "Légende",
+        label: "Capitaine du Chouque",
         cards: "93 cartes + pouvoirs",
         description: "Cartes avancées + cartes légendaires, jusqu'à 9 joueurs (93 cartes).",
         config: {

@@ -1,5 +1,5 @@
 /**
- * Règles d'interface pures du Roi des Crânes (testables sans DOM) :
+ * Règles d'interface pures du Chouque (testables sans DOM) :
  * libellé de validation de mise, confirmation de sortie, grille des sièges,
  * gestes de pose, distribution, anneau de chrono et effets de résolution.
  */
@@ -101,7 +101,7 @@ export function timerTotalSeconds(durationMs: number | null | undefined): number
 
 export type SkullKingResolutionEffect = "kraken" | "whale" | "skull";
 
-/** Effet dédié d'un pli résolu : Kraken prioritaire, puis Baleine, puis Roi des Crânes. */
+/** Effet dédié d'un pli résolu : Tortue Colossale prioritaire, puis Baleine de Moon, puis Chouque. */
 export function resolutionEffectKind(
     plays: readonly { cardId: string }[],
     activeCreature?: string | null,
@@ -114,9 +114,9 @@ export function resolutionEffectKind(
 }
 
 export const SKULL_KING_RESOLUTION_EFFECT_LABELS: Record<SkullKingResolutionEffect, string> = {
-    kraken: "Le Kraken engloutit le pli",
-    whale: "La Baleine blanche disperse le pli",
-    skull: "Le Roi des Crânes impose sa loi",
+    kraken: "La Tortue Colossale de Moon renverse le pli",
+    whale: "La Baleine de Moon disperse le pli",
+    skull: "Le Chouque impose sa loi",
 };
 
 const PHASE_NOMINAL_LABELS: Readonly<Record<string, string>> = {

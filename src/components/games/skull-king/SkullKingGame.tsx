@@ -264,7 +264,7 @@ function describeEvent(event: GameEvent, view: PlayerView | null): string {
         case "CARD_PLAYED":
             return `${name(event.seat)} joue ${event.cardId ? safeCardName(event.cardId) : "une carte"}.`;
         case "TRICK_RESOLVED":
-            if (event.destroyed) return "Le Kraken détruit le pli.";
+            if (event.destroyed) return "La Tortue Colossale de Moon détruit le pli.";
             if (event.discarded) return "Le pli est écarté.";
             if (event.winnerSeat !== null && event.winnerSeat !== undefined) {
                 return `Pli remporté par ${name(event.winnerSeat)}.`;
@@ -576,7 +576,7 @@ export default function SkullKingGame({
                     `Pioche consultée en privé : ${payload.cards.length} carte${payload.cards.length > 1 ? "s" : ""} non distribuée${payload.cards.length > 1 ? "s" : ""}.`,
                 );
             } else if (payload?.kind === "forced") {
-                setPrivateNotice(`Carte forcée par La Tisseuse : ${safeCardName(payload.cardId)}.`);
+                setPrivateNotice(`Carte forcée par Mamie Voudou : ${safeCardName(payload.cardId)}.`);
             }
         });
         s.on("skullking:error", (payload: SkullKingErrorPayload) => {
@@ -1561,8 +1561,8 @@ export default function SkullKingGame({
             <MiniGameHeader
                 icon={<Crown className="h-5 w-5" aria-hidden="true" />}
                 kicker="L'Arène des Sigils · Skull King × SigilOS"
-                title="Le Roi des Crânes"
-                subtitle="Le jeu de plis à contrat exact de la guilde : mise juste, lecture de la table et coups de théâtre."
+                title="Le Chouque"
+                subtitle="Le jeu de plis à contrat exact du Bateau du Chouque : mise juste, lecture de la mer et coups de sabre maudit."
                 compact={isGameMode}
                 actions={
                     <>
@@ -2056,7 +2056,7 @@ export default function SkullKingGame({
                                     ) : null}
                                     {view.self.forcedCard ? (
                                         <p className="da-sk-note" role="status">
-                                            Carte forcée par La Tisseuse :{" "}
+                                            Carte forcée par Mamie Voudou :{" "}
                                             <strong>{safeCardName(view.self.forcedCard)}</strong>. Tu dois
                                             la jouer à ce pli.
                                         </p>

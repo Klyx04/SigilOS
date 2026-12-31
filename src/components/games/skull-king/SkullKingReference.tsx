@@ -77,7 +77,7 @@ function ReferenceSection({ section }: { section: SkullKingReferenceSection }) {
 }
 
 /**
- * Aide et référence consultable du Roi des Crânes : règles complètes,
+ * Aide et référence consultable du Chouque : règles complètes,
  * hiérarchie, barèmes, pouvoirs, cartes, chronos, options de salon et
  * glossaire. Réutilise la modale commune (role=dialog, aria-modal, Échap,
  * piège de focus et retour du focus) et reste lisible sur mobile.

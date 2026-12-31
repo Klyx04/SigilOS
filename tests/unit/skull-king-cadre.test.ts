@@ -480,6 +480,31 @@ describe("Le Roi des Crânes — cadre plein écran, HUD et structure de jeu", (
         }
     });
 
+    it("n'affiche pas de réserve quand elle est épuisée", () => {
+        const nowSpy = vi.spyOn(Date, "now").mockReturnValue(1_700_000_000_000);
+        try {
+            const { container } = mountGame();
+            emitServerEvent(
+                "skullking:state",
+                sampleState({
+                    timer: {
+                        kind: "card",
+                        deadlineAt: 1_700_000_010_000,
+                        seat: 0,
+                        durationMs: 20_000,
+                        reserveMs: 0,
+                    },
+                }),
+            );
+            const timer = container.querySelector('[role="timer"]');
+            expect(timer?.textContent).toContain("sur 20 s");
+            expect(timer?.textContent).not.toContain("réserve");
+            expect(timer?.getAttribute("aria-label")).not.toContain("réserve");
+        } finally {
+            nowSpy.mockRestore();
+        }
+    });
+
     it("masque le dock de main quand le pouvoir du joueur s'affiche en feuille", () => {
         const prompt: AbilityPrompt = {
             kind: "offer",
@@ -567,13 +592,36 @@ describe("Le Roi des Crânes — cadre CSS de la table lisible", () => {
         expect(block).toMatch(
             /\.da-sk-playfield\s+\.da-sk-stage\s*\{[^}]*flex:\s*1 1 0/,
         );
-        expect(block).toMatch(/\.da-sk-hand-dock\s*\{[^}]*flex:\s*0 1 auto/);
+        expect(block).toMatch(/\.da-sk-hand-dock\s*\{[^}]*flex:\s*0 0 auto/);
+        expect(block).toMatch(
+            /\.da-sk-hand-dock\s*\{[^}]*max-height:\s*min\(42dvh,\s*19rem,\s*55%\)/,
+        );
     });
 
     it("adapte le plateau, le centre et la main au cadre", () => {
         expect(block).toMatch(/\.da-sk-stage\.da-sk-stage-fit\s*\{[^}]*min-height:\s*0/);
-        expect(block).toMatch(/\.da-sk-stage\.da-sk-stage-fit\s*\{[^}]*justify-content:\s*safe center/);
-        expect(block).toMatch(/\.da-sk-stage-fit\s+\.da-sk-center\s*\{[^}]*width:/);
+        expect(block).toMatch(
+            /\.da-sk-playfield\s+\.da-sk-stage\.da-sk-stage-fit\s*\{[^}]*display:\s*grid/,
+        );
+        expect(block).toMatch(
+            /\.da-sk-playfield\s+\.da-sk-stage\.da-sk-stage-fit\s*\{[^}]*grid-template-rows:\s*auto minmax\(0,\s*1fr\) auto/,
+        );
+        expect(block).toMatch(
+            /\.da-sk-playfield\s+\.da-sk-stage\.da-sk-stage-fit\s*\{[^}]*overflow:\s*hidden/,
+        );
+        expect(block).toMatch(
+            /\.da-sk-playfield\s+\.da-sk-stage-fit\s*>\s*\.da-sk-center\s*\{[^}]*max-height:\s*100%/,
+        );
+        expect(block).toMatch(
+            /\.da-sk-playfield\s+\.da-sk-stage-fit\s*>\s*\.da-sk-center\s*\{[^}]*overflow-y:\s*auto/,
+        );
+        expect(block).toMatch(
+            /\.da-sk-playfield\s+\.da-sk-center\[data-display="empty"\]\s+\.da-sk-trick-empty\s*\{[^}]*min-height:\s*0/,
+        );
+        expect(block).toMatch(
+            /\.da-sk-playfield\s+\.da-sk-self\s+\.da-sk-seat\s*\{[^}]*flex-direction:\s*row/,
+        );
+        expect(block).toMatch(/\.da-sk-playfield\s+\.da-sk-center\s*\{[^}]*width:/);
         expect(block).toMatch(/\.da-sk-hand-dock\s+\.da-sk-hand-card\s*\{[^}]*min-width:\s*44px/);
         expect(block).toMatch(/\.da-sk-hand-dock\s+\.da-sk-hand-card\s*\{[^}]*min-height:\s*44px/);
         expect(block).toMatch(

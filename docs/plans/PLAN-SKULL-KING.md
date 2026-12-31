@@ -939,46 +939,83 @@ model PublicSkullKingScore {
 1. **Source de vérité** : `src/lib/games/skull-king/catalog.ts` (74 cartes de base+avancées, 19
    d'extension, ids stables, clés i18n, archétype visuel, emblème optionnel). Un test vérifie les
    quantités (56/14/4/19) et l'unicité des ids.
-2. **Templates SVG peints** (ou HTML/SVG + CSS Gouache) dans `src/server/games/SkullKing/card-art/` :
-   - **fond par famille** (couleur/atout/spéciale/créature) : planche peinte, bord irrégulier,
-     grain, salissures maîtrisées, palette DA (jamais de hex en dur dans le TSX ; le script lit un
-     JSON de palette aligné sur `src/app/da-wakfu.css`) ;
-   - **illustration originale** : scène/silhouette gouache par carte ou par famille (11-20 visuels
-     uniques + déclinaisons de couleur), scènes peintes en SVG (`feTurbulence`/`feDisplacementMap`
-     avec parcimonie) ou compositions commandées/peintes originales selon la skill
-     `illustrations-gouache` ; **jamais** d'art Ankama, jamais de rendu IA lisse ;
-   - **emblème Dofus optionnel** : petite pastille (icône `public/assets/dofus/game-icons/*.png`,
-     `items/`, `monsters/` ou `game-data/legendary/*.webp`) composée à taille fixe avec voile de
-     lisibilité ; pour le public, préférer des emblèmes originaux ou valider les droits.
-   - **numéros/glyphes** : le rang et l'icône de couleur sont **neutres en langue** et peuvent être
-     cuits dans l'image (ou rendus en overlay DOM) ; **aucun nom de carte en texte dans le WebP**
-     (les noms viennent de l'i18n, sinon il faudrait 2× assets FR/EN et on violerait « pas de texte
-     dans l'image »).
-   - **variantes** : pas de variante clair/sombre de la face (une carte lisible sur les deux
-     fonds) ; dos de carte unique (motif Gouache original) ; éventuellement une variante « haute
-     lisibilité » sans grain.
-3. **Rendu** : `scripts/build-skull-king-cards.ts` :
-   - génère une page locale (HTML/SVG) par carte avec un PRNG **seedé par `cardId`** pour les
-     irrégularités (poussières, décalages de trait) → rebuild reproductible au pixel près ;
-   - rend via **Playwright Chromium** (déjà installé, `deviceScaleFactor: 1`, viewport exact
-     560×870 ou 1120×1740) — même approche que la skill `illustrations-gouache` ;
-   - convertit avec **`sharp(png).webp({ quality: 82, effort: 5 })`** sans `.withMetadata(false)`
-     (piège documenté : cet appel ajoute un chunk EXIF et fait échouer
-     `scripts/check-media-metadata.mjs` ; le défaut produit un WebP propre) ;
-   - génère les tailles : **560×870** (HD desktop), **420×653** (mobile/hand), **280×435**
-     (vignettes/HUD) — pas de 9:14 exact ? 56×87 mm = 9:14 approx ; utiliser 560×870 (exact
-     56:87). Poids cible ≤ 45 Ko en 560w, ≤ 25 Ko en 420w, ≤ 12 Ko en 280w ;
-   - écrit `public/assets/games/skull-king/cards/v1/{cardId}-{w}.webp` + `manifest.json`
-     (version, hash court, dimensions, poids) ;
-   - **contrôles** : test unitaire qui vérifie 74/93 cartes, fichiers WebP RIFF valides, poids
-     bornés, `manifest.json` à jour, zéro métadonnée (`node scripts/check-media-metadata.mjs`
-     après `git add`) ; pas de snapshot pixel, mais test de présence/taille (comme la skill
-     illustrations).
-4. **Chargement runtime** : précharger le dos + les cartes de la main (≤ 10) et les 70/74/93
+2. **Templates SVG peints + générateur réel** (`scripts/build-skull-king-cards.mjs`, Node ESM + Sharp,
+   aucune dépendance nouvelle ; `scripts/skull-king-art-map.json` = 93 entrées `id`/`family`/`rank`/
+   `value`/`nameFr`/`sources`/`palette`/`variant`/`emblem`/`isExtension` + `palettes`) :
+   - **direction hybride Gouache Wakfu × cartes de pirates** (Île de Moon / Bateau du Chouque) :
+     palettes ancrées sur les tokens `--da-*` de `src/app/da-wakfu.css`, or terni, encre, bois patiné,
+     voiles, cordages, vagues, lune ; lecture prioritaire (manche 64 px, vignette 280 px, HD 560 px) ;
+   - **cartes couleur (G/Y/B/K)** : cadre épais coloré + motif de forme propre à la famille + grand
+     chiffre de rang (tracés vectoriels) + **deux grands emblèmes** (Perroquet/plume vert, Coffre/pièce
+     or, Carte/losange cyan, Pavillon/fanion encre) + halo coloré autour du médaillon + pips de forme
+     en bas (jamais la couleur seule) ; `G/Y/B/K` couvrent les familles par luminance étalonnée
+     (`encre < émeraude < cyan < or`) et par glyphes distincts (daltonisme) ;
+   - **0/14 Almanax** : champ coupé en diagonale, soleil + lune + croissant, double valeur lisible en
+     grand au centre et dans les deux coins ; **carte 14** : liseré or + insigne couronne ;
+   - **variantes de saison** : `*07X` = cadre encre + étoile unique + étoile en fond + bandeau ;
+     `*08X` = cadre or + deux étoiles + double étoile en fond + bandeau — impossible à confondre avec
+     les 7/8 standards au premier coup d'œil ;
+   - **figures / spéciales** : chaque type garde sa scène peinte et gagne un cadre franc (Pirates =
+     arche capitaine + or/encre ; Panthère = cadre sauvage or + moitié encre/brume ; Roi des Crânes =
+     noir + or + couronne + os croisés ; Sirènes = hublot bleu/cyan ; Fuites = vagues/marée ; Butin =
+     coffre or ; Kraken = tentacules ; Baleine = vague blanche ; 15 joker = lune + étoiles ; Raie
+     tachetée, Planche, Casier de Davy Jones, Dernière salve, Second, Mary Thorne) ;
+   - **extension = famille « légendaire »** : les 19 cartes d'extension (12 `*07X/*08X/*00_14` + 7
+     spéciales) portent le même liseré or à crampons + losange de crest ; le deck de base n'en a pas ;
+   - **illustration** : assets locaux déjà versionnés du dépôt dans des médaillons peints ; aucun
+     nouvel artwork Ankama, aucune image IA, aucun texte/nom de carte incrusté (seuls chiffres et
+     glyphes vectoriels) ; WebP sans métadonnée (`sharp(...).webp()` par défaut, jamais
+     `.withMetadata`) ;
+   - **formats / poids** : 93 cartes × 3 tailles (560×870, 420×653, 280×435) + dos ×3 + plateau
+     desktop/mobile ; manifest `public/assets/games/skull-king/cards/v1/manifest.json` (hash court
+     recalculé sur les 284 WebP). Poids mesuré ≈ 6,8 Mo (dont ≈ 1,3 Mo en 280, 2,3 Mo en 420,
+     3,5 Mo en 560), plafonds de test : 60/35/20 Ko par carte, ≤ 10 Mo au total.
+3. **Commandes du générateur (rebranding rapide)** :
+   ```bash
+   node scripts/build-skull-king-cards.mjs --validate        # mapping : 93 ids, palettes, variantes, emblèmes, sources
+   node scripts/build-skull-king-cards.mjs                   # build complet déterministe (même hash à chaque run)
+   node scripts/build-skull-king-cards.mjs --only B07,P_ROSIE
+   node scripts/build-skull-king-cards.mjs --only family:Y  # ou variant:season7 / palette:emeraude
+   node scripts/build-skull-king-cards.mjs --only variant:season7 --dry-run
+   node scripts/build-skull-king-cards.mjs --only B07 --preview src/temp/planche.html
+   node scripts/build-skull-king-cards.mjs --preview src/temp/planche.html --preview-size 560
+   ```
+   - `--only <ids|family:XXX|variant:xxx|palette:xxx>` (virgules ou répété) ne régénère que les cartes
+     ciblées × 3 tailles en quelques secondes, sans toucher au dos, au plateau ni aux autres fichiers ;
+     le `manifest.json` est mis à jour pour les cartes ciblées **et** re-haché sur l'ensemble des 284
+     fichiers présents (échoue explicitement si un fichier manque, si le manifest est absent, ou si une
+     carte non ciblée a été modifiée dans le mapping) ;
+   - `--preview <chemin>` / `--sheet <chemin>` écrit une planche HTML de contrôle groupée par famille
+     (G/Y/B/K/P/X) : image 280 ou 560 px (`--preview-size`), miniature 64 px, id, nom, famille/palette/
+     variante/emblème, badges (Légendaire, Saison 7/8, Almanax, Carte 14, Pirate, Spéciale) ; ouvrir
+     le fichier dans un navigateur (écrire hors dépôt suivi, p. ex. `src/temp/` ignoré par git ; aucun
+     aperçu n'est committé) ;
+   - `--validate` valide sans écrire (exécuté aussi au démarrage de tout build, erreurs préfixées par
+     l'id de la carte) ; `--dry-run` affiche la sélection sans écrire ; `--out <dossier>` surcharge le
+     dossier cartes (tests/isolément) ; le comportement par défaut reste le build complet déterministe.
+4. **Rebrandir une carte (rapide et sûr)** :
+   1. éditer **sa** entrée dans `scripts/skull-king-art-map.json` (`sources`, `palette`, `variant`,
+      `emblem`, `isExtension` ; ne pas changer l'`id` sans version d'assets) ;
+   2. `node scripts/build-skull-king-cards.mjs --only <ID> --preview src/temp/planche.html` puis
+      contrôler la planche (280/560 + miniature 64 px) ;
+   3. `node scripts/build-skull-king-cards.mjs` (build complet + manifest, vérifie d'ailleurs le hash
+      déterministe) ;
+   4. `node scripts/check-media-metadata.mjs` puis
+      `node node_modules/vitest/vitest.mjs run tests/unit/skull-king-cards.test.ts tests/unit/skull-king-card-art.test.ts` ;
+   5. committer la map + les WebP régénérés (aucun fichier de `src/temp/`).
+5. **Rebrandir un type de carte** : ajuster la palette dans `palettes` (tokens
+   `paper/wash/accent/bright/dark/ink/rim`, teintes mates sans violet/magenta), le template
+   (`renderColorCard` + `boldColorFrame`/`shapeMark`/`familyPips`/`seasonSash`/`sunMoonBadge` pour les
+   couleurs, `renderPirateCard`, `renderSkullKingCard`, `renderMermaidCard`, `renderEscapeCard`,
+   `renderKrakenCard`, `renderWhaleCard`, `renderLootCard`, `renderWild15Card`, etc. pour les
+   spéciales), le marqueur (`renderLegendaryOverlay` pour l'extension, `FAMILY_STYLES`/
+   `VARIANT_MARKERS` dans `describeCardArt`), puis rebuild complet + tests. En cas de rupture de contrat
+   (ids, tailles ou nommage), créer `cards/v2` et mettre à jour `protocol.ts` (`SKULL_KING_CARDS_BASE`).
+6. **Chargement runtime** : précharger le dos + les cartes de la main (≤ 10) et les 70/74/93
    vignettes progressivement (`fetchpriority`/preload limité) ; pour Pixi, charger un **atlas par
    famille** (4 couleurs + spéciales + extension) ou des textures individuelles avec cache
    `immutable` ; éviter de bloquer la première interaction sur les 93 cartes.
-5. **Droits** : dépôt public ; les assets Dofus déjà versionnés sont utilisés selon la règle du
+7. **Droits** : dépôt public ; les assets Dofus déjà versionnés sont utilisés selon la règle du
    projet (skill `illustrations-gouache` : utilisables tels quels), mais **aucune nouvelle image
    Ankama** n'est créée/copiée/générée par IA ; pour la diffusion publique/commerciale, faire
    valider la mention légale et privilégier 100 % de visuels originaux (templates + illustrations

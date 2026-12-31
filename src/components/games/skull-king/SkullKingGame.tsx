@@ -337,7 +337,6 @@ export default function SkullKingGame({
     initialSpectate?: boolean;
 }) {
     const reducedMotion = useReducedMotion();
-    const { muted, toggleMuted, play: playSound } = useSkullKingSound();
     const [socket, setSocket] = useState<Socket | null>(null);
     const [connected, setConnected] = useState(false);
     const [state, setState] = useState<SkullKingStateMessage | null>(null);
@@ -415,9 +414,28 @@ export default function SkullKingGame({
     const resolutionSoundKeyRef = useRef<string | null>(null);
     const scoreSoundReadyRef = useRef(false);
     const scoreSoundKeyRef = useRef<string | null>(null);
+    const abilitySoundReadyRef = useRef(false);
+    const abilitySoundKeyRef = useRef<string | null>(null);
     const initialJoinRef = useRef<{ roomId: string; spectate: boolean } | null>(
         initialRoomId ? { roomId: initialRoomId, spectate: initialSpectate } : null,
     );
+
+    const ambienceMode = state
+        ? state.status === "IN_GAME"
+            ? ("game" as const)
+            : ("lobby" as const)
+        : null;
+    const {
+        muted,
+        toggleMuted,
+        play: playSound,
+        playCard,
+        playEvent,
+    } = useSkullKingSound({
+        active: Boolean(state),
+        mode: ambienceMode,
+        reducedMotion,
+    });
 
     useEffect(() => {
         stateRef.current = state;
@@ -549,17 +567,65 @@ export default function SkullKingGame({
         });
         s.on("skullking:event", (payload: SkullKingEventPayload) => {
             if (!payload?.event) return;
+            const event = payload.event;
             applyFeedBatch(
                 feedEntriesForEvent(
-                    payload.event,
+                    event,
                     feedContextForState(stateRef.current),
                     feedSeqRef.current,
                     Date.now(),
                 ),
             );
-            setLastEvent(payload.event);
-            if (payload.event.type === "CARD_PLAYED") playSound("land");
-            else if (payload.event.type === "BIDS_REVEALED") playSound("flip");
+            setLastEvent(event);
+            const snapView = stateRef.current?.view ?? null;
+            const selfSeat = snapView?.self?.seat ?? null;
+            const playerCount = snapView
+                ? snapView.players.length + (snapView.ghost ? 1 : 0)
+                : 0;
+            const isBotSeat = (seat?: number) =>
+                seat !== undefined &&
+                Boolean(
+                    snapView?.players.some(
+                        (player) => player.seat === seat && player.isBot,
+                    ),
+                );
+            if (event.type === "CARD_PLAYED") {
+                if (event.cardId) {
+                    playCard(event.cardId, {
+                        seat: event.seat ?? null,
+                        selfSeat,
+                        playerCount,
+                        isBot: isBotSeat(event.seat),
+                    });
+                } else {
+                    playSound("land");
+                }
+            } else if (event.type === "BIDS_REVEALED") {
+                playEvent("bid-reveal");
+            } else if (event.type === "POWER_USED") {
+                playEvent("power", {
+                    seat: event.seat ?? null,
+                    selfSeat,
+                    playerCount,
+                    isBot: isBotSeat(event.seat),
+                });
+            } else if (
+                event.type === "POWER_DECLINED" ||
+                event.type === "FORCED_CARD_SET" ||
+                event.type === "PEEKED"
+            ) {
+                const seat = event.seat ?? event.targetSeat ?? null;
+                playEvent("ability", {
+                    seat,
+                    selfSeat,
+                    playerCount,
+                    isBot: isBotSeat(seat ?? undefined),
+                });
+            } else if (event.type === "GAME_ENDED") {
+                const selfWon =
+                    selfSeat !== null && (event.winnerSeats ?? []).includes(selfSeat);
+                playEvent(selfWon ? "game-win" : "game-lose");
+            }
         });
         s.on("skullking:chat-message", (payload: unknown) => {
             const message = parseChatMessagePayload(payload);
@@ -624,7 +690,15 @@ export default function SkullKingGame({
             s.removeAllListeners();
             s.disconnect();
         };
-    }, [applyFeedBatch, guildId, playSound, resetChat, resetFeed]);
+    }, [
+        applyFeedBatch,
+        guildId,
+        playCard,
+        playEvent,
+        playSound,
+        resetChat,
+        resetFeed,
+    ]);
 
     useEffect(() => {
         return () => {
@@ -898,7 +972,7 @@ export default function SkullKingGame({
                 })
             ) {
                 lastTickSecondRef.current = seconds;
-                playSound("tick");
+                playSound("tick", { seconds });
             }
             const milestone = nextTimerMilestone(
                 seconds,
@@ -947,11 +1021,29 @@ export default function SkullKingGame({
             playSound(effect);
             return;
         }
-        playSound("collect", { delayMs: 40 });
-        if (resolution.winnerSeat !== null && view.self && resolution.winnerSeat === view.self.seat) {
+        const selfSeat = view.self?.seat ?? null;
+        const winnerSeat = resolution.winnerSeat;
+        const winnerIsSelf =
+            winnerSeat !== null && selfSeat !== null && winnerSeat === selfSeat;
+        if (winnerIsSelf) {
+            playSound("collect", { delayMs: 40 });
             playSound("win", { delayMs: 170 });
+            return;
         }
-    }, [view, playSound]);
+        if (winnerSeat !== null) {
+            playEvent("collect-other", {
+                delayMs: 40,
+                seat: winnerSeat,
+                selfSeat,
+                playerCount: view.players.length + (view.ghost ? 1 : 0),
+                isBot: view.players.some(
+                    (player) => player.seat === winnerSeat && player.isBot,
+                ),
+            });
+            return;
+        }
+        playEvent("collect-other", { delayMs: 40 });
+    }, [view, playEvent, playSound]);
 
     useEffect(() => {
         if (!view) return;
@@ -976,9 +1068,45 @@ export default function SkullKingGame({
         const seat = view.self.seat;
         const mine = score.find((entry) => entry.seat === seat);
         if (!mine) return;
-        if (mine.outcome === "miss") playSound("bid-lose");
-        else playSound("bid-win");
-    }, [view, playSound]);
+        if (mine.outcome === "miss") {
+            playSound("bid-lose");
+            return;
+        }
+        playSound("bid-win");
+        playEvent(mine.total >= 30 ? "score-big" : "score", { delayMs: 240 });
+    }, [view, playEvent, playSound]);
+
+    useEffect(() => {
+        if (!view) return;
+        const pending = view.pendingAbility ?? null;
+        const key =
+            view.phase === "ABILITY_PENDING" && pending
+                ? `${view.round}:${view.trick?.index ?? 0}:${pending.playerId}:${pending.kind}`
+                : null;
+        if (!abilitySoundReadyRef.current) {
+            // Hydratation / reprise directe sur un pouvoir : silencieux.
+            abilitySoundReadyRef.current = true;
+            abilitySoundKeyRef.current = key;
+            return;
+        }
+        if (!key) {
+            abilitySoundKeyRef.current = null;
+            return;
+        }
+        if (abilitySoundKeyRef.current === key) return;
+        abilitySoundKeyRef.current = key;
+        const selfSeat = view.self?.seat ?? null;
+        const playerCount = view.players.length + (view.ghost ? 1 : 0);
+        playEvent("ability", {
+            seat: pending?.playerId ?? null,
+            selfSeat,
+            playerCount,
+            isBot: view.players.some(
+                (player) =>
+                    player.seat === pending?.playerId && player.isBot,
+            ),
+        });
+    }, [playEvent, view]);
 
     const nextActionId = useCallback(() => {
         actionSeqRef.current += 1;

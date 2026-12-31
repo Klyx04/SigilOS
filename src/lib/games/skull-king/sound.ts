@@ -1,7 +1,15 @@
 /**
  * Sons courts du Chouque : descripteurs purs (synthèse Web Audio côté
  * client) et préférence de coupure persistée. Aucun fichier audio externe.
+ * Le directeur procédural (`audio-director.ts`) enrichit la lecture quand le
+ * contexte expose le graphe complet ; les descripteurs historiques restent la
+ * source de vérité rétrocompatible (et le repli pour les contextes pauvres).
  */
+
+import {
+    getSkullKingAudioDirector,
+    supportsRichSkullKingAudio,
+} from "./audio-director";
 
 export type SkullKingSoundId =
     | "card"
@@ -155,6 +163,12 @@ export interface SkullKingSoundPlaybackOptions {
     volume?: number;
     delayMs?: number;
     now?: number;
+    /** Secondes restantes du chrono : intensifie doucement le tick sous 3 s. */
+    seconds?: number;
+    /** Points/plis gagnés : module l'accord des sons de réussite. */
+    points?: number;
+    /** Adoucit les sons et supprime les boucles en animations réduites. */
+    reducedMotion?: boolean;
 }
 
 type SkullKingAudioCtor = typeof AudioContext;
@@ -272,7 +286,11 @@ export function playSkullKingTones(
     return scheduled;
 }
 
-/** Joue un son du catalogue ; silencieux si le contexte est absent ou en échec. */
+/**
+ * Joue un son du catalogue ; silencieux si le contexte est absent ou en échec.
+ * Si le contexte expose le graphe riche, la lecture passe par le directeur
+ * procédural ; sinon les tonalités historiques sont jouées directement.
+ */
 export function playSkullKingSound(
     ctx: Pick<
         AudioContext,
@@ -285,6 +303,17 @@ export function playSkullKingSound(
     const tones = SKULL_KING_SOUNDS[id];
     if (!tones) return false;
     try {
+        if (supportsRichSkullKingAudio(ctx)) {
+            const director = getSkullKingAudioDirector(ctx as unknown as AudioContext, {
+                reducedMotion: options.reducedMotion,
+            });
+            if (director) {
+                return director.playLegacy(id, {
+                    ...options,
+                    volume: clampVolume(options.volume),
+                });
+            }
+        }
         return playSkullKingTones(ctx, tones, options) > 0;
     } catch {
         return false;

@@ -75,14 +75,10 @@ afterEach(() => {
 
 const read = (file: string) => readFileSync(resolve(process.cwd(), file), "utf8");
 
-/** Décode les entités HTML produites par React pour comparer le texte lisible. */
+/** Lit le texte rendu via le parseur HTML inerte (mêmes entités que le navigateur). */
 function textOf(html: string): string {
-    return html
-        .replace(/&#x27;|&#39;/g, "'")
-        .replace(/&quot;/g, '"')
-        .replace(/&amp;/g, "&")
-        .replace(/&lt;/g, "<")
-        .replace(/&gt;/g, ">");
+    const parsed = new DOMParser().parseFromString(`<body>${html}</body>`, "text/html");
+    return parsed.body.textContent ?? "";
 }
 
 const CLASSIC_CONFIG: SkullKingConfig = {

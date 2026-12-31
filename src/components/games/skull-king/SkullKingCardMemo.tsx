@@ -170,7 +170,7 @@ export function SkullKingCardMemo({
                     </span>
                 </div>
                 <div
-                    className="da-sk-memo-filters"
+                    className="da-sk-memo-facets"
                     role="group"
                     aria-label="Filtrer les cartes"
                 >
@@ -178,7 +178,7 @@ export function SkullKingCardMemo({
                         <button
                             key={entry.id}
                             type="button"
-                            className="da-sk-memo-filter"
+                            className="da-sk-memo-facet"
                             aria-pressed={filter === entry.id}
                             data-filter={entry.id}
                             onClick={() => setFilter(entry.id)}

@@ -12,12 +12,12 @@ import {
     Crown,
     Eye,
     HelpCircle,
-    List,
     LogOut,
     Maximize2,
     Minimize2,
     RotateCcw,
     ScrollText,
+    Table2,
     Users,
     Volume2,
     VolumeX,
@@ -28,7 +28,7 @@ import { useReducedMotion } from "@/lib/use-reduced-motion";
 import {
     DEFAULT_SKULL_KING_CONFIG,
     shouldConfirmLeave,
-    suitNameFr,
+    suitLabelFr,
     type GameEvent,
     type SkullKingConfig,
 } from "@/lib/games/skull-king";
@@ -124,6 +124,7 @@ import {
 } from "./SkullKingScoreboard";
 import { SkullKingLiveAssist, nextTimerMilestone } from "./SkullKingLiveAssist";
 import { SkullKingFeed } from "./SkullKingFeed";
+import { SkullKingTurnBanner } from "./SkullKingTurnBanner";
 import { parseChatHistoryPayload, parseChatMessagePayload } from "./SkullKingChat";
 import { useSkullKingSound } from "./useSkullKingSound";
 
@@ -420,6 +421,7 @@ export default function SkullKingGame({
         selectBid: (value: number) => void;
         confirmBid: () => void;
         toggleTutorial: () => void;
+        toggleScoreboard: () => void;
         openHelp: () => void;
         closeModal: () => void;
         escape: () => void;
@@ -1686,6 +1688,10 @@ export default function SkullKingGame({
         else tutorial.openTutorial();
     }, [tutorial]);
 
+    const toggleScoreboardByKeyboard = useCallback(() => {
+        setScoreboardOpen((open) => !open);
+    }, []);
+
     useEffect(() => {
         keyboardRuntimeRef.current = {
             context: {
@@ -1707,6 +1713,7 @@ export default function SkullKingGame({
             selectBid: selectKeyboardBid,
             confirmBid: confirmKeyboardBid,
             toggleTutorial: toggleTutorialByKeyboard,
+            toggleScoreboard: toggleScoreboardByKeyboard,
             openHelp: tutorial.openTutorial,
             closeModal: closeActiveModal,
             escape: handleKeyboardEscape,
@@ -1755,6 +1762,10 @@ export default function SkullKingGame({
                     event.preventDefault();
                     runtime.toggleTutorial();
                     break;
+                case "toggle-scoreboard":
+                    event.preventDefault();
+                    runtime.toggleScoreboard();
+                    break;
                 case "open-help":
                     event.preventDefault();
                     runtime.openHelp();
@@ -1773,7 +1784,9 @@ export default function SkullKingGame({
         return () => window.removeEventListener("keydown", onKeyDown);
     }, []);
 
-    const statusText = statusLine(view, isSpectator);
+    const statusText = selfAbsent
+        ? "Tu es absent : un bot joue à ta place jusqu'à ton retour."
+        : statusLine(view, isSpectator);
     const feedChat = {
         messages: chatMessages,
         onSend: handleSendChat,
@@ -1918,11 +1931,15 @@ export default function SkullKingGame({
                             className="da-sk-hud-scores"
                             aria-expanded={scoreboardOpen}
                             aria-controls={SKULL_KING_SCOREBOARD_ID}
+                            aria-keyshortcuts="S"
                             onClick={() => setScoreboardOpen((open) => !open)}
                         >
-                            <List size={15} aria-hidden="true" />
+                            <Table2 size={15} aria-hidden="true" />
                             <span className="da-sk-hud-scores-label">
-                                Feuille<span className="da-sk-hud-scores-rest"> de marque</span>
+                                <span className="da-sk-hud-scores-long">Tableau des scores</span>
+                                <span className="da-sk-hud-scores-short" aria-hidden="true">
+                                    Scores
+                                </span>
                             </span>
                             {view.self ? (
                                 <span className="da-sk-hud-scores-total">
@@ -1988,10 +2005,25 @@ export default function SkullKingGame({
             ) : null}
 
             {state && view ? (
-                <div className="da-sk-status-row">
+                <div
+                    className="da-sk-status-row"
+                    data-absent={selfAbsent ? "true" : undefined}
+                >
                     <p className="da-sk-status" role="status">
                         {statusText}
                     </p>
+                    {selfAbsent ? (
+                        <MiniGameButton
+                            variant="main"
+                            size="sm"
+                            className="da-sk-reclaim-btn"
+                            disabled={pending}
+                            onClick={handleReclaim}
+                        >
+                            <RotateCcw size={15} aria-hidden="true" />
+                            Je reviens
+                        </MiniGameButton>
+                    ) : null}
                     <p className="sr-only" role="status" aria-live="polite" data-sk-live="event">
                         {liveMessage}
                     </p>
@@ -2000,20 +2032,6 @@ export default function SkullKingGame({
                         timerMessage={timerAnnouncement.text}
                         timerSeq={timerAnnouncement.seq}
                     />
-                </div>
-            ) : null}
-
-            {state && view && selfAbsent ? (
-                <div className="da-sk-absent-banner" role="status">
-                    <p className="da-sk-status">
-                        {view.phase === "BIDDING"
-                            ? "Absence en cours : un bot mise à ta place. Clique sur « Je reviens » pour reprendre."
-                            : "Tu es absent : un bot joue à ta place jusqu'à ton retour."}
-                    </p>
-                    <MiniGameButton variant="main" disabled={pending} onClick={handleReclaim}>
-                        <RotateCcw size={15} aria-hidden="true" />
-                        Je reviens
-                    </MiniGameButton>
                 </div>
             ) : null}
 
@@ -2059,7 +2077,16 @@ export default function SkullKingGame({
                     />
                 ) : view ? (
                     <div className="da-sk-game-layout">
-                    <div className="da-sk-playfield">
+                    <div
+                        className="da-sk-playfield"
+                        data-my-turn={myTurnActive ? "true" : "false"}
+                        data-self-absent={selfAbsent ? "true" : undefined}
+                    >
+                        <SkullKingTurnBanner
+                            view={view}
+                            status={state?.status ?? null}
+                            selfSeat={mySeat}
+                        />
                         {isSpectator ? (
                             <p className="da-sk-note" role="status">
                                 Tu observes cette table en spectateur : les mains restent cachées et
@@ -2197,12 +2224,6 @@ export default function SkullKingGame({
                             )
                         ) : null}
 
-                        {view.phase === "TRICK_RESOLVE" ? (
-                            <MiniGamePanel className="da-sk-action-panel">
-                                <p className="da-sk-muted">Résolution du pli en cours...</p>
-                            </MiniGamePanel>
-                        ) : null}
-
                         {view.phase === "ROUND_SCORING" ? (
                             <SkullKingRoundScore
                                 view={view}
@@ -2211,6 +2232,7 @@ export default function SkullKingGame({
                                 busy={pending}
                                 canAct={!isSpectator && Boolean(view.self) && !selfAbsent}
                                 onContinue={handleContinueRound}
+                                onOpenScoreboard={() => setScoreboardOpen(true)}
                             />
                         ) : null}
 
@@ -2241,7 +2263,10 @@ export default function SkullKingGame({
                         ) : null}
 
                         {showHand && view.self ? (
-                            <div className="da-sk-hand-dock">
+                            <div
+                                className="da-sk-hand-dock"
+                                data-my-turn={myTurnActive ? "true" : "false"}
+                            >
                                 <MiniGamePanel className="da-sk-hand-panel">
                                     <div className="da-sk-hand-head">
                                     <div className="da-sk-section-head">
@@ -2252,6 +2277,9 @@ export default function SkullKingGame({
                                                 {view.self.hand.length > 1 ? "s" : ""}
                                             </h2>
                                         </div>
+                                        {isMyTurn && !selfAbsent ? (
+                                            <span className="da-sk-my-turn-tag">À toi</span>
+                                        ) : null}
                                     </div>
                                     <div className="da-sk-hand-tools">
                                         <MiniGameButton
@@ -2485,7 +2513,7 @@ export default function SkullKingGame({
                                                         }
                                                     >
                                                         <SuitIcon suit="G" />
-                                                        {suitNameFr("G")}
+                                                        {suitLabelFr("G")}
                                                     </MiniGameButton>
                                                     <MiniGameButton
                                                         variant="ghost"
@@ -2496,7 +2524,7 @@ export default function SkullKingGame({
                                                         }
                                                     >
                                                         <SuitIcon suit="Y" />
-                                                        {suitNameFr("Y")}
+                                                        {suitLabelFr("Y")}
                                                     </MiniGameButton>
                                                     <MiniGameButton
                                                         variant="ghost"
@@ -2507,7 +2535,7 @@ export default function SkullKingGame({
                                                         }
                                                     >
                                                         <SuitIcon suit="B" />
-                                                        {suitNameFr("B")}
+                                                        {suitLabelFr("B")}
                                                     </MiniGameButton>
                                                 </>
                                             ) : (

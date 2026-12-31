@@ -651,6 +651,66 @@ describe("Le Roi des Crânes — clavier et lecteur d'écran dans le jeu monté"
         expect(document.querySelector('[role="dialog"]')).toBeNull();
     });
 
+    it("ouvre et ferme le tableau des scores avec S sans intercepter un champ de saisie", () => {
+        const { container } = mountGame();
+        emitServerEvent("skullking:state", sampleState());
+        expect(container.querySelector("#da-sk-scoreboard")).toBeNull();
+        pressKey(document.body, "s");
+        expect(container.querySelector("#da-sk-scoreboard")).not.toBeNull();
+        const button = Array.from(container.querySelectorAll("button")).find(
+            (item) => item.getAttribute("aria-controls") === "da-sk-scoreboard",
+        );
+        expect(button?.getAttribute("aria-expanded")).toBe("true");
+        pressKey(document.body, "s");
+        expect(container.querySelector("#da-sk-scoreboard")).toBeNull();
+
+        const input = document.createElement("input");
+        document.body.appendChild(input);
+        input.focus();
+        pressKey(input, "s");
+        expect(container.querySelector("#da-sk-scoreboard")).toBeNull();
+    });
+
+    it("fusionne absence et statut dans une seule bande et pose la pastille sur mon siège", () => {
+        const { container } = mountGame();
+        const base = sampleState();
+        const absentView = sampleView();
+        absentView.self = { ...absentView.self!, id: "p-self" };
+        absentView.players = absentView.players.map((player) =>
+            player.seat === 0 ? { ...player, id: "p-self" } : player,
+        );
+        emitServerEvent("skullking:state", {
+            ...base,
+            view: absentView,
+            lobby: {
+                ...base.lobby,
+                players: base.lobby.players.map((player) =>
+                    player.id === "p-self" ? { ...player, absent: true } : player,
+                ),
+            },
+        });
+        const statusRow = container.querySelector(".da-sk-status-row");
+        expect(statusRow?.textContent).toContain("Tu es absent");
+        expect(statusRow?.querySelector("button")?.textContent).toContain("Je reviens");
+        expect(container.querySelector(".da-sk-absent-banner")).toBeNull();
+        expect(container.querySelector(".da-sk-self")?.textContent).toContain(
+            "Bot actif · Je reviens",
+        );
+        expect(
+            container.querySelector('.da-sk-self [data-absent="true"]'),
+        ).not.toBeNull();
+
+        emitServerEvent(
+            "skullking:state",
+            sampleState({
+                view: sampleView({ phase: "TRICK_RESOLVE", turnSeat: null }),
+            }),
+        );
+        const resolutionRow = container.querySelector(".da-sk-status-row");
+        expect(resolutionRow?.textContent).toContain("Résolution du pli");
+        expect(container.textContent).not.toContain("Résolution du pli en cours...");
+    });
+
     it("ferme le dialogue de sortie avec Échap", () => {
         const { container } = mountGame();
         emitServerEvent("skullking:state", sampleState());

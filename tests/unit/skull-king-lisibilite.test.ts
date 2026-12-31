@@ -291,8 +291,8 @@ describe("Le Roi des Crânes — dernier pli résolu affiché", () => {
         };
 
         const html = renderTable(view);
-        expect(html).toContain("Couleur demandée : Pulpe de Nodkoko");
-        expect(html).toContain("Couleur : Feuille de Vieux Grokoko");
+        expect(html).toContain("Couleur demandée : Jaune (Pulpe de Nodkoko)");
+        expect(html).toContain("Couleur : Vert (Feuille de Vieux Grokoko)");
         expect(html).toContain('data-suit="Y"');
         expect(html).toContain('data-suit="G"');
         expect(html).not.toMatch(/Couleur demandée : [GYBK]\b/);

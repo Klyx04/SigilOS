@@ -217,6 +217,7 @@ describe("Le Roi des Crânes — chat de salon (room)", () => {
                 id: "chat-1",
                 senderId: "user-1",
                 name: "Alice",
+                avatar: null,
                 text: "Salut la table",
                 at: 1_700_000_000_000,
             });
@@ -248,6 +249,66 @@ describe("Le Roi des Crânes — chat de salon (room)", () => {
         } finally {
             room.destroy();
             other.destroy();
+        }
+    });
+
+    it("transporte l'avatar d'identité (joueur/spectateur) et rejette les URL invalides", () => {
+        const nowRef = { value: 1_700_000_000_000 };
+        const room = new SkullKingRoom(makeIo(), {
+            id: "SK-CHATAV",
+            guildId: "guild-1",
+            host: { userId: "user-1", userName: "Alice", userAvatar: "https://cdn.discordapp.com/avatars/1/a.png" },
+            rng: createSeededRng("skull-king-chat-avatar"),
+            now: () => nowRef.value,
+        });
+        try {
+            const host = makeSocket("s-host", "user-1");
+            const spec = makeSocket("s-spec", "spec-1");
+            room.attachSocket(
+                host.socket,
+                {
+                    userId: "user-1",
+                    userName: "Alice",
+                    userAvatar: "https://cdn.discordapp.com/avatars/1/a.png",
+                },
+                false,
+            );
+            room.attachSocket(
+                spec.socket,
+                { userId: "spec-1", userName: "Spec", userAvatar: "/assets/dofus/classes/2.png" },
+                true,
+            );
+            const hostMessage = room.postChat("s-host", "Bonjour");
+            expect(hostMessage.avatar).toBe("https://cdn.discordapp.com/avatars/1/a.png");
+            nowRef.value += SKULL_KING_CHAT_MIN_INTERVAL_MS;
+            const specMessage = room.postChat("s-spec", "Coucou");
+            expect(specMessage.senderId).toBeNull();
+            expect(specMessage.avatar).toBe("/assets/dofus/classes/2.png");
+            expect(room.getChatHistory().map((entry) => entry.avatar)).toEqual([
+                "https://cdn.discordapp.com/avatars/1/a.png",
+                "/assets/dofus/classes/2.png",
+            ]);
+        } finally {
+            room.destroy();
+        }
+
+        const invalidRoom = new SkullKingRoom(makeIo(), {
+            id: "SK-CHATAV2",
+            guildId: "guild-1",
+            host: { userId: "user-2", userName: "Bob", userAvatar: "javascript:alert(1)" },
+            rng: createSeededRng("skull-king-chat-avatar-b"),
+            now: () => nowRef.value,
+        });
+        try {
+            const host = makeSocket("s-host2", "user-2");
+            invalidRoom.attachSocket(
+                host.socket,
+                { userId: "user-2", userName: "Bob", userAvatar: "javascript:alert(1)" },
+                false,
+            );
+            expect(invalidRoom.postChat("s-host2", "Test").avatar).toBeNull();
+        } finally {
+            invalidRoom.destroy();
         }
     });
 
@@ -351,8 +412,12 @@ describe("Le Roi des Crânes — chat de salon (room)", () => {
             id: `chat-${id}`,
             senderId: "user-1",
             name: "Alice",
+            avatar: "https://cdn.discordapp.com/avatars/1/a.png",
             text: `msg ${id}`,
             at: 1_700_000_000_000 + id,
+        });
+        expect(parseChatMessagePayload({ message: { ...message(1), avatar: "https://evil.example/x.png" } })).toMatchObject({
+            avatar: null,
         });
         let merged: SkullKingChatMessage[] = [];
         for (let i = 1; i <= 70; i += 1) {

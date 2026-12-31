@@ -92,10 +92,26 @@ const SUIT_NAMES_FR: Record<Suit, string> = {
 
 const UNKNOWN_SUIT_NAME = "Couleur inconnue";
 
-/** Nom français lisible d'une couleur ; repli sûr sans jamais exposer la lettre brute. */
+/** Nom thématique lisible d'une couleur ; repli sûr sans jamais exposer la lettre brute. */
 export function suitNameFr(suit: Suit | string | null | undefined): string {
     const name = typeof suit === "string" ? SUIT_NAMES_FR[suit as Suit] : undefined;
     return name ?? UNKNOWN_SUIT_NAME;
+}
+
+const SUIT_COLOR_LABELS_FR: Record<Suit, string> = {
+    G: "Vert (Feuille de Vieux Grokoko)",
+    Y: "Jaune (Pulpe de Nodkoko)",
+    B: "Bleu (Carte de Moon)",
+    K: "Noir/atout (Pavillon du Chouque)",
+};
+
+/**
+ * Libellé explicite d'une couleur : nom de couleur clair + nom thématique.
+ * Utilisé partout où la couleur est lue pour agir (couleur demandée, fil, fiche, aide).
+ */
+export function suitLabelFr(suit: Suit | string | null | undefined): string {
+    const label = typeof suit === "string" ? SUIT_COLOR_LABELS_FR[suit as Suit] : undefined;
+    return label ?? UNKNOWN_SUIT_NAME;
 }
 
 type CardFlagOverrides = Partial<

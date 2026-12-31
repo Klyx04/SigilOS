@@ -6,7 +6,7 @@
  * `catalog.ts`, `resolve-trick.ts`) et sur `lobby-copy.ts`.
  */
 
-import { suitNameFr, type CardId } from "./catalog";
+import { suitLabelFr, type CardId } from "./catalog";
 import {
     SKULL_KING_CANNONBALL_NOTE,
     SKULL_KING_OPTION_COPY,
@@ -93,7 +93,7 @@ const paragraphBlock = (text: string): SkullKingReferenceBlock => ({
 
 const noteBlock = (text: string): SkullKingReferenceBlock => ({ kind: "note", text });
 
-const SUIT_NAMES = `${suitNameFr("G")}, ${suitNameFr("Y")} et ${suitNameFr("B")}`;
+const SUIT_NAMES = `${suitLabelFr("G")}, ${suitLabelFr("Y")} et ${suitLabelFr("B")}`;
 const TEMPO_ORDER: readonly SkullKingTempo[] = ["tranquille", "normal", "rapide"];
 const TIMER = SKULL_KING_TIMER_BASE_SECONDS;
 
@@ -161,7 +161,7 @@ export const SKULL_KING_REFERENCE: SkullKingReferenceDoc = {
                     ),
                     row(
                         "3. Couleur demandée",
-                        "Une carte numérotée en entame fixe la couleur demandée. Si tu as une carte numérotée de cette couleur, tu dois en jouer une ; toute carte spéciale reste toujours jouable. Sinon, joue ce que tu veux. L'atout est le Pavillon du Chouque (noir).",
+                        "Une carte numérotée en entame fixe la couleur demandée. Si tu as une carte numérotée de cette couleur, tu dois en jouer une ; toute carte spéciale reste toujours jouable. Sinon, joue ce que tu veux. L'atout est le Noir/atout (Pavillon du Chouque).",
                     ),
                     row(
                         "4. Entame spéciale",
@@ -242,7 +242,7 @@ export const SKULL_KING_REFERENCE: SkullKingReferenceDoc = {
                     ),
                     row(
                         "Niveau 3 — atout",
-                        "Pavillon du Chouque (noir) 1 à 14 : bat toutes les couleurs standards ; entre deux noires, la plus haute gagne.",
+                        "Noir/atout (Pavillon du Chouque) 1 à 14 : bat toutes les couleurs standards ; entre deux noires, la plus haute gagne.",
                         "K14",
                     ),
                     row(
@@ -272,7 +272,7 @@ export const SKULL_KING_REFERENCE: SkullKingReferenceDoc = {
                     ),
                     row(
                         "Le 15 de Moon",
-                        "Valeur 15 et couleur joker parmi Feuille de Vieux Grokoko, Pulpe de Nodkoko ou Carte de Moon, jamais le Pavillon du Chouque. S'il n'y a pas encore de couleur demandée, il en fixe une parmi les trois couleurs standards ; si une couleur standard est demandée, il compte comme cette couleur avec la valeur 15 et bat le 14 ; si le Pavillon du Chouque est demandé, il reste hors atout et perd contre celui-ci. Carte spéciale, il reste toujours jouable.",
+                        `Valeur 15 et couleur joker parmi ${suitLabelFr("G")}, ${suitLabelFr("Y")} ou ${suitLabelFr("B")}, jamais le Pavillon du Chouque. S'il n'y a pas encore de couleur demandée, il en fixe une parmi les trois couleurs standards ; si une couleur standard est demandée, il compte comme cette couleur avec la valeur 15 et bat le 14 ; si le Pavillon du Chouque est demandé, il reste hors atout et perd contre celui-ci. Carte spéciale, il reste toujours jouable.`,
                         "X_WILD15",
                     ),
                 ),
@@ -342,7 +342,7 @@ export const SKULL_KING_REFERENCE: SkullKingReferenceDoc = {
                     "Bonus de cartes, captures et alliances",
                     row(
                         "14 standard capturé",
-                        `+10 par 14 (${suitNameFr("G")}, ${suitNameFr("Y")} ou ${suitNameFr("B")}), dans un pli gagné par le joueur.`,
+                        `+10 par 14 (${suitLabelFr("G")}, ${suitLabelFr("Y")} ou ${suitLabelFr("B")}), dans un pli gagné par le joueur.`,
                         "G14",
                     ),
                     row(
@@ -488,7 +488,7 @@ export const SKULL_KING_REFERENCE: SkullKingReferenceDoc = {
             ],
             blocks: [
                 paragraphBlock(
-                    `Couleurs : ${SUIT_NAMES} sont les trois couleurs standards ; ${suitNameFr("K")} (noir) est l'atout. Chaque couleur standard compte 1 à 14 en base, le Pavillon du Chouque également.`,
+                    `Couleurs : ${SUIT_NAMES} sont les trois couleurs standards ; ${suitLabelFr("K")} est l'atout. Chaque couleur standard compte 1 à 14 en base, le Pavillon du Chouque également.`,
                 ),
                 paragraphBlock(
                     "Les cartes avancées et les cartes légendaires se combinent librement : 70 cartes (base), 74 (base + avancées), 89 (base + légendaires) ou 93 (les deux). 9 joueurs exigent les 93 cartes.",
@@ -660,7 +660,7 @@ export const SKULL_KING_REFERENCE: SkullKingReferenceDoc = {
                     row("Mise (Bid)", "Nombre exact de plis annoncé par un joueur."),
                     row("Entameur (Leader)", "Joueur qui pose la première carte du pli."),
                     row("Couleur demandée (Lead suit)", "Couleur fixée par la première carte numérotée du pli."),
-                    row("Atout (Trump)", "Pavillon du Chouque (noir), qui bat les couleurs standards."),
+                    row("Atout (Trump)", "Noir/atout (Pavillon du Chouque), qui bat les couleurs standards."),
                     row("Chouque (Skull King)", "Capitaine pirate maudit : bat les numérotées, les Pirates et Kaponor ; seule la Sirène le bat."),
                     row("Fuite / Repli (Escape)", "Carte qui perd contre toute autre carte."),
                     row("Œuf de Kokoko (Loot)", "Fuite qui forme une alliance à +20 si les deux mises sont exactes."),

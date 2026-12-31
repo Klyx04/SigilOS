@@ -13,6 +13,7 @@
 import { createHash } from "node:crypto";
 import { createReadStream } from "node:fs";
 import { compose } from "node:stream";
+import { finished } from "node:stream/promises";
 import { createGunzip } from "node:zlib";
 import { db } from "@/lib/prisma";
 import { logger } from "@/lib/logger";
@@ -107,29 +108,39 @@ async function readChangeEntries(
     };
 
     const stream = compose(createReadStream(filePath), createGunzip());
-    for await (const chunk of stream) {
-        const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk as Uint8Array);
-        totalBytes += buf.length;
-        if (
-            totalBytes > GAME_DATA_SNAPSHOT_MAX_CHANGES_NDJSON_BYTES ||
-            totalBytes > meta.ndjson_bytes
-        ) {
-            throw new Error("Journal de changements trop volumineux (décompressé)");
+    // Attaché avant l'itération : absorbe l'AbortError éventuel émis quand on
+    // interrompt le flux (ligne invalide, taille dépassée) sans jamais masquer
+    // l'erreur métier levée par la boucle. `finished` garantit aussi la
+    // fermeture du descripteur avant le nettoyage (tests Windows).
+    const closed = finished(stream).catch(() => undefined);
+    try {
+        for await (const chunk of stream) {
+            const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk as Uint8Array);
+            totalBytes += buf.length;
+            if (
+                totalBytes > GAME_DATA_SNAPSHOT_MAX_CHANGES_NDJSON_BYTES ||
+                totalBytes > meta.ndjson_bytes
+            ) {
+                throw new Error("Journal de changements trop volumineux (décompressé)");
+            }
+            hash.update(buf);
+            buffer = buffer.length > 0 ? Buffer.concat([buffer, buf]) : buf;
+            let newline = buffer.indexOf(0x0a);
+            while (newline !== -1) {
+                handleLine(buffer.subarray(0, newline));
+                buffer = buffer.subarray(newline + 1);
+                newline = buffer.indexOf(0x0a);
+            }
+            if (buffer.length > GAME_DATA_SNAPSHOT_MAX_LINE_BYTES) {
+                // Ligne géante sans fin : on jette le tampon (mémoire bornée) et on compte une
+                // ligne invalide à son `\n` (ou en fin de flux).
+                oversized = true;
+                buffer = Buffer.alloc(0);
+            }
         }
-        hash.update(buf);
-        buffer = buffer.length > 0 ? Buffer.concat([buffer, buf]) : buf;
-        let newline = buffer.indexOf(0x0a);
-        while (newline !== -1) {
-            handleLine(buffer.subarray(0, newline));
-            buffer = buffer.subarray(newline + 1);
-            newline = buffer.indexOf(0x0a);
-        }
-        if (buffer.length > GAME_DATA_SNAPSHOT_MAX_LINE_BYTES) {
-            // Ligne géante sans fin : on jette le tampon (mémoire bornée) et on compte une
-            // ligne invalide à son `\n` (ou en fin de flux).
-            oversized = true;
-            buffer = Buffer.alloc(0);
-        }
+    } finally {
+        if (!stream.destroyed && !stream.readableEnded) stream.destroy();
+        await closed;
     }
     if (oversized || buffer.length > 0) handleLine(buffer);
 

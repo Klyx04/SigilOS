@@ -432,7 +432,7 @@ describe("Le Chouque v4 — table ovale, sièges en arc et pastille de plis", ()
             ".da-sk-hand-overlay-dialog",
             ".da-sk-hand-overlay-cards",
             ".da-sk-memo-dialog",
-            ".da-sk-memo-filters",
+            ".da-sk-memo-facets",
             "prefers-reduced-motion: reduce",
         ]) {
             expect(block, needle).toContain(needle);
@@ -762,13 +762,14 @@ describe("Le Chouque v4 — aide-mémoire et cartes du pli cliquables", () => {
         );
         expect(memoButton).not.toBeNull();
         click(memoButton!);
-        const memo = container.querySelector(".da-sk-memo-dialog");
+        // MiniGameDialog est monté en portail dans document.body après hydratation.
+        const memo = document.querySelector(".da-sk-memo-dialog");
         expect(memo).not.toBeNull();
         expect(memo?.textContent).toContain("Aide-mémoire des cartes");
         expect(memo?.querySelectorAll(".da-sk-memo-card").length).toBeGreaterThan(50);
 
         const trickFilter = Array.from(
-            memo!.querySelectorAll<HTMLButtonElement>(".da-sk-memo-filter"),
+            memo!.querySelectorAll<HTMLButtonElement>(".da-sk-memo-facet"),
         ).find((button) => button.dataset.filter === "trick");
         click(trickFilter!);
         expect(trickFilter?.getAttribute("aria-pressed")).toBe("true");
@@ -788,7 +789,7 @@ describe("Le Chouque v4 — aide-mémoire et cartes du pli cliquables", () => {
 
         // Retour à Toutes puis recherche par nom pour ouvrir une fiche.
         const allFilter = Array.from(
-            memo!.querySelectorAll<HTMLButtonElement>(".da-sk-memo-filter"),
+            memo!.querySelectorAll<HTMLButtonElement>(".da-sk-memo-facet"),
         ).find((button) => button.dataset.filter === "all");
         click(allFilter!);
         act(() => {
@@ -802,8 +803,8 @@ describe("Le Chouque v4 — aide-mémoire et cartes du pli cliquables", () => {
         const cardButton = memo!.querySelector<HTMLButtonElement>(".da-sk-memo-card-btn");
         expect(cardButton).not.toBeNull();
         click(cardButton!);
-        expect(container.querySelector(".da-sk-memo-dialog")).toBeNull();
-        expect(container.querySelector('[role="dialog"]')?.textContent).toContain("Chouque");
+        expect(document.querySelector(".da-sk-memo-dialog")).toBeNull();
+        expect(document.querySelector('[role="dialog"]')?.textContent).toContain("Chouque");
     });
 
     it("ouvre la fiche complète au clic sur une carte posée sur le pli", () => {
@@ -826,7 +827,7 @@ describe("Le Chouque v4 — aide-mémoire et cartes du pli cliquables", () => {
         expect(trickCard?.tagName).toBe("BUTTON");
         expect(trickCard?.getAttribute("data-seat")).toBe("1");
         click(trickCard!);
-        const dialog = container.querySelector('[role="dialog"]');
+        const dialog = document.querySelector('[role="dialog"]');
         expect(dialog).not.toBeNull();
         expect(dialog?.textContent).toContain("Carte posée sur le pli");
         expect(dialog?.textContent).toContain(getCardDetail("G03").description);

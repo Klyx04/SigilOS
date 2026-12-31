@@ -7234,11 +7234,14 @@ html:has(.da-public) { scroll-padding-top: 4.5rem; }
 [data-da="wakfu"] .da-minijeux-dialog-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 999;
+  z-index: 1200;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 1rem;
+  padding: 0 clamp(.75rem, 2vw, 1.5rem);
+  padding-block: clamp(.75rem, 3dvh, 2rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   background: color-mix(in srgb, var(--da-outline) 78%, transparent);
   animation: da-minijeux-fade .18s ease-out both;
 }
@@ -7247,7 +7250,8 @@ html:has(.da-public) { scroll-padding-top: 4.5rem; }
 [data-da="wakfu"].da-minijeux-dialog {
   display: flex;
   width: min(100%, 32rem);
-  max-height: 85dvh;
+  max-height: calc(100dvh - 2rem);
+  margin-block: auto;
   flex-direction: column;
   gap: .85rem;
   overflow-y: auto;
@@ -22691,6 +22695,362 @@ body:has([data-pwa-install]) .support-orb {
   }
 }
 
+/* ── Confort v4 : bannière de manche/tour, tour évident, score compact ─────── */
+@keyframes da-sk-my-turn-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--da-amber) 55%, transparent);
+  }
+
+  50% {
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--da-amber) 78%, transparent);
+  }
+}
+
+@keyframes da-sk-turn-banner-in {
+  from {
+    opacity: 0;
+    transform: translateY(-0.35rem) scale(0.96);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+[data-da="wakfu"] .da-sk-hud-scores-long {
+  display: inline;
+}
+
+[data-da="wakfu"] .da-sk-hud-scores-short {
+  display: none;
+}
+
+[data-da="wakfu"] .da-sk-root .da-sk-hud-actions .da-sk-hud-scores {
+  border: 1.5px solid var(--da-amber);
+  background-color: color-mix(in srgb, var(--da-amber) 16%, var(--da-card));
+  color: var(--da-ink);
+  font-weight: 700;
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--da-outline) 35%, transparent);
+}
+
+[data-da="wakfu"] .da-sk-root .da-sk-hud-actions .da-sk-hud-scores:hover:not(:disabled),
+[data-da="wakfu"] .da-sk-root .da-sk-hud-actions .da-sk-hud-scores:focus-visible {
+  border-color: var(--da-amber-ink);
+  background-color: color-mix(in srgb, var(--da-amber) 28%, var(--da-card));
+  color: var(--da-ink);
+}
+
+[data-da="wakfu"] .da-sk-root .da-sk-hud-actions .da-sk-hud-scores[data-variant="main"],
+[data-da="wakfu"] .da-sk-root .da-sk-hud-actions .da-sk-hud-scores[aria-expanded="true"] {
+  border-color: var(--da-amber-ink);
+  background-color: var(--da-amber);
+  color: var(--da-on);
+}
+
+[data-da="wakfu"] .da-sk-turn-banner-layer {
+  position: absolute;
+  inset-inline: 0;
+  top: 0.35rem;
+  z-index: 6;
+  display: flex;
+  justify-content: center;
+  padding: 0 0.5rem;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.18s ease;
+}
+
+[data-da="wakfu"] .da-sk-turn-banner {
+  pointer-events: none;
+}
+
+[data-da="wakfu"] .da-sk-turn-banner-layer[data-visible="true"] {
+  opacity: 1;
+  pointer-events: none;
+}
+
+[data-da="wakfu"] .da-sk-turn-banner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.05rem;
+  max-width: min(26rem, 100%);
+  padding: 0.35rem 0.9rem;
+  border: 2px solid var(--da-amber);
+  border-radius: 10px 5px 10px 5px;
+  background-color: color-mix(in srgb, var(--da-card) 92%, var(--da-amber));
+  color: var(--da-ink);
+  text-align: center;
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--da-outline) 45%, transparent);
+}
+
+[data-da="wakfu"] .da-sk-turn-banner-layer[data-visible="true"] .da-sk-turn-banner {
+  animation: da-sk-turn-banner-in 0.18s ease-out both;
+}
+
+[data-da="wakfu"] .da-sk-turn-banner[data-own-turn="true"] {
+  border-color: var(--da-amber-ink);
+  background-color: color-mix(in srgb, var(--da-amber) 26%, var(--da-card));
+}
+
+[data-da="wakfu"] .da-sk-turn-banner-title {
+  color: var(--da-ink);
+  font: 700 clamp(1rem, 2.2vw, 1.35rem) / 1.1 var(--da-font-title);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+
+[data-da="wakfu"] .da-sk-turn-banner-sub {
+  color: var(--da-muted);
+  font: 600 11px / 1.3 var(--da-font-text);
+  overflow-wrap: anywhere;
+}
+
+[data-da="wakfu"] .da-sk-my-turn-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.12rem 0.5rem;
+  border: 1.5px solid var(--da-amber-ink);
+  border-radius: 8px 4px 8px 4px;
+  background: var(--da-amber);
+  color: var(--da-on);
+  font: 700 11px / 1.2 var(--da-font-title);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+[data-da="wakfu"] .da-sk-hand-dock[data-my-turn="true"] {
+  border-color: var(--da-amber);
+  animation: da-sk-my-turn-pulse 1.8s ease-in-out infinite;
+}
+
+[data-da="wakfu"] .da-sk-seat[data-active="true"] {
+  border-width: 2px;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--da-acc) 30%, transparent);
+}
+
+[data-da="wakfu"] .da-sk-seat[data-active="true"][data-self="true"] {
+  border-color: var(--da-amber);
+  background: color-mix(in srgb, var(--da-amber) 18%, var(--da-card));
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--da-amber) 40%, transparent);
+}
+
+[data-da="wakfu"] .da-sk-turn-self {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.1rem 0.45rem;
+  border: 1px solid var(--da-amber-ink);
+  border-radius: 7px 3px 7px 3px;
+  background: var(--da-amber);
+  color: var(--da-on);
+  font: 700 10px / 1.3 var(--da-font-text);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+[data-da="wakfu"] .da-sk-turn-think {
+  color: var(--da-muted);
+  font: italic 600 10.5px / 1.3 var(--da-font-text);
+}
+
+[data-da="wakfu"] .da-sk-seat-absent-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.1rem 0.45rem;
+  border: 1px solid var(--da-amber);
+  border-radius: 7px 3px 7px 3px;
+  background: color-mix(in srgb, var(--da-amber) 18%, var(--da-card));
+  color: var(--da-amber-ink);
+  font: 700 10px / 1.3 var(--da-font-text);
+}
+
+[data-da="wakfu"] .da-sk-playfield[data-my-turn="false"] .da-sk-stage {
+  opacity: 0.94;
+  transition: opacity 0.2s ease;
+}
+
+[data-da="wakfu"] .da-sk-hand-dock[data-my-turn="true"] .da-sk-hand-card[data-playable="false"] {
+  opacity: 0.42;
+}
+
+[data-da="wakfu"] .da-sk-hand-dock[data-my-turn="true"] .da-sk-hand-card[data-playable="false"] .da-sk-card-img {
+  opacity: 0.72;
+}
+
+[data-da="wakfu"] .da-sk-status-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.6rem;
+  min-width: 0;
+}
+
+[data-da="wakfu"] .da-sk-status-row .da-sk-status {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+[data-da="wakfu"] .da-sk-status-row[data-absent="true"] {
+  padding-block: 0.3rem 0.4rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--da-amber) 30%, var(--da-line));
+  background: color-mix(in srgb, var(--da-amber) 8%, var(--da-card));
+}
+
+[data-da="wakfu"] .da-sk-root .da-sk-score-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+[data-da="wakfu"] .da-sk-root .da-sk-score-card {
+  padding: 0;
+  border: 1.5px solid var(--da-line);
+  border-radius: 9px 4px 9px 4px;
+  background: var(--da-field);
+}
+
+[data-da="wakfu"] .da-sk-root .da-sk-score-card[data-me="true"] {
+  border-color: var(--da-acc2);
+  background: color-mix(in srgb, var(--da-acc) 9%, var(--da-field));
+}
+
+[data-da="wakfu"] .da-sk-score-details {
+  min-width: 0;
+}
+
+[data-da="wakfu"] .da-sk-score-summary {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0.35rem 0.5rem;
+  cursor: pointer;
+  list-style: none;
+}
+
+[data-da="wakfu"] .da-sk-score-summary::-webkit-details-marker {
+  display: none;
+}
+
+[data-da="wakfu"] .da-sk-score-summary:focus-visible {
+  outline: 2px solid var(--da-acc2);
+  outline-offset: 1px;
+}
+
+[data-da="wakfu"] .da-sk-score-summary-id {
+  display: flex;
+  flex: 1 1 6rem;
+  flex-direction: column;
+  gap: 0.05rem;
+  min-width: 0;
+}
+
+[data-da="wakfu"] .da-sk-score-name {
+  color: var(--da-ink);
+  font: 700 13px / 1.2 var(--da-font-title);
+  letter-spacing: 0.02em;
+  overflow-wrap: anywhere;
+}
+
+[data-da="wakfu"] .da-sk-score-summary-meta {
+  color: var(--da-muted);
+  font: 600 11px / 1.25 var(--da-font-text);
+}
+
+[data-da="wakfu"] .da-sk-score-summary-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.3rem;
+  margin-left: auto;
+}
+
+[data-da="wakfu"] .da-sk-score-summary-tags .da-sk-score-total {
+  font-size: 18px;
+}
+
+[data-da="wakfu"] .da-sk-score-cumul {
+  color: var(--da-muted);
+  font: 700 11px / 1.2 var(--da-font-mono);
+  white-space: nowrap;
+}
+
+[data-da="wakfu"] .da-sk-score-detail-toggle {
+  color: var(--da-acc-ink);
+  font: 700 10.5px / 1.2 var(--da-font-text);
+  letter-spacing: 0.04em;
+  text-decoration: underline;
+}
+
+[data-da="wakfu"] .da-sk-score-details[open] .da-sk-score-detail-toggle {
+  color: var(--da-muted);
+}
+
+[data-da="wakfu"] .da-sk-score-detail-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 0.1rem 0.5rem 0.5rem;
+  border-top: 1px dashed var(--da-line);
+}
+
+[data-da="wakfu"] .da-sk-root .da-sk-score-panel {
+  max-height: min(42dvh, 24rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+@media (max-width: 767px) {
+  [data-da="wakfu"] .da-sk-hud-scores-long {
+    display: none;
+  }
+
+  [data-da="wakfu"] .da-sk-hud-scores-short {
+    display: inline;
+  }
+
+  [data-da="wakfu"] .da-sk-score-summary {
+    gap: 0.35rem;
+  }
+
+  [data-da="wakfu"] .da-sk-score-summary-tags {
+    gap: 0.2rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-da="wakfu"] .da-sk-turn-banner-layer,
+  [data-da="wakfu"] .da-sk-turn-banner,
+  [data-da="wakfu"] .da-sk-turn-banner-layer[data-visible="true"] .da-sk-turn-banner,
+  [data-da="wakfu"] .da-sk-hand-dock,
+  [data-da="wakfu"] .da-sk-playfield .da-sk-stage {
+    animation: none;
+    transition: none;
+  }
+
+  [data-da="wakfu"] .da-sk-turn-banner {
+    transform: none;
+  }
+}
+
+[data-da="wakfu"] .da-sk-root[data-reduced="true"] .da-sk-turn-banner-layer,
+[data-da="wakfu"] .da-sk-root[data-reduced="true"] .da-sk-turn-banner,
+[data-da="wakfu"] .da-sk-root[data-reduced="true"] .da-sk-turn-banner-layer[data-visible="true"] .da-sk-turn-banner,
+[data-da="wakfu"] .da-sk-root[data-reduced="true"] .da-sk-hand-dock,
+[data-da="wakfu"] .da-sk-root[data-reduced="true"] .da-sk-playfield .da-sk-stage {
+  animation: none;
+  transition: none;
+}
+
+[data-da="wakfu"] .da-sk-root[data-reduced="true"] .da-sk-turn-banner {
+  transform: none;
+}
+
 
 /* ==========================================================================
    LE CHOUQUE — QA responsive (390 portrait, tablette, 1024×768, paysage court)
@@ -23395,6 +23755,15 @@ body:has([data-pwa-install]) .support-orb {
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
+  }
+
+  [data-da="wakfu"] .da-sk-root[data-mode="game"] > .da-sk-status-row[data-absent="true"] {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+    white-space: normal;
   }
 
   [data-da="wakfu"] .da-sk-root[data-mode="game"] > .da-sk-content {
@@ -26345,13 +26714,13 @@ body:has([data-pwa-install]) .support-orb {
   white-space: nowrap;
 }
 
-.da-sk-memo-filters {
+.da-sk-memo-facets {
   display: flex;
   flex-wrap: wrap;
   gap: .35rem;
 }
 
-.da-sk-memo-filter {
+.da-sk-memo-facet {
   min-height: 38px;
   padding: .3rem .6rem;
   border: 1.5px solid color-mix(in srgb, var(--da-amber) 30%, var(--da-line));
@@ -26364,12 +26733,12 @@ body:has([data-pwa-install]) .support-orb {
   transition: border-color .14s ease, background-color .14s ease;
 }
 
-.da-sk-memo-filter:hover,
-.da-sk-memo-filter:focus-visible {
+.da-sk-memo-facet:hover,
+.da-sk-memo-facet:focus-visible {
   border-color: var(--da-amber);
 }
 
-.da-sk-memo-filter[aria-pressed="true"] {
+.da-sk-memo-facet[aria-pressed="true"] {
   border-color: var(--da-amber);
   background-color: var(--da-amber-soft);
   color: var(--da-amber-ink);
@@ -26527,7 +26896,7 @@ body:has([data-pwa-install]) .support-orb {
     font-size: 19px;
   }
 
-  .da-sk-memo-filter {
+  .da-sk-memo-facet {
     min-height: 44px;
   }
 }

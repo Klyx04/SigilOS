@@ -91,17 +91,21 @@ function pressEscape() {
 }
 
 function buttonByText(container: ParentNode, text: string): HTMLButtonElement {
-    const button = Array.from(container.querySelectorAll("button")).find(
-        (item) => item.textContent?.trim() === text,
-    );
+    const find = (scope: ParentNode) =>
+        Array.from(scope.querySelectorAll("button")).find(
+            (item) => item.textContent?.trim() === text,
+        );
+    const button = find(container) ?? find(document);
     if (!button) throw new Error(`Bouton introuvable : ${text}`);
     return button;
 }
 
 function buttonByLabel(container: ParentNode, label: string): HTMLButtonElement {
-    const button = Array.from(container.querySelectorAll("button")).find(
-        (item) => item.getAttribute("aria-label") === label,
-    );
+    const find = (scope: ParentNode) =>
+        Array.from(scope.querySelectorAll("button")).find(
+            (item) => item.getAttribute("aria-label") === label,
+        );
+    const button = find(container) ?? find(document);
     if (!button) throw new Error(`Bouton introuvable : ${label}`);
     return button;
 }
@@ -460,22 +464,22 @@ describe("Le Roi des Crânes — fiche Découvrir les bases", () => {
                 onComplete,
             }),
         );
-        expect(document.activeElement).toBe(container.querySelector('[role="dialog"]'));
-        expect(container.textContent).toContain(SKULL_KING_ONBOARDING_CONCEPTS[0].title);
+        expect(document.activeElement).toBe(document.querySelector('[role="dialog"]'));
+        expect(document.body.textContent).toContain(SKULL_KING_ONBOARDING_CONCEPTS[0].title);
 
         click(buttonByText(container, "Suivant"));
-        expect(container.textContent).toContain(SKULL_KING_ONBOARDING_CONCEPTS[1].title);
-        expect(container.textContent).toContain("Étape 2 sur 5");
+        expect(document.body.textContent).toContain(SKULL_KING_ONBOARDING_CONCEPTS[1].title);
+        expect(document.body.textContent).toContain("Étape 2 sur 5");
 
         click(buttonByText(container, "Précédent"));
-        expect(container.textContent).toContain(SKULL_KING_ONBOARDING_CONCEPTS[0].title);
-        expect(container.textContent).toContain("Étape 1 sur 5");
+        expect(document.body.textContent).toContain(SKULL_KING_ONBOARDING_CONCEPTS[0].title);
+        expect(document.body.textContent).toContain("Étape 1 sur 5");
 
         for (let index = 0; index < 4; index += 1) {
             click(buttonByText(container, "Suivant"));
         }
-        expect(container.textContent).toContain(SKULL_KING_ONBOARDING_CONCEPTS[4].title);
-        expect(container.textContent).toContain("Étape 5 sur 5");
+        expect(document.body.textContent).toContain(SKULL_KING_ONBOARDING_CONCEPTS[4].title);
+        expect(document.body.textContent).toContain("Étape 5 sur 5");
         expect(buttonByText(container, "Terminer")).toBeTruthy();
         click(buttonByText(container, "Terminer"));
         expect(onComplete).toHaveBeenCalledTimes(1);
@@ -519,17 +523,17 @@ describe("Le Roi des Crânes — fiche Découvrir les bases", () => {
 describe("Le Roi des Crânes — garde-fou et mémorisation dans le salon", () => {
     it("ouvre la découverte depuis le lobby, navigue, se ferme et mémorise la validation", () => {
         const container = mount(React.createElement(LobbyHarness, { isHost: true }));
-        expect(container.querySelector('[role="dialog"]')).toBeNull();
+        expect(document.querySelector('[role="dialog"]')).toBeNull();
 
         click(buttonByText(container, "Découvrir les bases"));
-        expect(container.querySelector('[role="dialog"]')).not.toBeNull();
-        expect(container.textContent).toContain(SKULL_KING_ONBOARDING_CONCEPTS[0].title);
+        expect(document.querySelector('[role="dialog"]')).not.toBeNull();
+        expect(document.body.textContent).toContain(SKULL_KING_ONBOARDING_CONCEPTS[0].title);
         click(buttonByText(container, "Suivant"));
-        expect(container.textContent).toContain(SKULL_KING_ONBOARDING_CONCEPTS[1].title);
+        expect(document.body.textContent).toContain(SKULL_KING_ONBOARDING_CONCEPTS[1].title);
         click(buttonByText(container, "Précédent"));
-        expect(container.textContent).toContain(SKULL_KING_ONBOARDING_CONCEPTS[0].title);
+        expect(document.body.textContent).toContain(SKULL_KING_ONBOARDING_CONCEPTS[0].title);
         pressEscape();
-        expect(container.querySelector('[role="dialog"]')).toBeNull();
+        expect(document.querySelector('[role="dialog"]')).toBeNull();
         expect(window.localStorage.getItem(skullKingOnboardingStorageKey("u-host"))).toBeNull();
 
         click(buttonByText(container, "Découvrir les bases"));
@@ -537,7 +541,7 @@ describe("Le Roi des Crânes — garde-fou et mémorisation dans le salon", () =
             click(buttonByText(container, "Suivant"));
         }
         click(buttonByText(container, "Terminer"));
-        expect(container.querySelector('[role="dialog"]')).toBeNull();
+        expect(document.querySelector('[role="dialog"]')).toBeNull();
         expect(readSkullKingOnboardingSeen(window.localStorage, "u-host")).toBe(true);
     });
 
@@ -555,9 +559,9 @@ describe("Le Roi des Crânes — garde-fou et mémorisation dans le salon", () =
         expect(buttonByText(container, "Lancer la partie").disabled).toBe(false);
 
         click(buttonByText(container, "Voir en 30 s"));
-        expect(container.querySelector('[role="dialog"]')).not.toBeNull();
+        expect(document.querySelector('[role="dialog"]')).not.toBeNull();
         click(buttonByLabel(container, "Fermer la découverte"));
-        expect(container.querySelector('[role="dialog"]')).toBeNull();
+        expect(document.querySelector('[role="dialog"]')).toBeNull();
         expect(reminder()).not.toBeNull();
 
         click(buttonByText(container, "J'ai compris, continuer"));
@@ -594,9 +598,9 @@ describe("Le Roi des Crânes — garde-fou et mémorisation dans le salon", () =
         expect(onCreate).toHaveBeenCalledTimes(1);
 
         click(buttonByText(container, "Découvrir les bases"));
-        expect(container.querySelector('[role="dialog"]')).not.toBeNull();
+        expect(document.querySelector('[role="dialog"]')).not.toBeNull();
         pressEscape();
-        expect(container.querySelector('[role="dialog"]')).toBeNull();
+        expect(document.querySelector('[role="dialog"]')).toBeNull();
 
         click(buttonByText(container, "J'ai compris, continuer"));
         expect(reminder()).toBeNull();
@@ -613,7 +617,7 @@ describe("Le Roi des Crânes — garde-fou et mémorisation dans le salon", () =
         expect(guest.querySelector('[data-sk-onboarding-reminder="true"]')).toBeNull();
         expect(buttonByText(guest, "Découvrir les bases")).toBeTruthy();
         click(buttonByText(guest, "Découvrir les bases"));
-        expect(guest.querySelector('[role="dialog"]')).not.toBeNull();
+        expect(document.querySelector('[role="dialog"]')).not.toBeNull();
 
         const otherContainer = mount(
             React.createElement(HookHarness, { playerKey: "u-other" }),

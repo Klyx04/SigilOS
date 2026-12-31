@@ -47,6 +47,7 @@ import {
     SKULL_KING_CHAT_MIN_INTERVAL_MS,
     SKULL_KING_ERROR_MESSAGES,
     SKULL_KING_TEMPO_FACTORS,
+    normalizeSkullKingChatAvatar,
     normalizeSkullKingChatName,
     normalizeSkullKingChatText,
     type BotLevel,
@@ -102,8 +103,8 @@ export const SKULL_KING_DEFAULT_TRICK_PAUSE_MS = 1_800;
 /** Retournement simultané des mises (400 ms) puis lecture (1,5 s) avant les plis. */
 export const SKULL_KING_DEFAULT_BID_REVEAL_PAUSE_MS = 1_900;
 export const SKULL_KING_DEFAULT_DISCONNECT_GRACE_MS = 60_000;
-export const SKULL_KING_BOT_DELAY_MIN_MS = 800;
-export const SKULL_KING_BOT_DELAY_MAX_MS = 1_400;
+export const SKULL_KING_BOT_DELAY_MIN_MS = 1_400;
+export const SKULL_KING_BOT_DELAY_MAX_MS = 2_200;
 export const MAX_SPECTATORS_PER_ROOM = 20;
 
 export class SkullKingRoomError extends Error {
@@ -191,7 +192,7 @@ export interface SkullKingRoomOptions {
     host: SkullKingRoomHost;
     config?: Partial<SkullKingConfig>;
     rng?: RngInput;
-    /** Délai fixe des bots (ms, 0 dans les tests) ; absent = 0,8–1,4 s variable via le RNG. */
+    /** Délai fixe des bots (ms, 0 dans les tests) ; absent = 1,4–2,2 s variable via le RNG, mis à l'échelle du tempo. */
     botDelayMs?: number;
     now?: () => number;
     /** Pause d'affichage du dernier pli en TRICK_RESOLVE (ms) ; 0 dans les tests synchrones. */
@@ -238,6 +239,8 @@ interface AttachedSocket {
     spectator: boolean;
     /** Pseudonyme résolu à l'attache (repli pour les spectateurs, sans userId). */
     name: string;
+    /** Avatar résolu à l'attache (identité serveur, jamais envoyé par le client). */
+    avatar?: string;
 }
 
 export interface SkullKingActionMeta {
@@ -474,6 +477,7 @@ export class SkullKingRoom {
                 userId: null,
                 spectator: true,
                 name: normalizeSkullKingChatName(identity.userName),
+                avatar: identity.userAvatar,
             };
             this.sockets.set(socket.id, spectatorEntry);
             this.broadcastState();
@@ -561,6 +565,7 @@ export class SkullKingRoom {
             userId: identity.userId,
             spectator: false,
             name: normalizeSkullKingChatName(identity.userName),
+            avatar: identity.userAvatar,
         };
         this.sockets.set(socket.id, playerEntry);
         if (this.game) this.scheduleTimers();
@@ -697,11 +702,13 @@ export class SkullKingRoom {
                   (candidate) => !candidate.isBot && candidate.id === entry.userId,
               ) ?? null);
         const name = normalizeSkullKingChatName(player?.name ?? entry.name);
+        const avatar = normalizeSkullKingChatAvatar(player?.avatar ?? entry.avatar);
         this.chatSeq += 1;
         const message: SkullKingChatMessage = {
             id: `chat-${this.chatSeq}`,
             senderId: entry.spectator || !entry.userId ? null : entry.userId,
             name,
+            avatar,
             text,
             at: now,
         };
@@ -1538,7 +1545,8 @@ export class SkullKingRoom {
     private botDelay(): number {
         if (this.botDelayOption !== null) return this.botDelayOption;
         const span = SKULL_KING_BOT_DELAY_MAX_MS - SKULL_KING_BOT_DELAY_MIN_MS + 1;
-        return SKULL_KING_BOT_DELAY_MIN_MS + this.rng.nextInt(span);
+        const base = SKULL_KING_BOT_DELAY_MIN_MS + this.rng.nextInt(span);
+        return Math.max(0, Math.round(base * SKULL_KING_TEMPO_FACTORS[this.tempo]));
     }
 
     private pickBotActor(state: GameState): RoomPlayer | null {

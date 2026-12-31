@@ -1037,7 +1037,7 @@ describe("Skull King — chronos serveur, rythme et réserve", () => {
         }
     });
 
-    it("délai des bots par défaut : 0,8 à 1,4 s (RNG injecté), botDelayMs explicite conservé pour les tests", () => {
+    it("délai des bots par défaut : 1,4 à 2,2 s (RNG injecté), botDelayMs explicite conservé pour les tests", () => {
         let room: SkullKingRoom | null = null;
         vi.useFakeTimers();
         try {
@@ -1054,9 +1054,37 @@ describe("Skull King — chronos serveur, rythme et réserve", () => {
             room.addBot("user-1", "mousse");
             room.start("user-1");
             expect(room.getGameState()!.players[1].bidSubmitted).toBe(false);
-            vi.advanceTimersByTime(700);
+            vi.advanceTimersByTime(1_399);
             expect(room.getGameState()!.players[1].bidSubmitted).toBe(false);
-            vi.advanceTimersByTime(800);
+            vi.advanceTimersByTime(802);
+            expect(room.getGameState()!.players[1].bidSubmitted).toBe(true);
+        } finally {
+            room?.destroy();
+            vi.useRealTimers();
+        }
+    });
+
+    it("met à l'échelle le délai des bots avec le tempo du salon (Rapide ×0,6, Tranquille ×2)", () => {
+        let room: SkullKingRoom | null = null;
+        vi.useFakeTimers();
+        try {
+            room = new SkullKingRoom(makeIo(), {
+                id: "SK-BOTFAST",
+                guildId: "guild-1",
+                host: { userId: "user-1", userName: "Alice" },
+                rng: createSeededRng("bot-delay"),
+                trickPauseMs: 0,
+                bidRevealPauseMs: 0,
+                tempo: "rapide",
+            });
+            const host = makeSocket("s-h", "user-1");
+            room.attachSocket(host.socket, { userId: "user-1", userName: "Alice" }, false);
+            room.addBot("user-1", "mousse");
+            room.start("user-1");
+            expect(room.getGameState()!.players[1].bidSubmitted).toBe(false);
+            vi.advanceTimersByTime(839);
+            expect(room.getGameState()!.players[1].bidSubmitted).toBe(false);
+            vi.advanceTimersByTime(482);
             expect(room.getGameState()!.players[1].bidSubmitted).toBe(true);
         } finally {
             room?.destroy();

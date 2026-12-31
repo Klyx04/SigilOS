@@ -638,7 +638,7 @@ function click(element: Element) {
 function findHudScoresButton(container: ParentNode): HTMLButtonElement | null {
     return (
         Array.from(container.querySelectorAll("button")).find((button) =>
-            (button.textContent ?? "").includes("Feuille de marque"),
+            (button.textContent ?? "").includes("Tableau des scores"),
         ) ?? null
     );
 }

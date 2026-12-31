@@ -70,6 +70,7 @@ export function SkullKingRoundScore({
     busy,
     canAct,
     onContinue,
+    onOpenScoreboard,
 }: {
     view: PlayerView;
     lobbyPlayers: SkullKingLobbyPlayerMessage[];
@@ -77,6 +78,8 @@ export function SkullKingRoundScore({
     busy: boolean;
     canAct: boolean;
     onContinue: () => void;
+    /** Ouvre le tableau des scores complet (récap de fin de manche compact). */
+    onOpenScoreboard?: () => void;
 }) {
     const scores = view.roundScore ?? [];
     const isFinalRound = view.round >= view.totalRounds;
@@ -119,85 +122,118 @@ export function SkullKingRoundScore({
                 {scores.map((breakdown) => {
                     const visual = avatarFor(view, breakdown.seat, lobbyPlayers);
                     const player = playerFor(view, breakdown.seat);
+                    const playerReady = Boolean(player && confirmed.has(player.id));
+                    const isMe = Boolean(view.self && breakdown.seat === view.self.seat);
                     return (
                         <article
                             key={breakdown.seat}
-                            className="da-sk-score-card"
-                            data-me={
-                                view.self && breakdown.seat === view.self.seat ? "true" : undefined
-                            }
+                            className="da-sk-score-card da-sk-score-row"
+                            data-me={isMe ? "true" : undefined}
                         >
-                            <header className="da-sk-score-card-head">
-                                <span className="da-sk-avatar">
-                                    {visual.isBot ? (
-                                        <span className="da-sk-avatar-bot" aria-hidden="true">
-                                            <Bot size={18} />
+                            <details className="da-sk-score-details">
+                                <summary className="da-sk-score-summary">
+                                    <span className="da-sk-avatar">
+                                        {visual.isBot ? (
+                                            <span className="da-sk-avatar-bot" aria-hidden="true">
+                                                <Bot size={18} />
+                                            </span>
+                                        ) : (
+                                            <img
+                                                src={visual.avatar}
+                                                alt=""
+                                                loading="lazy"
+                                                decoding="async"
+                                            />
+                                        )}
+                                    </span>
+                                    <span className="da-sk-score-summary-id">
+                                        <strong className="da-sk-score-name">
+                                            {playerName(view, breakdown.seat)}
+                                        </strong>
+                                        <span className="da-sk-score-summary-meta">
+                                            Mise {breakdown.bid} · {breakdown.tricksWon} pli
+                                            {breakdown.tricksWon > 1 ? "s" : ""}
                                         </span>
-                                    ) : (
-                                        <img src={visual.avatar} alt="" loading="lazy" decoding="async" />
-                                    )}
-                                </span>
-                                <div className="da-sk-score-card-identity">
-                                    <h3>
-                                        {playerName(view, breakdown.seat)}
-                                        {player && confirmed.has(player.id) ? (
+                                    </span>
+                                    <span className="da-sk-score-summary-tags">
+                                        {playerReady ? (
                                             <span className="da-sk-mini-tag" data-tone="ok">
                                                 Prêt
                                             </span>
-                                        ) : null}
-                                    </h3>
-                                    <span className="da-sk-muted">
-                                        {OUTCOME_LABELS[breakdown.outcome]}
-                                        {breakdown.stance === "cannonball" ? " · Cannonball" : ""}
+                                        ) : (
+                                            <span className="da-sk-mini-tag" data-tone="amber">
+                                                En attente
+                                            </span>
+                                        )}
+                                        <span
+                                            className="da-sk-score-total"
+                                            data-tone={breakdown.total >= 0 ? "ok" : "warn"}
+                                        >
+                                            {formatSigned(breakdown.total)}
+                                        </span>
+                                        <span className="da-sk-score-cumul">
+                                            Total {player?.score ?? 0}
+                                        </span>
+                                        <span className="da-sk-score-detail-toggle">
+                                            Détail
+                                        </span>
                                     </span>
+                                </summary>
+                                <div className="da-sk-score-detail-body">
+                                    <header className="da-sk-score-card-head">
+                                        <div className="da-sk-score-card-identity">
+                                            <span className="da-sk-muted">
+                                                {OUTCOME_LABELS[breakdown.outcome]}
+                                                {breakdown.stance === "cannonball"
+                                                    ? " · Cannonball"
+                                                    : ""}
+                                            </span>
+                                        </div>
+                                    </header>
+                                    <dl className="da-sk-score-grid">
+                                        <div>
+                                            <dt>Mise</dt>
+                                            <dd>{breakdown.bid}</dd>
+                                        </div>
+                                        <div>
+                                            <dt>Plis</dt>
+                                            <dd>{breakdown.tricksWon}</dd>
+                                        </div>
+                                        <div>
+                                            <dt>Base</dt>
+                                            <dd>{formatSigned(breakdown.base)}</dd>
+                                        </div>
+                                        <div>
+                                            <dt>Bonus</dt>
+                                            <dd>{formatSigned(breakdown.bonusTotal)}</dd>
+                                        </div>
+                                        <div>
+                                            <dt>Pari</dt>
+                                            <dd>{formatSigned(breakdown.sideBet)}</dd>
+                                        </div>
+                                        <div>
+                                            <dt>Cumul</dt>
+                                            <dd>{player?.score ?? 0}</dd>
+                                        </div>
+                                    </dl>
+                                    {breakdown.bonusLines.length > 0 ? (
+                                        <ul className="da-sk-bonus-list">
+                                            {breakdown.bonusLines.map((line, index) => (
+                                                <li key={`${line.kind}-${index}`}>
+                                                    <span>{BONUS_LABELS[line.kind]}</span>
+                                                    <strong
+                                                        data-tone={
+                                                            line.points >= 0 ? "ok" : "warn"
+                                                        }
+                                                    >
+                                                        {formatSigned(line.points)}
+                                                    </strong>
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    ) : null}
                                 </div>
-                                <span
-                                    className="da-sk-score-total"
-                                    data-tone={breakdown.total >= 0 ? "ok" : "warn"}
-                                >
-                                    {formatSigned(breakdown.total)}
-                                </span>
-                            </header>
-                            <dl className="da-sk-score-grid">
-                                <div>
-                                    <dt>Mise</dt>
-                                    <dd>{breakdown.bid}</dd>
-                                </div>
-                                <div>
-                                    <dt>Plis</dt>
-                                    <dd>{breakdown.tricksWon}</dd>
-                                </div>
-                                <div>
-                                    <dt>Base</dt>
-                                    <dd>{formatSigned(breakdown.base)}</dd>
-                                </div>
-                                <div>
-                                    <dt>Bonus</dt>
-                                    <dd>{formatSigned(breakdown.bonusTotal)}</dd>
-                                </div>
-                                <div>
-                                    <dt>Pari</dt>
-                                    <dd>{formatSigned(breakdown.sideBet)}</dd>
-                                </div>
-                                <div>
-                                    <dt>Cumul</dt>
-                                    <dd>{player?.score ?? 0}</dd>
-                                </div>
-                            </dl>
-                            {breakdown.bonusLines.length > 0 ? (
-                                <ul className="da-sk-bonus-list">
-                                    {breakdown.bonusLines.map((line, index) => (
-                                        <li key={`${line.kind}-${index}`}>
-                                            <span>{BONUS_LABELS[line.kind]}</span>
-                                            <strong
-                                                data-tone={line.points >= 0 ? "ok" : "warn"}
-                                            >
-                                                {formatSigned(line.points)}
-                                            </strong>
-                                        </li>
-                                    ))}
-                                </ul>
-                            ) : null}
+                            </details>
                         </article>
                     );
                 })}
@@ -224,6 +260,16 @@ export function SkullKingRoundScore({
                         Mode spectateur — la suite avance dès que les joueurs ont confirmé.
                     </p>
                 )}
+                {onOpenScoreboard ? (
+                    <MiniGameButton
+                        variant="ghost"
+                        size="sm"
+                        onClick={onOpenScoreboard}
+                        aria-controls="da-sk-scoreboard"
+                    >
+                        Voir le tableau complet
+                    </MiniGameButton>
+                ) : null}
                 <p className="da-sk-muted" role="status">
                     {pendingNames.length > 0
                         ? `En attente de : ${pendingNames.join(", ")}. La manche avance quand tout le monde a confirmé ou à la fin du chrono.`

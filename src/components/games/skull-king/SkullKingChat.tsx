@@ -5,6 +5,7 @@ import { Send } from "lucide-react";
 import {
     SKULL_KING_CHAT_MAX_LENGTH,
     SKULL_KING_CHAT_MAX_MESSAGES,
+    normalizeSkullKingChatAvatar,
     normalizeSkullKingChatName,
     normalizeSkullKingChatText,
     type SkullKingChatMessage,
@@ -25,10 +26,12 @@ export function parseChatMessagePayload(payload: unknown): SkullKingChatMessage 
         typeof record.senderId === "string" && record.senderId.length > 0
             ? record.senderId.slice(0, 64)
             : null;
+    const avatar = normalizeSkullKingChatAvatar(record.avatar);
     return {
         id,
         senderId,
         name: normalizeSkullKingChatName(record.name),
+        avatar,
         text,
         at,
     };
@@ -57,6 +60,53 @@ function isoTime(at: number): string | null {
     } catch {
         return null;
     }
+}
+
+function avatarInitials(name: string): string {
+    const words = name
+        .trim()
+        .split(/\s+/)
+        .filter(Boolean);
+    if (words.length === 0) return "?";
+    if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
+    return `${words[0][0] ?? ""}${words[1][0] ?? ""}`.toUpperCase();
+}
+
+function avatarTone(name: string): string {
+    let total = 0;
+    for (let index = 0; index < name.length; index += 1) {
+        total = (total + name.charCodeAt(index) * (index + 1)) % 6;
+    }
+    return String(total);
+}
+
+function ChatAvatar({ name, avatar }: { name: string; avatar?: string | null }) {
+    const [failed, setFailed] = useState(false);
+    const safeAvatar = normalizeSkullKingChatAvatar(avatar);
+    if (safeAvatar && !failed) {
+        return (
+            <span className={styles.avatar} data-sk-chat-avatar="image" aria-hidden="true">
+                <img
+                    src={safeAvatar}
+                    alt=""
+                    loading="lazy"
+                    decoding="async"
+                    referrerPolicy="no-referrer"
+                    onError={() => setFailed(true)}
+                />
+            </span>
+        );
+    }
+    return (
+        <span
+            className={styles.avatar}
+            data-sk-chat-avatar="initials"
+            data-tone={avatarTone(name)}
+            aria-hidden="true"
+        >
+            {avatarInitials(name)}
+        </span>
+    );
 }
 
 export interface SkullKingChatProps {
@@ -165,19 +215,22 @@ export function SkullKingChat({
                                 data-own={own ? "true" : undefined}
                                 data-sk-chat-message={message.id}
                             >
-                                <span className={styles.meta}>
-                                    <span className={styles.name}>{message.name}</span>
-                                    {iso ? (
-                                        <time
-                                            className={styles.time}
-                                            dateTime={iso}
-                                            suppressHydrationWarning
-                                        >
-                                            {localTime}
-                                        </time>
-                                    ) : null}
+                                <ChatAvatar name={message.name} avatar={message.avatar} />
+                                <span className={styles.body}>
+                                    <span className={styles.meta}>
+                                        <span className={styles.name}>{message.name}</span>
+                                        {iso ? (
+                                            <time
+                                                className={styles.time}
+                                                dateTime={iso}
+                                                suppressHydrationWarning
+                                            >
+                                                {localTime}
+                                            </time>
+                                        ) : null}
+                                    </span>
+                                    <span className={styles.text}>{message.text}</span>
                                 </span>
-                                <span className={styles.text}>{message.text}</span>
                             </li>
                         );
                     })}

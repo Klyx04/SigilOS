@@ -234,10 +234,10 @@ describe("Le Roi des Crânes — page, socket et sécurité client", () => {
             "Déclarer Fuite",
             "Déclarer 0",
             "Déclarer 14",
-            // Les libellés des couleurs viennent désormais de la source unique suitNameFr.
-            'suitNameFr("G")',
-            'suitNameFr("Y")',
-            'suitNameFr("B")',
+            // Les libellés des couleurs viennent désormais de la source unique suitLabelFr.
+            'suitLabelFr("G")',
+            'suitLabelFr("Y")',
+            'suitLabelFr("B")',
             "Mode spectateur",
         ]) {
             expect(game, needle).toContain(needle);
@@ -474,7 +474,8 @@ describe("Le Roi des Crânes — page, socket et sécurité client", () => {
         expect(game).toContain("selectedCard && isMyTurn && !selfAbsent");
         expect(game).toContain("selfAbsent");
         expect(game).toContain("view.pendingAbility.playerId === view.self.seat &&");
-        expect(game).toContain("Absence en cours : un bot mise à ta place");
+        // Bandeau unique v4 : le texte d'absence générique remplace l'ancien encart de mise.
+        expect(game).toContain("Tu es absent : un bot joue à ta place jusqu'à ton retour.");
         expect(game).toContain("Absence : un bot choisit ton pouvoir");
     });
 });

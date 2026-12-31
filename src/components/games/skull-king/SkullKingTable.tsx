@@ -13,6 +13,7 @@ import {
 import { suitNameFr } from "@/lib/games/skull-king/catalog";
 import {
     SKULL_KING_RESOLUTION_EFFECT_LABELS,
+    phaseNominalLabel,
     resolutionEffectKind,
     seatGridColumns,
     timerRemainingMs,
@@ -21,20 +22,9 @@ import {
 } from "@/lib/games/skull-king/ui";
 import { SkullKingCardBack, SkullKingCardFace, safeCardName } from "./SkullKingCard";
 
-const PHASE_LABELS: Record<string, string> = {
-    LOBBY: "Salon",
-    BIDDING: "Mise en cours",
-    BID_REVEAL: "Révélation des mises",
-    TRICK_PLAY: "Pli en cours",
-    TRICK_RESOLVE: "Résolution du pli",
-    ABILITY_PENDING: "Pouvoir en attente",
-    ROUND_SCORING: "Score de la manche",
-    GAME_END: "Fin de partie",
-    ABORTED: "Partie annulée",
-};
-
+/** Source unique des libellés de phase : délègue à `ui.ts`, jamais d'identifiant brut. */
 export function phaseLabel(phase: string | null | undefined): string {
-    return phase ? (PHASE_LABELS[phase] ?? phase) : "Salon";
+    return phaseNominalLabel(phase);
 }
 
 /** Picto Lucide d'une couleur : jamais la lettre brute G/Y/B/K. */
@@ -416,7 +406,7 @@ export function SkullKingTable({
     }
 
     return (
-        <div className="da-sk-stage" data-round={view.round}>
+        <div className="da-sk-stage da-sk-stage-fit" data-round={view.round}>
             <picture className="da-sk-board-bg">
                 <source media="(max-width: 767px)" srcSet={SKULL_KING_BOARD_MOBILE} />
                 <img

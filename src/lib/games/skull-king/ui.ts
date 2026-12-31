@@ -86,6 +86,19 @@ export function timerRingFraction(
     return Math.min(1, Math.max(0, remainingMs / durationMs));
 }
 
+/** Durée totale d'un chrono en secondes entières ; `null` si inconnue ou non positive. */
+export function timerTotalSeconds(durationMs: number | null | undefined): number | null {
+    if (
+        durationMs === null ||
+        durationMs === undefined ||
+        !Number.isFinite(durationMs) ||
+        durationMs <= 0
+    ) {
+        return null;
+    }
+    return Math.ceil(durationMs / 1000);
+}
+
 export type SkullKingResolutionEffect = "kraken" | "whale" | "skull";
 
 /** Effet dédié d'un pli résolu : Kraken prioritaire, puis Baleine, puis Roi des Crânes. */
@@ -105,3 +118,39 @@ export const SKULL_KING_RESOLUTION_EFFECT_LABELS: Record<SkullKingResolutionEffe
     whale: "La Baleine blanche disperse le pli",
     skull: "Le Roi des Crânes impose sa loi",
 };
+
+const PHASE_NOMINAL_LABELS: Readonly<Record<string, string>> = {
+    LOBBY: "Salon",
+    ROUND_START: "Début de manche",
+    BIDDING: "Mise",
+    BID_REVEAL: "Révélation des mises",
+    TRICK_PLAY: "Jeu de carte",
+    ABILITY_PENDING: "Pouvoir de pirate",
+    TRICK_RESOLVE: "Résolution du pli",
+    ROUND_SCORING: "Décompte des points",
+    GAME_END: "Fin de partie",
+    ABORTED: "Partie annulée",
+};
+
+/**
+ * Libellé humain d'une phase de partie (chrono, HUD). Une phase absente
+ * retombe sur le salon, une valeur inconnue sur un libellé neutre — jamais
+ * l'identifiant technique brut.
+ */
+export function phaseNominalLabel(phase: string | null | undefined): string {
+    if (!phase) return "Salon";
+    return Object.prototype.hasOwnProperty.call(PHASE_NOMINAL_LABELS, phase)
+        ? PHASE_NOMINAL_LABELS[phase]
+        : "Phase de jeu";
+}
+
+/** Durée totale d'un chrono lisible : 30 → « 30 s », 90 → « 1 min 30 s ». */
+export function formatTimerTotal(seconds: number): string {
+    if (!Number.isFinite(seconds) || seconds <= 0) return "0 s";
+    const total = Math.floor(seconds);
+    const minutes = Math.floor(total / 60);
+    const rest = total % 60;
+    if (minutes === 0) return `${rest} s`;
+    if (rest === 0) return `${minutes} min`;
+    return `${minutes} min ${rest} s`;
+}

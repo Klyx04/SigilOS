@@ -89,7 +89,7 @@ export function SkullKingRoundScore({
         })
         .map((player) => player.name);
     return (
-        <MiniGamePanel strong className="da-sk-score-panel">
+        <MiniGamePanel strong className="da-sk-score-panel da-sk-sheet" data-sheet="score">
             <div className="da-sk-section-head">
                 <div>
                     <p className="da-sk-kicker">Fin de manche</p>
@@ -251,7 +251,7 @@ export function SkullKingGameEnd({
     const shared = winners.length > 1;
 
     return (
-        <MiniGamePanel strong className="da-sk-end-panel">
+        <MiniGamePanel strong className="da-sk-end-panel da-sk-sheet" data-sheet="end">
             <div className="da-sk-section-head">
                 <div>
                     <p className="da-sk-kicker">Fin de la traversée</p>

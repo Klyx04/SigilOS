@@ -306,6 +306,7 @@ export function playSkullKingSound(
         if (supportsRichSkullKingAudio(ctx)) {
             const director = getSkullKingAudioDirector(ctx as unknown as AudioContext, {
                 reducedMotion: options.reducedMotion,
+                samples: "all",
             });
             if (director) {
                 return director.playLegacy(id, {

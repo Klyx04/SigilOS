@@ -19944,8 +19944,7 @@ body:has([data-pwa-install]) .support-orb {
   background: color-mix(in srgb, var(--da-acc) 12%, var(--da-field));
 }
 
-[data-da="wakfu"] .da-sk-config,
-[data-da="wakfu"] .da-sk-config-readonly {
+[data-da="wakfu"] .da-sk-config {
   display: flex;
   flex-direction: column;
   gap: .35rem;
@@ -19964,6 +19963,87 @@ body:has([data-pwa-install]) .support-orb {
 
 [data-da="wakfu"] .da-sk-config-row:first-child {
   border-top: none;
+}
+
+[data-da="wakfu"] .da-sk-config-group {
+  display: flex;
+  flex-direction: column;
+  gap: .3rem;
+  min-width: 0;
+  padding: .55rem 0;
+  border-top: 1px solid var(--da-line);
+}
+
+[data-da="wakfu"] .da-sk-config-group:first-child {
+  border-top: none;
+}
+
+[data-da="wakfu"] .da-sk-config-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .4rem;
+  min-width: 0;
+}
+
+[data-da="wakfu"] .da-sk-config-help {
+  margin: 0;
+  color: var(--da-muted);
+  font: 500 11.5px/1.45 var(--da-font-text);
+  overflow-wrap: anywhere;
+}
+
+[data-da="wakfu"] .da-sk-config-note {
+  margin: 0;
+  color: var(--da-amber-ink);
+  font: 600 11px/1.4 var(--da-font-text);
+  overflow-wrap: anywhere;
+}
+
+[data-da="wakfu"] .da-sk-config-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin: 0;
+  min-width: 0;
+}
+
+[data-da="wakfu"] .da-sk-config-summary-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .25rem .75rem;
+  min-width: 0;
+  padding: .45rem 0;
+  border-top: 1px solid var(--da-line);
+}
+
+[data-da="wakfu"] .da-sk-config-summary-row:first-child {
+  border-top: none;
+}
+
+[data-da="wakfu"] .da-sk-config-summary-row dt {
+  color: var(--da-muted);
+  font: 700 11px/1.35 var(--da-font-text);
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+
+[data-da="wakfu"] .da-sk-config-summary-row dd {
+  margin: 0;
+  color: var(--da-ink);
+  font: 600 12.5px/1.4 var(--da-font-text);
+  overflow-wrap: anywhere;
+}
+
+[data-da="wakfu"] .da-sk-config-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .45rem;
+  min-width: 0;
 }
 
 [data-da="wakfu"] .da-sk-config-label {

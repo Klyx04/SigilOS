@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useId, useState } from "react";
 import Link from "next/link";
 import {
     Bot,
@@ -16,6 +16,14 @@ import {
     Users,
 } from "lucide-react";
 import type { SkullKingConfig } from "@/lib/games/skull-king";
+import {
+    SKULL_KING_CANNONBALL_NOTE,
+    SKULL_KING_OPTION_COPY,
+    SKULL_KING_SCORING_COPY,
+    SKULL_KING_TEMPO_HINT,
+    describeSkullKingConfig,
+    describeSkullKingTempo,
+} from "@/lib/games/skull-king/lobby-copy";
 import {
     classAvatarUrl,
     SKULL_KING_PRESETS,
@@ -69,89 +77,118 @@ function ConfigControls({
     disabled?: boolean;
 }) {
     const toggleStyle = (active: boolean) => (active ? "main" : "ghost");
+    const scoring = SKULL_KING_SCORING_COPY;
+    const advanced = SKULL_KING_OPTION_COPY.includeAdvanced;
+    const extension = SKULL_KING_OPTION_COPY.includeExtension;
+    const powers = SKULL_KING_OPTION_COPY.piratePowers;
+    const cannonball = SKULL_KING_OPTION_COPY.cannonball;
+    const cannonballAvailable = config.scoringMode === "rascal";
     return (
         <div className="da-sk-config">
-            <div className="da-sk-config-row">
-                <span className="da-sk-config-label">Mode de score</span>
-                <div className="da-sk-toggle-row" role="group" aria-label="Mode de score">
+            <div className="da-sk-config-group" role="group" aria-label="Mode de score">
+                <div className="da-sk-config-head">
+                    <span className="da-sk-config-label">Mode de score</span>
+                    <div className="da-sk-toggle-row">
+                        <MiniGameButton
+                            variant={toggleStyle(config.scoringMode === "classic")}
+                            size="sm"
+                            aria-pressed={config.scoringMode === "classic"}
+                            disabled={disabled}
+                            onClick={() => onChange({ scoringMode: "classic", cannonball: false })}
+                        >
+                            {scoring.classic.label}
+                        </MiniGameButton>
+                        <MiniGameButton
+                            variant={toggleStyle(config.scoringMode === "rascal")}
+                            size="sm"
+                            aria-pressed={config.scoringMode === "rascal"}
+                            disabled={disabled}
+                            onClick={() => onChange({ scoringMode: "rascal" })}
+                        >
+                            {scoring.rascal.label}
+                        </MiniGameButton>
+                    </div>
+                </div>
+                <p className="da-sk-config-help">
+                    {`${scoring.classic.label} : ${scoring.classic.help}`}
+                </p>
+                <p className="da-sk-config-help">
+                    {`${scoring.rascal.label} : ${scoring.rascal.help}`}
+                </p>
+            </div>
+            <div className="da-sk-config-group" role="group" aria-label={advanced.label}>
+                <div className="da-sk-config-head">
+                    <span className="da-sk-config-label">{advanced.label}</span>
                     <MiniGameButton
-                        variant={toggleStyle(config.scoringMode === "classic")}
+                        variant={toggleStyle(config.includeAdvanced)}
                         size="sm"
-                        aria-pressed={config.scoringMode === "classic"}
+                        aria-pressed={config.includeAdvanced}
                         disabled={disabled}
-                        onClick={() => onChange({ scoringMode: "classic", cannonball: false })}
+                        onClick={() =>
+                            onChange({
+                                includeAdvanced: !config.includeAdvanced,
+                                ...(config.includeAdvanced ? { includeExtension: false } : {}),
+                            })
+                        }
                     >
-                        Classique
-                    </MiniGameButton>
-                    <MiniGameButton
-                        variant={toggleStyle(config.scoringMode === "rascal")}
-                        size="sm"
-                        aria-pressed={config.scoringMode === "rascal"}
-                        disabled={disabled}
-                        onClick={() => onChange({ scoringMode: "rascal" })}
-                    >
-                        Rascal
+                        {config.includeAdvanced ? advanced.onLabel : advanced.offLabel}
                     </MiniGameButton>
                 </div>
+                <p className="da-sk-config-help">{advanced.help}</p>
             </div>
-            <div className="da-sk-config-row">
-                <span className="da-sk-config-label">Cartes avancées</span>
-                <MiniGameButton
-                    variant={toggleStyle(config.includeAdvanced)}
-                    size="sm"
-                    aria-pressed={config.includeAdvanced}
-                    disabled={disabled}
-                    onClick={() =>
-                        onChange({
-                            includeAdvanced: !config.includeAdvanced,
-                            ...(config.includeAdvanced ? { includeExtension: false } : {}),
-                        })
-                    }
-                >
-                    {config.includeAdvanced ? "Activées" : "Désactivées"}
-                </MiniGameButton>
+            <div className="da-sk-config-group" role="group" aria-label={extension.label}>
+                <div className="da-sk-config-head">
+                    <span className="da-sk-config-label">{extension.label}</span>
+                    <MiniGameButton
+                        variant={toggleStyle(config.includeExtension)}
+                        size="sm"
+                        aria-pressed={config.includeExtension}
+                        disabled={disabled}
+                        onClick={() =>
+                            onChange(
+                                config.includeExtension
+                                    ? { includeExtension: false }
+                                    : { includeExtension: true, includeAdvanced: true },
+                            )
+                        }
+                    >
+                        {config.includeExtension ? extension.onLabel : extension.offLabel}
+                    </MiniGameButton>
+                </div>
+                <p className="da-sk-config-help">{extension.help}</p>
             </div>
-            <div className="da-sk-config-row">
-                <span className="da-sk-config-label">Extension Pack 2025</span>
-                <MiniGameButton
-                    variant={toggleStyle(config.includeExtension)}
-                    size="sm"
-                    aria-pressed={config.includeExtension}
-                    disabled={disabled}
-                    onClick={() =>
-                        onChange(
-                            config.includeExtension
-                                ? { includeExtension: false }
-                                : { includeExtension: true, includeAdvanced: true },
-                        )
-                    }
-                >
-                    {config.includeExtension ? "Activée (93)" : "Base + avancées"}
-                </MiniGameButton>
+            <div className="da-sk-config-group" role="group" aria-label={powers.label}>
+                <div className="da-sk-config-head">
+                    <span className="da-sk-config-label">{powers.label}</span>
+                    <MiniGameButton
+                        variant={toggleStyle(config.piratePowers)}
+                        size="sm"
+                        aria-pressed={config.piratePowers}
+                        disabled={disabled}
+                        onClick={() => onChange({ piratePowers: !config.piratePowers })}
+                    >
+                        {config.piratePowers ? powers.onLabel : powers.offLabel}
+                    </MiniGameButton>
+                </div>
+                <p className="da-sk-config-help">{powers.help}</p>
             </div>
-            <div className="da-sk-config-row">
-                <span className="da-sk-config-label">Pouvoirs des 5 Pirates</span>
-                <MiniGameButton
-                    variant={toggleStyle(config.piratePowers)}
-                    size="sm"
-                    aria-pressed={config.piratePowers}
-                    disabled={disabled}
-                    onClick={() => onChange({ piratePowers: !config.piratePowers })}
-                >
-                    {config.piratePowers ? "Activés" : "Désactivés"}
-                </MiniGameButton>
-            </div>
-            <div className="da-sk-config-row">
-                <span className="da-sk-config-label">Cannonball / Grapeshot</span>
-                <MiniGameButton
-                    variant={toggleStyle(config.cannonball)}
-                    size="sm"
-                    aria-pressed={config.cannonball}
-                    disabled={disabled || config.scoringMode !== "rascal"}
-                    onClick={() => onChange({ cannonball: !config.cannonball })}
-                >
-                    {config.cannonball ? "Cannonball" : "Grapeshot"}
-                </MiniGameButton>
+            <div className="da-sk-config-group" role="group" aria-label={cannonball.label}>
+                <div className="da-sk-config-head">
+                    <span className="da-sk-config-label">{cannonball.label}</span>
+                    <MiniGameButton
+                        variant={toggleStyle(config.cannonball)}
+                        size="sm"
+                        aria-pressed={config.cannonball}
+                        disabled={disabled || !cannonballAvailable}
+                        onClick={() => onChange({ cannonball: !config.cannonball })}
+                    >
+                        {config.cannonball ? cannonball.onLabel : cannonball.offLabel}
+                    </MiniGameButton>
+                </div>
+                <p className="da-sk-config-help">{cannonball.help}</p>
+                {!cannonballAvailable ? (
+                    <p className="da-sk-config-note">{SKULL_KING_CANNONBALL_NOTE}</p>
+                ) : null}
             </div>
         </div>
     );
@@ -275,7 +312,10 @@ export function SkullKingRoomBrowser({
                         onChange={onDraftConfigChange}
                         disabled={busy}
                     />
-                    <div className="da-sk-lobby-actions">
+                    <div className="da-sk-config-actions">
+                        <p className="da-sk-config-help" aria-live="polite">
+                            {`Ta partie : ${configSummary(draftConfig)}`}
+                        </p>
                         <MiniGameButton
                             variant="main"
                             disabled={busy || !connected}
@@ -417,6 +457,10 @@ export function SkullKingLobbyRoom({
     const activePreset = SKULL_KING_PRESETS.find((preset) => sameConfig(preset.config, lobby.config));
     const full = lobby.players.length >= lobby.maxPlayers;
     const tempoOptions: readonly SkullKingTempo[] = ["tranquille", "normal", "rapide"];
+    const [editing, setEditing] = useState(false);
+    const editPanelId = useId();
+    const configRows = describeSkullKingConfig(lobby.config);
+    const tempoDescription = describeSkullKingTempo(lobby.tempo);
 
     return (
         <div className="da-sk-lobby">
@@ -623,59 +667,88 @@ export function SkullKingLobbyRoom({
                     <div className="da-sk-section-head">
                         <div>
                             <p className="da-sk-kicker">Preset de salle</p>
-                            <h2 className="da-sk-section-title">Choisis ton cap</h2>
+                            <h2 className="da-sk-section-title">Réglages de la partie</h2>
                         </div>
                         <MiniGameChip tone="amber">{activePreset?.label ?? "Personnalisé"}</MiniGameChip>
                     </div>
+                    <dl className="da-sk-config-summary">
+                        {configRows.map((row) => (
+                            <div key={row.label} className="da-sk-config-summary-row">
+                                <dt>{row.label}</dt>
+                                <dd>{row.value}</dd>
+                            </div>
+                        ))}
+                        <div className="da-sk-config-summary-row">
+                            <dt>Rythme des chronos</dt>
+                            <dd>
+                                {SKULL_KING_TEMPO_LABELS[lobby.tempo]} — {tempoDescription}
+                            </dd>
+                        </div>
+                    </dl>
+                    {!isHost || !editing ? (
+                        <p className="da-sk-note">{SKULL_KING_TEMPO_HINT}</p>
+                    ) : null}
                     {isHost ? (
                         <>
-                            <PresetPicker
-                                activeId={activePreset?.id ?? null}
-                                onSelect={(preset) => onConfigUpdate(preset.config)}
-                                disabled={busy}
-                            />
-                            <ConfigControls
-                                config={lobby.config}
-                                onChange={onConfigUpdate}
-                                disabled={busy}
-                            />
-                            <div className="da-sk-config-row">
-                                <span className="da-sk-config-label">Rythme des chronos</span>
-                                <div
-                                    className="da-sk-toggle-row"
-                                    role="group"
-                                    aria-label="Rythme des chronos"
+                            <div className="da-sk-config-actions">
+                                <MiniGameButton
+                                    variant={editing ? "main" : "ghost"}
+                                    size="sm"
+                                    aria-expanded={editing}
+                                    aria-controls={editing ? editPanelId : undefined}
+                                    disabled={busy}
+                                    onClick={() => setEditing((value) => !value)}
                                 >
-                                    {tempoOptions.map((tempo) => (
-                                        <MiniGameButton
-                                            key={tempo}
-                                            variant={lobby.tempo === tempo ? "main" : "ghost"}
-                                            size="sm"
-                                            aria-pressed={lobby.tempo === tempo}
-                                            disabled={busy}
-                                            onClick={() => onTempoChange(tempo)}
-                                        >
-                                            {SKULL_KING_TEMPO_LABELS[tempo]}
-                                        </MiniGameButton>
-                                    ))}
-                                </div>
+                                    {editing ? "Terminé" : "Modifier les réglages"}
+                                </MiniGameButton>
                             </div>
-                            <p className="da-sk-muted">
-                                Mise 30 s, carte 20 s + réserve de 30 s par joueur et par partie,
-                                pouvoir 20 s, scores 20 s — multipliés par le rythme choisi.
-                            </p>
+                            {editing ? (
+                                <div id={editPanelId} className="da-sk-config">
+                                    <PresetPicker
+                                        activeId={activePreset?.id ?? null}
+                                        onSelect={(preset) => onConfigUpdate(preset.config)}
+                                        disabled={busy}
+                                    />
+                                    <ConfigControls
+                                        config={lobby.config}
+                                        onChange={onConfigUpdate}
+                                        disabled={busy}
+                                    />
+                                    <div className="da-sk-config-row">
+                                        <span className="da-sk-config-label">
+                                            Rythme des chronos
+                                        </span>
+                                        <div
+                                            className="da-sk-toggle-row"
+                                            role="group"
+                                            aria-label="Rythme des chronos"
+                                        >
+                                            {tempoOptions.map((tempo) => (
+                                                <MiniGameButton
+                                                    key={tempo}
+                                                    variant={
+                                                        lobby.tempo === tempo ? "main" : "ghost"
+                                                    }
+                                                    size="sm"
+                                                    aria-pressed={lobby.tempo === tempo}
+                                                    disabled={busy}
+                                                    onClick={() => onTempoChange(tempo)}
+                                                >
+                                                    {SKULL_KING_TEMPO_LABELS[tempo]}
+                                                </MiniGameButton>
+                                            ))}
+                                        </div>
+                                    </div>
+                                    <p className="da-sk-muted">{tempoDescription}</p>
+                                    <p className="da-sk-note">{SKULL_KING_TEMPO_HINT}</p>
+                                </div>
+                            ) : null}
                         </>
                     ) : (
-                        <div className="da-sk-config-readonly">
-                            <MiniGameChip tone="acc">{configSummary(lobby.config)}</MiniGameChip>
-                            <MiniGameChip tone="amber">
-                                Rythme : {SKULL_KING_TEMPO_LABELS[lobby.tempo]}
-                            </MiniGameChip>
-                            <p className="da-sk-muted">
-                                L&apos;hôte choisit le preset, les options et le rythme. Tu peux
-                                consulter les règles à tout moment avec « Comment jouer ? ».
-                            </p>
-                        </div>
+                        <p className="da-sk-muted">
+                            L&apos;hôte choisit le preset, les options et le rythme. Tu peux
+                            consulter les règles à tout moment avec « Comment jouer ? ».
+                        </p>
                     )}
                 </MiniGamePanel>
             </div>

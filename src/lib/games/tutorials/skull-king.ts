@@ -57,7 +57,7 @@ export const skullKingTutorial: TutorialDeck = {
             kind: "tip",
             title: "Kraken, Baleine, Butin et pouvoirs",
             body: "Les cartes avancées ajoutent le Kraken (il détruit le pli), la Baleine blanche (plus haute valeur numérique, spéciales annulées) et le Butin (+20 aux deux alliés si leurs mises sont réussies). Les cinq Pirates débloquent aussi leurs pouvoirs.",
-            tip: "L'Extension Pack 2025 ajoute 19 cartes, dont le 15 joker, le Second, la Planche, la Raie et la Dernière Salve.",
+            tip: "Les cartes légendaires ajoutent 19 cartes, dont le 15 joker des Songes, le Second, la Planche, la Raie et la Dernière Salve.",
             scene: "skull-advanced",
         },
         {

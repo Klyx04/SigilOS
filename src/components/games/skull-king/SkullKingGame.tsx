@@ -1570,6 +1570,7 @@ export default function SkullKingGame({
                             <MiniGameButton
                                 variant="ghost"
                                 size="sm"
+                                className="da-sk-hdr-btn"
                                 onClick={toggleFullscreen}
                                 aria-pressed={isFullscreen}
                                 aria-label={isFullscreen ? "Quitter le plein écran" : "Plein écran"}
@@ -1579,12 +1580,15 @@ export default function SkullKingGame({
                                 ) : (
                                     <Maximize2 size={15} aria-hidden="true" />
                                 )}
-                                {isFullscreen ? "Quitter le plein écran" : "Plein écran"}
+                                <span className="da-sk-btn-label">
+                                    {isFullscreen ? "Quitter le plein écran" : "Plein écran"}
+                                </span>
                             </MiniGameButton>
                         ) : null}
                         <MiniGameButton
                             variant="ghost"
                             size="sm"
+                            className="da-sk-hdr-btn"
                             onClick={toggleMuted}
                             aria-pressed={muted}
                             aria-label={muted ? "Réactiver les sons" : "Couper les sons"}
@@ -1594,37 +1598,47 @@ export default function SkullKingGame({
                             ) : (
                                 <Volume2 size={15} aria-hidden="true" />
                             )}
-                            {muted ? "Sons coupés" : "Sons"}
+                            <span className="da-sk-btn-label">
+                                {muted ? "Sons coupés" : "Sons"}
+                            </span>
                         </MiniGameButton>
                         <MiniGameButton
                             variant="ghost"
+                            className="da-sk-hdr-btn"
                             onClick={() => setReferenceOpen(true)}
                             aria-label="Aide et référence du jeu"
                         >
                             <BookOpen size={15} aria-hidden="true" />
-                            Règles
+                            <span className="da-sk-btn-label">Règles</span>
                         </MiniGameButton>
                         <MiniGameButton
                             variant="ghost"
+                            className="da-sk-hdr-btn"
                             onClick={tutorial.openTutorial}
                             aria-label="Aide et tutoriel"
                         >
                             <HelpCircle size={15} aria-hidden="true" />
-                            Comment jouer ?
+                            <span className="da-sk-btn-label">Comment jouer ?</span>
                         </MiniGameButton>
                         {state ? (
-                            <MiniGameButton variant="ghost" onClick={requestLeave}>
+                            <MiniGameButton
+                                variant="ghost"
+                                className="da-sk-hdr-btn"
+                                onClick={requestLeave}
+                                aria-label="Quitter la partie"
+                            >
                                 <LogOut size={15} aria-hidden="true" />
-                                Quitter
+                                <span className="da-sk-btn-label">Quitter</span>
                             </MiniGameButton>
                         ) : (
                             <Link
                                 href={`/dashboard/${guildId}/mini-jeux`}
-                                className="da-minijeux-btn"
+                                className="da-minijeux-btn da-sk-hdr-btn"
                                 data-variant="ghost"
+                                aria-label="Retour à l'Arène"
                             >
                                 <LogOut size={15} aria-hidden="true" />
-                                Retour à l&apos;Arène
+                                <span className="da-sk-btn-label">Retour à l&apos;Arène</span>
                             </Link>
                         )}
                     </>
@@ -1675,7 +1689,9 @@ export default function SkullKingGame({
                             onClick={() => setScoreboardOpen((open) => !open)}
                         >
                             <List size={15} aria-hidden="true" />
-                            <span>Feuille de marque</span>
+                            <span className="da-sk-hud-scores-label">
+                                Feuille<span className="da-sk-hud-scores-rest"> de marque</span>
+                            </span>
                             {view.self ? (
                                 <span className="da-sk-hud-scores-total">
                                     {view.self.score} pts
@@ -1699,7 +1715,10 @@ export default function SkullKingGame({
                             onClick={() => setFeedSheetOpen((open) => !open)}
                         >
                             <ScrollText size={15} aria-hidden="true" />
-                            Fil de la partie ({feedEntries.length})
+                            <span className="da-sk-feed-toggle-label">
+                                Fil<span className="da-sk-feed-toggle-rest"> de la partie</span>
+                            </span>{" "}
+                            ({feedEntries.length})
                         </MiniGameButton>
                         <div className="da-sk-hud-room">
                             <span className="da-sk-hud-room-label">Salon</span>

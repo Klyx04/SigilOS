@@ -21,6 +21,7 @@ import {
     type SkullKingResolutionEffect,
 } from "@/lib/games/skull-king/ui";
 import { SkullKingCardBack, SkullKingCardFace, safeCardName } from "./SkullKingCard";
+import SkullKingScene from "./SkullKingScene";
 
 /** Source unique des libellés de phase : délègue à `ui.ts`, jamais d'identifiant brut. */
 export function phaseLabel(phase: string | null | undefined): string {
@@ -145,6 +146,7 @@ function SeatCard({
     return (
         <div
             className="da-sk-seat"
+            data-seat={player.seat}
             data-self={isSelf ? "true" : undefined}
             data-active={isActive ? "true" : undefined}
             data-bot={player.isBot ? "true" : undefined}
@@ -300,6 +302,7 @@ export function SkullKingTable({
     timer = null,
     serverTime = 0,
     serverOffset = 0,
+    sceneEnabled = false,
 }: {
     view: PlayerView;
     lobbyPlayers: SkullKingLobbyPlayerMessage[];
@@ -309,6 +312,8 @@ export function SkullKingTable({
     timer?: SkullKingTimerMessage | null;
     serverTime?: number;
     serverOffset?: number;
+    /** Couche décorative PixiJS (qualité haute, sans reduced-motion, WebGL2). */
+    sceneEnabled?: boolean;
 }) {
     const selfSeat = view.self?.seat ?? null;
     const trick = view.trick;
@@ -419,6 +424,8 @@ export function SkullKingTable({
             </picture>
             <div className="da-sk-board-veil" aria-hidden="true" />
 
+            {sceneEnabled ? <SkullKingScene view={view} /> : null}
+
             <div
                 className="da-sk-seats"
                 role="group"
@@ -439,7 +446,11 @@ export function SkullKingTable({
                     />
                 ))}
                 {view.ghost ? (
-                    <div className="da-sk-seat da-sk-ghost-seat" data-bot="true">
+                    <div
+                        className="da-sk-seat da-sk-ghost-seat"
+                        data-seat={view.ghost.seat}
+                        data-bot="true"
+                    >
                         <div className="da-sk-seat-head">
                             <span className="da-sk-avatar">
                                 <span className="da-sk-avatar-bot" aria-hidden="true">

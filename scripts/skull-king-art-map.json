@@ -2,88 +2,88 @@
   "version": "v1",
   "title": "Le Roi des Crânes — Skull King × SigilOS",
   "generator": "scripts/build-skull-king-cards.mjs",
-  "paletteNotes": "Couleurs dérivées des tokens DA Gouache Wakfu (src/app/da-wakfu.css) — aucune teinte interdite, aucun néon.",
+  "paletteNotes": "Direction hybride Gouache Wakfu × cartes de pirates (or terni, encre, bois patiné, voiles, vagues, lune) — palettes ancrées sur les tokens DA Wakfu, teintes mates, codes de couleur et de forme par famille.",
   "palettes": {
     "emeraude": {
-      "paper": "#eef0dc",
-      "wash": "#cfe3a8",
-      "accent": "#668c20",
-      "bright": "#b8cf6a",
-      "dark": "#34452f",
-      "ink": "#1f3510",
-      "rim": "#7f9a45"
+      "paper": "#e3efcc",
+      "wash": "#bfdc93",
+      "accent": "#176632",
+      "bright": "#8fd15a",
+      "dark": "#12341f",
+      "ink": "#0a1f12",
+      "rim": "#3f7a35"
     },
     "ocre": {
-      "paper": "#f4ecd8",
-      "wash": "#efd5a6",
-      "accent": "#b57206",
-      "bright": "#e9a93a",
-      "dark": "#4d3826",
-      "ink": "#5a3606",
-      "rim": "#e3a63c"
+      "paper": "#f4e6c0",
+      "wash": "#edcd85",
+      "accent": "#d99410",
+      "bright": "#f2b83e",
+      "dark": "#5a3b10",
+      "ink": "#2e1c05",
+      "rim": "#c07a0a"
     },
     "cauchemar": {
-      "paper": "#e7eff0",
-      "wash": "#b9dce4",
-      "accent": "#177a8e",
-      "bright": "#79c7d4",
-      "dark": "#123e4b",
-      "ink": "#0b3f4d",
-      "rim": "#3a8fa0"
+      "paper": "#d9ecf1",
+      "wash": "#a9d6e2",
+      "accent": "#0a88b0",
+      "bright": "#5cc6dc",
+      "dark": "#08384a",
+      "ink": "#041e28",
+      "rim": "#0e7ea3"
     },
     "encre": {
-      "paper": "#e1e0d5",
-      "wash": "#bcbbae",
-      "accent": "#2a3123",
-      "bright": "#a3afa1",
-      "dark": "#131815",
-      "ink": "#11130f",
-      "rim": "#54634f"
+      "paper": "#dedcd0",
+      "wash": "#b3b4a8",
+      "accent": "#252d26",
+      "bright": "#e4e1d0",
+      "dark": "#0d110f",
+      "ink": "#070908",
+      "rim": "#6a7a68"
     },
     "pirate": {
-      "paper": "#ece5cf",
-      "wash": "#dcc79a",
+      "paper": "#f0e6c8",
+      "wash": "#e0c98f",
       "accent": "#b57206",
-      "bright": "#e3a63c",
-      "dark": "#1f2822",
-      "ink": "#1a1f1c",
-      "rim": "#8a7456"
+      "bright": "#f0b53a",
+      "dark": "#1b241e",
+      "ink": "#121613",
+      "rim": "#8a6a2f"
     },
     "abysses": {
-      "paper": "#dfeaec",
-      "wash": "#a9cfd8",
-      "accent": "#177a8e",
-      "bright": "#79c7d4",
-      "dark": "#0b2f3a",
-      "ink": "#06212a",
-      "rim": "#3a8fa0"
+      "paper": "#d6eaee",
+      "wash": "#a3d2dc",
+      "accent": "#0b6f8c",
+      "bright": "#6fd0e0",
+      "dark": "#062a36",
+      "ink": "#03191f",
+      "rim": "#1a88a0"
     },
     "lune": {
-      "paper": "#e9edf0",
-      "wash": "#c2e2ea",
-      "accent": "#3a8fa0",
-      "bright": "#e3a63c",
-      "dark": "#123e4b",
-      "ink": "#07141a",
-      "rim": "#79c7d4"
+      "paper": "#e4edf0",
+      "wash": "#bfe0e8",
+      "accent": "#2a879f",
+      "bright": "#f0b53a",
+      "dark": "#0e3442",
+      "ink": "#06161d",
+      "rim": "#5cc6dc"
     },
     "butin": {
-      "paper": "#f3e8cd",
-      "wash": "#e8cb8d",
-      "accent": "#b57206",
-      "bright": "#e9a93a",
-      "dark": "#3a2a17",
-      "ink": "#2a1a05",
-      "rim": "#e3a63c"
+      "paper": "#f5e8c4",
+      "wash": "#eacb82",
+      "accent": "#c07a0a",
+      "bright": "#f2b83e",
+      "dark": "#3a2a12",
+      "ink": "#241706",
+      "rim": "#d99410"
     },
     "maree": {
-      "paper": "#e6ebea",
-      "wash": "#c3d3d1",
-      "accent": "#3a6a72",
-      "bright": "#79c7d4",
-      "dark": "#223a40",
-      "ink": "#16282d",
-      "rim": "#3a8fa0"
+      "paper": "#d8e8e6",
+      "wash": "#b5d6d2",
+      "accent": "#1f7d8c",
+      "bright": "#7fd0d4",
+      "dark": "#10343b",
+      "ink": "#082126",
+      "rim": "#3a9aa5"
     }
   },
   "dimensions": {
@@ -124,7 +124,8 @@
       ],
       "palette": "emeraude",
       "variant": "standard",
-      "emblem": "plume"
+      "emblem": "plume",
+      "isExtension": false
     },
     {
       "id": "G02",
@@ -137,7 +138,8 @@
       ],
       "palette": "emeraude",
       "variant": "standard",
-      "emblem": "plume"
+      "emblem": "plume",
+      "isExtension": false
     },
     {
       "id": "G03",
@@ -150,7 +152,8 @@
       ],
       "palette": "emeraude",
       "variant": "standard",
-      "emblem": "plume"
+      "emblem": "plume",
+      "isExtension": false
     },
     {
       "id": "G04",
@@ -163,7 +166,8 @@
       ],
       "palette": "emeraude",
       "variant": "standard",
-      "emblem": "plume"
+      "emblem": "plume",
+      "isExtension": false
     },
     {
       "id": "G05",
@@ -176,7 +180,8 @@
       ],
       "palette": "emeraude",
       "variant": "standard",
-      "emblem": "plume"
+      "emblem": "plume",
+      "isExtension": false
     },
     {
       "id": "G06",
@@ -189,7 +194,8 @@
       ],
       "palette": "emeraude",
       "variant": "standard",
-      "emblem": "plume"
+      "emblem": "plume",
+      "isExtension": false
     },
     {
       "id": "G07",
@@ -202,7 +208,8 @@
       ],
       "palette": "emeraude",
       "variant": "standard",
-      "emblem": "plume"
+      "emblem": "plume",
+      "isExtension": false
     },
     {
       "id": "G08",
@@ -215,7 +222,8 @@
       ],
       "palette": "emeraude",
       "variant": "standard",
-      "emblem": "plume"
+      "emblem": "plume",
+      "isExtension": false
     },
     {
       "id": "G09",
@@ -228,7 +236,8 @@
       ],
       "palette": "emeraude",
       "variant": "standard",
-      "emblem": "plume"
+      "emblem": "plume",
+      "isExtension": false
     },
     {
       "id": "G10",
@@ -241,7 +250,8 @@
       ],
       "palette": "emeraude",
       "variant": "standard",
-      "emblem": "plume"
+      "emblem": "plume",
+      "isExtension": false
     },
     {
       "id": "G11",
@@ -254,7 +264,8 @@
       ],
       "palette": "emeraude",
       "variant": "standard",
-      "emblem": "plume"
+      "emblem": "plume",
+      "isExtension": false
     },
     {
       "id": "G12",
@@ -267,7 +278,8 @@
       ],
       "palette": "emeraude",
       "variant": "standard",
-      "emblem": "plume"
+      "emblem": "plume",
+      "isExtension": false
     },
     {
       "id": "G13",
@@ -280,7 +292,8 @@
       ],
       "palette": "emeraude",
       "variant": "standard",
-      "emblem": "plume"
+      "emblem": "plume",
+      "isExtension": false
     },
     {
       "id": "G14",
@@ -293,7 +306,8 @@
       ],
       "palette": "emeraude",
       "variant": "standard",
-      "emblem": "plume"
+      "emblem": "plume",
+      "isExtension": false
     },
     {
       "id": "Y01",
@@ -306,7 +320,8 @@
       ],
       "palette": "ocre",
       "variant": "standard",
-      "emblem": "coffre"
+      "emblem": "coffre",
+      "isExtension": false
     },
     {
       "id": "Y02",
@@ -319,7 +334,8 @@
       ],
       "palette": "ocre",
       "variant": "standard",
-      "emblem": "coffre"
+      "emblem": "coffre",
+      "isExtension": false
     },
     {
       "id": "Y03",
@@ -332,7 +348,8 @@
       ],
       "palette": "ocre",
       "variant": "standard",
-      "emblem": "coffre"
+      "emblem": "coffre",
+      "isExtension": false
     },
     {
       "id": "Y04",
@@ -345,7 +362,8 @@
       ],
       "palette": "ocre",
       "variant": "standard",
-      "emblem": "coffre"
+      "emblem": "coffre",
+      "isExtension": false
     },
     {
       "id": "Y05",
@@ -358,7 +376,8 @@
       ],
       "palette": "ocre",
       "variant": "standard",
-      "emblem": "coffre"
+      "emblem": "coffre",
+      "isExtension": false
     },
     {
       "id": "Y06",
@@ -371,7 +390,8 @@
       ],
       "palette": "ocre",
       "variant": "standard",
-      "emblem": "coffre"
+      "emblem": "coffre",
+      "isExtension": false
     },
     {
       "id": "Y07",
@@ -384,7 +404,8 @@
       ],
       "palette": "ocre",
       "variant": "standard",
-      "emblem": "coffre"
+      "emblem": "coffre",
+      "isExtension": false
     },
     {
       "id": "Y08",
@@ -397,7 +418,8 @@
       ],
       "palette": "ocre",
       "variant": "standard",
-      "emblem": "coffre"
+      "emblem": "coffre",
+      "isExtension": false
     },
     {
       "id": "Y09",
@@ -410,7 +432,8 @@
       ],
       "palette": "ocre",
       "variant": "standard",
-      "emblem": "coffre"
+      "emblem": "coffre",
+      "isExtension": false
     },
     {
       "id": "Y10",
@@ -423,7 +446,8 @@
       ],
       "palette": "ocre",
       "variant": "standard",
-      "emblem": "coffre"
+      "emblem": "coffre",
+      "isExtension": false
     },
     {
       "id": "Y11",
@@ -436,7 +460,8 @@
       ],
       "palette": "ocre",
       "variant": "standard",
-      "emblem": "coffre"
+      "emblem": "coffre",
+      "isExtension": false
     },
     {
       "id": "Y12",
@@ -449,7 +474,8 @@
       ],
       "palette": "ocre",
       "variant": "standard",
-      "emblem": "coffre"
+      "emblem": "coffre",
+      "isExtension": false
     },
     {
       "id": "Y13",
@@ -462,7 +488,8 @@
       ],
       "palette": "ocre",
       "variant": "standard",
-      "emblem": "coffre"
+      "emblem": "coffre",
+      "isExtension": false
     },
     {
       "id": "Y14",
@@ -475,7 +502,8 @@
       ],
       "palette": "ocre",
       "variant": "standard",
-      "emblem": "coffre"
+      "emblem": "coffre",
+      "isExtension": false
     },
     {
       "id": "B01",
@@ -488,7 +516,8 @@
       ],
       "palette": "cauchemar",
       "variant": "standard",
-      "emblem": "carte"
+      "emblem": "carte",
+      "isExtension": false
     },
     {
       "id": "B02",
@@ -501,7 +530,8 @@
       ],
       "palette": "cauchemar",
       "variant": "standard",
-      "emblem": "carte"
+      "emblem": "carte",
+      "isExtension": false
     },
     {
       "id": "B03",
@@ -514,7 +544,8 @@
       ],
       "palette": "cauchemar",
       "variant": "standard",
-      "emblem": "carte"
+      "emblem": "carte",
+      "isExtension": false
     },
     {
       "id": "B04",
@@ -527,7 +558,8 @@
       ],
       "palette": "cauchemar",
       "variant": "standard",
-      "emblem": "carte"
+      "emblem": "carte",
+      "isExtension": false
     },
     {
       "id": "B05",
@@ -540,7 +572,8 @@
       ],
       "palette": "cauchemar",
       "variant": "standard",
-      "emblem": "carte"
+      "emblem": "carte",
+      "isExtension": false
     },
     {
       "id": "B06",
@@ -553,7 +586,8 @@
       ],
       "palette": "cauchemar",
       "variant": "standard",
-      "emblem": "carte"
+      "emblem": "carte",
+      "isExtension": false
     },
     {
       "id": "B07",
@@ -566,7 +600,8 @@
       ],
       "palette": "cauchemar",
       "variant": "standard",
-      "emblem": "carte"
+      "emblem": "carte",
+      "isExtension": false
     },
     {
       "id": "B08",
@@ -579,7 +614,8 @@
       ],
       "palette": "cauchemar",
       "variant": "standard",
-      "emblem": "carte"
+      "emblem": "carte",
+      "isExtension": false
     },
     {
       "id": "B09",
@@ -592,7 +628,8 @@
       ],
       "palette": "cauchemar",
       "variant": "standard",
-      "emblem": "carte"
+      "emblem": "carte",
+      "isExtension": false
     },
     {
       "id": "B10",
@@ -605,7 +642,8 @@
       ],
       "palette": "cauchemar",
       "variant": "standard",
-      "emblem": "carte"
+      "emblem": "carte",
+      "isExtension": false
     },
     {
       "id": "B11",
@@ -618,7 +656,8 @@
       ],
       "palette": "cauchemar",
       "variant": "standard",
-      "emblem": "carte"
+      "emblem": "carte",
+      "isExtension": false
     },
     {
       "id": "B12",
@@ -631,7 +670,8 @@
       ],
       "palette": "cauchemar",
       "variant": "standard",
-      "emblem": "carte"
+      "emblem": "carte",
+      "isExtension": false
     },
     {
       "id": "B13",
@@ -644,7 +684,8 @@
       ],
       "palette": "cauchemar",
       "variant": "standard",
-      "emblem": "carte"
+      "emblem": "carte",
+      "isExtension": false
     },
     {
       "id": "B14",
@@ -657,7 +698,8 @@
       ],
       "palette": "cauchemar",
       "variant": "standard",
-      "emblem": "carte"
+      "emblem": "carte",
+      "isExtension": false
     },
     {
       "id": "K01",
@@ -670,7 +712,8 @@
       ],
       "palette": "encre",
       "variant": "standard",
-      "emblem": "pavillon"
+      "emblem": "pavillon",
+      "isExtension": false
     },
     {
       "id": "K02",
@@ -683,7 +726,8 @@
       ],
       "palette": "encre",
       "variant": "standard",
-      "emblem": "pavillon"
+      "emblem": "pavillon",
+      "isExtension": false
     },
     {
       "id": "K03",
@@ -696,7 +740,8 @@
       ],
       "palette": "encre",
       "variant": "standard",
-      "emblem": "pavillon"
+      "emblem": "pavillon",
+      "isExtension": false
     },
     {
       "id": "K04",
@@ -709,7 +754,8 @@
       ],
       "palette": "encre",
       "variant": "standard",
-      "emblem": "pavillon"
+      "emblem": "pavillon",
+      "isExtension": false
     },
     {
       "id": "K05",
@@ -722,7 +768,8 @@
       ],
       "palette": "encre",
       "variant": "standard",
-      "emblem": "pavillon"
+      "emblem": "pavillon",
+      "isExtension": false
     },
     {
       "id": "K06",
@@ -735,7 +782,8 @@
       ],
       "palette": "encre",
       "variant": "standard",
-      "emblem": "pavillon"
+      "emblem": "pavillon",
+      "isExtension": false
     },
     {
       "id": "K07",
@@ -748,7 +796,8 @@
       ],
       "palette": "encre",
       "variant": "standard",
-      "emblem": "pavillon"
+      "emblem": "pavillon",
+      "isExtension": false
     },
     {
       "id": "K08",
@@ -761,7 +810,8 @@
       ],
       "palette": "encre",
       "variant": "standard",
-      "emblem": "pavillon"
+      "emblem": "pavillon",
+      "isExtension": false
     },
     {
       "id": "K09",
@@ -774,7 +824,8 @@
       ],
       "palette": "encre",
       "variant": "standard",
-      "emblem": "pavillon"
+      "emblem": "pavillon",
+      "isExtension": false
     },
     {
       "id": "K10",
@@ -787,7 +838,8 @@
       ],
       "palette": "encre",
       "variant": "standard",
-      "emblem": "pavillon"
+      "emblem": "pavillon",
+      "isExtension": false
     },
     {
       "id": "K11",
@@ -800,7 +852,8 @@
       ],
       "palette": "encre",
       "variant": "standard",
-      "emblem": "pavillon"
+      "emblem": "pavillon",
+      "isExtension": false
     },
     {
       "id": "K12",
@@ -813,7 +866,8 @@
       ],
       "palette": "encre",
       "variant": "standard",
-      "emblem": "pavillon"
+      "emblem": "pavillon",
+      "isExtension": false
     },
     {
       "id": "K13",
@@ -826,7 +880,8 @@
       ],
       "palette": "encre",
       "variant": "standard",
-      "emblem": "pavillon"
+      "emblem": "pavillon",
+      "isExtension": false
     },
     {
       "id": "K14",
@@ -839,7 +894,8 @@
       ],
       "palette": "encre",
       "variant": "standard",
-      "emblem": "pavillon"
+      "emblem": "pavillon",
+      "isExtension": false
     },
     {
       "id": "P_ROSIE",
@@ -853,7 +909,8 @@
       ],
       "palette": "pirate",
       "variant": "pirate",
-      "emblem": "pirate"
+      "emblem": "pirate",
+      "isExtension": false
     },
     {
       "id": "P_BENDT",
@@ -867,7 +924,8 @@
       ],
       "palette": "pirate",
       "variant": "pirate",
-      "emblem": "pirate"
+      "emblem": "pirate",
+      "isExtension": false
     },
     {
       "id": "P_RASCAL",
@@ -881,7 +939,8 @@
       ],
       "palette": "pirate",
       "variant": "pirate",
-      "emblem": "pirate"
+      "emblem": "pirate",
+      "isExtension": false
     },
     {
       "id": "P_JUANITA",
@@ -895,7 +954,8 @@
       ],
       "palette": "pirate",
       "variant": "pirate",
-      "emblem": "pirate"
+      "emblem": "pirate",
+      "isExtension": false
     },
     {
       "id": "P_HARRY",
@@ -909,7 +969,8 @@
       ],
       "palette": "pirate",
       "variant": "pirate",
-      "emblem": "pirate"
+      "emblem": "pirate",
+      "isExtension": false
     },
     {
       "id": "X_TIGER",
@@ -922,7 +983,8 @@
       ],
       "palette": "encre",
       "variant": "tiger",
-      "emblem": "tiger"
+      "emblem": "tiger",
+      "isExtension": false
     },
     {
       "id": "X_SKULL_KING",
@@ -933,7 +995,8 @@
       "sources": [],
       "palette": "encre",
       "variant": "skull-king",
-      "emblem": "crown"
+      "emblem": "crown",
+      "isExtension": false
     },
     {
       "id": "X_MERMAID_1",
@@ -944,7 +1007,8 @@
       "sources": [],
       "palette": "lune",
       "variant": "mermaid",
-      "emblem": "wave"
+      "emblem": "wave",
+      "isExtension": false
     },
     {
       "id": "X_MERMAID_2",
@@ -955,7 +1019,8 @@
       "sources": [],
       "palette": "lune",
       "variant": "mermaid",
-      "emblem": "wave"
+      "emblem": "wave",
+      "isExtension": false
     },
     {
       "id": "X_ESCAPE_1",
@@ -969,7 +1034,8 @@
       "palette": "maree",
       "variant": "escape",
       "emblem": "wave",
-      "variantIndex": 1
+      "variantIndex": 1,
+      "isExtension": false
     },
     {
       "id": "X_ESCAPE_2",
@@ -983,7 +1049,8 @@
       "palette": "maree",
       "variant": "escape",
       "emblem": "wave",
-      "variantIndex": 2
+      "variantIndex": 2,
+      "isExtension": false
     },
     {
       "id": "X_ESCAPE_3",
@@ -997,7 +1064,8 @@
       "palette": "maree",
       "variant": "escape",
       "emblem": "wave",
-      "variantIndex": 3
+      "variantIndex": 3,
+      "isExtension": false
     },
     {
       "id": "X_ESCAPE_4",
@@ -1011,7 +1079,8 @@
       "palette": "maree",
       "variant": "escape",
       "emblem": "wave",
-      "variantIndex": 4
+      "variantIndex": 4,
+      "isExtension": false
     },
     {
       "id": "X_ESCAPE_5",
@@ -1025,7 +1094,8 @@
       "palette": "maree",
       "variant": "escape",
       "emblem": "wave",
-      "variantIndex": 5
+      "variantIndex": 5,
+      "isExtension": false
     },
     {
       "id": "X_KRAKEN",
@@ -1036,7 +1106,8 @@
       "sources": [],
       "palette": "abysses",
       "variant": "kraken",
-      "emblem": "tentacle"
+      "emblem": "tentacle",
+      "isExtension": false
     },
     {
       "id": "X_WHALE",
@@ -1047,7 +1118,8 @@
       "sources": [],
       "palette": "abysses",
       "variant": "whale",
-      "emblem": "wave"
+      "emblem": "wave",
+      "isExtension": false
     },
     {
       "id": "X_LOOT_1",
@@ -1061,7 +1133,8 @@
       "palette": "butin",
       "variant": "loot",
       "emblem": "coffre",
-      "variantIndex": 1
+      "variantIndex": 1,
+      "isExtension": false
     },
     {
       "id": "X_LOOT_2",
@@ -1075,7 +1148,8 @@
       "palette": "butin",
       "variant": "loot",
       "emblem": "coffre",
-      "variantIndex": 2
+      "variantIndex": 2,
+      "isExtension": false
     },
     {
       "id": "G07X",
@@ -1088,7 +1162,8 @@
       ],
       "palette": "emeraude",
       "variant": "season7",
-      "emblem": "plume"
+      "emblem": "plume",
+      "isExtension": true
     },
     {
       "id": "G08X",
@@ -1101,7 +1176,8 @@
       ],
       "palette": "emeraude",
       "variant": "season8",
-      "emblem": "plume"
+      "emblem": "plume",
+      "isExtension": true
     },
     {
       "id": "G00_14",
@@ -1114,7 +1190,8 @@
       ],
       "palette": "emeraude",
       "variant": "almanax",
-      "emblem": "plume"
+      "emblem": "plume",
+      "isExtension": true
     },
     {
       "id": "Y07X",
@@ -1127,7 +1204,8 @@
       ],
       "palette": "ocre",
       "variant": "season7",
-      "emblem": "coffre"
+      "emblem": "coffre",
+      "isExtension": true
     },
     {
       "id": "Y08X",
@@ -1140,7 +1218,8 @@
       ],
       "palette": "ocre",
       "variant": "season8",
-      "emblem": "coffre"
+      "emblem": "coffre",
+      "isExtension": true
     },
     {
       "id": "Y00_14",
@@ -1153,7 +1232,8 @@
       ],
       "palette": "ocre",
       "variant": "almanax",
-      "emblem": "coffre"
+      "emblem": "coffre",
+      "isExtension": true
     },
     {
       "id": "B07X",
@@ -1166,7 +1246,8 @@
       ],
       "palette": "cauchemar",
       "variant": "season7",
-      "emblem": "carte"
+      "emblem": "carte",
+      "isExtension": true
     },
     {
       "id": "B08X",
@@ -1179,7 +1260,8 @@
       ],
       "palette": "cauchemar",
       "variant": "season8",
-      "emblem": "carte"
+      "emblem": "carte",
+      "isExtension": true
     },
     {
       "id": "B00_14",
@@ -1192,7 +1274,8 @@
       ],
       "palette": "cauchemar",
       "variant": "almanax",
-      "emblem": "carte"
+      "emblem": "carte",
+      "isExtension": true
     },
     {
       "id": "K07X",
@@ -1205,7 +1288,8 @@
       ],
       "palette": "encre",
       "variant": "season7",
-      "emblem": "pavillon"
+      "emblem": "pavillon",
+      "isExtension": true
     },
     {
       "id": "K08X",
@@ -1218,7 +1302,8 @@
       ],
       "palette": "encre",
       "variant": "season8",
-      "emblem": "pavillon"
+      "emblem": "pavillon",
+      "isExtension": true
     },
     {
       "id": "K00_14",
@@ -1231,7 +1316,8 @@
       ],
       "palette": "encre",
       "variant": "almanax",
-      "emblem": "pavillon"
+      "emblem": "pavillon",
+      "isExtension": true
     },
     {
       "id": "X_WILD15",
@@ -1242,7 +1328,8 @@
       "sources": [],
       "palette": "lune",
       "variant": "wild15",
-      "emblem": "carte"
+      "emblem": "carte",
+      "isExtension": true
     },
     {
       "id": "P_MARY",
@@ -1255,7 +1342,8 @@
       ],
       "palette": "pirate",
       "variant": "mary",
-      "emblem": "pirate"
+      "emblem": "pirate",
+      "isExtension": true
     },
     {
       "id": "X_FIRST_MATE",
@@ -1269,7 +1357,8 @@
       ],
       "palette": "encre",
       "variant": "first-mate",
-      "emblem": "pavillon"
+      "emblem": "pavillon",
+      "isExtension": true
     },
     {
       "id": "X_STINGRAY",
@@ -1280,7 +1369,8 @@
       "sources": [],
       "palette": "abysses",
       "variant": "stingray",
-      "emblem": "wave"
+      "emblem": "wave",
+      "isExtension": true
     },
     {
       "id": "X_WALK_PLANK",
@@ -1293,7 +1383,8 @@
       ],
       "palette": "maree",
       "variant": "walk-plank",
-      "emblem": "wave"
+      "emblem": "wave",
+      "isExtension": true
     },
     {
       "id": "X_DAVY_JONES",
@@ -1306,7 +1397,8 @@
       ],
       "palette": "abysses",
       "variant": "davy-jones",
-      "emblem": "tentacle"
+      "emblem": "tentacle",
+      "isExtension": true
     },
     {
       "id": "X_LAST_VOLLEY",
@@ -1319,7 +1411,8 @@
       ],
       "palette": "encre",
       "variant": "last-volley",
-      "emblem": "pavillon"
+      "emblem": "pavillon",
+      "isExtension": true
     }
   ]
 }

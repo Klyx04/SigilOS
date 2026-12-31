@@ -12,30 +12,464 @@
  * externe (les chiffres sont des tracés vectoriels), aucun texte dans les images.
  * Aucun appel d'options de métadonnées : le WebP par défaut est propre (0 EXIF/XMP).
  *
- * Usage : node scripts/build-skull-king-cards.mjs
+ * Usage :
+ *   node scripts/build-skull-king-cards.mjs                     # build complet déterministe
+ *   node scripts/build-skull-king-cards.mjs --validate          # valide le mapping sans générer
+ *   node scripts/build-skull-king-cards.mjs --only B07,P_ROSIE  # régénère uniquement les cartes ciblées
+ *   node scripts/build-skull-king-cards.mjs --only family:Y --preview src/temp/planche.html
+ *   node scripts/build-skull-king-cards.mjs --only variant:season7 --dry-run
+ *   Sélecteurs --only : id, family:G, variant:season7, palette:emeraude (virgules ou répétés).
+ *   Options : --preview <chemin> | --sheet <chemin> [--preview-size 280|560], --out <dossier>,
+ *   --dry-run, --help.
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import sharp from 'sharp';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const MAP_FILE = path.join(ROOT, 'scripts/skull-king-art-map.json');
-const OUT_CARDS = path.join(ROOT, 'public/assets/games/skull-king/cards/v1');
+const DEFAULT_OUT_CARDS = path.join(ROOT, 'public/assets/games/skull-king/cards/v1');
 const OUT_BOARD = path.join(ROOT, 'public/assets/games/skull-king/board');
+let OUT_CARDS = DEFAULT_OUT_CARDS;
 
 let MAP = null;
 
-const CARD_SIZES = [
-  { key: '560', width: 560, height: 870, quality: 80, effort: 5 },
-  { key: '420', width: 420, height: 653, quality: 80, effort: 5 },
-  { key: '280', width: 280, height: 435, quality: 78, effort: 5 },
+export const CARD_SIZES = [
+  { key: '560', width: 560, height: 870, quality: 76, effort: 5 },
+  { key: '420', width: 420, height: 653, quality: 68, effort: 5 },
+  { key: '280', width: 280, height: 435, quality: 60, effort: 5 },
 ];
 const BACK_SIZES = CARD_SIZES;
 const INK = '#10130f';
 const CREAM = '#fbf7e8';
 const BONE = '#eceedf';
+const GOLD = '#f2b83e';
+const GOLD_DARK = '#b57206';
+
+export const EXPECTED_CARD_COUNT = 93;
+export const KNOWN_FAMILIES = ['G', 'Y', 'B', 'K', 'P', 'X'];
+export const COLOR_FAMILIES = ['G', 'Y', 'B', 'K'];
+export const KNOWN_VARIANTS = [
+  'standard',
+  'season7',
+  'season8',
+  'almanax',
+  'pirate',
+  'mary',
+  'first-mate',
+  'tiger',
+  'skull-king',
+  'mermaid',
+  'escape',
+  'kraken',
+  'whale',
+  'loot',
+  'wild15',
+  'stingray',
+  'walk-plank',
+  'davy-jones',
+  'last-volley',
+];
+export const KNOWN_EMBLEMS = ['plume', 'coffre', 'carte', 'pavillon', 'pirate', 'tiger', 'crown', 'wave', 'tentacle'];
+
+// Identité visuelle par famille : couleur (palette) + forme (emblème + motif de cadre + pips).
+export const FAMILY_STYLES = {
+  G: { label: 'Plume d’Émeraude', emblem: 'plume', shape: 'feuille', framePattern: 'feuilles', code: 'emeraude-feuille' },
+  Y: { label: 'Coffre de Kamas', emblem: 'coffre', shape: 'coffre', framePattern: 'pieces', code: 'ocre-coffre' },
+  B: { label: 'Carte des Songes', emblem: 'carte', shape: 'losange', framePattern: 'losanges', code: 'cauchemar-losange' },
+  K: { label: 'Pavillon du Roi', emblem: 'pavillon', shape: 'fanion', framePattern: 'fanions', code: 'encre-fanion' },
+  P: { label: 'Pirates', emblem: 'pirate', shape: 'ancre', framePattern: 'capitaine', code: 'pirate-capitaine' },
+  X: { label: 'Spéciales & légendaires', emblem: 'crown', shape: 'couronne', framePattern: 'legendaire', code: 'special-couronne' },
+};
+
+export const VARIANT_MARKERS = {
+  standard: { kind: 'family-frame', label: 'Standard' },
+  season7: { kind: 'single-star-ink-frame', label: 'Saison 7' },
+  season8: { kind: 'double-star-gold-frame', label: 'Saison 8' },
+  almanax: { kind: 'sun-moon-split', label: 'Almanax 0/14' },
+  pirate: { kind: 'captain-arch', label: 'Pirate' },
+  mary: { kind: 'spider-arch', label: 'Pirate légendaire' },
+  'first-mate': { kind: 'crown-arch', label: 'Second' },
+  tiger: { kind: 'wild-split', label: 'Panthère' },
+  'skull-king': { kind: 'skull-crown', label: 'Roi des Crânes' },
+  mermaid: { kind: 'porthole-wave', label: 'Sirène' },
+  escape: { kind: 'wave-repli', label: 'Fuite' },
+  kraken: { kind: 'tentacles', label: 'Kraken' },
+  whale: { kind: 'white-whale', label: 'Baleine' },
+  loot: { kind: 'gold-chest', label: 'Butin' },
+  wild15: { kind: 'moon-star-15', label: 'Joker 15' },
+  stingray: { kind: 'spotted-ray', label: 'Raie' },
+  'walk-plank': { kind: 'plank-waves', label: 'Planche' },
+  'davy-jones': { kind: 'locked-locker', label: 'Casier' },
+  'last-volley': { kind: 'cannon-blast', label: 'Dernière salve' },
+};
+
+export const COLOR_CARD_METRICS = {
+  cornerNumberHeight: 148,
+  cornerNumberPad: 32,
+  emblemRadius: 60,
+  medallionRadius: 178,
+  frameInset: 42,
+};
+
+export function describeCardArt(card) {
+  const family = FAMILY_STYLES[card.family] || FAMILY_STYLES.X;
+  const marker = VARIANT_MARKERS[card.variant] || { kind: card.variant, label: card.variant };
+  const isColor = COLOR_FAMILIES.includes(card.family);
+  const isFourteen = isColor && card.variant === 'standard' && Number(card.value) === 14;
+  return {
+    id: card.id,
+    family: card.family,
+    variant: card.variant,
+    palette: card.palette,
+    emblem: card.emblem,
+    shapeCode: family.shape,
+    framePattern: family.framePattern,
+    markerKind: marker.kind,
+    markerLabel: marker.label,
+    tier: card.isExtension ? 'legendary-extension' : 'base',
+    isExtension: !!card.isExtension,
+    isColorCard: isColor,
+    isFourteen,
+    isLegendary: !!card.isExtension,
+  };
+}
+
+export function hexToHsl(hex) {
+  if (!/^#[0-9a-f]{6}$/i.test(hex)) throw new Error(`Couleur invalide: ${hex}`);
+  const v = hex.slice(1);
+  const r = parseInt(v.slice(0, 2), 16) / 255;
+  const g = parseInt(v.slice(2, 4), 16) / 255;
+  const b = parseInt(v.slice(4, 6), 16) / 255;
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const l = (max + min) / 2;
+  const d = max - min;
+  const s = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
+  let h = 0;
+  if (d !== 0) {
+    if (max === r) h = ((g - b) / d) % 6;
+    else if (max === g) h = (b - r) / d + 2;
+    else h = (r - g) / d + 4;
+    h *= 60;
+    if (h < 0) h += 360;
+  }
+  return { h, s, l };
+}
+function srgbToLinear(c) {
+  return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+}
+export function relativeLuminance(hex) {
+  const v = hex.replace('#', '');
+  const full = v.length === 3 ? v.split('').map((c) => c + c).join('') : v;
+  const r = parseInt(full.slice(0, 2), 16) / 255;
+  const g = parseInt(full.slice(2, 4), 16) / 255;
+  const b = parseInt(full.slice(4, 6), 16) / 255;
+  return 0.2126 * srgbToLinear(r) + 0.7152 * srgbToLinear(g) + 0.0722 * srgbToLinear(b);
+}
+export function contrastRatio(a, b) {
+  const la = relativeLuminance(a);
+  const lb = relativeLuminance(b);
+  const hi = Math.max(la, lb);
+  const lo = Math.min(la, lb);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+export function validateArtMap(map, opts = {}) {
+  const root = opts.root || ROOT;
+  const errors = [];
+  const fail = (msg) => errors.push(msg);
+  if (!map || typeof map !== 'object') throw new Error('Mapping invalide : objet JSON attendu');
+  const palettes = map.palettes && typeof map.palettes === 'object' ? map.palettes : {};
+  const paletteTokens = ['paper', 'wash', 'accent', 'bright', 'dark', 'ink', 'rim'];
+  for (const [name, palette] of Object.entries(palettes)) {
+    for (const token of paletteTokens) {
+      const hex = palette?.[token];
+      if (typeof hex !== 'string' || !/^#[0-9a-f]{6}$/i.test(hex)) {
+        fail(`Palette ${name}.${token} : couleur hexadécimale attendue`);
+        continue;
+      }
+      const { h, s, l } = hexToHsl(hex);
+      if (h >= 255 && h <= 325 && s > 0.25 && l > 0.12 && l < 0.9) {
+        fail(`Palette ${name}.${token} : teinte interdite (${hex})`);
+      }
+      if (s > 0.9 && l > 0.55) fail(`Palette ${name}.${token} : teinte trop claire/saturée (${hex})`);
+    }
+  }
+  const cards = Array.isArray(map.cards) ? map.cards : [];
+  if (cards.length !== EXPECTED_CARD_COUNT) {
+    fail(`${EXPECTED_CARD_COUNT} cartes attendues, reçu ${cards.length}`);
+  }
+  const ids = new Set();
+  const families = {};
+  const variants = {};
+  for (const card of cards) {
+    const id = typeof card?.id === 'string' && card.id ? card.id : '(id manquant)';
+    const prefix = id !== '(id manquant)' ? `${id} : ` : '';
+    if (!card || typeof card !== 'object') {
+      fail('Carte invalide (objet attendu)');
+      continue;
+    }
+    if (typeof card.id !== 'string' || !card.id) fail('Carte sans id');
+    if (ids.has(card.id)) fail(`Carte ${id} : id dupliqué`);
+    ids.add(card.id);
+    if (!KNOWN_FAMILIES.includes(card.family)) fail(`Carte ${id} : famille inconnue (${card.family})`);
+    else if (!String(card.id).startsWith(card.family)) fail(`Carte ${id} : famille ${card.family} incohérente avec l'id`);
+    if (!KNOWN_VARIANTS.includes(card.variant)) fail(`Carte ${id} : variante inconnue (${card.variant})`);
+    if (!KNOWN_EMBLEMS.includes(card.emblem)) fail(`Carte ${id} : emblème inconnu (${card.emblem})`);
+    if (!Object.hasOwn(palettes, card.palette)) fail(`Carte ${id} : palette inconnue (${card.palette})`);
+    if (typeof card.isExtension !== 'boolean') fail(`Carte ${id} : champ isExtension booléen requis`);
+    if (typeof card.nameFr !== 'string' || card.nameFr.trim().length < 2) fail(`Carte ${id} : nameFr invalide`);
+    if (!Array.isArray(card.sources)) {
+      fail(`Carte ${id} : sources doit être un tableau`);
+    } else {
+      for (const src of card.sources) {
+        if (typeof src !== 'string' || !src.startsWith('public/')) {
+          fail(`Carte ${id} : source hors public/ (${src})`);
+        } else if (!/\.(png|webp)$/i.test(src)) {
+          fail(`Carte ${id} : source non PNG/WebP (${src})`);
+        } else if (!fs.existsSync(path.join(root, src))) {
+          fail(`Carte ${id} : source absente (${src})`);
+        }
+      }
+    }
+    if (COLOR_FAMILIES.includes(card.family)) {
+      if (card.variant === 'almanax') {
+        if (String(card.value) !== '0/14') fail(`Carte ${id} : valeur 0/14 attendue pour l'Almanax`);
+      } else if (['standard', 'season7', 'season8'].includes(card.variant)) {
+        if (!Number.isInteger(card.value) || card.value < 1 || card.value > 14) {
+          fail(`Carte ${id} : valeur 1..14 attendue (${card.value})`);
+        }
+      }
+      if (FAMILY_STYLES[card.family] && card.emblem !== FAMILY_STYLES[card.family].emblem) {
+        fail(`Carte ${id} : emblème ${card.emblem} inattendu pour la famille ${card.family}`);
+      }
+    }
+    families[card.family] = (families[card.family] || 0) + 1;
+    variants[card.variant] = (variants[card.variant] || 0) + 1;
+  }
+  if (errors.length > 0) {
+    throw new Error(`Mapping invalide :\n- ${errors.join('\n- ')}`);
+  }
+  return { cards: cards.length, families, variants, palettes: Object.keys(palettes).length };
+}
+
+export function selectCards(map, selectors) {
+  const cards = Array.isArray(map?.cards) ? map.cards : [];
+  const list = (selectors || []).map((s) => String(s).trim()).filter(Boolean);
+  if (list.length === 0) return cards.slice();
+  const selected = new Set();
+  for (const selector of list) {
+    const sep = selector.indexOf(':');
+    let matches;
+    let label = selector;
+    if (sep > 0) {
+      const key = selector.slice(0, sep).toLowerCase();
+      const val = selector.slice(sep + 1).trim();
+      if (!val) throw new Error(`Sélecteur invalide: ${selector}`);
+      if (key === 'family') {
+        if (!KNOWN_FAMILIES.includes(val.toUpperCase())) throw new Error(`Famille inconnue: ${val}`);
+        matches = cards.filter((c) => String(c.family).toUpperCase() === val.toUpperCase());
+      } else if (key === 'variant') {
+        matches = cards.filter((c) => String(c.variant).toLowerCase() === val.toLowerCase());
+      } else if (key === 'palette') {
+        matches = cards.filter((c) => String(c.palette).toLowerCase() === val.toLowerCase());
+      } else {
+        throw new Error(`Sélecteur inconnu: ${selector} (id, family:XXX, variant:xxx, palette:xxx)`);
+      }
+      label = selector;
+    } else {
+      matches = cards.filter((c) => String(c.id).toUpperCase() === selector.toUpperCase());
+    }
+    if (!matches.length) throw new Error(`Sélecteur sans carte: ${label}`);
+    for (const card of matches) selected.add(card.id);
+  }
+  return cards.filter((c) => selected.has(c.id));
+}
+
+export function parseCliArgs(argv) {
+  const cli = {
+    only: [],
+    preview: null,
+    previewSize: 280,
+    validate: false,
+    dryRun: false,
+    outCards: null,
+    help: false,
+  };
+  const splitSelectors = (raw, option) => {
+    if (!raw || !String(raw).trim()) throw new Error(`Option ${option} : sélecteur vide`);
+    const parts = String(raw)
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (!parts.length) throw new Error(`Option ${option} : sélecteur vide`);
+    return parts;
+  };
+  const needValue = (i, option) => {
+    const next = argv[i + 1];
+    if (next === undefined || next.startsWith('--')) throw new Error(`Option ${option} : valeur manquante`);
+    return next;
+  };
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i];
+    if (arg === '--help' || arg === '-h') cli.help = true;
+    else if (arg === '--validate') cli.validate = true;
+    else if (arg === '--dry-run') cli.dryRun = true;
+    else if (arg === '--only') {
+      const val = needValue(i, '--only');
+      i++;
+      cli.only.push(...splitSelectors(val, '--only'));
+    } else if (arg.startsWith('--only=')) {
+      cli.only.push(...splitSelectors(arg.slice('--only='.length), '--only'));
+    } else if (arg === '--preview' || arg === '--sheet') {
+      cli.preview = needValue(i, arg);
+      i++;
+    } else if (arg.startsWith('--preview=') || arg.startsWith('--sheet=')) {
+      cli.preview = arg.slice(arg.indexOf('=') + 1);
+      if (!cli.preview) throw new Error('Option --preview : chemin vide');
+    } else if (arg === '--preview-size') {
+      cli.previewSize = Number(needValue(i, '--preview-size'));
+      i++;
+    } else if (arg.startsWith('--preview-size=')) {
+      cli.previewSize = Number(arg.slice('--preview-size='.length));
+    } else if (arg === '--out') {
+      cli.outCards = needValue(i, '--out');
+      i++;
+    } else if (arg.startsWith('--out=')) {
+      cli.outCards = arg.slice('--out='.length);
+    } else {
+      throw new Error(`Option inconnue: ${arg}`);
+    }
+  }
+  if (![280, 560].includes(cli.previewSize)) throw new Error('--preview-size : 280 ou 560 attendu');
+  return cli;
+}
+
+export function buildPreviewHtml({ cards, map, outCardsDir, previewPath, previewSize = 280 }) {
+  const esc = (v) =>
+    String(v ?? '')
+      .replaceAll('&', '&amp;')
+      .replaceAll('<', '&lt;')
+      .replaceAll('>', '&gt;')
+      .replaceAll('"', '&quot;');
+  const absoluteCards = path.resolve(outCardsDir);
+  const previewDir = path.dirname(path.resolve(previewPath));
+  const baseUrl = (() => {
+    const rel = path.relative(previewDir, absoluteCards).replaceAll('\\', '/');
+    if (rel && !path.isAbsolute(rel)) return rel.replace(/\/?$/, '/');
+    return pathToFileURL(absoluteCards).href.replace(/\/?$/, '/');
+  })();
+  const size = previewSize === 560 ? 560 : 280;
+  const groupOrder = ['G', 'Y', 'B', 'K', 'P', 'X'];
+  const groups = new Map(groupOrder.map((f) => [f, []]));
+  for (const card of cards) {
+    const family = groups.has(card.family) ? card.family : 'X';
+    groups.get(family).push(card);
+  }
+  const badgeFor = (card) => {
+    const badges = [];
+    if (card.isExtension) badges.push('<span class="badge legendary">Légendaire</span>');
+    if (card.variant === 'season7') badges.push('<span class="badge season7">Saison 7 ★</span>');
+    if (card.variant === 'season8') badges.push('<span class="badge season8">Saison 8 ★★</span>');
+    if (card.variant === 'almanax') badges.push('<span class="badge almanax">Almanax 0/14</span>');
+    if (card.family && COLOR_FAMILIES.includes(card.family) && card.variant === 'standard') {
+      const marker = card.value === 14 ? 'Carte 14 · couronne' : `Carte ${card.value}`;
+      badges.push(`<span class="badge color-${card.family}">${esc(marker)}</span>`);
+    }
+    if (card.family === 'P') badges.push('<span class="badge pirate">Pirate</span>');
+    if (card.family === 'X' && !card.isExtension) badges.push('<span class="badge special">Spéciale</span>');
+    return badges.join(' ');
+  };
+  const sections = groupOrder
+    .map((family) => {
+      const list = groups.get(family);
+      if (!list.length) return '';
+      const style = FAMILY_STYLES[family] || FAMILY_STYLES.X;
+      const tiles = list
+        .map((card) => {
+          const styleInfo = FAMILY_STYLES[card.family] || FAMILY_STYLES.X;
+          const alt = `${card.id} — ${card.nameFr || ''}`;
+          const src = `${baseUrl}${encodeURIComponent(card.id)}-${size}.webp`;
+          const hd = `${baseUrl}${encodeURIComponent(card.id)}-560.webp`;
+          return `<article class="tile" data-id="${esc(card.id)}" data-family="${esc(card.family)}" data-variant="${esc(card.variant)}" data-palette="${esc(card.palette)}">
+  <div class="shot-wrap">
+    <a href="${esc(hd)}" target="_blank" rel="noopener"><img class="shot" src="${esc(src)}" alt="${esc(alt)}" loading="lazy"></a>
+    <img class="mini" src="${esc(src)}" alt="" width="64" height="99" loading="lazy">
+  </div>
+  <div class="meta">
+    <strong class="id">${esc(card.id)}</strong>
+    <span class="name">${esc(card.nameFr || '')}</span>
+    <div class="facts"><span>famille ${esc(card.family)} · ${esc(styleInfo.label)}</span><span>palette ${esc(card.palette)} · variante ${esc(card.variant)} · emblème ${esc(card.emblem)}</span><span>code visuel : ${esc(styleInfo.shape)} / ${esc(styleInfo.framePattern)}</span></div>
+    <div class="badges">${badgeFor(card)}</div>
+  </div>
+</article>`;
+        })
+        .join('\n');
+      return `<section class="family" data-family="${esc(family)}">
+  <h2>${esc(family)} — ${esc(style.label)} <small>(${list.length} cartes)</small></h2>
+  <div class="grid">${tiles}</div>
+</section>`;
+    })
+    .join('\n');
+  return `<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skull King × SigilOS — planche de contrôle des cartes (${esc(size)} px)</title>
+<style>
+:root { color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; padding: 24px; background: #10130f; color: #eceedf; font-family: system-ui, sans-serif; }
+header { max-width: 1400px; margin: 0 auto 24px; }
+h1 { font-size: 1.4rem; margin: 0 0 8px; }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 14px; font-size: .85rem; color: #c9cbbf; }
+.legend b { color: #f2b83e; }
+.family { max-width: 1400px; margin: 0 auto 32px; }
+.family h2 { font-size: 1.1rem; border-bottom: 1px solid #3a3f35; padding-bottom: 8px; margin-bottom: 14px; }
+.family h2 small { color: #9aa08e; font-weight: 400; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(${size === 560 ? 240 : 190}px, 1fr)); gap: 16px; }
+.tile { background: #1b211a; border: 1px solid #343b2e; border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.shot-wrap { display: flex; gap: 10px; align-items: flex-start; }
+.shot { width: 100%; max-width: ${size === 560 ? 220 : 150}px; height: auto; border-radius: 6px; display: block; box-shadow: 0 4px 14px rgba(0,0,0,.45); }
+.mini { width: 64px; height: auto; border-radius: 3px; display: block; flex: 0 0 auto; box-shadow: 0 2px 6px rgba(0,0,0,.4); }
+.meta { display: flex; flex-direction: column; gap: 4px; font-size: .8rem; }
+.id { font-size: 1rem; letter-spacing: .03em; color: #f2b83e; }
+.name { color: #d9dccd; }
+.facts { display: flex; flex-direction: column; gap: 2px; color: #9aa08e; font-size: .72rem; }
+.badges { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
+.badge { display: inline-block; padding: 2px 6px; border-radius: 999px; font-size: .68rem; border: 1px solid #444; background: #262e24; color: #e5e8dc; }
+.badge.legendary { background: #4a3510; border-color: #f2b83e; color: #f8d98c; }
+.badge.season7 { background: #1a2230; border-color: #8bc6e8; color: #bfe3fb; }
+.badge.season8 { background: #5b3f0c; border-color: #e3c98a; color: #f3e7c8; }
+.badge.almanax { background: #263043; border-color: #e3d38a; color: #f3e9c8; }
+.badge.pirate { background: #2f2413; border-color: #c99a3a; color: #f2d79c; }
+.badge.special { background: #20303a; border-color: #5cc6dc; color: #d5f3fa; }
+.badge.color-G { background: #143d24; border-color: #8fd15a; color: #d9f3c0; }
+.badge.color-Y { background: #4a3307; border-color: #f2b83e; color: #f5e4bd; }
+.badge.color-B { background: #0b3a4c; border-color: #5cc6dc; color: #d3f2fb; }
+.badge.color-K { background: #111512; border-color: #b8bfae; color: #e8eadf; }
+a { color: inherit; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Le Roi des Crânes — planche de contrôle des cartes (${esc(size)} px, miniature 64 px)</h1>
+  <div class="legend">
+    <span><b>Familles couleur</b> : G = Plume d’Émeraude (feuille) · Y = Coffre de Kamas (pièce) · B = Carte des Songes (losange) · K = Pavillon du Roi (fanion)</span>
+    <span><b>Variantes</b> : Saison 7 = cadre encre + 1 étoile · Saison 8 = cadre or + 2 étoiles · Almanax 0/14 = soleil/lune + double valeur</span>
+    <span><b>Légendaire</b> : liseré et crampons or (extension) · cliquez une carte pour ouvrir le 560 px</span>
+    <span>${cards.length} carte(s) affichée(s) sur 93</span>
+  </div>
+</header>
+${sections}
+</body>
+</html>
+`;
+}
 
 // ---------------------------------------------------------------------------
 // PRNG déterministe (seed par cardId / board)
@@ -57,7 +491,7 @@ function mulberry32(seed) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
-function rngFor(seed) {
+export function rngFor(seed) {
   return mulberry32(hashStr(seed));
 }
 const rr = (rng, min, max) => min + (max - min) * rng();
@@ -400,12 +834,14 @@ function cardFrame(pal, rng, opts = {}) {
   const dark = !!opts.dark;
   const panel = dark ? opts.panel || pal.dark : opts.panel || pal.paper;
   const outer = opts.outer || INK;
-  const border = opts.border || (dark ? pal.rim : pal.dark);
+  const border = opts.border || (dark ? pal.bright : pal.dark);
+  const band = opts.band || (dark ? pal.accent : pal.accent);
   let out = `<rect width="560" height="870" fill="${outer}"/>`;
-  out += `<path d="${roughRect(10, 10, 540, 850, 28, 3.4, rng, 54)}" fill="${panel}" stroke="${INK}" stroke-width="8"/>`;
-  out += `<path d="${roughRect(24, 24, 512, 822, 19, 2.4, rng, 60)}" fill="none" stroke="${border}" stroke-width="3.5" opacity=".9"/>`;
+  out += `<path d="${roughRect(6, 6, 548, 858, 28, 3.4, rng, 54)}" fill="${band}" stroke="${INK}" stroke-width="6"/>`;
+  out += `<path d="${roughRect(22, 22, 516, 826, 20, 2.4, rng, 60)}" fill="${panel}" stroke="${INK}" stroke-width="7"/>`;
+  out += `<path d="${roughRect(34, 34, 492, 802, 14, 1.8, rng, 70)}" fill="none" stroke="${border}" stroke-width="3.5" opacity=".9"/>`;
   if (opts.washes !== false) out += paintWashes(pal, rng, dark ? 5 : 4, dark);
-  out += specks(rng, pal, dark ? 34 : 28, { dark });
+  out += specks(rng, pal, dark ? 34 : 26, { dark });
   return out;
 }
 function medallion(asset, cx, cy, radius, pal, rng, opts = {}) {
@@ -413,8 +849,8 @@ function medallion(asset, cx, cy, radius, pal, rng, opts = {}) {
   const ring = opts.ring || pal.bright;
   const rimColor = opts.rim || pal.dark;
   let out = '';
-  out += `<path d="${roughCircle(cx, cy, radius + 8, 2.6, rng, 28)}" fill="${rimColor}" stroke="${INK}" stroke-width="7"/>`;
-  out += `<path d="${roughCircle(cx, cy, radius - 5, 2, rng, 26)}" fill="none" stroke="${ring}" stroke-width="7"/>`;
+  out += `<path d="${roughCircle(cx, cy, radius + 9, 2.6, rng, 28)}" fill="${rimColor}" stroke="${INK}" stroke-width="8"/>`;
+  out += `<path d="${roughCircle(cx, cy, radius - 5, 2, rng, 26)}" fill="none" stroke="${ring}" stroke-width="8"/>`;
   const innerR = radius - 19;
   if (asset && asset.opaque) {
     out += `<clipPath id="mc"><path d="${roughCircle(cx, cy, innerR, 1.5, rng, 28)}"/></clipPath>`;
@@ -423,6 +859,10 @@ function medallion(asset, cx, cy, radius, pal, rng, opts = {}) {
   } else {
     const field = darkField ? opts.darkFill || '#18231e' : opts.lightFill || CREAM;
     out += `<path d="${roughCircle(cx, cy, innerR, 1.8, rng, 28)}" fill="${field}" stroke="${INK}" stroke-width="5"/>`;
+    if (opts.watermark && !opts.innerEmblem) {
+      const wm = innerR * 1.45;
+      out += `<g opacity=".16">${emblemGlyphInline(opts.watermark, cx, cy, wm, pal)}</g>`;
+    }
     if (darkField) {
       out += `<path d="${roughCircle(cx, cy, innerR - 12, 2, rng, 22)}" fill="none" stroke="${pal.accent}" stroke-width="5" opacity=".55"/>`;
     } else {
@@ -437,9 +877,9 @@ function medallion(asset, cx, cy, radius, pal, rng, opts = {}) {
   // encoches peintes autour du médaillon
   for (let i = 0; i < 12; i++) {
     const a = (Math.PI * 2 * i) / 12 + 0.26;
-    const r1 = radius + 13;
-    const r2 = radius + 22 + (i % 2) * 4;
-    out += `<path d="M${n1(cx + Math.cos(a) * r1)} ${n1(cy + Math.sin(a) * r1)} L${n1(cx + Math.cos(a) * r2)} ${n1(cy + Math.sin(a) * r2)}" stroke="${pal.rim}" stroke-width="4.5" stroke-linecap="round" opacity=".85"/>`;
+    const r1 = radius + 14;
+    const r2 = radius + 23 + (i % 2) * 4;
+    out += `<path d="M${n1(cx + Math.cos(a) * r1)} ${n1(cy + Math.sin(a) * r1)} L${n1(cx + Math.cos(a) * r2)} ${n1(cy + Math.sin(a) * r2)}" stroke="${rimColor}" stroke-width="5" stroke-linecap="round" opacity=".9"/>`;
   }
   return out;
 }
@@ -457,68 +897,248 @@ function smallAssetBadge(asset, cx, cy, r, pal, rng, opts = {}) {
     darkFill: opts.darkFill,
   }).replaceAll('id="mc"', `id="mc-${cx}-${cy}"`).replaceAll('url(#mc)', `url(#mc-${cx}-${cy})`);
 }
-function ribbonMark(variant, cx, cy, pal, rng) {
-  let out = `<path d="${roughRect(cx - 88, cy - 21, 176, 42, 12, 1.8, rng, 40)}" fill="${pal.wash}" stroke="${pal.dark}" stroke-width="4"/>`;
-  out += `<path d="M${cx - 78} ${cy} L${cx + 78} ${cy}" stroke="${pal.rim}" stroke-width="2" opacity=".5"/>`;
-  const star = (x, y, r, fill) => {
-    const pts = [];
-    for (let i = 0; i < 10; i++) {
-      const a = -Math.PI / 2 + (Math.PI * i) / 5;
-      const rad = i % 2 ? r * 0.45 : r;
-      pts.push(`${n1(x + Math.cos(a) * rad)},${n1(y + Math.sin(a) * rad)}`);
-    }
-    return `<polygon points="${pts.join(' ')}" fill="${fill}" stroke="${INK}" stroke-width="2.5"/>`;
-  };
-  if (variant === 'season7') {
-    out += star(cx, cy, 14, pal.bright);
-    out += `<circle cx="${cx - 32}" cy="${cy}" r="4" fill="${pal.dark}"/><circle cx="${cx + 32}" cy="${cy}" r="4" fill="${pal.dark}"/>`;
-  } else if (variant === 'season8') {
-    out += star(cx - 18, cy, 12, pal.bright) + star(cx + 18, cy, 12, pal.bright);
-  } else if (variant === 'almanax') {
-    out += `<circle cx="${cx}" cy="${cy}" r="13" fill="${pal.bright}" stroke="${INK}" stroke-width="3"/>`;
-    out += `<path d="M${cx} ${cy - 13} A13 13 0 0 1 ${cx} ${cy + 13} Z" fill="${pal.dark}"/>`;
-  } else {
-    for (let i = -1; i <= 1; i++) {
-      out += `<polygon points="${cx + i * 24},${cy - 9} ${cx + i * 24 + 8},${cy} ${cx + i * 24},${cy + 9} ${cx + i * 24 - 8},${cy}" fill="${i === 0 ? pal.bright : pal.rim}" stroke="${INK}" stroke-width="2.5"/>`;
-    }
+function starShape(cx, cy, r, fill, opts = {}) {
+  const points = opts.points || 5;
+  const inner = opts.inner || 0.45;
+  const pts = [];
+  for (let i = 0; i < points * 2; i++) {
+    const a = -Math.PI / 2 + (Math.PI * i) / points;
+    const rad = i % 2 ? r * inner : r;
+    pts.push(`${n1(cx + Math.cos(a) * rad)},${n1(cy + Math.sin(a) * rad)}`);
   }
+  return `<polygon points="${pts.join(' ')}" fill="${fill}" stroke="${opts.stroke || INK}" stroke-width="${opts.strokeWidth || 4}" stroke-linejoin="round"${opts.opacity !== undefined ? ` opacity="${opts.opacity}"` : ''}/>`;
+}
+function shapeMark(family, cx, cy, size, fill, stroke = INK) {
+  if (family === 'G') {
+    return `<g transform="rotate(38 ${cx} ${cy})"><ellipse cx="${cx}" cy="${cy}" rx="${n1(size * 0.48)}" ry="${n1(size * 0.92)}" fill="${fill}" stroke="${stroke}" stroke-width="2.8"/><path d="M${cx} ${n1(cy - size * 0.75)} L${cx} ${n1(cy + size * 0.75)}" stroke="${stroke}" stroke-width="2"/></g>`;
+  }
+  if (family === 'Y') {
+    return `<circle cx="${cx}" cy="${cy}" r="${n1(size * 0.82)}" fill="${fill}" stroke="${stroke}" stroke-width="2.8"/><circle cx="${cx}" cy="${cy}" r="${n1(size * 0.34)}" fill="none" stroke="${stroke}" stroke-width="2"/>`;
+  }
+  if (family === 'B') {
+    return `<path d="M${cx} ${n1(cy - size)} L${n1(cx + size * 0.78)} ${cy} L${cx} ${n1(cy + size)} L${n1(cx - size * 0.78)} ${cy} Z" fill="${fill}" stroke="${stroke}" stroke-width="2.8"/>`;
+  }
+  return `<path d="M${n1(cx - size * 0.8)} ${n1(cy - size * 0.85)} L${n1(cx + size)} ${cy} L${n1(cx - size * 0.8)} ${n1(cy + size * 0.85)} Z" fill="${fill}" stroke="${stroke}" stroke-width="2.8"/>`;
+}
+function boldColorFrame(pal, rng, family, opts = {}) {
+  const band = opts.band || pal.accent;
+  const field = opts.field || pal.paper;
+  const innerLine = opts.innerLine || pal.bright;
+  const mark = opts.mark || (family === 'Y' ? CREAM : pal.bright);
+  let out = `<rect width="560" height="870" fill="${INK}"/>`;
+  out += `<path d="${roughRect(4, 4, 552, 862, 30, 3.2, rng, 54)}" fill="${band}" stroke="${INK}" stroke-width="6"/>`;
+  out += `<path d="${roughRect(42, 42, 476, 786, 18, 2.4, rng, 60)}" fill="${field}" stroke="${INK}" stroke-width="7"/>`;
+  out += `<path d="${roughRect(54, 54, 452, 762, 13, 1.8, rng, 70)}" fill="none" stroke="${innerLine}" stroke-width="4.5" opacity=".95"/>`;
+  for (const x of [78, 136, 194, 252, 310, 368, 426, 484]) {
+    out += shapeMark(family, x, 24, 8, mark);
+    out += shapeMark(family, x, 846, 8, mark);
+  }
+  for (const y of [92, 150, 208, 266, 324, 382, 440, 498, 556, 614, 672, 730, 788]) {
+    out += shapeMark(family, 24, y, 8, mark);
+    out += shapeMark(family, 536, y, 8, mark);
+  }
+  if (opts.extraTrim && typeof opts.extraTrim === 'string') {
+    out += `<path d="${roughRect(13, 13, 534, 844, 24, 1.8, rng, 78)}" fill="none" stroke="${opts.extraTrim}" stroke-width="4.5"/>`;
+  } else if (opts.extraTrim) {
+    out += `<path d="${roughRect(13, 13, 534, 844, 24, 1.8, rng, 78)}" fill="none" stroke="${GOLD}" stroke-width="4.5"/>`;
+  }
+  if (opts.dashTrim) {
+    out += `<path d="${roughRect(13, 13, 534, 844, 24, 1.8, rng, 78)}" fill="none" stroke="${opts.dashTrim}" stroke-width="4.5" stroke-dasharray="14 10"/>`;
+  }
+  // rivets d'or terni aux angles du cadre (clin d'œil cartes de pirates)
+  for (const [rx, ry] of [[27, 27], [533, 27], [27, 843], [533, 843]]) {
+    out += `<circle cx="${rx}" cy="${ry}" r="8" fill="${GOLD}" stroke="${INK}" stroke-width="3"/><circle cx="${rx}" cy="${ry}" r="2.8" fill="${GOLD_DARK}"/>`;
+  }
+  return out;
+}
+export function renderLegendaryOverlay(card, pal, rng = rngFor(`legendary:${card.id}`)) {
+  let out = `<g data-legendary="true">`;
+  out += `<path d="${roughRect(13, 13, 534, 844, 24, 1.6, rng, 80)}" fill="none" stroke="${GOLD}" stroke-width="5"/>`;
+  out += `<path d="${roughRect(20, 20, 520, 830, 20, 1.2, rng, 90)}" fill="none" stroke="${BONE}" stroke-width="2" opacity=".9"/>`;
+  const stud = (x, y, size = 7) =>
+    `<path d="M${x} ${y - size} L${x + size} ${y} L${x} ${y + size} L${x - size} ${y} Z" fill="${GOLD}" stroke="${INK}" stroke-width="2.5"/>`;
+  for (const x of [86, 150, 410, 474]) {
+    out += stud(x, 29);
+    out += stud(x, 841);
+  }
+  for (const y of [150, 260, 610, 720]) {
+    out += stud(29, y);
+    out += stud(531, y);
+  }
+  out += `<path d="M212 32 L226 18 L248 32" fill="none" stroke="${GOLD}" stroke-width="4" stroke-linecap="round"/>`;
+  out += `<path d="M348 32 L334 18 L312 32" fill="none" stroke="${GOLD}" stroke-width="4" stroke-linecap="round"/>`;
+  out += `<path d="M280 10 L296 30 L280 50 L264 30 Z" fill="${GOLD}" stroke="${INK}" stroke-width="4"/>`;
+  out += `<path d="M280 20 L288 30 L280 40 L272 30 Z" fill="${pal.accent}" stroke="${INK}" stroke-width="2.5"/>`;
+  out += `<path d="M280 830 L290 842 L280 854 L270 842 Z" fill="${GOLD}" stroke="${INK}" stroke-width="3"/>`;
+  out += `</g>`;
+  return out;
+}
+function starMedallion(cx, cy, r, variant, pal, rng) {
+  const isSeven = variant === 'season7';
+  const bg = isSeven ? INK : GOLD;
+  const fg = isSeven ? GOLD : INK;
+  let out = `<g data-season-badge="${variant}">`;
+  out += `<path d="${roughCircle(cx, cy, r, 2, rng, 20)}" fill="${bg}" stroke="${INK}" stroke-width="6"/>`;
+  out += `<path d="${roughCircle(cx, cy, r - 7, 1.5, rng, 18)}" fill="none" stroke="${isSeven ? pal.bright : GOLD_DARK}" stroke-width="3.5"/>`;
+  if (isSeven) {
+    out += starShape(cx, cy, r * 0.56, fg, { stroke: INK, strokeWidth: 3 });
+  } else {
+    out += starShape(cx - r * 0.34, cy, r * 0.42, fg, { stroke: GOLD, strokeWidth: 2.5 });
+    out += starShape(cx + r * 0.34, cy, r * 0.42, fg, { stroke: GOLD, strokeWidth: 2.5 });
+  }
+  out += `</g>`;
+  return out;
+}
+function seasonSash(variant, pal, rng) {
+  const isSeven = variant === 'season7';
+  const cx = 280;
+  const cy = 724;
+  const fill = isSeven ? INK : GOLD;
+  const fg = isSeven ? pal.bright : INK;
+  let out = `<g data-season-sash="${variant}">`;
+  out += `<path d="${roughRect(cx - 108, cy - 36, 216, 72, 16, 1.8, rng, 44)}" fill="${fill}" stroke="${INK}" stroke-width="6"/>`;
+  out += `<path d="${roughRect(cx - 99, cy - 27, 198, 54, 11, 1.4, rng, 44)}" fill="none" stroke="${isSeven ? pal.bright : GOLD_DARK}" stroke-width="3.5"/>`;
+  if (isSeven) {
+    out += starShape(cx, cy, 25, fg, { stroke: CREAM, strokeWidth: 3 });
+    out += `<circle cx="${cx - 64}" cy="${cy}" r="6" fill="${fg}"/><circle cx="${cx + 64}" cy="${cy}" r="6" fill="${fg}"/>`;
+  } else {
+    out += starShape(cx - 32, cy, 21, INK, { stroke: GOLD, strokeWidth: 2.5 });
+    out += starShape(cx + 32, cy, 21, INK, { stroke: GOLD, strokeWidth: 2.5 });
+    out += `<circle cx="${cx}" cy="${cy}" r="6" fill="${INK}"/>`;
+  }
+  out += `</g>`;
+  return out;
+}
+function familyPips(family, pal, cx, cy, rng) {
+  let out = `<g data-family-pips="${family}">`;
+  out += `<path d="${roughRect(cx - 86, cy - 27, 172, 54, 16, 1.8, rng, 44)}" fill="${pal.paper}" stroke="${pal.accent}" stroke-width="5"/>`;
+  for (const dx of [-46, 0, 46]) out += shapeMark(family, cx + dx, cy, 12, dx === 0 ? pal.accent : pal.bright);
+  out += `</g>`;
+  return out;
+}
+function sunDisc(cx, cy, r, pal, rng) {
+  let out = `<g data-sun="true">`;
+  for (let i = 0; i < 8; i++) {
+    const a = (Math.PI * 2 * i) / 8;
+    out += `<path d="M${n1(cx + Math.cos(a) * (r + 8))} ${n1(cy + Math.sin(a) * (r + 8))} L${n1(cx + Math.cos(a) * (r + 22))} ${n1(cy + Math.sin(a) * (r + 22))}" stroke="${GOLD}" stroke-width="8" stroke-linecap="round"/>`;
+  }
+  out += `<path d="${roughCircle(cx, cy, r, 2.2, rng, 18)}" fill="${GOLD}" stroke="${INK}" stroke-width="6"/>`;
+  out += `<circle cx="${cx}" cy="${cy}" r="${n1(r * 0.42)}" fill="${pal.paper}" stroke="${INK}" stroke-width="4"/>`;
+  out += `</g>`;
+  return out;
+}
+function moonCrescent(cx, cy, r) {
+  let out = `<g data-moon="true">`;
+  out += `<path d="M${cx + r * 0.2} ${cy - r} A${r} ${r} 0 1 0 ${cx + r * 0.2} ${cy + r} A${n1(r * 0.72)} ${r} 0 1 1 ${cx + r * 0.2} ${cy - r} Z" fill="${BONE}" stroke="${INK}" stroke-width="5" stroke-linejoin="round"/>`;
+  out += `<path d="M${cx - r * 0.3} ${cy - 8} L${cx - r * 0.3 + 7} ${cy} L${cx - r * 0.3} ${cy + 8} L${cx - r * 0.3 - 7} ${cy} Z" fill="${GOLD}" stroke="${INK}" stroke-width="2.5"/>`;
+  out += `</g>`;
+  return out;
+}
+function sunMoonBadge(cx, cy, r, rng) {
+  let out = `<g data-almanax-badge="true">`;
+  out += `<path d="${roughCircle(cx, cy, r, 1.8, rng, 16)}" fill="${CREAM}" stroke="${INK}" stroke-width="6"/>`;
+  out += `<path d="M${cx} ${cy - r + 5} A${r - 5} ${r - 5} 0 0 0 ${cx} ${cy + r - 5} Z" fill="${GOLD}" stroke="${INK}" stroke-width="3"/>`;
+  out += `<path d="M${cx} ${cy - r + 5} A${r - 5} ${r - 5} 0 0 1 ${cx} ${cy + r - 5} Z" fill="#0e3442" stroke="${INK}" stroke-width="3"/>`;
+  out += starShape(cx + r * 0.42, cy, r * 0.3, GOLD, { stroke: INK, strokeWidth: 2 });
+  out += `<circle cx="${cx}" cy="${cy}" r="${r * 0.18}" fill="${CREAM}" stroke="${INK}" stroke-width="2.5"/>`;
+  out += `</g>`;
   return out;
 }
 
 // ---------------------------------------------------------------------------
 // Carte couleur standard (+ 7/8 de saison + 0/14 Almanax)
 // ---------------------------------------------------------------------------
-function renderColorCard(card, pal, rng, assets) {
+export function renderColorCard(card, pal, rng, assets = []) {
+  const family = card.family;
+  const style = FAMILY_STYLES[family] || FAMILY_STYLES.X;
   const isAlmanax = card.variant === 'almanax';
+  const isSeason7 = card.variant === 'season7';
+  const isSeason8 = card.variant === 'season8';
+  const isSeason = isSeason7 || isSeason8;
+  const isFourteen = !isAlmanax && !isSeason && Number(card.value) === 14;
   const text = isAlmanax ? '0/14' : String(card.value);
-  let svg = cardFrame(pal, rng);
-  // bandes peintes de famille
-  svg += `<path d="${roughEllipse(280, 174, 238, 74, 12, rng, 16)}" fill="${pal.wash}" opacity=".55"/>`;
-  svg += `<path d="${roughEllipse(280, 700, 210, 60, 10, rng, 14)}" fill="${pal.wash}" opacity=".45"/>`;
-  const cy = isAlmanax ? 442 : 432;
-  const rad = isAlmanax ? 164 : 186;
-  svg += medallion(assets[0], 280, cy, rad, pal, rng, {
-    assetScale: isAlmanax ? 0.95 : 0.93,
-    innerEmblem: assets[0] ? null : card.emblem,
-  });
-  // médaillon de famille en haut à droite / bas à gauche
-  svg += emblemBadge(card.emblem, 474, 84, 36, pal, { rng, fg: pal.bright });
-  svg += emblemBadge(card.emblem, 86, 786, 36, pal, { rng, fg: pal.bright, rotate: true });
-  // nombres
-  if (isAlmanax) {
-    svg += cornerNumbers(text, pal, { height: 76, pad: 34, topY: 36, bottomY: 870 - 36 - 76, color: pal.ink });
+  const frameKind = isAlmanax
+    ? 'sun-moon-split'
+    : isSeason7
+      ? 'single-star-ink-frame'
+      : isSeason8
+        ? 'double-star-gold-frame'
+        : isFourteen
+          ? 'family-frame-14'
+          : 'family-frame';
+  const cy = isAlmanax ? 404 : 430;
+  const rad = isAlmanax ? 144 : 176;
+  let svg = `<g data-art-family="${family}" data-art-variant="${card.variant}" data-art-frame="${frameKind}" data-art-shape="${style.shape}">`;
+  // Cadre coloré épais + motif de forme propre à la famille
+  if (isSeason7) {
+    svg += boldColorFrame(pal, rng, family, { band: INK, innerLine: pal.bright, mark: GOLD, dashTrim: GOLD });
+  } else if (isSeason8) {
+    svg += boldColorFrame(pal, rng, family, { band: GOLD, innerLine: INK, mark: INK, extraTrim: INK });
   } else {
-    svg += cornerNumbers(text, pal, { height: 96, pad: 42, topY: 42, bottomY: 870 - 42 - 96, color: pal.ink });
-  }
-  svg += ribbonMark(card.variant, 280, 678, pal, rng);
-  // liseré de saison / almanax
-  if (card.variant === 'season7' || card.variant === 'season8') {
-    svg += `<path d="${roughRect(31, 31, 498, 808, 15, 2, rng, 70)}" fill="none" stroke="${pal.accent}" stroke-width="2.5" stroke-dasharray="9 7" opacity=".8"/>`;
+    svg += boldColorFrame(pal, rng, family, { extraTrim: isAlmanax || isFourteen ? GOLD : null });
   }
   if (isAlmanax) {
-    svg += `<path d="M66 ${cy - rad - 34} A${rad + 26} ${rad + 26} 0 0 1 494 ${cy - rad - 34}" fill="none" stroke="${pal.bright}" stroke-width="8" stroke-linecap="round" opacity=".85"/>`;
-    svg += `<path d="M66 ${cy + rad + 34} A${rad + 26} ${rad + 26} 0 0 1 494 ${cy + rad + 34}" fill="none" stroke="${pal.dark}" stroke-width="8" stroke-linecap="round" opacity=".85"/>`;
+    // Champ coupé en diagonale + soleil / lune
+    svg += `<path d="M46 828 L514 366 L514 828 Z" fill="${pal.wash}" opacity=".95"/>`;
+    svg += `<path d="M46 828 L514 366" stroke="${GOLD}" stroke-width="6" opacity=".95"/>`;
+    svg += sunDisc(432, 238, 44, pal, rng);
+    svg += moonCrescent(126, 612, 44);
+    svg += `<path d="M66 ${cy - rad - 24} A${rad + 28} ${rad + 28} 0 0 1 494 ${cy - rad - 24}" fill="none" stroke="${GOLD}" stroke-width="8" stroke-linecap="round" opacity=".9"/>`;
+    svg += `<path d="M66 ${cy + rad + 24} A${rad + 28} ${rad + 28} 0 0 1 494 ${cy + rad + 24}" fill="none" stroke="${pal.dark}" stroke-width="8" stroke-linecap="round" opacity=".9"/>`;
+  } else {
+    svg += `<path d="${roughEllipse(280, 208, 214, 66, 10, rng, 16)}" fill="${pal.wash}" opacity=".8"/>`;
+    svg += `<path d="${roughEllipse(280, 664, 196, 58, 10, rng, 14)}" fill="${pal.wash}" opacity=".72"/>`;
   }
+  // Motif saisonnier en fond derrière le médaillon
+  if (isSeason7) {
+    svg += `<g opacity=".9">${starShape(280, 430, 232, pal.bright, { stroke: INK, strokeWidth: 6 })}</g>`;
+  } else if (isSeason8) {
+    svg += `<g opacity=".88">${starShape(212, 430, 192, pal.bright, { stroke: INK, strokeWidth: 5 })}${starShape(348, 430, 192, pal.bright, { stroke: INK, strokeWidth: 5 })}</g>`;
+  }
+  // Halo coloré autour du médaillon (identité de famille visible même à 64 px)
+  svg += `<path d="${roughCircle(280, cy, rad + 24, 3, rng, 28)}" fill="${pal.wash}" stroke="${pal.accent}" stroke-width="9" opacity=".97"/>`;
+  svg += medallion(assets[0], 280, cy, rad, pal, rng, {
+    ring: pal.bright,
+    rim: pal.accent,
+    assetScale: isAlmanax ? 0.92 : 0.9,
+    innerEmblem: assets[0] ? null : card.emblem,
+    watermark: assets[0] ? card.emblem : null,
+    lightFill: CREAM,
+    darkFill: pal.dark,
+  });
+  // Grands emblèmes de famille dans deux coins (opposés aux nombres)
+  const embR = isAlmanax ? 46 : COLOR_CARD_METRICS.emblemRadius;
+  const embTopY = isAlmanax ? 88 : 104;
+  svg += emblemBadge(card.emblem, 466, embTopY, embR, pal, { rng, fg: pal.bright, bg: pal.dark, rim: pal.bright });
+  svg += emblemBadge(card.emblem, 94, 870 - embTopY, embR, pal, { rng, fg: pal.bright, bg: pal.dark, rim: pal.bright, rotate: true });
+  // Grands chiffres de rang (tracés vectoriels, aucun texte)
+  if (isAlmanax) {
+    const h = 84;
+    const w = numberWidth(text) * (h / 100);
+    svg += numberAt(text, 28, 28, h, pal.ink, { halo: CREAM, strokeWidth: 14, haloWidth: 20 });
+    svg += numberAt(text, 560 - 28 - w, 870 - 28 - h, h, pal.ink, { rotate: true, halo: CREAM, strokeWidth: 14, haloWidth: 20 });
+    const bigH = 112;
+    const bigW = numberWidth(text) * (bigH / 100);
+    svg += `<g data-almanax-value="0/14">${numberAt(text, 280 - bigW / 2, 596, bigH, pal.ink, { halo: CREAM, strokeWidth: 15, haloWidth: 22 })}</g>`;
+  } else {
+    const h = COLOR_CARD_METRICS.cornerNumberHeight;
+    const pad = COLOR_CARD_METRICS.cornerNumberPad;
+    const totalW = numberWidth(text) * (h / 100);
+    svg += numberAt(text, pad, 34, h, pal.ink, { halo: CREAM, strokeWidth: 14, haloWidth: 20 });
+    svg += numberAt(text, 560 - pad - totalW, 870 - 34 - h, h, pal.ink, { rotate: true, halo: CREAM, strokeWidth: 14, haloWidth: 20 });
+  }
+  // Marqueurs de variante
+  if (isSeason7 || isSeason8) {
+    svg += starMedallion(280, 92, 44, card.variant, pal, rng);
+    svg += seasonSash(card.variant, pal, rng);
+  } else if (isAlmanax) {
+    svg += sunMoonBadge(330, 86, 34, rng);
+  } else if (isFourteen) {
+    svg += `<g data-fourteen="true">${emblemBadge('crown', 296, 96, 42, pal, { rng, fg: INK, bg: GOLD, rim: CREAM, accent: CREAM })}</g>`;
+  }
+  if (card.variant === 'standard') svg += familyPips(family, pal, 280, 742, rng);
+  if (card.isExtension) svg += renderLegendaryOverlay(card, pal, rngFor(`legendary:${card.id}`));
+  svg += `</g>`;
   return svg;
 }
 
@@ -531,7 +1151,8 @@ function archPath(x, y, w, h, r) {
 }
 function renderPirateCard(card, pal, rng, assets) {
   const palettes = MAP.palettes;
-  let svg = cardFrame(pal, rng);
+  const amber = palettes.ocre;
+  let svg = cardFrame(pal, rng, { band: amber.bright, border: pal.dark });
   svg += `<path d="${roughEllipse(280, 182, 250, 70, 14, rng, 16)}" fill="${pal.wash}" opacity=".55"/>`;
   svg += `<path d="${roughEllipse(280, 760, 230, 76, 12, rng, 14)}" fill="${pal.wash}" opacity=".42"/>`;
   // arche du portrait
@@ -605,7 +1226,7 @@ function renderPirateCard(card, pal, rng, assets) {
 function renderTigerCard(card, pal, rng, assets) {
   const blue = MAP.palettes.cauchemar;
   const amber = MAP.palettes.ocre;
-  let svg = cardFrame(pal, rng);
+  let svg = cardFrame(pal, rng, { band: amber.bright, border: pal.dark });
   // moitié gauche encre, moitié droite brume bleue
   svg += `<path d="M24 40 C180 24 300 44 318 160 C334 280 250 430 286 560 C310 650 360 760 330 832 L42 832 Z" fill="${pal.dark}" opacity=".94"/>`;
   svg += `<path d="M536 40 C390 30 330 70 326 190 C322 300 420 420 356 560 C310 670 320 770 352 832 L518 832 Z" fill="${blue.wash}" opacity=".9"/>`;
@@ -627,7 +1248,7 @@ function renderSkullKingCard(card, pal, rng) {
   const amber = MAP.palettes.ocre;
   const emer = MAP.palettes.emeraude;
   const blue = MAP.palettes.cauchemar;
-  let svg = cardFrame(pal, rng, { dark: true, panel: '#18201b', border: amber.bright });
+  let svg = cardFrame(pal, rng, { dark: true, panel: '#141a16', border: amber.bright, band: amber.bright });
   // rayons peints (aplats, pas de halo)
   for (let i = 0; i < 16; i++) {
     const a = (Math.PI * 2 * i) / 16;
@@ -722,7 +1343,7 @@ function mermaidSilhouette(variant, pal) {
 function renderMermaidCard(card, pal, rng) {
   const variant = card.id.endsWith('_2') ? 2 : 1;
   const deep = '#0b2f3a';
-  let svg = cardFrame(pal, rng, { dark: true, panel: '#123e4b', border: pal.bright });
+  let svg = cardFrame(pal, rng, { dark: true, panel: '#0f3a46', border: pal.bright, band: pal.bright });
   // lune / astre peint
   svg += `<circle cx="404" cy="244" r="58" fill="${pal.bright}" stroke="${INK}" stroke-width="6"/>`;
   svg += `<path d="M404 186 A58 58 0 0 1 404 302 A42 58 0 0 0 404 186 Z" fill="${pal.bright}" opacity=".9"/>`;
@@ -764,7 +1385,7 @@ function renderMermaidCard(card, pal, rng) {
 function renderEscapeCard(card, pal, rng, assets) {
   const idx = card.variantIndex || 1;
   const deep = MAP.palettes.abysses;
-  let svg = cardFrame(pal, rng);
+  let svg = cardFrame(pal, rng, { band: pal.accent, border: deep.bright });
   // vagues peintes plein cadre, motif propre à chaque repli
   svg += `<path d="M-10 160 C90 100 170 190 270 140 C370 90 460 170 570 120 L570 250 C470 300 380 220 280 270 C180 320 80 240 -10 290 Z" fill="${pal.wash}" opacity=".85"/>`;
   svg += `<path d="M-10 300 C100 244 190 326 290 282 C390 238 470 316 570 274 L570 380 C470 420 380 350 286 392 C190 436 100 364 -10 408 Z" fill="${pal.dark}" opacity=".16"/>`;
@@ -819,7 +1440,7 @@ function renderEscapeCard(card, pal, rng, assets) {
 
 function renderKrakenCard(card, pal, rng) {
   const deep = '#06212a';
-  let svg = cardFrame(pal, rng, { dark: true, panel: deep, border: pal.bright });
+  let svg = cardFrame(pal, rng, { dark: true, panel: deep, border: pal.bright, band: pal.bright });
   // vagues de fond
   svg += `<path d="M24 132 C120 84 220 150 300 110 C390 66 470 130 536 96 L536 170 C440 208 360 156 280 190 C190 228 110 176 24 210 Z" fill="${pal.accent}" opacity=".65"/>`;
   svg += `<path d="M24 680 C120 640 200 700 290 666 C390 630 460 692 536 660 L536 838 L24 838 Z" fill="${pal.dark}" opacity=".9"/>`;
@@ -868,7 +1489,7 @@ function renderKrakenCard(card, pal, rng) {
 
 function renderWhaleCard(card, pal, rng) {
   const deep = '#0b2f3a';
-  let svg = cardFrame(pal, rng, { dark: true, panel: '#123e4b', border: pal.bright });
+  let svg = cardFrame(pal, rng, { dark: true, panel: '#0d3b4c', border: pal.bright, band: BONE });
   // mer et écume
   svg += `<path d="M24 190 C120 152 200 204 290 172 C390 136 460 190 536 160 L536 238 C450 268 370 222 280 252 C190 282 110 236 24 266 Z" fill="${pal.accent}" opacity=".7"/>`;
   svg += `<path d="M24 640 C130 592 220 656 320 620 C420 584 480 648 536 620 L536 838 L24 838 Z" fill="${deep}" opacity=".85"/>`;
@@ -901,7 +1522,7 @@ function renderWhaleCard(card, pal, rng) {
 function renderLootCard(card, pal, rng, assets) {
   const amber = MAP.palettes.ocre;
   const idx = card.variantIndex || 1;
-  let svg = cardFrame(pal, rng);
+  let svg = cardFrame(pal, rng, { band: amber.bright, border: pal.dark });
   svg += `<path d="${roughEllipse(280, 190, 240, 80, 14, rng, 16)}" fill="${pal.wash}" opacity=".6"/>`;
   svg += `<path d="${roughEllipse(280, 700, 220, 76, 12, rng, 14)}" fill="${pal.wash}" opacity=".5"/>`;
   if (idx === 1) {
@@ -939,17 +1560,29 @@ function renderLootCard(card, pal, rng, assets) {
 
 function renderWild15Card(card, pal, rng) {
   const g = MAP.palettes.emeraude, y = MAP.palettes.ocre, b = MAP.palettes.cauchemar;
-  let svg = cardFrame(pal, rng);
+  let svg = cardFrame(pal, rng, { band: GOLD, border: pal.dark });
   // trois bandes peintes (les 3 couleurs autorisées du joker)
-  svg += `<path d="M24 24 L230 24 L150 846 L24 846 Z" fill="${g.wash}" opacity=".85"/>`;
-  svg += `<path d="M230 24 L350 24 L300 846 L150 846 Z" fill="${y.wash}" opacity=".85"/>`;
-  svg += `<path d="M350 24 L536 24 L536 846 L300 846 Z" fill="${b.wash}" opacity=".85"/>`;
+  svg += `<path d="M24 24 L230 24 L150 846 L24 846 Z" fill="${g.wash}" opacity=".9"/>`;
+  svg += `<path d="M230 24 L350 24 L300 846 L150 846 Z" fill="${y.wash}" opacity=".9"/>`;
+  svg += `<path d="M350 24 L536 24 L536 846 L300 846 Z" fill="${b.wash}" opacity=".9"/>`;
   svg += specks(rng, pal, 26);
+  // lune et étoiles (marqueur du 15 joker des Songes)
+  svg += `<g data-wild-moon="true">`;
+  svg += `<path d="${roughCircle(280, 164, 50, 2.2, rng, 20)}" fill="${pal.dark}" stroke="${INK}" stroke-width="6"/>`;
+  svg += `<path d="${roughCircle(280, 164, 42, 1.6, rng, 18)}" fill="none" stroke="${GOLD}" stroke-width="4"/>`;
+  svg += `<circle cx="272" cy="164" r="25" fill="${GOLD}" stroke="${INK}" stroke-width="4"/>`;
+  svg += `<circle cx="284" cy="158" r="21" fill="${pal.dark}"/>`;
+  svg += starShape(304, 176, 11, CREAM, { stroke: INK, strokeWidth: 3 });
+  svg += starShape(186, 158, 18, CREAM, { stroke: INK, strokeWidth: 4 });
+  svg += starShape(386, 148, 22, CREAM, { stroke: INK, strokeWidth: 4 });
+  svg += starShape(412, 208, 12, GOLD, { stroke: INK, strokeWidth: 3 });
+  svg += `<circle cx="152" cy="214" r="6" fill="${CREAM}" stroke="${INK}" stroke-width="3"/>`;
+  svg += `</g>`;
   // disque central
   svg += `<path d="${roughCircle(280, 436, 196, 3, rng, 28)}" fill="${CREAM}" stroke="${INK}" stroke-width="9"/>`;
   svg += `<path d="${roughCircle(280, 436, 180, 2.5, rng, 26)}" fill="none" stroke="${pal.bright}" stroke-width="8"/>`;
   // grand 15 central
-  svg += numberAt('15', 196, 334, 146, pal.ink, { halo: CREAM, strokeWidth: 11, haloWidth: 18 });
+  svg += numberAt('15', 196, 334, 146, pal.ink, { halo: CREAM, strokeWidth: 13, haloWidth: 20 });
   // éventail de 3 plumes colorées
   const feathers = [
     [g, 'M280 646 C214 620 176 562 170 494 C206 516 242 568 280 630 Z'],
@@ -961,12 +1594,12 @@ function renderWild15Card(card, pal, rng) {
     svg += `<path d="M280 632 L280 498" stroke="${INK}" stroke-width="3.5" opacity=".5"/>`;
   }
   // pavillon noir barré (jamais noir)
-  svg += emblemBadge('pavillon', 470, 756, 34, pal, { rng, fg: pal.dark, bg: pal.wash, rim: pal.rim });
+  svg += emblemBadge('pavillon', 470, 756, 36, pal, { rng, fg: pal.dark, bg: pal.wash, rim: pal.rim });
   svg += `<path d="M448 734 L492 778" stroke="${y.accent}" stroke-width="7" stroke-linecap="round"/>`;
-  svg += cornerNumbers('15', y, { height: 88, pad: 40, topY: 40, bottomY: 870 - 40 - 88, color: y.ink });
+  svg += cornerNumbers('15', y, { height: 108, pad: 32, topY: 32, bottomY: 870 - 32 - 108, color: y.ink, halo: CREAM, strokeWidth: 14, haloWidth: 20 });
   // accents colorés dans les coins
-  svg += emblemBadge('plume', 474, 84, 34, pal, { rng, fg: g.accent, bg: g.paper, rim: g.rim });
-  svg += emblemBadge('carte', 86, 786, 34, pal, { rng, fg: b.accent, bg: b.paper, rim: b.rim, rotate: true });
+  svg += emblemBadge('plume', 470, 88, 40, pal, { rng, fg: g.accent, bg: g.paper, rim: g.rim });
+  svg += emblemBadge('carte', 90, 782, 40, pal, { rng, fg: b.accent, bg: b.paper, rim: b.rim, rotate: true });
   // badge 15 central bas
   svg += `<path d="${roughRect(196, 684, 168, 48, 12, 1.8, rng, 40)}" fill="${pal.dark}" stroke="${INK}" stroke-width="5"/>`;
   svg += `<circle cx="228" cy="708" r="10" fill="${g.bright}"/><circle cx="280" cy="708" r="10" fill="${y.bright}"/><circle cx="332" cy="708" r="10" fill="${b.bright}"/>`;
@@ -975,7 +1608,7 @@ function renderWild15Card(card, pal, rng) {
 
 function renderStingrayCard(card, pal, rng) {
   const deep = '#06212a';
-  let svg = cardFrame(pal, rng, { dark: true, panel: deep, border: pal.bright });
+  let svg = cardFrame(pal, rng, { dark: true, panel: deep, border: pal.bright, band: pal.bright });
   svg += `<path d="M24 660 C120 610 210 674 310 636 C400 602 470 662 536 632 L536 838 L24 838 Z" fill="${pal.dark}" opacity=".9"/>`;
   // raie tachetée originale
   svg += `<g>
@@ -1003,7 +1636,7 @@ function renderStingrayCard(card, pal, rng) {
 
 function renderWalkPlankCard(card, pal, rng, assets) {
   const amber = MAP.palettes.ocre;
-  let svg = cardFrame(pal, rng);
+  let svg = cardFrame(pal, rng, { band: pal.accent, border: pal.dark });
   svg += `<path d="M24 170 C120 124 210 184 300 148 C390 112 470 170 536 134 L536 216 C450 250 370 196 280 232 C190 268 110 214 24 250 Z" fill="${pal.wash}" opacity=".9"/>`;
   // planche originale inclinée au-dessus des flots
   svg += `<g transform="rotate(-13 280 470)">
@@ -1033,7 +1666,7 @@ function renderWalkPlankCard(card, pal, rng, assets) {
 function renderDavyJonesCard(card, pal, rng, assets) {
   const deep = '#06212a';
   const amber = MAP.palettes.ocre;
-  let svg = cardFrame(pal, rng, { dark: true, panel: deep, border: pal.bright });
+  let svg = cardFrame(pal, rng, { dark: true, panel: deep, border: pal.bright, band: pal.bright });
   svg += `<path d="M24 640 C120 594 210 660 310 626 C400 594 470 650 536 622 L536 838 L24 838 Z" fill="#0b2f3a" opacity=".95"/>`;
   // algues et bulles
   for (const x of [90, 140, 430, 476]) {
@@ -1067,7 +1700,7 @@ function renderDavyJonesCard(card, pal, rng, assets) {
 function renderLastVolleyCard(card, pal, rng, assets) {
   const amber = MAP.palettes.ocre;
   const warn = '#ec9a85';
-  let svg = cardFrame(pal, rng, { dark: true, panel: '#1a201b', border: amber.bright });
+  let svg = cardFrame(pal, rng, { dark: true, panel: '#1a201b', border: amber.bright, band: amber.bright });
   // fumée peinte (aplats)
   for (const [x, y, r] of [[420, 300, 54], [356, 252, 42], [476, 366, 36], [310, 220, 30]]) {
     svg += `<circle cx="${x}" cy="${y}" r="${r}" fill="${pal.bright}" opacity=".18"/>`;
@@ -1157,6 +1790,9 @@ async function buildCardSvg(card) {
       break;
     default:
       throw new Error(`Variante inconnue: ${card.variant} (${card.id})`);
+  }
+  if (card.isExtension && !['standard', 'season7', 'season8', 'almanax'].includes(card.variant)) {
+    body += renderLegendaryOverlay(card, pal, rngFor(`legendary:${card.id}`));
   }
   return `<svg xmlns="http://www.w3.org/2000/svg" width="560" height="870" viewBox="0 0 560 870">${body}</svg>`;
 }
@@ -1430,107 +2066,306 @@ async function pool(items, concurrency, worker) {
 }
 
 // ---------------------------------------------------------------------------
-// Main
+// Manifest, build complet / ciblé, CLI
 // ---------------------------------------------------------------------------
-async function main() {
-  const map = JSON.parse(fs.readFileSync(MAP_FILE, 'utf8'));
-  MAP = map;
-  if (!map.cards || map.cards.length !== 93) throw new Error('Mapping invalide : 93 cartes attendues');
-  const ids = new Set();
-  for (const c of map.cards) {
-    if (ids.has(c.id)) throw new Error(`ID dupliqué: ${c.id}`);
-    ids.add(c.id);
-    if (!map.palettes[c.palette]) throw new Error(`Palette inconnue: ${c.palette} (${c.id})`);
-    for (const s of c.sources) {
-      if (!fs.existsSync(path.join(ROOT, s))) throw new Error(`Source absente: ${s} (${c.id})`);
+function manifestCardEntry(card, files) {
+  return {
+    family: card.family,
+    variant: card.variant,
+    palette: card.palette,
+    sources: card.sources,
+    files: Object.fromEntries(Object.entries(files).map(([k, v]) => [k, v.file])),
+    dimensions: Object.fromEntries(Object.entries(files).map(([k, v]) => [k, { width: v.width, height: v.height }])),
+    bytes: Object.fromEntries(Object.entries(files).map(([k, v]) => [k, v.bytes])),
+  };
+}
+function manifestFileLocations(map, manifest, outCards, outBoard) {
+  const locations = new Map();
+  for (const card of map.cards) {
+    const entry = manifest.cards?.[card.id];
+    if (!entry) throw new Error(`Manifest incomplet : entrée absente pour ${card.id} — relancer un build complet`);
+    for (const size of CARD_SIZES) {
+      const file = entry.files?.[size.key] || `${card.id}-${size.key}.webp`;
+      locations.set(file, path.join(outCards, file));
     }
   }
-  fs.mkdirSync(OUT_CARDS, { recursive: true });
-  fs.mkdirSync(OUT_BOARD, { recursive: true });
+  for (const size of CARD_SIZES) {
+    const file = manifest.cardBack?.files?.[size.key] || `card-back-${size.key}.webp`;
+    locations.set(file, path.join(outCards, file));
+  }
+  for (const [key, cfg] of Object.entries(map.board)) {
+    const file = manifest.board?.[key]?.file || cfg.file;
+    locations.set(file, path.join(outBoard, file));
+  }
+  return locations;
+}
+function hashManifestFiles(map, manifest, outCards, outBoard) {
+  const locations = manifestFileLocations(map, manifest, outCards, outBoard);
+  const missing = [];
+  for (const [file, abs] of locations) if (!fs.existsSync(abs)) missing.push(file);
+  if (missing.length) {
+    throw new Error(
+      `Fichiers manquants pour un manifest cohérent : ${missing.slice(0, 8).join(', ')}${missing.length > 8 ? '…' : ''}`,
+    );
+  }
+  const hash = crypto.createHash('sha256');
+  const ordered = [...locations.keys()].sort();
+  let totalBytes = 0;
+  for (const file of ordered) {
+    const buf = fs.readFileSync(locations.get(file));
+    totalBytes += buf.length;
+    hash.update(file);
+    hash.update('\0');
+    hash.update(crypto.createHash('sha256').update(buf).digest('hex'));
+    hash.update('\n');
+  }
+  return { shortHash: hash.digest('hex').slice(0, 12), ordered, totalBytes };
+}
+
+async function buildFull({ map, outCards = OUT_CARDS, outBoard = OUT_BOARD, log = console.log }) {
+  fs.mkdirSync(outCards, { recursive: true });
+  fs.mkdirSync(outBoard, { recursive: true });
   // nettoyage des sorties générées pour éviter tout fichier orphelin
-  for (const f of fs.readdirSync(OUT_CARDS)) fs.rmSync(path.join(OUT_CARDS, f), { force: true });
-  for (const f of fs.readdirSync(OUT_BOARD)) fs.rmSync(path.join(OUT_BOARD, f), { force: true });
+  for (const f of fs.readdirSync(outCards)) fs.rmSync(path.join(outCards, f), { force: true });
+  for (const f of fs.readdirSync(outBoard)) fs.rmSync(path.join(outBoard, f), { force: true });
 
   const manifestCards = {};
-  const manifestBytes = {};
   let done = 0;
   await pool(map.cards, 6, async (card) => {
     const svg = await buildCardSvg(card);
-    const files = await encodeSizes(svg, CARD_SIZES, card.id, OUT_CARDS, CARD_SIZES);
-    manifestCards[card.id] = {
-      family: card.family,
-      variant: card.variant,
-      palette: card.palette,
-      sources: card.sources,
-      files: Object.fromEntries(Object.entries(files).map(([k, v]) => [k, v.file])),
-      dimensions: Object.fromEntries(Object.entries(files).map(([k, v]) => [k, { width: v.width, height: v.height }])),
-      bytes: Object.fromEntries(Object.entries(files).map(([k, v]) => [k, v.bytes])),
-    };
-    for (const v of Object.values(files)) manifestBytes[v.file] = v.bytes;
+    const files = await encodeSizes(svg, CARD_SIZES, card.id, outCards, CARD_SIZES);
+    manifestCards[card.id] = manifestCardEntry(card, files);
     done++;
-    if (done % 15 === 0) console.log(`  cartes ${done}/93`);
+    if (done % 15 === 0) log(`  cartes ${done}/${map.cards.length}`);
   });
 
   // dos de carte
   const backSvg = buildBackSvg();
-  const backFiles = await encodeSizes(backSvg, BACK_SIZES, 'card-back', OUT_CARDS, BACK_SIZES);
-  for (const v of Object.values(backFiles)) manifestBytes[v.file] = v.bytes;
+  const backFiles = await encodeSizes(backSvg, BACK_SIZES, 'card-back', outCards, BACK_SIZES);
 
   // plateau
   const boardFiles = {};
   for (const [key, cfg] of Object.entries(map.board)) {
     const svg = boardSvg(cfg.width, cfg.height, key === 'mobile');
     const buf = await sharp(Buffer.from(svg)).webp({ quality: 80, effort: 5 }).toBuffer();
-    fs.writeFileSync(path.join(OUT_BOARD, cfg.file), buf);
+    fs.writeFileSync(path.join(outBoard, cfg.file), buf);
     boardFiles[key] = { file: cfg.file, width: cfg.width, height: cfg.height, bytes: buf.length };
-    manifestBytes[cfg.file] = buf.length;
   }
-
-  // hash court déterministe sur les fichiers générés (hors manifest)
-  const hash = crypto.createHash('sha256');
-  const ordered = Object.keys(manifestBytes).sort();
-  for (const f of ordered) {
-    const dir = f.startsWith('table-') ? OUT_BOARD : OUT_CARDS;
-    const buf = fs.readFileSync(path.join(dir, f));
-    hash.update(f);
-    hash.update('\0');
-    hash.update(crypto.createHash('sha256').update(buf).digest('hex'));
-    hash.update('\n');
-  }
-  const shortHash = hash.digest('hex').slice(0, 12);
-  const totalBytes = Object.values(manifestBytes).reduce((a, b) => a + b, 0);
 
   const manifest = {
     version: map.version,
     title: map.title,
     generator: map.generator,
-    shortHash,
-    dimensions: {
-      560: { width: 560, height: 870 },
-      420: { width: 420, height: 653 },
-      280: { width: 280, height: 435 },
-    },
+    shortHash: '',
+    dimensions: Object.fromEntries(CARD_SIZES.map((s) => [s.key, { width: s.width, height: s.height }])),
     cardBack: {
       files: Object.fromEntries(Object.entries(backFiles).map(([k, v]) => [k, v.file])),
       bytes: Object.fromEntries(Object.entries(backFiles).map(([k, v]) => [k, v.bytes])),
     },
     board: boardFiles,
     cards: manifestCards,
-    totals: {
-      cards: map.cards.length,
-      cardFiles: map.cards.length * CARD_SIZES.length,
-      backFiles: Object.keys(backFiles).length,
-      boardFiles: Object.keys(boardFiles).length,
-      webpFiles: ordered.length,
-      totalBytes,
-    },
+    totals: {},
   };
-  fs.writeFileSync(path.join(OUT_CARDS, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
+  const { shortHash, ordered, totalBytes } = hashManifestFiles(map, manifest, outCards, outBoard);
+  manifest.shortHash = shortHash;
+  manifest.totals = {
+    cards: map.cards.length,
+    cardFiles: map.cards.length * CARD_SIZES.length,
+    backFiles: Object.keys(backFiles).length,
+    boardFiles: Object.keys(boardFiles).length,
+    webpFiles: ordered.length,
+    totalBytes,
+  };
+  fs.writeFileSync(path.join(outCards, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
   const totalMb = (totalBytes / 1024 / 1024).toFixed(2);
-  console.log(`✅ 93 cartes + dos + plateau générés — ${ordered.length} WebP, ${totalMb} Mo, hash ${shortHash}`);
+  log(`✅ ${map.cards.length} cartes + dos + plateau générés — ${ordered.length} WebP, ${totalMb} Mo, hash ${shortHash}`);
+  return manifest;
 }
 
-main().catch((err) => {
-  console.error(err);
-  process.exit(1);
-});
+async function buildPartial({ map, selected, outCards = OUT_CARDS, outBoard = OUT_BOARD, log = console.log }) {
+  const manifestPath = path.join(outCards, 'manifest.json');
+  if (!fs.existsSync(manifestPath)) {
+    throw new Error(`Manifest introuvable dans ${outCards} : lancer un build complet avant --only`);
+  }
+  const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+  if (!manifest.cards || typeof manifest.cards !== 'object') {
+    throw new Error('Manifest invalide (cartes absentes) : relancer un build complet');
+  }
+  const selectedIds = new Set(selected.map((c) => c.id));
+  for (const card of map.cards) {
+    const entry = manifest.cards[card.id];
+    if (!entry) throw new Error(`Manifest incomplet : entrée absente pour ${card.id} — relancer un build complet`);
+    if (!selectedIds.has(card.id)) {
+      const same =
+        entry.family === card.family &&
+        entry.variant === card.variant &&
+        entry.palette === card.palette &&
+        JSON.stringify(entry.sources) === JSON.stringify(card.sources);
+      if (!same) {
+        throw new Error(
+          `Carte ${card.id} modifiée dans le mapping mais absente de --only : l'inclure dans --only ou lancer un build complet`,
+        );
+      }
+      for (const size of CARD_SIZES) {
+        const file = entry.files?.[size.key] || `${card.id}-${size.key}.webp`;
+        if (!fs.existsSync(path.join(outCards, file))) {
+          throw new Error(`Fichier absent pour ${card.id} : ${file} — lancer un build complet`);
+        }
+      }
+    }
+  }
+  for (const size of CARD_SIZES) {
+    const file = manifest.cardBack?.files?.[size.key] || `card-back-${size.key}.webp`;
+    if (!fs.existsSync(path.join(outCards, file))) throw new Error(`Dos manquant : ${file} — lancer un build complet`);
+  }
+  for (const cfg of Object.values(map.board)) {
+    if (!fs.existsSync(path.join(outBoard, cfg.file))) throw new Error(`Plateau manquant : ${cfg.file} — lancer un build complet`);
+  }
+
+  let done = 0;
+  await pool(selected, Math.min(4, Math.max(1, selected.length)), async (card) => {
+    const svg = await buildCardSvg(card);
+    const files = await encodeSizes(svg, CARD_SIZES, card.id, outCards, CARD_SIZES);
+    manifest.cards[card.id] = manifestCardEntry(card, files);
+    done++;
+    log(`  ↳ ${card.id} (${done}/${selected.length})`);
+  });
+
+  // Rafraîchit les octets/dimensions de toutes les entrées sur les fichiers réellement présents.
+  for (const card of map.cards) {
+    const entry = manifest.cards[card.id];
+    entry.files = entry.files || {};
+    entry.dimensions = entry.dimensions || {};
+    entry.bytes = entry.bytes || {};
+    for (const size of CARD_SIZES) {
+      const file = entry.files[size.key] || `${card.id}-${size.key}.webp`;
+      entry.files[size.key] = file;
+      entry.dimensions[size.key] = { width: size.width, height: size.height };
+      const abs = path.join(outCards, file);
+      if (!fs.existsSync(abs)) throw new Error(`Fichier absent : ${file} (${card.id})`);
+      entry.bytes[size.key] = fs.statSync(abs).size;
+    }
+  }
+  manifest.cardBack = manifest.cardBack || { files: {}, bytes: {} };
+  manifest.cardBack.files = manifest.cardBack.files || {};
+  manifest.cardBack.bytes = manifest.cardBack.bytes || {};
+  for (const size of CARD_SIZES) {
+    const file = manifest.cardBack.files[size.key] || `card-back-${size.key}.webp`;
+    manifest.cardBack.files[size.key] = file;
+    const abs = path.join(outCards, file);
+    if (!fs.existsSync(abs)) throw new Error(`Dos manquant : ${file}`);
+    manifest.cardBack.bytes[size.key] = fs.statSync(abs).size;
+  }
+  manifest.board = manifest.board || {};
+  for (const [key, cfg] of Object.entries(map.board)) {
+    const abs = path.join(outBoard, cfg.file);
+    if (!fs.existsSync(abs)) throw new Error(`Plateau manquant : ${cfg.file}`);
+    manifest.board[key] = {
+      ...manifest.board[key],
+      file: cfg.file,
+      width: cfg.width,
+      height: cfg.height,
+      bytes: fs.statSync(abs).size,
+    };
+  }
+  const { shortHash, ordered, totalBytes } = hashManifestFiles(map, manifest, outCards, outBoard);
+  manifest.version = map.version;
+  manifest.title = map.title;
+  manifest.generator = map.generator;
+  manifest.shortHash = shortHash;
+  manifest.totals = {
+    cards: map.cards.length,
+    cardFiles: map.cards.length * CARD_SIZES.length,
+    backFiles: Object.keys(manifest.cardBack.files).length,
+    boardFiles: Object.keys(manifest.board).length,
+    webpFiles: ordered.length,
+    totalBytes,
+  };
+  fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
+  const totalMb = (totalBytes / 1024 / 1024).toFixed(2);
+  log(
+    `✅ ${selected.length} carte(s) régénérée(s) [${selected.map((c) => c.id).join(', ')}] — ${ordered.length} WebP, ${totalMb} Mo, hash ${shortHash}`,
+  );
+  return manifest;
+}
+
+function printHelp() {
+  console.log(`Générateur des cartes Skull King × SigilOS (local, déterministe, sans IA).
+
+Usage :
+  node scripts/build-skull-king-cards.mjs [options]
+
+Options :
+  --only <sélecteurs>     Régénère uniquement les cartes ciblées (×3 tailles) et met à jour
+                          le manifest sans toucher aux autres fichiers. Sélecteurs séparés
+                          par des virgules : id (B07), family:Y, variant:season7, palette:emeraude.
+  --preview <chemin>      Écrit une planche HTML de contrôle groupée par famille (alias --sheet).
+  --preview-size <280|560> Taille des images de la planche (défaut 280, miniature 64 px incluse).
+  --validate              Valide le mapping (93 cartes, ids, palettes, variantes, emblèmes, sources)
+                          et sort sans générer.
+  --dry-run               Affiche la sélection et les fichiers cibles sans rien écrire.
+  --out <dossier>         Dossier de sortie des cartes (défaut public/assets/games/skull-king/cards/v1).
+  --help                  Affiche cette aide.
+
+Exemples :
+  node scripts/build-skull-king-cards.mjs
+  node scripts/build-skull-king-cards.mjs --validate
+  node scripts/build-skull-king-cards.mjs --only B07,P_ROSIE --preview src/temp/planche.html
+  node scripts/build-skull-king-cards.mjs --only family:Y --dry-run`);
+}
+
+async function main(argv = process.argv.slice(2)) {
+  const cli = parseCliArgs(argv);
+  if (cli.help) {
+    printHelp();
+    return;
+  }
+  const map = JSON.parse(fs.readFileSync(MAP_FILE, 'utf8'));
+  MAP = map;
+  const validation = validateArtMap(map);
+  const selected = selectCards(map, cli.only);
+  if (cli.validate) {
+    const families = Object.entries(validation.families)
+      .map(([f, n]) => `${f}:${n}`)
+      .join(' ');
+    console.log(
+      `✅ Mapping valide : ${validation.cards} cartes, ${validation.palettes} palettes (${families})${cli.only.length ? ` — sélection ${selected.length} carte(s)` : ''}`,
+    );
+    return;
+  }
+  if (cli.outCards) OUT_CARDS = path.resolve(cli.outCards);
+  const partial = cli.only.length > 0;
+  if (cli.dryRun) {
+    console.log(
+      `[dry-run] ${partial ? 'sélection' : 'build complet'} : ${selected.length} carte(s)${partial ? ` (${selected.map((c) => c.id).join(', ')})` : ''} → ${OUT_CARDS}`,
+    );
+    for (const card of selected) {
+      console.log(`  ${card.id} → ${card.id}-{${CARD_SIZES.map((s) => s.key).join(',')}}.webp (${card.family}/${card.variant}/${card.palette})`);
+    }
+    if (cli.preview) console.log(`  planche non écrite (--dry-run) : ${cli.preview}`);
+    return;
+  }
+  if (partial) await buildPartial({ map, selected, outCards: OUT_CARDS, outBoard: OUT_BOARD });
+  else await buildFull({ map, outCards: OUT_CARDS, outBoard: OUT_BOARD });
+  if (cli.preview) {
+    const previewAbs = path.resolve(cli.preview);
+    const html = buildPreviewHtml({
+      cards: selected,
+      map,
+      outCardsDir: OUT_CARDS,
+      previewPath: previewAbs,
+      previewSize: cli.previewSize,
+    });
+    fs.mkdirSync(path.dirname(previewAbs), { recursive: true });
+    fs.writeFileSync(previewAbs, html);
+    console.log(`🖼️  Planche HTML : ${cli.preview} (${selected.length} carte(s), ${cli.previewSize} px + mini 64 px)`);
+  }
+}
+
+const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (isMain) {
+  main().catch((err) => {
+    console.error(err?.message || err);
+    process.exit(1);
+  });
+}

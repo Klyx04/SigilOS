@@ -4,13 +4,47 @@
  * Aucune I/O ; le moteur et le serveur n'en dépendent pas.
  */
 
-import { SKULL_KING_TEMPO_FACTORS, type SkullKingTempo } from "./protocol";
+import {
+    SKULL_KING_BOT_LEVELS,
+    SKULL_KING_TEMPO_FACTORS,
+    type BotLevel,
+    type SkullKingTempo,
+} from "./protocol";
 import type { ScoringMode, SkullKingConfig } from "./types";
 
 export interface SkullKingScoringCopy {
     label: string;
     help: string;
 }
+
+export interface SkullKingBotLevelCopy {
+    label: string;
+    badge: string;
+    help: string;
+}
+
+export const SKULL_KING_BOT_LEVEL_COPY: Record<BotLevel, SkullKingBotLevelCopy> = {
+    mousse: {
+        label: "Mousse (facile)",
+        badge: "Bot Mousse",
+        help: "Bot facile : joue une carte légale au hasard et mise simplement. Jamais classé.",
+    },
+    capitaine: {
+        label: "Capitaine (avisé)",
+        badge: "Bot Capitaine",
+        help: "Bot avisé : vise sa mise et gère les couleurs. Jamais classé.",
+    },
+    amiral: {
+        label: "Amiral (expert)",
+        badge: "Bot Amiral",
+        help: "Bot expert : simulations Monte-Carlo bornées à partir de sa seule vue. Jamais classé.",
+    },
+};
+
+export const SKULL_KING_BOT_LEVEL_OPTIONS = SKULL_KING_BOT_LEVELS.map((level) => ({
+    level,
+    ...SKULL_KING_BOT_LEVEL_COPY[level],
+}));
 
 export const SKULL_KING_SCORING_COPY: Record<ScoringMode, SkullKingScoringCopy> = {
     classic: {

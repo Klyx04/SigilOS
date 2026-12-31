@@ -3,17 +3,17 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
     SKULL_KING_SOUNDS,
+    createSkullKingAudioContext,
+    playSkullKingSound,
     readSkullKingSoundMuted,
+    resumeSkullKingAudioContext,
     writeSkullKingSoundMuted,
     type SkullKingSoundId,
 } from "@/lib/games/skull-king/sound";
 
-type AudioContextCtor = typeof AudioContext;
-
-function getAudioContextCtor(): AudioContextCtor | null {
-    if (typeof window === "undefined") return null;
-    const w = window as typeof window & { webkitAudioContext?: AudioContextCtor };
-    return w.AudioContext ?? w.webkitAudioContext ?? null;
+export interface SkullKingSoundPlayOptions {
+    /** Retarde le départ du son (ms) pour enchaîner deux effets sans les superposer. */
+    delayMs?: number;
 }
 
 /**
@@ -24,6 +24,7 @@ function getAudioContextCtor(): AudioContextCtor | null {
 export function useSkullKingSound() {
     const [muted, setMuted] = useState(false);
     const mutedRef = useRef(false);
+    const unlockedRef = useRef(false);
     const ctxRef = useRef<AudioContext | null>(null);
 
     useEffect(() => {
@@ -35,14 +36,11 @@ export function useSkullKingSound() {
     const getCtx = useCallback((): AudioContext | null => {
         try {
             if (!ctxRef.current) {
-                const Ctor = getAudioContextCtor();
-                if (!Ctor) return null;
-                ctxRef.current = new Ctor();
+                ctxRef.current = createSkullKingAudioContext();
             }
             const ctx = ctxRef.current;
-            if (ctx.state === "suspended") {
-                void ctx.resume().catch(() => undefined);
-            }
+            if (!ctx) return null;
+            resumeSkullKingAudioContext(ctx);
             return ctx;
         } catch {
             return null;
@@ -52,9 +50,10 @@ export function useSkullKingSound() {
     useEffect(() => {
         if (typeof window === "undefined") return;
         const unlock = () => {
+            unlockedRef.current = true;
             const ctx = getCtx();
             if (ctx && ctx.state === "suspended") {
-                void ctx.resume().catch(() => undefined);
+                resumeSkullKingAudioContext(ctx);
             }
         };
         window.addEventListener("pointerdown", unlock, { passive: true });
@@ -81,33 +80,15 @@ export function useSkullKingSound() {
     }, []);
 
     const play = useCallback(
-        (id: SkullKingSoundId) => {
+        (id: SkullKingSoundId, options: SkullKingSoundPlayOptions = {}) => {
             if (mutedRef.current) return;
+            if (!unlockedRef.current) return;
             if (typeof document !== "undefined" && document.hidden) return;
+            if (!SKULL_KING_SOUNDS[id]) return;
             try {
                 const ctx = getCtx();
                 if (!ctx) return;
-                const now = ctx.currentTime;
-                for (const tone of SKULL_KING_SOUNDS[id]) {
-                    const start = now + tone.delayMs / 1000;
-                    const end = start + tone.durationMs / 1000;
-                    const oscillator = ctx.createOscillator();
-                    const gain = ctx.createGain();
-                    oscillator.type = tone.type;
-                    oscillator.frequency.setValueAtTime(tone.freq, start);
-                    if (tone.endFreq !== undefined) {
-                        oscillator.frequency.exponentialRampToValueAtTime(
-                            Math.max(1, tone.endFreq),
-                            end,
-                        );
-                    }
-                    gain.gain.setValueAtTime(Math.max(0.0001, tone.gain), start);
-                    gain.gain.exponentialRampToValueAtTime(0.0001, end);
-                    oscillator.connect(gain);
-                    gain.connect(ctx.destination);
-                    oscillator.start(start);
-                    oscillator.stop(end + 0.01);
-                }
+                playSkullKingSound(ctx, id, { delayMs: options.delayMs });
             } catch {
                 // Audio indisponible : le jeu reste jouable.
             }

@@ -4,19 +4,23 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link";
 import { io, type Socket } from "socket.io-client";
 import {
+    BookOpen,
     Check,
     Clock,
     Copy,
     Crown,
     HelpCircle,
+    List,
     Loader2,
     LogOut,
     Maximize2,
     Minimize2,
     RotateCcw,
+    ScrollText,
     Users,
     Volume2,
     VolumeX,
+    ZoomIn,
 } from "lucide-react";
 import { buildWsUrl } from "@/lib/socket-utils";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
@@ -47,12 +51,28 @@ import {
     timerRingFraction,
     timerTotalSeconds,
 } from "@/lib/games/skull-king/ui";
+import { shouldPlaySkullKingTick } from "@/lib/games/skull-king/sound";
+import {
+    resolveSkullKingKeyboardAction,
+    type SkullKingKeyboardContext,
+} from "@/lib/games/skull-king/keyboard";
 import type { PlayerView } from "@/lib/games/skull-king/view";
+import {
+    feedContextFromView,
+    feedEntriesForEvent,
+    lobbyFeedEntries,
+    mergeFeedEntries,
+    viewFeedEntries,
+    type SkullKingFeedBatch,
+    type SkullKingFeedContext,
+    type SkullKingFeedEntry,
+} from "@/lib/games/skull-king/feed";
 import {
     type BotLevel,
     type SkullKingActiveRoomMessage,
     type SkullKingErrorPayload,
     type SkullKingEventPayload,
+    type SkullKingLobbyPlayerMessage,
     type SkullKingPreset,
     type SkullKingPresetId,
     type SkullKingPrivatePayload,
@@ -79,7 +99,10 @@ import {
     safeCardName,
 } from "./SkullKingCard";
 import { SkullKingTable, SuitIcon, phaseLabel } from "./SkullKingTable";
+import { probeWebgl2, shouldEnableScene } from "./scene/choreography";
 import { SkullKingLeaveDialog } from "./SkullKingLeaveDialog";
+import { SkullKingReference } from "./SkullKingReference";
+import { SkullKingCardZoom } from "./SkullKingCardZoom";
 import {
     SkullKingRoomBrowser,
     SkullKingLobbyRoom,
@@ -87,11 +110,25 @@ import {
 } from "./SkullKingLobby";
 import { SkullKingAbilityPrompt, type SkullKingAbilityIntent } from "./SkullKingAbilityPrompt";
 import { SkullKingGameEnd, SkullKingRoundScore } from "./SkullKingScore";
+import {
+    SkullKingScoreboard,
+    SKULL_KING_SCOREBOARD_ID,
+} from "./SkullKingScoreboard";
+import { SkullKingLiveAssist, nextTimerMilestone } from "./SkullKingLiveAssist";
+import { SkullKingFeed } from "./SkullKingFeed";
 import { useSkullKingSound } from "./useSkullKingSound";
 
 function seatPlayerName(view: PlayerView, seat: number): string {
     if (view.ghost && view.ghost.seat === seat) return "Le Fantôme de Barbe-Grise";
     return view.players.find((player) => player.seat === seat)?.name ?? `Siège ${seat + 1}`;
+}
+
+function feedContextForState(state: SkullKingStateMessage | null): SkullKingFeedContext {
+    if (!state) return {};
+    if (state.view) return feedContextFromView(state.view);
+    return {
+        players: state.lobby.players.map((player, seat) => ({ seat, name: player.name })),
+    };
 }
 
 /** Synchronise `?room=SK-...` dans l'URL (F5 réutilise `initialRoomId`) et nettoie en sortie. */
@@ -307,11 +344,18 @@ export default function SkullKingGame({
     const [selectedCardId, setSelectedCardId] = useState<string | null>(null);
     const [bidValue, setBidValue] = useState<number | null>(null);
     const [leaveConfirmOpen, setLeaveConfirmOpen] = useState(false);
+    const [referenceOpen, setReferenceOpen] = useState(false);
+    const [zoomCardId, setZoomCardId] = useState<string | null>(null);
+    const [scoreboardOpen, setScoreboardOpen] = useState(false);
     const [copied, setCopied] = useState(false);
     const [linkCopied, setLinkCopied] = useState(false);
     const [serverOffset, setServerOffset] = useState(0);
     const [liveMessage, setLiveMessage] = useState("");
+    const [assistMessage, setAssistMessage] = useState("");
+    const [timerAnnouncement, setTimerAnnouncement] = useState({ seq: 0, text: "" });
     const [lastEvent, setLastEvent] = useState<GameEvent | null>(null);
+    const [feedEntries, setFeedEntries] = useState<SkullKingFeedEntry[]>([]);
+    const [feedSheetOpen, setFeedSheetOpen] = useState(false);
     const [privateNotice, setPrivateNotice] = useState<string | null>(null);
     const [draftConfig, setDraftConfig] = useState<SkullKingConfig>({
         ...DEFAULT_SKULL_KING_CONFIG,
@@ -323,7 +367,11 @@ export default function SkullKingGame({
     const [dragPoint, setDragPoint] = useState<{ x: number; y: number } | null>(null);
     const [fullscreenSupported, setFullscreenSupported] = useState(false);
     const [isFullscreen, setIsFullscreen] = useState(false);
+    const [webgl2Available, setWebgl2Available] = useState(false);
     const stateRef = useRef<SkullKingStateMessage | null>(null);
+    const feedSeqRef = useRef(0);
+    const previousViewRef = useRef<PlayerView | null>(null);
+    const previousLobbyPlayersRef = useRef<SkullKingLobbyPlayerMessage[] | null>(null);
     const actionSeqRef = useRef(0);
     const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const dealKeyRef = useRef<string | null>(null);
@@ -338,8 +386,30 @@ export default function SkullKingGame({
     const previousTurnRef = useRef(false);
     const titleBaseRef = useRef<string | null>(null);
     const lastTickSecondRef = useRef<number | null>(null);
+    const dealSoundReadyRef = useRef(false);
+    const dealSoundKeyRef = useRef<string | null>(null);
+    const timerAnnounceRef = useRef<{ key: string; announced: Set<number> }>({
+        key: "",
+        announced: new Set(),
+    });
+    const timerSeqRef = useRef(0);
+    const assistKeyRef = useRef<string | null>(null);
+    const handRef = useRef<HTMLDivElement | null>(null);
+    const keyboardRuntimeRef = useRef<{
+        context: SkullKingKeyboardContext;
+        focusCard: (cardId: string) => void;
+        playSelected: () => void;
+        selectBid: (value: number) => void;
+        confirmBid: () => void;
+        toggleTutorial: () => void;
+        openHelp: () => void;
+        closeModal: () => void;
+        escape: () => void;
+    } | null>(null);
     const resolutionSoundReadyRef = useRef(false);
     const resolutionSoundKeyRef = useRef<string | null>(null);
+    const scoreSoundReadyRef = useRef(false);
+    const scoreSoundKeyRef = useRef<string | null>(null);
     const initialJoinRef = useRef<{ roomId: string; spectate: boolean } | null>(
         initialRoomId ? { roomId: initialRoomId, spectate: initialSpectate } : null,
     );
@@ -347,6 +417,30 @@ export default function SkullKingGame({
     useEffect(() => {
         stateRef.current = state;
     }, [state]);
+
+    const applyFeedBatch = useCallback((batch: SkullKingFeedBatch) => {
+        feedSeqRef.current = batch.nextSeq;
+        if (batch.entries.length === 0) return;
+        setFeedEntries((previous) => mergeFeedEntries(previous, batch.entries));
+    }, []);
+
+    const resetFeed = useCallback(() => {
+        feedSeqRef.current = 0;
+        previousViewRef.current = null;
+        previousLobbyPlayersRef.current = null;
+        setFeedEntries([]);
+        setFeedSheetOpen(false);
+    }, []);
+
+    useEffect(() => {
+        setWebgl2Available(probeWebgl2());
+    }, []);
+
+    const sceneEnabled = shouldEnableScene({
+        quality: reducedMotion ? "low" : "high",
+        reducedMotion,
+        webgl2: webgl2Available,
+    });
 
     useEffect(() => {
         if (typeof document === "undefined") return;
@@ -405,6 +499,28 @@ export default function SkullKingGame({
         });
         s.on("skullking:state", (payload: SkullKingStateMessage) => {
             initialJoinRef.current = null;
+            const context = feedContextForState(payload);
+            const now = Date.now();
+            const previousView = previousViewRef.current;
+            if (payload.view) {
+                const reference =
+                    previousView === null && feedSeqRef.current > 0 ? payload.view : previousView;
+                applyFeedBatch(
+                    viewFeedEntries(payload.view, reference, context, feedSeqRef.current, now),
+                );
+                previousViewRef.current = payload.view;
+            } else {
+                previousViewRef.current = null;
+            }
+            applyFeedBatch(
+                lobbyFeedEntries(
+                    payload.lobby.players,
+                    previousLobbyPlayersRef.current,
+                    feedSeqRef.current,
+                    now,
+                ),
+            );
+            previousLobbyPlayersRef.current = payload.lobby.players;
             setState(payload);
             setActiveRoom(null);
             setServerOffset(payload.serverTime - Date.now());
@@ -420,8 +536,16 @@ export default function SkullKingGame({
         });
         s.on("skullking:event", (payload: SkullKingEventPayload) => {
             if (!payload?.event) return;
+            applyFeedBatch(
+                feedEntriesForEvent(
+                    payload.event,
+                    feedContextForState(stateRef.current),
+                    feedSeqRef.current,
+                    Date.now(),
+                ),
+            );
             setLastEvent(payload.event);
-            if (payload.event.type === "CARD_PLAYED") playSound("card");
+            if (payload.event.type === "CARD_PLAYED") playSound("land");
             else if (payload.event.type === "BIDS_REVEALED") playSound("flip");
         });
         s.on("skullking:private", (payload: SkullKingPrivatePayload) => {
@@ -454,6 +578,12 @@ export default function SkullKingGame({
                 setPrivateNotice(null);
                 setLastEvent(null);
                 setLiveMessage("");
+                setScoreboardOpen(false);
+                setAssistMessage("");
+                setTimerAnnouncement({ seq: 0, text: "" });
+                assistKeyRef.current = null;
+                timerAnnounceRef.current = { key: "", announced: new Set() };
+                resetFeed();
                 setActiveRoom(null);
                 syncRoomUrl(null);
                 setError(
@@ -471,7 +601,7 @@ export default function SkullKingGame({
             s.removeAllListeners();
             s.disconnect();
         };
-    }, [guildId, playSound]);
+    }, [applyFeedBatch, guildId, playSound, resetFeed]);
 
     useEffect(() => {
         return () => {
@@ -529,6 +659,12 @@ export default function SkullKingGame({
     }, [view?.round, view?.cardsDealt, view?.phase]);
 
     useEffect(() => {
+        setZoomCardId((current) =>
+            current && handKey.split("|").includes(current) ? current : null,
+        );
+    }, [handKey]);
+
+    useEffect(() => {
         const canDeal =
             dealPhase === "BIDDING" &&
             dealRound !== null &&
@@ -536,16 +672,28 @@ export default function SkullKingGame({
             dealHandCount > 0;
         if (!canDeal) {
             setDealing(false);
-            if (dealPhase === null) dealKeyRef.current = null;
+            if (dealPhase === null) {
+                dealKeyRef.current = null;
+                dealSoundReadyRef.current = false;
+                dealSoundKeyRef.current = null;
+            }
             return;
         }
         const key = `${dealRound}:${dealCards}`;
         if (dealKeyRef.current === key) return;
         dealKeyRef.current = key;
+        if (!dealSoundReadyRef.current) {
+            // Première main (hydratation / reprise de partie) : pas de bruit de distribution.
+            dealSoundReadyRef.current = true;
+            dealSoundKeyRef.current = key;
+        } else if (dealSoundKeyRef.current !== key) {
+            dealSoundKeyRef.current = key;
+            playSound("deal");
+        }
         setDealing(true);
         const timeout = setTimeout(() => setDealing(false), dealAnimationMs(dealHandCount));
         return () => clearTimeout(timeout);
-    }, [dealPhase, dealRound, dealCards, dealHandCount]);
+    }, [dealPhase, dealRound, dealCards, dealHandCount, playSound]);
 
     useEffect(() => {
         preloadImages(cardBackPreloadUrls());
@@ -566,6 +714,12 @@ export default function SkullKingGame({
         () => new Set<string>(view ? getPlayableCardIdsFromView(view) : []),
         [view],
     );
+    const selectableCardIds = useMemo(() => {
+        if (!view?.self || pending) return [];
+        return view.self.hand.filter(
+            (cardId) => getCardPlayability(view, cardId, selfAbsent).selectable,
+        );
+    }, [pending, selfAbsent, view]);
     const activeSeat = view ? (view.pendingAbility?.playerId ?? view.turnSeat) : null;
     const isMyTurn = Boolean(
         view && view.phase === "TRICK_PLAY" && mySeat !== null && view.turnSeat === mySeat,
@@ -598,6 +752,14 @@ export default function SkullKingGame({
             view.phase !== "ROUND_SCORING" &&
             view.phase !== "GAME_END" &&
             myPrompt === null,
+    );
+    const bidPanelOpen = Boolean(
+        view &&
+            view.phase === "BIDDING" &&
+            !isSpectator &&
+            !selfAbsent &&
+            view.self &&
+            !view.self.bidSubmitted,
     );
     const lastWinnerTick = view ? view.round * 100 + view.roundTricks.length : 0;
 
@@ -642,6 +804,37 @@ export default function SkullKingGame({
     }, [myTurnActive]);
 
     useEffect(() => {
+        if (!scoreboardOpen) return;
+        const onKeyDown = (event: KeyboardEvent) => {
+            if (event.key === "Escape") setScoreboardOpen(false);
+        };
+        window.addEventListener("keydown", onKeyDown);
+        return () => window.removeEventListener("keydown", onKeyDown);
+    }, [scoreboardOpen]);
+
+    useEffect(() => {
+        if (!view || !view.self || isSpectator || selfAbsent) {
+            assistKeyRef.current = null;
+            return;
+        }
+        let key: string | null = null;
+        let message = "";
+        if (bidPanelOpen) {
+            key = `bid:${view.round}:${view.cardsDealt}:${view.self.seat}`;
+            message = "Choisis ta mise.";
+        } else if (myPrompt) {
+            key = `ability:${view.round}:${view.self.seat}:${view.pendingAbility?.kind ?? ""}:${myPrompt.sourceCardId}:${myPrompt.kind}`;
+            message = "Choisis un pouvoir.";
+        } else if (isMyTurn) {
+            key = `turn:${view.round}:${view.self.seat}:${view.trick?.index ?? 0}:${view.trick?.plays.length ?? 0}`;
+            message = "C'est à ton tour de jouer.";
+        }
+        if (!key || key === assistKeyRef.current) return;
+        assistKeyRef.current = key;
+        setAssistMessage(message);
+    }, [bidPanelOpen, isMyTurn, isSpectator, myPrompt, selfAbsent, view]);
+
+    useEffect(() => {
         const timer = state?.timer ?? null;
         const serverTimeNow = state?.serverTime ?? 0;
         const ownBidClock = Boolean(
@@ -656,9 +849,14 @@ export default function SkullKingGame({
                 timer.seat === mySeat &&
                 (timer.kind === "card" || timer.kind === "ability"),
         );
-        if (!timer || (!ownBidClock && !ownSeatClock)) {
+        if (!timer || (!ownBidClock && !ownSeatClock) || isSpectator || selfAbsent) {
             lastTickSecondRef.current = null;
+            timerAnnounceRef.current = { key: "", announced: new Set() };
             return;
+        }
+        const timerKey = `${timer.kind}:${timer.deadlineAt}:${timer.seat ?? "all"}:${view?.phase ?? ""}:${view?.round ?? 0}:${mySeat ?? "none"}`;
+        if (timerAnnounceRef.current.key !== timerKey) {
+            timerAnnounceRef.current = { key: timerKey, announced: new Set() };
         }
         const check = () => {
             if (typeof document !== "undefined" && document.hidden) return;
@@ -669,40 +867,94 @@ export default function SkullKingGame({
                 Date.now(),
             );
             const seconds = Math.ceil(remaining / 1000);
-            if (seconds > 0 && seconds <= 5 && lastTickSecondRef.current !== seconds) {
+            if (
+                shouldPlaySkullKingTick({
+                    seconds,
+                    lastTickSecond: lastTickSecondRef.current,
+                    reducedMotion,
+                })
+            ) {
                 lastTickSecondRef.current = seconds;
                 playSound("tick");
             }
+            const milestone = nextTimerMilestone(
+                seconds,
+                timerAnnounceRef.current.announced,
+            );
+            if (!milestone) return;
+            for (const threshold of milestone.passed) {
+                timerAnnounceRef.current.announced.add(threshold);
+            }
+            timerSeqRef.current += 1;
+            setTimerAnnouncement({ seq: timerSeqRef.current, text: milestone.message });
         };
         check();
         const interval = setInterval(check, 250);
         return () => clearInterval(interval);
-    }, [state?.timer, state?.serverTime, mySeat, serverOffset, playSound, view]);
+    }, [
+        state?.timer,
+        state?.serverTime,
+        mySeat,
+        serverOffset,
+        playSound,
+        reducedMotion,
+        isSpectator,
+        selfAbsent,
+        view,
+    ]);
 
     useEffect(() => {
-        const resolution = view?.lastResolution ?? null;
-        const key =
-            resolution && view ? `${view.round}:${resolution.trickIndex}` : null;
+        if (!view) return;
+        const resolution = view.lastResolution;
+        const key = resolution ? `${view.round}:${resolution.trickIndex}` : null;
         if (!resolutionSoundReadyRef.current) {
+            // Premier état reçu (reprise de partie) : on pose la référence sans jouer.
             resolutionSoundReadyRef.current = true;
             resolutionSoundKeyRef.current = key;
             return;
         }
-        if (!resolution || !view || !key) {
+        if (!resolution || !key) {
             resolutionSoundKeyRef.current = null;
             return;
         }
         if (resolutionSoundKeyRef.current === key) return;
         resolutionSoundKeyRef.current = key;
         const effect = resolutionEffectKind(resolution.plays, resolution.activeCreature);
-        if (effect) playSound(effect);
-        else if (
-            resolution.winnerSeat !== null &&
-            view.self &&
-            resolution.winnerSeat === view.self.seat
-        ) {
-            playSound("win");
+        if (effect) {
+            playSound(effect);
+            return;
         }
+        playSound("collect", { delayMs: 40 });
+        if (resolution.winnerSeat !== null && view.self && resolution.winnerSeat === view.self.seat) {
+            playSound("win", { delayMs: 170 });
+        }
+    }, [view, playSound]);
+
+    useEffect(() => {
+        if (!view) return;
+        const score = view.roundScore;
+        const key =
+            view.phase === "ROUND_SCORING" && score && score.length > 0
+                ? `${view.round}:${view.phase}`
+                : null;
+        if (!scoreSoundReadyRef.current) {
+            // Hydratation / reprise directe sur l'écran de score : silencieux.
+            scoreSoundReadyRef.current = true;
+            scoreSoundKeyRef.current = key;
+            return;
+        }
+        if (!key) {
+            scoreSoundKeyRef.current = null;
+            return;
+        }
+        if (scoreSoundKeyRef.current === key) return;
+        scoreSoundKeyRef.current = key;
+        if (!score || !view.self) return;
+        const seat = view.self.seat;
+        const mine = score.find((entry) => entry.seat === seat);
+        if (!mine) return;
+        if (mine.outcome === "miss") playSound("bid-lose");
+        else playSound("bid-win");
     }, [view, playSound]);
 
     const nextActionId = useCallback(() => {
@@ -754,6 +1006,12 @@ export default function SkullKingGame({
         setPrivateNotice(null);
         setLastEvent(null);
         setLiveMessage("");
+        setScoreboardOpen(false);
+        setAssistMessage("");
+        setTimerAnnouncement({ seq: 0, text: "" });
+        assistKeyRef.current = null;
+        timerAnnounceRef.current = { key: "", announced: new Set() };
+        resetFeed();
         setError(null);
         setPending(false);
         setDealing(false);
@@ -764,7 +1022,7 @@ export default function SkullKingGame({
         setDragY(0);
         syncRoomUrl(null);
         socket?.emit("skullking:room:list", {});
-    }, [socket]);
+    }, [resetFeed, socket]);
 
     const isGameInProgress = shouldConfirmLeave(state?.status, view?.phase);
     const requestLeave = useCallback(() => {
@@ -871,6 +1129,20 @@ export default function SkullKingGame({
     const handleRematch = useCallback(() => {
         emitWithPending("skullking:room:rematch", {});
     }, [emitWithPending]);
+
+    const handleVoteRematch = useCallback(
+        (vote: boolean) => {
+            emitWithPending("skullking:vote-rematch", { vote });
+        },
+        [emitWithPending],
+    );
+
+    const handleVoteAbort = useCallback(
+        (vote: boolean) => {
+            emitWithPending("skullking:vote-abort", { vote });
+        },
+        [emitWithPending],
+    );
 
     const handleSubmitBid = useCallback(() => {
         if (!view || pending || bidValue === null) return;
@@ -1075,6 +1347,164 @@ export default function SkullKingGame({
         });
     }, []);
 
+    const focusHandCard = useCallback((cardId: string) => {
+        setSelectedCardId(cardId);
+        const root = handRef.current;
+        if (!root) return;
+        const buttons = root.querySelectorAll<HTMLButtonElement>("[data-sk-card]");
+        for (const button of buttons) {
+            if (button.dataset.skCard === cardId) {
+                button.focus({ preventScroll: true });
+                button.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+                break;
+            }
+        }
+    }, []);
+
+    const playKeyboardSelected = useCallback(() => {
+        if (!selectedCard || !isMyTurn || selfAbsent || pending) return;
+        if (!playableIds.has(selectedCard)) return;
+        if (selectedDeclaration) {
+            const declarationButton = document.querySelector<HTMLButtonElement>(
+                ".da-sk-declare button:not([disabled])",
+            );
+            declarationButton?.focus();
+            return;
+        }
+        handlePlayCard();
+    }, [
+        handlePlayCard,
+        isMyTurn,
+        pending,
+        playableIds,
+        selectedCard,
+        selectedDeclaration,
+        selfAbsent,
+    ]);
+
+    const selectKeyboardBid = useCallback(
+        (value: number) => {
+            if (!bidPanelOpen || pending) return;
+            setBidValue(value);
+        },
+        [bidPanelOpen, pending],
+    );
+
+    const confirmKeyboardBid = useCallback(() => {
+        if (!bidPanelOpen || pending || bidValue === null) return;
+        handleSubmitBid();
+    }, [bidPanelOpen, bidValue, handleSubmitBid, pending]);
+
+    const closeActiveModal = useCallback(() => {
+        if (leaveConfirmOpen) {
+            setLeaveConfirmOpen(false);
+            return;
+        }
+        if (tutorial.open) tutorial.closeTutorial();
+    }, [leaveConfirmOpen, tutorial]);
+
+    const handleKeyboardEscape = useCallback(() => {
+        if (leaveConfirmOpen) {
+            setLeaveConfirmOpen(false);
+            return;
+        }
+        if (tutorial.open) {
+            tutorial.closeTutorial();
+            return;
+        }
+        if (selectedCardId) setSelectedCardId(null);
+    }, [leaveConfirmOpen, selectedCardId, tutorial]);
+
+    const toggleTutorialByKeyboard = useCallback(() => {
+        if (tutorial.open) tutorial.closeTutorial();
+        else tutorial.openTutorial();
+    }, [tutorial]);
+
+    useEffect(() => {
+        keyboardRuntimeRef.current = {
+            context: {
+                phase: view?.phase ?? null,
+                isMyTurn,
+                bidPanelOpen,
+                cardsDealt: view?.cardsDealt,
+                hand: view?.self?.hand ?? [],
+                selectableCardIds,
+                playableCardIds: [...playableIds],
+                selectedCardId: selectedCard,
+                spectator: isSpectator,
+                absent: selfAbsent,
+                tutorialOpen: tutorial.open,
+                leaveDialogOpen: leaveConfirmOpen,
+            },
+            focusCard: focusHandCard,
+            playSelected: playKeyboardSelected,
+            selectBid: selectKeyboardBid,
+            confirmBid: confirmKeyboardBid,
+            toggleTutorial: toggleTutorialByKeyboard,
+            openHelp: tutorial.openTutorial,
+            closeModal: closeActiveModal,
+            escape: handleKeyboardEscape,
+        };
+    });
+
+    useEffect(() => {
+        if (typeof window === "undefined") return;
+        const onKeyDown = (event: KeyboardEvent) => {
+            const runtime = keyboardRuntimeRef.current;
+            if (!runtime) return;
+            const activeElement = document.activeElement;
+            const focusedCardId =
+                activeElement instanceof HTMLElement
+                    ? activeElement.getAttribute("data-sk-card")
+                    : null;
+            const modalOpen = Boolean(
+                document.querySelector('[role="dialog"][aria-modal="true"]'),
+            );
+            const action = resolveSkullKingKeyboardAction(event, {
+                ...runtime.context,
+                focusedCardId: focusedCardId ?? runtime.context.selectedCardId,
+                modalOpen,
+            });
+            if (!action) return;
+            switch (action.type) {
+                case "focus-card":
+                    event.preventDefault();
+                    runtime.focusCard(action.cardId);
+                    break;
+                case "select-bid":
+                    event.preventDefault();
+                    runtime.selectBid(action.value);
+                    break;
+                case "confirm-bid":
+                    event.preventDefault();
+                    runtime.confirmBid();
+                    break;
+                case "play-selected":
+                    event.preventDefault();
+                    runtime.playSelected();
+                    break;
+                case "toggle-tutorial":
+                    event.preventDefault();
+                    runtime.toggleTutorial();
+                    break;
+                case "open-help":
+                    event.preventDefault();
+                    runtime.openHelp();
+                    break;
+                case "close-modal":
+                    event.preventDefault();
+                    runtime.closeModal();
+                    break;
+                case "escape":
+                    event.preventDefault();
+                    runtime.escape();
+                    break;
+            }
+        };
+        window.addEventListener("keydown", onKeyDown);
+        return () => window.removeEventListener("keydown", onKeyDown);
+    }, []);
+
     const statusText = statusLine(view, isSpectator);
 
     return (
@@ -1125,6 +1555,14 @@ export default function SkullKingGame({
                         </MiniGameButton>
                         <MiniGameButton
                             variant="ghost"
+                            onClick={() => setReferenceOpen(true)}
+                            aria-label="Aide et référence du jeu"
+                        >
+                            <BookOpen size={15} aria-hidden="true" />
+                            Règles
+                        </MiniGameButton>
+                        <MiniGameButton
+                            variant="ghost"
                             onClick={tutorial.openTutorial}
                             aria-label="Aide et tutoriel"
                         >
@@ -1156,6 +1594,12 @@ export default function SkullKingGame({
                 </p>
             ) : null}
 
+            {state?.notice ? (
+                <p className="da-sk-note da-sk-host-notice" role="status">
+                    L&apos;hôte a changé : {state.notice.hostName} devient l&apos;hôte du salon.
+                </p>
+            ) : null}
+
             {state && view ? (
                 <div className="da-sk-hud">
                     <div className="da-sk-hud-meta">
@@ -1179,6 +1623,22 @@ export default function SkullKingGame({
                         {isSpectator ? <MiniGameChip tone="amber">Mode spectateur</MiniGameChip> : null}
                     </div>
                     <div className="da-sk-hud-actions">
+                        <MiniGameButton
+                            variant={scoreboardOpen ? "main" : "ghost"}
+                            size="sm"
+                            className="da-sk-hud-scores"
+                            aria-expanded={scoreboardOpen}
+                            aria-controls={SKULL_KING_SCOREBOARD_ID}
+                            onClick={() => setScoreboardOpen((open) => !open)}
+                        >
+                            <List size={15} aria-hidden="true" />
+                            <span>Feuille de marque</span>
+                            {view.self ? (
+                                <span className="da-sk-hud-scores-total">
+                                    {view.self.score} pts
+                                </span>
+                            ) : null}
+                        </MiniGameButton>
                         {state.timer ? (
                             <ActionTimer
                                 timer={state.timer}
@@ -1187,6 +1647,17 @@ export default function SkullKingGame({
                                 view={view}
                             />
                         ) : null}
+                        <MiniGameButton
+                            variant="ghost"
+                            size="sm"
+                            className="da-sk-feed-toggle"
+                            aria-expanded={feedSheetOpen}
+                            aria-controls={feedSheetOpen ? "da-sk-feed-sheet" : undefined}
+                            onClick={() => setFeedSheetOpen((open) => !open)}
+                        >
+                            <ScrollText size={15} aria-hidden="true" />
+                            Fil de la partie ({feedEntries.length})
+                        </MiniGameButton>
                         <div className="da-sk-hud-room">
                             <span className="da-sk-hud-room-label">Salon</span>
                             <MiniGameButton
@@ -1214,9 +1685,14 @@ export default function SkullKingGame({
                     <p className="da-sk-status" role="status">
                         {statusText}
                     </p>
-                    <p className="sr-only" role="status" aria-live="polite">
+                    <p className="sr-only" role="status" aria-live="polite" data-sk-live="event">
                         {liveMessage}
                     </p>
+                    <SkullKingLiveAssist
+                        assistMessage={assistMessage}
+                        timerMessage={timerAnnouncement.text}
+                        timerSeq={timerAnnouncement.seq}
+                    />
                 </div>
             ) : null}
 
@@ -1271,6 +1747,7 @@ export default function SkullKingGame({
                         onLeave={handleLeave}
                     />
                 ) : view ? (
+                    <div className="da-sk-game-layout">
                     <div className="da-sk-playfield">
                         {isSpectator ? (
                             <p className="da-sk-note" role="status">
@@ -1292,6 +1769,7 @@ export default function SkullKingGame({
                             timer={state.timer}
                             serverTime={state.serverTime}
                             serverOffset={serverOffset}
+                            sceneEnabled={sceneEnabled}
                         />
 
                         {view.phase === "BIDDING" ? (
@@ -1325,6 +1803,7 @@ export default function SkullKingGame({
                                                     key={value}
                                                     type="button"
                                                     className="da-sk-bid-btn"
+                                                    aria-label={`Mise ${value}`}
                                                     aria-pressed={bidValue === value}
                                                     disabled={pending}
                                                     onClick={() => setBidValue(value)}
@@ -1475,6 +1954,19 @@ export default function SkullKingGame({
                                 busy={pending}
                                 onRematch={handleRematch}
                                 onLeave={handleLeave}
+                                voting={{
+                                    activeHumanIds: (lobby?.players ?? [])
+                                        .filter(
+                                            (player) =>
+                                                !player.isBot && !player.absent && !player.left,
+                                        )
+                                        .map((player) => player.id),
+                                    rematchVotes: state.rematchVotes ?? [],
+                                    abortVotes: state.abortVotes ?? [],
+                                    viewerId: lobby?.you?.userId ?? null,
+                                    onVoteRematch: handleVoteRematch,
+                                    onVoteAbort: handleVoteAbort,
+                                }}
                             />
                         ) : null}
 
@@ -1527,6 +2019,7 @@ export default function SkullKingGame({
                                     ) : null}
                                 </div>
                                 <div
+                                    ref={handRef}
                                     className="da-sk-hand"
                                     role="group"
                                     aria-label="Ta main"
@@ -1562,50 +2055,66 @@ export default function SkullKingGame({
                                                 : {}),
                                         } as React.CSSProperties;
                                         return (
-                                            <button
-                                                key={cardId}
-                                                type="button"
-                                                className="da-sk-hand-card"
-                                                data-playable={isPlayable ? "true" : "false"}
-                                                data-selected={isSelected ? "true" : undefined}
-                                                data-forced={isForced ? "true" : undefined}
-                                                data-selectable={playability.selectable ? "true" : "false"}
-                                                data-dragging={isDragging ? "true" : undefined}
-                                                aria-pressed={isSelected}
-                                                aria-label={`${safeCardLabel(cardId)}${
-                                                    isPlayable
-                                                        ? ", jouable"
-                                                        : playability.reason === "not-turn"
-                                                          ? ", pré-sélectionnable"
-                                                          : blockLabel
-                                                            ? `, non jouable : ${blockLabel}`
-                                                            : ", non jouable"
-                                                }`}
-                                                disabled={!canSelect}
-                                                style={cardStyle}
-                                                onPointerDown={(event) =>
-                                                    handleCardPointerDown(event, cardId)
-                                                }
-                                                onPointerMove={handleCardPointerMove}
-                                                onPointerUp={(event) =>
-                                                    finishCardPointer(event, cardId, false)
-                                                }
-                                                onPointerCancel={(event) =>
-                                                    finishCardPointer(event, cardId, true)
-                                                }
-                                                onDoubleClick={() => {
-                                                    suppressClickRef.current = null;
-                                                    playCardByGesture(cardId);
-                                                }}
-                                                onClick={() => handleCardClick(cardId)}
-                                            >
-                                                <SkullKingCardFace cardId={cardId} size={280} loading="eager" />
-                                                {showLockReason ? (
-                                                    <span className="da-sk-hand-reason">
-                                                        {blockLabel}
-                                                    </span>
-                                                ) : null}
-                                            </button>
+                                            <div key={cardId} className="da-sk-hand-item">
+                                                <button
+                                                    type="button"
+                                                    className="da-sk-hand-card"
+                                                    data-playable={isPlayable ? "true" : "false"}
+                                                    data-selected={isSelected ? "true" : undefined}
+                                                    data-forced={isForced ? "true" : undefined}
+                                                    data-selectable={playability.selectable ? "true" : "false"}
+                                                    data-dragging={isDragging ? "true" : undefined}
+                                                    data-sk-card={cardId}
+                                                    aria-pressed={isSelected}
+                                                    aria-label={`${safeCardLabel(cardId)}${
+                                                        isPlayable
+                                                            ? ", jouable"
+                                                            : playability.reason === "not-turn"
+                                                              ? ", pré-sélectionnable"
+                                                              : blockLabel
+                                                                ? `, non jouable : ${blockLabel}`
+                                                                : ", non jouable"
+                                                    }${isSelected ? ", sélectionnée" : ""}`}
+                                                    disabled={!canSelect}
+                                                    style={cardStyle}
+                                                    onPointerDown={(event) =>
+                                                        handleCardPointerDown(event, cardId)
+                                                    }
+                                                    onPointerMove={handleCardPointerMove}
+                                                    onPointerUp={(event) =>
+                                                        finishCardPointer(event, cardId, false)
+                                                    }
+                                                    onPointerCancel={(event) =>
+                                                        finishCardPointer(event, cardId, true)
+                                                    }
+                                                    onDoubleClick={() => {
+                                                        suppressClickRef.current = null;
+                                                        playCardByGesture(cardId);
+                                                    }}
+                                                    onClick={() => handleCardClick(cardId)}
+                                                >
+                                                    <SkullKingCardFace cardId={cardId} size={280} loading="eager" />
+                                                    {showLockReason ? (
+                                                        <span className="da-sk-hand-reason">
+                                                            {blockLabel}
+                                                        </span>
+                                                    ) : null}
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    className="da-sk-hand-zoom"
+                                                    aria-label={`Agrandir : ${safeCardName(cardId)}`}
+                                                    title={`Agrandir : ${safeCardName(cardId)}`}
+                                                    onPointerDown={(event) => event.stopPropagation()}
+                                                    onDoubleClick={(event) => event.stopPropagation()}
+                                                    onClick={(event) => {
+                                                        event.stopPropagation();
+                                                        setZoomCardId(cardId);
+                                                    }}
+                                                >
+                                                    <ZoomIn size={18} aria-hidden="true" />
+                                                </button>
+                                            </div>
                                         );
                                     })}
                                 </div>
@@ -1755,6 +2264,24 @@ export default function SkullKingGame({
                                 />
                             </div>
                         ) : null}
+                        {scoreboardOpen ? (
+                            <SkullKingScoreboard
+                                id={SKULL_KING_SCOREBOARD_ID}
+                                view={view}
+                                lobbyPlayers={lobby?.players ?? []}
+                                onClose={() => setScoreboardOpen(false)}
+                            />
+                        ) : null}
+                        {feedSheetOpen ? (
+                            <SkullKingFeed
+                                id="da-sk-feed-sheet"
+                                variant="sheet"
+                                entries={feedEntries}
+                                onClose={() => setFeedSheetOpen(false)}
+                            />
+                        ) : null}
+                    </div>
+                    <SkullKingFeed variant="sidebar" entries={feedEntries} />
                     </div>
                 ) : (
                     <p className="da-sk-muted">Chargement de la table...</p>
@@ -1769,11 +2296,24 @@ export default function SkullKingGame({
                 block="emeraude"
             />
 
+            <SkullKingReference
+                open={referenceOpen}
+                onClose={() => setReferenceOpen(false)}
+            />
+
             <SkullKingLeaveDialog
                 open={leaveConfirmOpen}
                 busy={pending}
                 onCancel={() => setLeaveConfirmOpen(false)}
                 onConfirm={handleLeave}
+            />
+
+            <SkullKingCardZoom
+                open={zoomCardId !== null}
+                cardId={zoomCardId}
+                hand={view?.self?.hand ?? []}
+                onNavigate={setZoomCardId}
+                onClose={() => setZoomCardId(null)}
             />
         </MiniGameShell>
     );

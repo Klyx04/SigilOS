@@ -1237,6 +1237,12 @@ export class SkullKingRoom {
         this.resetGameTracking();
         this.notice = null;
         this.game = null;
+        this.chatHistory = [];
+        this.chatSeq = 0;
+        this.chatLastBySocket.clear();
+        for (const entry of this.sockets.values()) {
+            entry.socket.emit("skullking:chat-history", { messages: [] });
+        }
         this.players = this.players.filter(
             (player) => player.isBot || (player.connected && !player.left),
         );

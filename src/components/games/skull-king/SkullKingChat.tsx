@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Send } from "lucide-react";
 import {
     SKULL_KING_CHAT_MAX_LENGTH,
+    SKULL_KING_CHAT_MAX_MESSAGES,
     normalizeSkullKingChatName,
     normalizeSkullKingChatText,
     type SkullKingChatMessage,
@@ -40,7 +41,7 @@ export function parseChatHistoryPayload(payload: unknown): SkullKingChatMessage[
     if (!Array.isArray(raw)) return [];
     const result: SkullKingChatMessage[] = [];
     const seen = new Set<string>();
-    for (const entry of raw.slice(-60)) {
+    for (const entry of raw.slice(-SKULL_KING_CHAT_MAX_MESSAGES)) {
         const message = parseChatMessagePayload({ message: entry });
         if (!message || seen.has(message.id)) continue;
         seen.add(message.id);
@@ -85,13 +86,11 @@ export function SkullKingChat({
     className,
 }: SkullKingChatProps) {
     const [draft, setDraft] = useState("");
-    const [submitting, setSubmitting] = useState(false);
     const listRef = useRef<HTMLOListElement | null>(null);
-    const inputRef = useRef<HTMLTextAreaElement | null>(null);
     const stickToBottomRef = useRef(true);
     const listId = useId();
     const lastMessageId = messages.length > 0 ? messages[messages.length - 1].id : null;
-    const isBusy = busy || submitting;
+    const isBusy = busy;
     const trimmed = draft.trim();
     const canSend = !disabled && !isBusy && trimmed.length > 0;
 
@@ -111,13 +110,8 @@ export function SkullKingChat({
         if (disabled || isBusy) return;
         const text = draft.trim();
         if (!text || text.length > SKULL_KING_CHAT_MAX_LENGTH) return;
-        setSubmitting(true);
-        try {
-            const accepted = onSend(text);
-            if (accepted !== false) setDraft("");
-        } finally {
-            setSubmitting(false);
-        }
+        const accepted = onSend(text);
+        if (accepted !== false) setDraft("");
     }, [disabled, draft, isBusy, onSend]);
 
     const handleKeyDown = (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
@@ -158,6 +152,12 @@ export function SkullKingChat({
                     {messages.map((message) => {
                         const own = viewerId !== null && message.senderId === viewerId;
                         const iso = isoTime(message.at);
+                        const localTime = iso
+                            ? new Date(message.at).toLocaleTimeString("fr-FR", {
+                                  hour: "2-digit",
+                                  minute: "2-digit",
+                              })
+                            : null;
                         return (
                             <li
                                 key={message.id}
@@ -168,8 +168,12 @@ export function SkullKingChat({
                                 <span className={styles.meta}>
                                     <span className={styles.name}>{message.name}</span>
                                     {iso ? (
-                                        <time className={styles.time} dateTime={iso}>
-                                            {iso.slice(11, 16)}
+                                        <time
+                                            className={styles.time}
+                                            dateTime={iso}
+                                            suppressHydrationWarning
+                                        >
+                                            {localTime}
                                         </time>
                                     ) : null}
                                 </span>
@@ -188,7 +192,6 @@ export function SkullKingChat({
             >
                 <div className={styles.field}>
                     <textarea
-                        ref={inputRef}
                         className={styles.input}
                         value={draft}
                         rows={1}
@@ -204,7 +207,6 @@ export function SkullKingChat({
                         id={`${listId}-counter`}
                         className={styles.counter}
                         data-limit={draft.length >= SKULL_KING_CHAT_MAX_LENGTH ? "true" : undefined}
-                        aria-hidden="true"
                     >
                         {draft.length}/{SKULL_KING_CHAT_MAX_LENGTH}
                     </span>

@@ -74,6 +74,7 @@ export function SkullKingFeed({
     const listRef = useRef<HTMLOListElement | null>(null);
     const stickToBottomRef = useRef(true);
     const listId = useId();
+    const panelId = useId();
     const sheet = variant === "sheet";
 
     useEffect(() => {
@@ -130,7 +131,7 @@ export function SkullKingFeed({
                         size="sm"
                         onClick={() => setCollapsed((value) => !value)}
                         aria-expanded={!collapsed}
-                        aria-controls={listId}
+                        aria-controls={tab === "actions" ? listId : undefined}
                     >
                         {collapsed ? (
                             <ChevronDown size={15} aria-hidden="true" />
@@ -152,8 +153,10 @@ export function SkullKingFeed({
                     <button
                         type="button"
                         role="tab"
+                        id={`${panelId}-tab-actions`}
                         className={chatStyles.tab}
                         aria-selected={tab === "actions"}
+                        aria-controls={`${panelId}-panel-actions`}
                         data-active={tab === "actions" ? "true" : undefined}
                         data-sk-feed-tab="actions"
                         onClick={() => setTab("actions")}
@@ -163,8 +166,10 @@ export function SkullKingFeed({
                     <button
                         type="button"
                         role="tab"
+                        id={`${panelId}-tab-chat`}
                         className={chatStyles.tab}
                         aria-selected={tab === "chat"}
+                        aria-controls={`${panelId}-panel-chat`}
                         data-active={tab === "chat" ? "true" : undefined}
                         data-sk-feed-tab="chat"
                         onClick={() => setTab("chat")}
@@ -179,7 +184,8 @@ export function SkullKingFeed({
                     <div
                         className={chatStyles.panel}
                         role="tabpanel"
-                        aria-label="Chat de la partie"
+                        id={`${panelId}-panel-chat`}
+                        aria-labelledby={`${panelId}-tab-chat`}
                     >
                         <SkullKingChat
                             messages={chat.messages}
@@ -206,6 +212,7 @@ export function SkullKingFeed({
                     aria-live="polite"
                     aria-relevant="additions"
                     aria-label="Actions de la partie"
+                    aria-labelledby={chat ? `${panelId}-tab-actions` : undefined}
                     hidden={collapsed && !sheet}
                     onScroll={handleScroll}
                 >

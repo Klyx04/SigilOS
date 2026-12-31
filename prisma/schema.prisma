@@ -416,6 +416,8 @@ model GuildConfig {
   scheduledPollsDurationH          Int?
   ocreNotifyChannelId              String?
   djNotifyChannelId                String?
+  // Mini-jeux — salon Discord où le bot publie le bouton « Rejoindre le salon » à la création d'un lobby Skull King.
+  skullKingNotifyChannelId         String?
   // Chantier — points de contribution personnalisables (DJ / quêtes / Songes), config JSON admin
   pointsConfig                     Json?
   servicesNotifyChannelId          String?

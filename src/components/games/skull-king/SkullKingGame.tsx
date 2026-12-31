@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link";
 import { io, type Socket } from "socket.io-client";
 import {
+    BookOpen,
     Check,
     Clock,
     Copy,
@@ -81,6 +82,7 @@ import {
 } from "./SkullKingCard";
 import { SkullKingTable, SuitIcon, phaseLabel } from "./SkullKingTable";
 import { SkullKingLeaveDialog } from "./SkullKingLeaveDialog";
+import { SkullKingReference } from "./SkullKingReference";
 import {
     SkullKingRoomBrowser,
     SkullKingLobbyRoom,
@@ -308,6 +310,7 @@ export default function SkullKingGame({
     const [selectedCardId, setSelectedCardId] = useState<string | null>(null);
     const [bidValue, setBidValue] = useState<number | null>(null);
     const [leaveConfirmOpen, setLeaveConfirmOpen] = useState(false);
+    const [referenceOpen, setReferenceOpen] = useState(false);
     const [copied, setCopied] = useState(false);
     const [linkCopied, setLinkCopied] = useState(false);
     const [serverOffset, setServerOffset] = useState(0);
@@ -1194,6 +1197,14 @@ export default function SkullKingGame({
                         </MiniGameButton>
                         <MiniGameButton
                             variant="ghost"
+                            onClick={() => setReferenceOpen(true)}
+                            aria-label="Aide et référence du jeu"
+                        >
+                            <BookOpen size={15} aria-hidden="true" />
+                            Règles
+                        </MiniGameButton>
+                        <MiniGameButton
+                            variant="ghost"
                             onClick={tutorial.openTutorial}
                             aria-label="Aide et tutoriel"
                         >
@@ -1855,6 +1866,11 @@ export default function SkullKingGame({
                 onClose={tutorial.closeTutorial}
                 viewerKey={userId}
                 block="emeraude"
+            />
+
+            <SkullKingReference
+                open={referenceOpen}
+                onClose={() => setReferenceOpen(false)}
             />
 
             <SkullKingLeaveDialog

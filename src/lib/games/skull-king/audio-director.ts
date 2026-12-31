@@ -1,8 +1,11 @@
 /**
  * Directeur audio procédural du Chouque (Skull King).
  *
- * Web Audio uniquement : aucun fichier externe, aucun échantillon Ankama.
- * Graphe : voix → bus (sfx / ambience / music) → master → compresseur → sortie,
+ * Web Audio : synthèse procédurale par défaut, avec échantillons candidats
+ * libres de droits (CC0) décodés à la demande quand le mode échantillons est
+ * activé ; repli automatique sur la synthèse si un échantillon manque ou
+ * échoue. Aucun son Ankama. Graphe : voix → bus (sfx / ambience / music)
+ * → master → compresseur → sortie,
  * avec réverbération courte générée (bruit décroissant), spatialisation par
  * siège, bruit blanc/rose/brun en buffers et LFO pour l'ambiance.
  *
@@ -20,13 +23,39 @@ import {
     type SkullKingAudioEventId,
     type SuitTimbre,
 } from "./sound-profiles";
+import {
+    SKULL_KING_AMBIENCE_SAMPLE_PLANS,
+    SKULL_KING_CARD_SAMPLE_KEYS,
+    SKULL_KING_ESSENTIAL_SAMPLE_KEYS,
+    SKULL_KING_EVENT_SAMPLE_KEYS,
+    SKULL_KING_LEGACY_SAMPLE_KEYS,
+    SKULL_KING_SAMPLE_DEFS,
+    SKULL_KING_SAMPLE_MODE_DEFAULT,
+    normalizeSkullKingSampleMode,
+    primaryAmbienceSampleKey,
+    samplesAllowedForAmbience,
+    samplesAllowedForSfx,
+    type SkullKingSampleDef,
+    type SkullKingSampleKey,
+    type SkullKingSampleMode,
+} from "./sound-samples";
 
 export type SkullKingAmbienceMode = "game" | "lobby";
+
+/** Charge un échantillon décodé ; renvoie `null` en cas d'échec (repli synthèse). */
+export type SkullKingSampleLoader = (
+    key: SkullKingSampleKey,
+    def: SkullKingSampleDef,
+) => Promise<AudioBuffer | null>;
 
 export interface SkullKingAudioDirectorOptions {
     reducedMotion?: boolean;
     muted?: boolean;
     seed?: number;
+    /** `"off"` par défaut (phase écoute), `"sfx"` ou `"all"` (avec lit d'ambiance). */
+    samples?: boolean | SkullKingSampleMode;
+    /** Chargeur d'échantillons injectable (tests / cache externe). */
+    sampleLoader?: SkullKingSampleLoader;
 }
 
 export interface CardPlayOptions extends CardSeatMixInput {
@@ -54,6 +83,11 @@ export interface SkullKingAudioDirector {
     getAmbienceMode(): SkullKingAmbienceMode | null;
     setMuted(muted: boolean): void;
     setReducedMotion(reduced: boolean): void;
+    /** Bascule le mode échantillons à chaud (`"off"` / `"sfx"` / `"all"`). */
+    setSampleMode(mode: boolean | SkullKingSampleMode): void;
+    getSampleMode(): SkullKingSampleMode;
+    /** Précharge uniquement les sons essentiels (non bloquant). */
+    preloadSamples(): void;
     dispose(): void;
 }
 
@@ -251,6 +285,12 @@ class SkullKingAudioDirectorImpl implements SkullKingAudioDirector {
     private readonly ambientSources: AudioScheduledSourceNode[] = [];
     private readonly ambientNodes: AudioNode[] = [];
     private readonly ambientTimers = new Set<ReturnType<typeof setTimeout>>();
+    private readonly sampleCache = new Map<SkullKingSampleKey, AudioBuffer | null>();
+    private readonly sampleLoading = new Map<SkullKingSampleKey, Promise<AudioBuffer | null>>();
+    private sampleLoader: SkullKingSampleLoader;
+    private sampleMode: SkullKingSampleMode;
+    private samplesAmbienceActive = false;
+    private preloadStarted = false;
     private muted: boolean;
     private reducedMotion: boolean;
     private disposed = false;
@@ -262,6 +302,11 @@ class SkullKingAudioDirectorImpl implements SkullKingAudioDirector {
         this.rng = createRng(options.seed ?? 0x5c011);
         this.muted = Boolean(options.muted);
         this.reducedMotion = Boolean(options.reducedMotion);
+        this.sampleMode =
+            options.samples === undefined
+                ? SKULL_KING_SAMPLE_MODE_DEFAULT
+                : normalizeSkullKingSampleMode(options.samples);
+        this.sampleLoader = options.sampleLoader ?? this.createDefaultSampleLoader();
 
         this.master = ctx.createGain();
         setParam(this.master.gain, this.muted ? 0 : MASTER_LEVEL, ctx.currentTime);
@@ -315,6 +360,228 @@ class SkullKingAudioDirectorImpl implements SkullKingAudioDirector {
                 // Réverbération optionnelle : on garde le son sec.
             }
         }
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* Échantillons (décodés à la demande, repli synthèse automatique)     */
+    /* ------------------------------------------------------------------ */
+
+    private createDefaultSampleLoader(): SkullKingSampleLoader {
+        return async (_key, def) => {
+            if (this.disposed || typeof fetch !== "function") return null;
+            try {
+                const response = await fetch(def.url);
+                if (!response || !response.ok) return null;
+                const data = await response.arrayBuffer();
+                if (!data || data.byteLength === 0) return null;
+                return await this.decodeAudio(data.slice(0));
+            } catch {
+                return null;
+            }
+        };
+    }
+
+    private decodeAudio(data: ArrayBuffer): Promise<AudioBuffer | null> {
+        return new Promise((resolve) => {
+            let settled = false;
+            const done = (buffer: AudioBuffer | null | undefined) => {
+                if (settled) return;
+                settled = true;
+                resolve(buffer && typeof buffer === "object" ? buffer : null);
+            };
+            try {
+                const decode = this.ctx.decodeAudioData as unknown as
+                    | ((
+                          data: ArrayBuffer,
+                          success?: (buffer: AudioBuffer) => void,
+                          failure?: () => void,
+                      ) => Promise<AudioBuffer> | void)
+                    | undefined;
+                if (typeof decode !== "function") {
+                    done(null);
+                    return;
+                }
+                const maybe = decode.call(this.ctx, data, (b) => done(b), () => done(null));
+                if (maybe && typeof (maybe as Promise<AudioBuffer>).then === "function") {
+                    (maybe as Promise<AudioBuffer>).then((b) => done(b), () => done(null));
+                }
+            } catch {
+                done(null);
+            }
+        });
+    }
+
+    /** Charge un échantillon avec cache mémoire ; `null` = échec définitif (repli synthèse). */
+    private loadSample(key: SkullKingSampleKey): Promise<AudioBuffer | null> {
+        if (this.disposed) return Promise.resolve(null);
+        if (this.sampleCache.has(key)) {
+            return Promise.resolve(this.sampleCache.get(key) ?? null);
+        }
+        const pending = this.sampleLoading.get(key);
+        if (pending) return pending;
+        const def = SKULL_KING_SAMPLE_DEFS[key];
+        if (!def) return Promise.resolve(null);
+        let source: Promise<AudioBuffer | null>;
+        try {
+            source = Promise.resolve(this.sampleLoader(key, def)).catch(() => null);
+        } catch {
+            source = Promise.resolve(null);
+        }
+        const tracked = source.then((buffer) => {
+            this.sampleLoading.delete(key);
+            if (this.disposed) return null;
+            const resolved = buffer && typeof buffer === "object" ? buffer : null;
+            this.sampleCache.set(key, resolved);
+            if (
+                resolved &&
+                samplesAllowedForAmbience(this.sampleMode) &&
+                this.ambienceRunning &&
+                !this.samplesAmbienceActive
+            ) {
+                this.restartAmbienceWithSamples();
+            }
+            return resolved;
+        });
+        this.sampleLoading.set(key, tracked);
+        return tracked;
+    }
+
+    private peekSample(key: SkullKingSampleKey): AudioBuffer | null {
+        const buffer = this.sampleCache.get(key);
+        return buffer && typeof buffer === "object" ? buffer : null;
+    }
+
+    private ensurePreload(): void {
+        if (this.preloadStarted || !samplesAllowedForSfx(this.sampleMode)) return;
+        this.preloadStarted = true;
+        for (const key of SKULL_KING_ESSENTIAL_SAMPLE_KEYS) {
+            void this.loadSample(key);
+        }
+    }
+
+    private restartAmbienceWithSamples(): void {
+        if (this.disposed || !this.ambienceMode) return;
+        const mode = this.ambienceMode;
+        this.stopAmbienceInternal(false);
+        this.ambienceMode = mode;
+        this.startAmbience(mode);
+    }
+
+    private planHasLoadedBed(mode: SkullKingAmbienceMode): boolean {
+        const first = primaryAmbienceSampleKey(mode);
+        return first !== null && this.peekSample(first) !== null;
+    }
+
+    private startSampleAmbienceBed(mode: SkullKingAmbienceMode, start: number): boolean {
+        const plan = SKULL_KING_AMBIENCE_SAMPLE_PLANS[mode];
+        let started = false;
+        let pan = mode === "game" ? -0.18 : 0.15;
+        for (const entry of plan.bed) {
+            if (!this.peekSample(entry.key)) continue;
+            const ok = this.playSample(entry.key, {
+                start,
+                gain: entry.gain,
+                pan,
+                loop: true,
+                bus: entry.bus === "music" ? this.musicBus : this.ambienceBus,
+                fadeIn: 1.4,
+                trackAmbient: true,
+            });
+            if (ok) started = true;
+            pan = -pan;
+        }
+        return started;
+    }
+
+    /**
+     * Joue un échantillon déjà décodé ; retourne `false` s'il n'est pas encore
+     * en cache (l'appelant retombe alors sur la synthèse procédurale).
+     */
+    private playSample(
+        key: SkullKingSampleKey,
+        options: {
+            start: number;
+            gain: number;
+            pan?: number;
+            lowpassHz?: number | null;
+            bus?: AudioNode;
+            reverb?: number;
+            loop?: boolean;
+            fadeIn?: number;
+            trackAmbient?: boolean;
+        },
+    ): boolean {
+        if (this.disposed || this.muted) return false;
+        const def = SKULL_KING_SAMPLE_DEFS[key];
+        if (!def) return false;
+        const buffer = this.peekSample(key);
+        if (!buffer) return false;
+        try {
+            const ctx = this.ctx;
+            const start = Number.isFinite(options.start) ? options.start : this.baseStart(0);
+            const source = ctx.createBufferSource();
+            source.buffer = buffer;
+            const loop = options.loop ?? def.loop;
+            if (loop) source.loop = true;
+            const gainNode = ctx.createGain();
+            const peak = this.effectiveGain(Math.max(0.0001, options.gain * def.gain));
+            const duration =
+                Number.isFinite(buffer.duration) && buffer.duration > 0 ? buffer.duration : 0.5;
+            if (loop) {
+                const fade = clamp(options.fadeIn ?? 1.2, 0.02, 8);
+                setParam(gainNode.gain, 0.0001, start);
+                rampParam(gainNode.gain, peak, start + fade, "linear");
+            } else {
+                this.envelope(
+                    gainNode,
+                    start,
+                    duration,
+                    peak,
+                    0.004,
+                    Math.min(0.06, duration * 0.25),
+                );
+            }
+            connectNodes(source, gainNode);
+            this.route(gainNode, {
+                bus: options.bus ?? this.sfxBus,
+                pan: options.pan ?? 0,
+                reverb: options.reverb ?? 0,
+                lowpassHz: options.lowpassHz ?? null,
+            });
+            if (!startSource(source, start)) {
+                disconnectNode(gainNode);
+                return false;
+            }
+            if (!loop) stopSource(source, start + duration + 0.05);
+            if (options.trackAmbient) {
+                this.ambientSources.push(source);
+                this.ambientNodes.push(gainNode);
+            }
+            return true;
+        } catch {
+            return false;
+        }
+    }
+
+    setSampleMode(mode: boolean | SkullKingSampleMode): void {
+        const next = normalizeSkullKingSampleMode(mode);
+        if (next === this.sampleMode) return;
+        this.sampleMode = next;
+        if (samplesAllowedForSfx(next)) this.ensurePreload();
+        if (this.ambienceRunning && this.ambienceMode) {
+            const current = this.ambienceMode;
+            this.stopAmbienceInternal(false);
+            this.ambienceMode = current;
+            this.startAmbience(current);
+        }
+    }
+
+    getSampleMode(): SkullKingSampleMode {
+        return this.sampleMode;
+    }
+
+    preloadSamples(): void {
+        this.ensurePreload();
     }
 
     /* ------------------------------------------------------------------ */
@@ -786,61 +1053,75 @@ class SkullKingAudioDirectorImpl implements SkullKingAudioDirector {
         this.ambienceRunning = true;
         const start = this.baseStart(0);
         const game = mode === "game";
+        if (samplesAllowedForSfx(this.sampleMode)) this.ensurePreload();
+        const useSampleBed =
+            samplesAllowedForAmbience(this.sampleMode) && this.planHasLoadedBed(mode);
+        this.samplesAmbienceActive = false;
 
         try {
             this.fadeBus(this.ambienceBus, game ? 0.52 : 0.32, start, 1.1);
             this.fadeBus(this.musicBus, game ? 0.26 : 0.16, start, 1.4);
 
-            // Vagues océan : bruit brun filtré, respiration lente.
-            const wave = this.createAmbientLayer("brown", {
-                gain: game ? 0.26 : 0.15,
-                bus: this.ambienceBus,
-                filter: { type: "lowpass", freq: game ? 520 : 420, q: 0.7 },
-                start,
-            });
-            if (wave) {
-                this.addLfo(wave.gainNode.gain, 0.07, game ? 0.11 : 0.06, start);
-                if (wave.filterNode) {
-                    this.addLfo(wave.filterNode.frequency, 0.055, game ? 140 : 80, start);
-                }
-            }
-
-            // Écume / ressac : bruit rose en bande passante.
-            const foam = this.createAmbientLayer("pink", {
-                gain: game ? 0.075 : 0.04,
-                bus: this.ambienceBus,
-                filter: { type: "bandpass", freq: game ? 850 : 700, q: 0.6 },
-                pan: game ? 0.18 : -0.12,
-                start,
-            });
-            if (foam) {
-                this.addLfo(foam.gainNode.gain, 0.09, game ? 0.045 : 0.02, start);
-            }
-
-            // Vent dans le gréement (pont) ou souffle de taverne (salon).
-            const wind = this.createAmbientLayer("white", {
-                gain: game ? 0.028 : 0.013,
-                bus: this.ambienceBus,
-                filter: {
-                    type: "bandpass",
-                    freq: game ? 1250 : 520,
-                    q: game ? 0.9 : 0.5,
-                },
-                pan: game ? -0.22 : 0.15,
-                start,
-            });
-            if (wind) {
-                this.addLfo(wind.gainNode.gain, 0.05, game ? 0.02 : 0.008, start);
-            }
-
-            if (!game) {
-                // Rumeur basse du quai / de la taverne.
-                this.createAmbientLayer("pink", {
-                    gain: 0.05,
+            if (useSampleBed) {
+                this.samplesAmbienceActive = this.startSampleAmbienceBed(mode, start);
+            } else {
+                // Vagues océan : bruit brun filtré, respiration lente.
+                const wave = this.createAmbientLayer("brown", {
+                    gain: game ? 0.26 : 0.15,
                     bus: this.ambienceBus,
-                    filter: { type: "lowpass", freq: 320, q: 0.4 },
+                    filter: { type: "lowpass", freq: game ? 520 : 420, q: 0.7 },
                     start,
                 });
+                if (wave) {
+                    this.addLfo(wave.gainNode.gain, 0.07, game ? 0.11 : 0.06, start);
+                    if (wave.filterNode) {
+                        this.addLfo(wave.filterNode.frequency, 0.055, game ? 140 : 80, start);
+                    }
+                }
+
+                // Écume / ressac : bruit rose en bande passante.
+                const foam = this.createAmbientLayer("pink", {
+                    gain: game ? 0.075 : 0.04,
+                    bus: this.ambienceBus,
+                    filter: { type: "bandpass", freq: game ? 850 : 700, q: 0.6 },
+                    pan: game ? 0.18 : -0.12,
+                    start,
+                });
+                if (foam) {
+                    this.addLfo(foam.gainNode.gain, 0.09, game ? 0.045 : 0.02, start);
+                }
+
+                // Houle lointaine discrète (aucun bruit de vent).
+                const swell = this.createAmbientLayer("brown", {
+                    gain: game ? 0.06 : 0.045,
+                    bus: this.ambienceBus,
+                    filter: {
+                        type: "lowpass",
+                        freq: game ? 360 : 300,
+                        q: 0.5,
+                    },
+                    pan: game ? 0.22 : 0.15,
+                    start,
+                });
+                if (swell) {
+                    this.addLfo(swell.gainNode.gain, 0.045, game ? 0.028 : 0.016, start);
+                }
+
+                if (!game) {
+                    // Rumeur basse du quai / de la taverne.
+                    this.createAmbientLayer("pink", {
+                        gain: 0.05,
+                        bus: this.ambienceBus,
+                        filter: { type: "lowpass", freq: 320, q: 0.4 },
+                        start,
+                    });
+                }
+
+                if (samplesAllowedForAmbience(this.sampleMode)) {
+                    for (const entry of SKULL_KING_AMBIENCE_SAMPLE_PLANS[mode].bed) {
+                        void this.loadSample(entry.key);
+                    }
+                }
             }
         } catch {
             // Ambiance partielle tolérée.
@@ -866,6 +1147,7 @@ class SkullKingAudioDirectorImpl implements SkullKingAudioDirector {
 
     private stopAmbienceInternal(clearMode: boolean): void {
         this.ambienceRunning = false;
+        this.samplesAmbienceActive = false;
         if (clearMode) this.ambienceMode = null;
         for (const timer of this.ambientTimers) {
             try {
@@ -920,6 +1202,28 @@ class SkullKingAudioDirectorImpl implements SkullKingAudioDirector {
 
     private playAmbientAccent(mode: SkullKingAmbienceMode): void {
         const start = this.baseStart(0);
+        if (this.sampleMode === "all") {
+            const loadedAccents = SKULL_KING_AMBIENCE_SAMPLE_PLANS[mode].accents.filter(
+                (key) => this.peekSample(key) !== null,
+            );
+            if (loadedAccents.length > 0) {
+                const key =
+                    loadedAccents[Math.floor(this.rng() * loadedAccents.length)] ??
+                    loadedAccents[0];
+                if (
+                    key &&
+                    this.playSample(key, {
+                        start,
+                        gain: 0.6,
+                        pan: (this.rng() - 0.5) * 0.6,
+                        bus: this.ambienceBus,
+                        reverb: 0.35,
+                    })
+                ) {
+                    return;
+                }
+            }
+        }
         const c: VoiceCtx = {
             start,
             gain: 1,
@@ -1035,6 +1339,7 @@ class SkullKingAudioDirectorImpl implements SkullKingAudioDirector {
     }
 
     private playShantyPhrase(mode: SkullKingAmbienceMode): void {
+        if (this.samplesAmbienceActive && this.peekSample("shanty")) return;
         const start = this.baseStart(0);
         // Gamme mineure douce (ré mineur) : notes de l'accordéon et du sifflet.
         const scale = [293.66, 329.63, 349.23, 392, 440, 466.16, 523.25, 587.33];
@@ -1150,6 +1455,9 @@ class SkullKingAudioDirectorImpl implements SkullKingAudioDirector {
         disconnectNode(this.convolver);
         disconnectNode(this.reverbReturn);
         this.noiseCache.clear();
+        this.sampleCache.clear();
+        this.sampleLoading.clear();
+        this.samplesAmbienceActive = false;
     }
 
     /* ------------------------------------------------------------------ */
@@ -1178,6 +1486,28 @@ class SkullKingAudioDirectorImpl implements SkullKingAudioDirector {
                 pan: mix.pan,
                 lowpassHz: mix.filterHz,
             };
+            if (samplesAllowedForSfx(this.sampleMode)) {
+                this.ensurePreload();
+                const key = SKULL_KING_CARD_SAMPLE_KEYS[profile.layer];
+                if (key) {
+                    if (this.peekSample(key)) {
+                        if (
+                            this.playSample(key, {
+                                start: c.start,
+                                gain: profile.gain * mix.volume * volume,
+                                pan: mix.pan,
+                                lowpassHz: mix.filterHz,
+                                bus: this.sfxBus,
+                                reverb: profile.reverb,
+                            })
+                        ) {
+                            return true;
+                        }
+                    } else {
+                        void this.loadSample(key);
+                    }
+                }
+            }
             return this.playCardLayer(profile, c);
         } catch {
             return false;
@@ -2385,6 +2715,28 @@ class SkullKingAudioDirectorImpl implements SkullKingAudioDirector {
                 pan,
                 lowpassHz: mix.filterHz,
             };
+            if (samplesAllowedForSfx(this.sampleMode)) {
+                this.ensurePreload();
+                const key = SKULL_KING_EVENT_SAMPLE_KEYS[event];
+                if (key) {
+                    if (this.peekSample(key)) {
+                        if (
+                            this.playSample(key, {
+                                start: c.start,
+                                gain: volume * mix.volume,
+                                pan: c.pan,
+                                lowpassHz: mix.filterHz,
+                                bus: this.sfxBus,
+                                reverb: 0.18,
+                            })
+                        ) {
+                            return true;
+                        }
+                    } else {
+                        void this.loadSample(key);
+                    }
+                }
+            }
             switch (event) {
                 case "deal":
                     return this.playDealRiffle(c);
@@ -2439,6 +2791,27 @@ class SkullKingAudioDirectorImpl implements SkullKingAudioDirector {
                 gain: Math.max(0.0001, volume),
                 pan: 0,
             };
+            if (samplesAllowedForSfx(this.sampleMode)) {
+                this.ensurePreload();
+                const key = SKULL_KING_LEGACY_SAMPLE_KEYS[id];
+                if (key) {
+                    if (this.peekSample(key)) {
+                        if (
+                            this.playSample(key, {
+                                start: c.start,
+                                gain: volume,
+                                pan: 0,
+                                bus: this.sfxBus,
+                                reverb: 0.16,
+                            })
+                        ) {
+                            return true;
+                        }
+                    } else {
+                        void this.loadSample(key);
+                    }
+                }
+            }
             switch (id) {
                 case "card":
                     return this.playFallback(c);
@@ -3152,6 +3525,7 @@ export function getSkullKingAudioDirector(
     if (existing) {
         if (options.muted !== undefined) existing.setMuted(options.muted);
         if (options.reducedMotion !== undefined) existing.setReducedMotion(options.reducedMotion);
+        if (options.samples !== undefined) existing.setSampleMode(options.samples);
         return existing;
     }
     try {

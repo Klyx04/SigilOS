@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useId, useState } from "react";
 import Link from "next/link";
 import {
     Bot,
@@ -33,6 +33,11 @@ import {
     type SkullKingStateMessage,
     type SkullKingTempo,
 } from "@/lib/games/skull-king/protocol";
+import {
+    SKULL_KING_TEMPO_HINT,
+    describeSkullKingConfig,
+    describeSkullKingTempo,
+} from "@/lib/games/skull-king/lobby-copy";
 import {
     MiniGameButton,
     MiniGameChip,
@@ -458,6 +463,10 @@ export function SkullKingLobbyRoom({
     const activePreset = SKULL_KING_PRESETS.find((preset) => sameConfig(preset.config, lobby.config));
     const full = lobby.players.length >= lobby.maxPlayers;
     const tempoOptions: readonly SkullKingTempo[] = ["tranquille", "normal", "rapide"];
+    const [editing, setEditing] = useState(false);
+    const editPanelId = useId();
+    const configRows = describeSkullKingConfig(lobby.config);
+    const tempoDescription = describeSkullKingTempo(lobby.tempo);
 
     return (
         <div className="da-sk-lobby">
@@ -664,59 +673,88 @@ export function SkullKingLobbyRoom({
                     <div className="da-sk-section-head">
                         <div>
                             <p className="da-sk-kicker">Preset de salle</p>
-                            <h2 className="da-sk-section-title">Choisis ton cap</h2>
+                            <h2 className="da-sk-section-title">Réglages de la partie</h2>
                         </div>
                         <MiniGameChip tone="amber">{activePreset?.label ?? "Personnalisé"}</MiniGameChip>
                     </div>
+                    <dl className="da-sk-config-summary">
+                        {configRows.map((row) => (
+                            <div key={row.label} className="da-sk-config-summary-row">
+                                <dt>{row.label}</dt>
+                                <dd>{row.value}</dd>
+                            </div>
+                        ))}
+                        <div className="da-sk-config-summary-row">
+                            <dt>Rythme des chronos</dt>
+                            <dd>
+                                {SKULL_KING_TEMPO_LABELS[lobby.tempo]} — {tempoDescription}
+                            </dd>
+                        </div>
+                    </dl>
+                    {!isHost || !editing ? (
+                        <p className="da-sk-note">{SKULL_KING_TEMPO_HINT}</p>
+                    ) : null}
                     {isHost ? (
                         <>
-                            <PresetPicker
-                                activeId={activePreset?.id ?? null}
-                                onSelect={(preset) => onConfigUpdate(preset.config)}
-                                disabled={busy}
-                            />
-                            <ConfigControls
-                                config={lobby.config}
-                                onChange={onConfigUpdate}
-                                disabled={busy}
-                            />
-                            <div className="da-sk-config-row">
-                                <span className="da-sk-config-label">Rythme des chronos</span>
-                                <div
-                                    className="da-sk-toggle-row"
-                                    role="group"
-                                    aria-label="Rythme des chronos"
+                            <div className="da-sk-config-actions">
+                                <MiniGameButton
+                                    variant={editing ? "main" : "ghost"}
+                                    size="sm"
+                                    aria-expanded={editing}
+                                    aria-controls={editPanelId}
+                                    disabled={busy}
+                                    onClick={() => setEditing((value) => !value)}
                                 >
-                                    {tempoOptions.map((tempo) => (
-                                        <MiniGameButton
-                                            key={tempo}
-                                            variant={lobby.tempo === tempo ? "main" : "ghost"}
-                                            size="sm"
-                                            aria-pressed={lobby.tempo === tempo}
-                                            disabled={busy}
-                                            onClick={() => onTempoChange(tempo)}
-                                        >
-                                            {SKULL_KING_TEMPO_LABELS[tempo]}
-                                        </MiniGameButton>
-                                    ))}
-                                </div>
+                                    {editing ? "Terminé" : "Modifier les réglages"}
+                                </MiniGameButton>
                             </div>
-                            <p className="da-sk-muted">
-                                Mise 30 s, carte 20 s + réserve de 30 s par joueur et par partie,
-                                pouvoir 20 s, scores 20 s — multipliés par le rythme choisi.
-                            </p>
+                            {editing ? (
+                                <div id={editPanelId} className="da-sk-config">
+                                    <PresetPicker
+                                        activeId={activePreset?.id ?? null}
+                                        onSelect={(preset) => onConfigUpdate(preset.config)}
+                                        disabled={busy}
+                                    />
+                                    <ConfigControls
+                                        config={lobby.config}
+                                        onChange={onConfigUpdate}
+                                        disabled={busy}
+                                    />
+                                    <div className="da-sk-config-row">
+                                        <span className="da-sk-config-label">
+                                            Rythme des chronos
+                                        </span>
+                                        <div
+                                            className="da-sk-toggle-row"
+                                            role="group"
+                                            aria-label="Rythme des chronos"
+                                        >
+                                            {tempoOptions.map((tempo) => (
+                                                <MiniGameButton
+                                                    key={tempo}
+                                                    variant={
+                                                        lobby.tempo === tempo ? "main" : "ghost"
+                                                    }
+                                                    size="sm"
+                                                    aria-pressed={lobby.tempo === tempo}
+                                                    disabled={busy}
+                                                    onClick={() => onTempoChange(tempo)}
+                                                >
+                                                    {SKULL_KING_TEMPO_LABELS[tempo]}
+                                                </MiniGameButton>
+                                            ))}
+                                        </div>
+                                    </div>
+                                    <p className="da-sk-muted">{tempoDescription}</p>
+                                    <p className="da-sk-note">{SKULL_KING_TEMPO_HINT}</p>
+                                </div>
+                            ) : null}
                         </>
                     ) : (
-                        <div className="da-sk-config-readonly">
-                            <MiniGameChip tone="acc">{configSummary(lobby.config)}</MiniGameChip>
-                            <MiniGameChip tone="amber">
-                                Rythme : {SKULL_KING_TEMPO_LABELS[lobby.tempo]}
-                            </MiniGameChip>
-                            <p className="da-sk-muted">
-                                L&apos;hôte choisit le preset, les options et le rythme. Tu peux
-                                consulter les règles à tout moment avec « Comment jouer ? ».
-                            </p>
-                        </div>
+                        <p className="da-sk-muted">
+                            L&apos;hôte choisit le preset, les options et le rythme. Tu peux
+                            consulter les règles à tout moment avec « Comment jouer ? ».
+                        </p>
                     )}
                 </MiniGamePanel>
             </div>

@@ -28,6 +28,10 @@ const COMPONENTS = [
     "src/components/games/skull-king/SkullKingScore.tsx",
     "src/components/games/skull-king/SkullKingAbilityPrompt.tsx",
     "src/components/games/skull-king/SkullKingCard.tsx",
+    "src/components/games/skull-king/SkullKingBiddingModal.tsx",
+    "src/components/games/skull-king/SkullKingHandOverlay.tsx",
+    "src/components/games/skull-king/SkullKingCardMemo.tsx",
+    "src/components/games/skull-king/SkullKingCardZoom.tsx",
     "src/components/games/skull-king/SkullKingLeaveDialog.tsx",
     "src/components/games/skull-king/useSkullKingSound.ts",
 ] as const;

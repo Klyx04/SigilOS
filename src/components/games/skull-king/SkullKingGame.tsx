@@ -4,14 +4,15 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link";
 import { io, type Socket } from "socket.io-client";
 import {
+    BookMarked,
     BookOpen,
     Check,
     Clock,
     Copy,
     Crown,
+    Eye,
     HelpCircle,
     List,
-    Loader2,
     LogOut,
     Maximize2,
     Minimize2,
@@ -26,8 +27,6 @@ import { buildWsUrl } from "@/lib/socket-utils";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
 import {
     DEFAULT_SKULL_KING_CONFIG,
-    bidSubmitLabel,
-    isBidConfirmEnabled,
     shouldConfirmLeave,
     suitNameFr,
     type GameEvent,
@@ -106,6 +105,12 @@ import { probeWebgl2, shouldEnableScene } from "./scene/choreography";
 import { SkullKingLeaveDialog } from "./SkullKingLeaveDialog";
 import { SkullKingReference } from "./SkullKingReference";
 import { SkullKingCardZoom } from "./SkullKingCardZoom";
+import { SkullKingBiddingModal } from "./SkullKingBiddingModal";
+import {
+    SkullKingHandOverlay,
+    SKULL_KING_HAND_OVERLAY_MS,
+} from "./SkullKingHandOverlay";
+import { SkullKingCardMemo } from "./SkullKingCardMemo";
 import {
     SkullKingRoomBrowser,
     SkullKingLobbyRoom,
@@ -349,6 +354,12 @@ export default function SkullKingGame({
     const [leaveConfirmOpen, setLeaveConfirmOpen] = useState(false);
     const [referenceOpen, setReferenceOpen] = useState(false);
     const [zoomCardId, setZoomCardId] = useState<string | null>(null);
+    const [zoomContext, setZoomContext] = useState<string | undefined>(undefined);
+    const [bidModalDismissed, setBidModalDismissed] = useState(false);
+    const [handOverlay, setHandOverlay] = useState<{
+        mode: "auto" | "manual";
+    } | null>(null);
+    const [memoOpen, setMemoOpen] = useState(false);
     const [scoreboardOpen, setScoreboardOpen] = useState(false);
     const [copied, setCopied] = useState(false);
     const [linkCopied, setLinkCopied] = useState(false);
@@ -399,6 +410,9 @@ export default function SkullKingGame({
     const timerSeqRef = useRef(0);
     const assistKeyRef = useRef<string | null>(null);
     const handRef = useRef<HTMLDivElement | null>(null);
+    const handOverlayReadyRef = useRef(false);
+    const handOverlayKeyRef = useRef<string | null>(null);
+    const handOverlayRoundRef = useRef<number | null>(null);
     const keyboardRuntimeRef = useRef<{
         context: SkullKingKeyboardContext;
         focusCard: (cardId: string) => void;
@@ -667,6 +681,12 @@ export default function SkullKingGame({
                 setLastEvent(null);
                 setLiveMessage("");
                 setScoreboardOpen(false);
+                setMemoOpen(false);
+                setHandOverlay(null);
+                setBidModalDismissed(false);
+                handOverlayReadyRef.current = false;
+                handOverlayKeyRef.current = null;
+                handOverlayRoundRef.current = null;
                 setAssistMessage("");
                 setTimerAnnouncement({ seq: 0, text: "" });
                 assistKeyRef.current = null;
@@ -753,13 +773,67 @@ export default function SkullKingGame({
 
     useEffect(() => {
         setBidValue(null);
+        setBidModalDismissed(false);
     }, [view?.round, view?.cardsDealt, view?.phase]);
 
+    const openZoomCard = useCallback((cardId: string, context?: string) => {
+        setZoomContext(context);
+        setZoomCardId(cardId);
+    }, []);
+    const closeZoomCard = useCallback(() => {
+        setZoomCardId(null);
+        setZoomContext(undefined);
+    }, []);
+
     useEffect(() => {
-        setZoomCardId((current) =>
-            current && handKey.split("|").includes(current) ? current : null,
-        );
-    }, [handKey]);
+        // La fiche/zoom reste ouverte même si la carte ne vient pas de la main
+        // (carte posée sur le pli ou aide-mémoire) ; seule la fermeture la vide.
+        if (!view) {
+            setZoomCardId(null);
+            setZoomContext(undefined);
+        }
+    }, [view]);
+
+    // Overlay « main en grand » au tout début de chaque manche, jamais à
+    // l'hydratation ni sur un simple état reçu à l'identique (reconnexion).
+    const overlayRoundKey =
+        view && view.self ? `${view.round}:${view.cardsDealt}` : null;
+    const overlayPhase = view?.phase ?? null;
+    useEffect(() => {
+        if (!view || !view.self) {
+            handOverlayReadyRef.current = false;
+            handOverlayKeyRef.current = null;
+            handOverlayRoundRef.current = null;
+            return;
+        }
+        if (isSpectator || selfAbsent || !overlayRoundKey) {
+            handOverlayReadyRef.current = true;
+            handOverlayKeyRef.current = overlayRoundKey;
+            handOverlayRoundRef.current = view.round;
+            return;
+        }
+        if (!handOverlayReadyRef.current) {
+            handOverlayReadyRef.current = true;
+            handOverlayKeyRef.current = overlayRoundKey;
+            handOverlayRoundRef.current = view.round;
+            return;
+        }
+        const previousRound = handOverlayRoundRef.current;
+        handOverlayRoundRef.current = view.round;
+        if (previousRound !== null && view.round < previousRound) {
+            handOverlayKeyRef.current = null;
+        }
+        if (handOverlayKeyRef.current === overlayRoundKey) return;
+        handOverlayKeyRef.current = overlayRoundKey;
+        if (overlayPhase === "BIDDING" || overlayPhase === "ROUND_START") {
+            setHandOverlay({ mode: "auto" });
+        }
+    }, [isSpectator, overlayPhase, overlayRoundKey, selfAbsent, view]);
+
+    useEffect(() => {
+        if (!handOverlay) return;
+        if (!view?.self || view.self.hand.length === 0) setHandOverlay(null);
+    }, [handOverlay, view?.self]);
 
     useEffect(() => {
         const canDeal =
@@ -858,7 +932,25 @@ export default function SkullKingGame({
             view.self &&
             !view.self.bidSubmitted,
     );
+    const handOverlayOpen = Boolean(handOverlay && view?.self && view.self.hand.length > 0);
+    const bidModalOpen = Boolean(
+        bidPanelOpen && view && !bidModalDismissed && !handOverlayOpen,
+    );
     const lastWinnerTick = view ? view.round * 100 + view.roundTricks.length : 0;
+
+    const dismissBidModal = useCallback(() => {
+        if (typeof document !== "undefined" && document.querySelectorAll('[role="dialog"]').length > 1) {
+            return;
+        }
+        setBidModalDismissed(true);
+    }, []);
+
+    const closeHandOverlay = useCallback(() => {
+        if (typeof document !== "undefined" && document.querySelectorAll('[role="dialog"]').length > 1) {
+            return;
+        }
+        setHandOverlay(null);
+    }, []);
 
     useEffect(() => {
         // À mon tour, une pré-sélection devenue illégale (couleur demandée) est abandonnée.
@@ -1158,6 +1250,12 @@ export default function SkullKingGame({
         setLastEvent(null);
         setLiveMessage("");
         setScoreboardOpen(false);
+        setMemoOpen(false);
+        setHandOverlay(null);
+        setBidModalDismissed(false);
+        handOverlayReadyRef.current = false;
+        handOverlayKeyRef.current = null;
+        handOverlayRoundRef.current = null;
         setAssistMessage("");
         setTimerAnnouncement({ seq: 0, text: "" });
         assistKeyRef.current = null;
@@ -1564,8 +1662,12 @@ export default function SkullKingGame({
             setLeaveConfirmOpen(false);
             return;
         }
-        if (tutorial.open) tutorial.closeTutorial();
-    }, [leaveConfirmOpen, tutorial]);
+        if (tutorial.open) {
+            tutorial.closeTutorial();
+            return;
+        }
+        if (memoOpen) setMemoOpen(false);
+    }, [leaveConfirmOpen, memoOpen, tutorial]);
 
     const handleKeyboardEscape = useCallback(() => {
         if (leaveConfirmOpen) {
@@ -1622,7 +1724,9 @@ export default function SkullKingGame({
                     ? activeElement.getAttribute("data-sk-card")
                     : null;
             const modalOpen = Boolean(
-                document.querySelector('[role="dialog"][aria-modal="true"]'),
+                document.querySelector(
+                    '[role="dialog"][aria-modal="true"]:not([data-sk-modal="bid"])',
+                ),
             );
             const action = resolveSkullKingKeyboardAction(event, {
                 ...runtime.context,
@@ -1848,6 +1952,19 @@ export default function SkullKingGame({
                             </span>{" "}
                             ({feedEntries.length})
                         </MiniGameButton>
+                        <MiniGameButton
+                            variant={memoOpen ? "main" : "ghost"}
+                            size="sm"
+                            className="da-sk-hud-memo"
+                            aria-expanded={memoOpen}
+                            aria-label="Aide-mémoire des cartes"
+                            onClick={() => setMemoOpen((open) => !open)}
+                        >
+                            <BookMarked size={15} aria-hidden="true" />
+                            <span className="da-sk-hud-memo-label">
+                                Aide<span className="da-sk-hud-memo-rest">-mémoire</span>
+                            </span>
+                        </MiniGameButton>
                         <div className="da-sk-hud-room">
                             <span className="da-sk-hud-room-label">Salon</span>
                             <MiniGameButton
@@ -1889,7 +2006,9 @@ export default function SkullKingGame({
             {state && view && selfAbsent ? (
                 <div className="da-sk-absent-banner" role="status">
                     <p className="da-sk-status">
-                        Tu es absent : un bot joue à ta place jusqu&apos;à ton retour.
+                        {view.phase === "BIDDING"
+                            ? "Absence en cours : un bot mise à ta place. Clique sur « Je reviens » pour reprendre."
+                            : "Tu es absent : un bot joue à ta place jusqu'à ton retour."}
                     </p>
                     <MiniGameButton variant="main" disabled={pending} onClick={handleReclaim}>
                         <RotateCcw size={15} aria-hidden="true" />
@@ -1962,78 +2081,37 @@ export default function SkullKingGame({
                             serverTime={state.serverTime}
                             serverOffset={serverOffset}
                             sceneEnabled={sceneEnabled}
+                            onCardClick={(cardId) =>
+                                openZoomCard(cardId, "Carte posée sur le pli")
+                            }
                         />
 
-                        {view.phase === "BIDDING" ? (
-                            <MiniGamePanel strong className="da-sk-action-panel">
-                                <div className="da-sk-section-head">
-                                    <div>
-                                        <p className="da-sk-kicker">Annonce tes plis</p>
-                                        <h2 className="da-sk-section-title">
-                                            Combien de plis vas-tu remporter ?
-                                        </h2>
-                                    </div>
-                                    <MiniGameChip tone="amber">
-                                        {view.players.filter((player) => player.bidSubmitted).length}/
-                                        {view.players.length} mises posées
-                                    </MiniGameChip>
-                                </div>
-                                {!isSpectator && !selfAbsent && view.self && !view.self.bidSubmitted ? (
-                                    <>
-                                        <p className="da-sk-muted">
-                                            Choisis un nombre exact entre 0 et {view.cardsDealt}. Les
-                                            mises des autres joueurs restent masquées jusqu&apos;à la
-                                            révélation.
-                                        </p>
-                                        <div
-                                            className="da-sk-bid-grid"
-                                            role="group"
-                                            aria-label="Choix de la mise"
-                                        >
-                                            {Array.from({ length: view.cardsDealt + 1 }, (_, value) => (
-                                                <button
-                                                    key={value}
-                                                    type="button"
-                                                    className="da-sk-bid-btn"
-                                                    aria-label={`Mise ${value}`}
-                                                    aria-pressed={bidValue === value}
-                                                    disabled={pending}
-                                                    onClick={() => setBidValue(value)}
-                                                >
-                                                    {value}
-                                                </button>
-                                            ))}
-                                        </div>
-                                        <div className="da-sk-action-row">
-                                            <MiniGameButton
-                                                variant="main"
-                                                disabled={!isBidConfirmEnabled(bidValue, pending)}
-                                                onClick={handleSubmitBid}
-                                            >
-                                                <Loader2
-                                                    size={15}
-                                                    aria-hidden="true"
-                                                    className={pending ? "da-sk-spin" : undefined}
-                                                />
-                                                {bidSubmitLabel(bidValue)}
-                                            </MiniGameButton>
-                                            {view.self.bid !== null ? (
-                                                <span className="da-sk-stat" data-tone="bid">
-                                                    Mise déjà posée : {view.self.bid}
-                                                </span>
-                                            ) : null}
-                                        </div>
-                                    </>
-                                ) : (
-                                    <p className="da-sk-muted">
-                                        {view.self?.bidSubmitted
-                                            ? `Mise enregistrée${view.self.bid !== null ? ` : ${view.self.bid}` : ""}. En attente des autres joueurs...`
-                                            : selfAbsent
-                                              ? "Absence en cours : un bot mise à ta place. Clique sur « Je reviens » pour reprendre."
-                                              : "En attente des mises des joueurs..."}
-                                    </p>
-                                )}
-                            </MiniGamePanel>
+                        {view.phase === "BIDDING" &&
+                        view.self &&
+                        !view.self.bidSubmitted &&
+                        !isSpectator &&
+                        !selfAbsent &&
+                        !bidModalOpen &&
+                        !handOverlayOpen ? (
+                            <div className="da-sk-bid-reopen">
+                                <MiniGameButton
+                                    variant="main"
+                                    size="sm"
+                                    onClick={() => setBidModalDismissed(false)}
+                                >
+                                    Choisir ma mise ({view.cardsDealt + 1} choix)
+                                </MiniGameButton>
+                            </div>
+                        ) : null}
+
+                        {view.phase === "BIDDING" && view.self?.bidSubmitted ? (
+                            <p className="da-sk-bid-wait" role="status">
+                                <span className="da-sk-stat" data-tone="bid">
+                                    Mise enregistrée
+                                    {view.self.bid !== null ? ` : ${view.self.bid}` : ""}
+                                </span>
+                                <span className="da-sk-muted">En attente des autres mises…</span>
+                            </p>
                         ) : null}
 
                         {view.phase === "BID_REVEAL" ? (
@@ -2175,6 +2253,20 @@ export default function SkullKingGame({
                                             </h2>
                                         </div>
                                     </div>
+                                    <div className="da-sk-hand-tools">
+                                        <MiniGameButton
+                                            variant="ghost"
+                                            size="sm"
+                                            className="da-sk-hand-see"
+                                            aria-label="Voir ma main en grand"
+                                            onClick={() =>
+                                                setHandOverlay({ mode: "manual" })
+                                            }
+                                        >
+                                            <Eye size={15} aria-hidden="true" />
+                                            Voir ma main
+                                        </MiniGameButton>
+                                    </div>
                                     <p className="da-sk-muted">
                                         {isMyTurn
                                             ? "Sélectionne une carte jouable puis valide ta pose (déclaration si besoin). Double-clic ou glisser vers le haut pour poser directement."
@@ -2301,7 +2393,7 @@ export default function SkullKingGame({
                                                     onDoubleClick={(event) => event.stopPropagation()}
                                                     onClick={(event) => {
                                                         event.stopPropagation();
-                                                        setZoomCardId(cardId);
+                                                        openZoomCard(cardId);
                                                     }}
                                                 >
                                                     <ZoomIn size={18} aria-hidden="true" />
@@ -2501,12 +2593,58 @@ export default function SkullKingGame({
                 onConfirm={handleLeave}
             />
 
+            {view ? (
+                <>
+                    <SkullKingBiddingModal
+                        open={bidModalOpen}
+                        view={view}
+                        bidValue={bidValue}
+                        pending={pending}
+                        onSelectBid={setBidValue}
+                        onSubmit={handleSubmitBid}
+                        onDismiss={dismissBidModal}
+                        onZoomCard={(cardId) => openZoomCard(cardId)}
+                        timerSlot={
+                            state?.timer ? (
+                                <ActionTimer
+                                    timer={state.timer}
+                                    serverTime={state.serverTime}
+                                    serverOffset={serverOffset}
+                                    view={view}
+                                />
+                            ) : null
+                        }
+                    />
+                    <SkullKingHandOverlay
+                        open={handOverlayOpen && Boolean(view.self)}
+                        hand={view.self?.hand ?? []}
+                        round={view.round}
+                        cardsDealt={view.cardsDealt}
+                        autoDismissMs={
+                            handOverlay?.mode === "auto" ? SKULL_KING_HAND_OVERLAY_MS : 0
+                        }
+                        onClose={closeHandOverlay}
+                        onZoomCard={(cardId) => openZoomCard(cardId)}
+                    />
+                    <SkullKingCardMemo
+                        open={memoOpen}
+                        view={view}
+                        onClose={() => setMemoOpen(false)}
+                        onZoomCard={(cardId) => {
+                            setMemoOpen(false);
+                            openZoomCard(cardId, "Aide-mémoire");
+                        }}
+                    />
+                </>
+            ) : null}
+
             <SkullKingCardZoom
                 open={zoomCardId !== null}
                 cardId={zoomCardId}
                 hand={view?.self?.hand ?? []}
+                contextLabel={zoomContext}
                 onNavigate={setZoomCardId}
-                onClose={() => setZoomCardId(null)}
+                onClose={closeZoomCard}
             />
         </MiniGameShell>
     );

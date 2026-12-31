@@ -316,9 +316,13 @@ describe("Le Roi des Crânes — mise sans valeur par défaut", () => {
         expect(game).toContain("useState<number | null>(null)");
         expect(game).not.toMatch(/\[bidValue,\s*setBidValue\]\s*=\s*useState(?:<number>)?\(0\)/);
         expect(game).toMatch(/setBidValue\(null\)/);
-        expect(game).toMatch(/aria-pressed=\{bidValue === value\}/);
-        expect(game).toContain("bidSubmitLabel(bidValue)");
-        expect(game).toContain("isBidConfirmEnabled(bidValue, pending)");
+        // La grille de mise vit dans la modale dédiée (v4) : mêmes garanties.
+        const bidModal = codeOnly(
+            read("src/components/games/skull-king/SkullKingBiddingModal.tsx"),
+        );
+        expect(bidModal).toMatch(/aria-pressed=\{bidValue === value\}/);
+        expect(bidModal).toContain("bidSubmitLabel(bidValue)");
+        expect(bidModal).toContain("isBidConfirmEnabled(bidValue, pending)");
         expect(game).toMatch(/if \(!view \|\| pending \|\| bidValue === null\) return;/);
     });
 });

@@ -983,6 +983,11 @@ describe("Roi des Crânes — garde-fous de la couche Pixi", () => {
         expect(sceneSource).toContain("ticker.stop()");
         expect(sceneSource).toContain("destroy(");
         expect(sceneSource).not.toMatch(/\bconsole\./);
+        // v4 : plus aucune particule/bulle visible, seule une lueur statique demeure.
+        expect(sceneSource).not.toContain("ambientParticles(");
+        expect(sceneSource).not.toContain("ambientParticlePosition");
+        expect(sceneSource).not.toContain("ambientDots");
+        expect(sceneSource).toContain("drawAmbient");
     });
 
     it("la table ne monte la scène que si sceneEnabled, en surcouche décorative", () => {

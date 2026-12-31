@@ -57,6 +57,36 @@ function bidLabel(
     return "Mise ?";
 }
 
+/** Contrat visible pour la pastille « Plis x / y » : jamais la mise d'un adversaire avant révélation. */
+function contractFor(
+    view: PlayerView,
+    player: PlayerView["players"][number],
+    selfSeat: number | null,
+): number | null {
+    if (view.bidsRevealed) return player.bid;
+    if (selfSeat !== null && player.seat === selfSeat) return view.self?.bid ?? null;
+    return null;
+}
+
+/** Position en arc d'un siège : léger pivot et abaissement vers les extrémités. */
+function seatArcStyle(index: number, count: number, columns: number): React.CSSProperties {
+    if (count <= 1) return {};
+    const cols = Math.max(1, columns);
+    const row = Math.floor(index / cols);
+    const col = index % cols;
+    const firstRowCount = Math.min(count, cols);
+    const rowCount = row === 0 ? firstRowCount : Math.max(1, count - firstRowCount);
+    const spread = Math.max(1, rowCount - 1);
+    const position = (col - (rowCount - 1) / 2) / (spread / 2);
+    const bounded = Math.max(-1, Math.min(1, rowCount <= 1 ? 0 : position));
+    const tilt = Math.round(bounded * 6 * 10) / 10;
+    const lift = Math.round(bounded * bounded * 10);
+    return {
+        "--da-sk-seat-tilt": `${tilt}deg`,
+        "--da-sk-seat-lift": `${lift}px`,
+    } as React.CSSProperties;
+}
+
 function SeatTimerRing({
     timer,
     serverTime,
@@ -125,6 +155,7 @@ function SeatCard({
     timer,
     serverTime,
     serverOffset,
+    arcStyle,
 }: {
     view: PlayerView;
     player: PlayerView["players"][number];
@@ -134,6 +165,7 @@ function SeatCard({
     timer?: SkullKingTimerMessage | null;
     serverTime?: number;
     serverOffset?: number;
+    arcStyle?: React.CSSProperties;
 }) {
     const isSelf = selfSeat !== null && player.seat === selfSeat;
     const isActive = activeSeat !== null && player.seat === activeSeat;
@@ -141,8 +173,18 @@ function SeatCard({
     const hasLeft = !player.isBot && Boolean(lobbyPlayer?.left);
     const isDisconnected = !player.isBot && lobbyPlayer?.connected === false && !isAbsent;
     const avatar = lobbyPlayer?.avatar || classAvatarUrl(player.seat);
-    const tricksLabel = `${player.tricksWon} pli${player.tricksWon > 1 ? "s" : ""}`;
     const cardsLabel = `${player.handCount} carte${player.handCount > 1 ? "s" : ""}`;
+    const contract = contractFor(view, player, selfSeat);
+    const contractLabel = contract === null ? "?" : String(contract);
+    const contractState =
+        contract === null
+            ? undefined
+            : player.tricksWon === contract
+              ? "hit"
+              : player.tricksWon > contract
+                ? "over"
+                : "under";
+    const tricksLabel = `${player.tricksWon} pli${player.tricksWon > 1 ? "s" : ""}`;
     return (
         <div
             className="da-sk-seat"
@@ -152,6 +194,7 @@ function SeatCard({
             data-bot={player.isBot ? "true" : undefined}
             data-connected={lobbyPlayer?.connected === false ? "false" : "true"}
             data-absent={isAbsent ? "true" : undefined}
+            style={arcStyle}
         >
             <div className="da-sk-seat-head">
                 <span className="da-sk-avatar">
@@ -216,8 +259,13 @@ function SeatCard({
                 >
                     {bidLabel(view, player, selfSeat)}
                 </span>
-                <span className="da-sk-stat" data-tone="tricks">
-                    {tricksLabel}
+                <span
+                    className="da-sk-stat da-sk-tricks-pill"
+                    data-tone="contract"
+                    data-tricks-state={contractState}
+                    aria-label={`Plis ${player.tricksWon} / ${contractLabel} — ${tricksLabel} remporté${player.tricksWon > 1 ? "s" : ""} sur ${contractLabel} misé${contract === 1 ? "" : "s"}`}
+                >
+                    Plis {player.tricksWon} / {contractLabel}
                 </span>
                 <span className="da-sk-stat" data-tone="cards">
                     {cardsLabel}
@@ -252,6 +300,7 @@ function TrickCard({
     isRemoved,
     origin,
     collecting,
+    onOpen,
 }: {
     play: TrickPlayView;
     label: string;
@@ -259,6 +308,7 @@ function TrickCard({
     isRemoved: boolean;
     origin: "self" | "seat";
     collecting: boolean;
+    onOpen?: (cardId: string) => void;
 }) {
     const declaration = play.tigress
         ? play.tigress === "pirate"
@@ -270,14 +320,19 @@ function TrickCard({
             ? `Couleur : ${suitNameFr(play.wildSuit)}`
             : null;
     return (
-        <div
+        <button
+            type="button"
             className="da-sk-trick-card"
-            role="group"
+            data-seat={play.seat}
+            data-card-id={play.cardId}
+            data-clickable={onOpen ? "true" : undefined}
             data-winner={isWinner ? "true" : undefined}
             data-removed={isRemoved ? "true" : undefined}
             data-origin={origin}
             data-collecting={collecting ? "true" : undefined}
-            aria-label={`${label} joue ${safeCardName(play.cardId)}${declaration ? ` (${declaration})` : ""}`}
+            aria-label={`${label} joue ${safeCardName(play.cardId)}${declaration ? ` (${declaration})` : ""} — ouvrir la fiche`}
+            title={`${label} · ${safeCardName(play.cardId)}`}
+            onClick={() => onOpen?.(play.cardId)}
         >
             <span className="da-sk-trick-card-img">
                 <SkullKingCardFace cardId={play.cardId} size={420} loading="eager" />
@@ -292,7 +347,7 @@ function TrickCard({
                     {declaration}
                 </span>
             ) : null}
-        </div>
+        </button>
     );
 }
 
@@ -305,6 +360,7 @@ export function SkullKingTable({
     serverTime = 0,
     serverOffset = 0,
     sceneEnabled = false,
+    onCardClick,
 }: {
     view: PlayerView;
     lobbyPlayers: SkullKingLobbyPlayerMessage[];
@@ -316,6 +372,8 @@ export function SkullKingTable({
     serverOffset?: number;
     /** Couche décorative PixiJS (qualité haute, sans reduced-motion, WebGL2). */
     sceneEnabled?: boolean;
+    /** Ouvre la fiche/zoom d'une carte posée sur le pli. */
+    onCardClick?: (cardId: string) => void;
 }) {
     const selfSeat = view.self?.seat ?? null;
     const trick = view.trick;
@@ -347,8 +405,9 @@ export function SkullKingTable({
         (player) => selfPlayer === null || player.seat !== selfPlayer.seat,
     );
     const enemyCount = enemies.length + (view.ghost ? 1 : 0);
+    const seatColumns = seatGridColumns(enemyCount);
     const seatsStyle = {
-        "--da-sk-seat-cols": String(seatGridColumns(enemyCount)),
+        "--da-sk-seat-cols": String(seatColumns),
     } as React.CSSProperties;
 
     const effectKind = resolved
@@ -413,7 +472,12 @@ export function SkullKingTable({
     }
 
     return (
-        <div className="da-sk-stage da-sk-stage-fit" data-round={view.round} data-phase={view.phase}>
+        <div
+            className="da-sk-stage da-sk-stage-fit"
+            data-round={view.round}
+            data-phase={view.phase}
+            data-table-shape="oval"
+        >
             <picture className="da-sk-board-bg">
                 <source media="(max-width: 767px)" srcSet={SKULL_KING_BOARD_MOBILE} />
                 <img
@@ -433,8 +497,10 @@ export function SkullKingTable({
                 role="group"
                 aria-label="Adversaires autour de la table"
                 style={seatsStyle}
+                data-count={enemyCount}
+                data-layout="arc"
             >
-                {enemies.map((player) => (
+                {enemies.map((player, index) => (
                     <SeatCard
                         key={player.id}
                         view={view}
@@ -445,6 +511,7 @@ export function SkullKingTable({
                         timer={timer}
                         serverTime={serverTime}
                         serverOffset={serverOffset}
+                        arcStyle={seatArcStyle(index, enemyCount, seatColumns)}
                     />
                 ))}
                 {view.ghost ? (
@@ -452,6 +519,7 @@ export function SkullKingTable({
                         className="da-sk-seat da-sk-ghost-seat"
                         data-seat={view.ghost.seat}
                         data-bot="true"
+                        style={seatArcStyle(enemies.length, enemyCount, seatColumns)}
                     >
                         <div className="da-sk-seat-head">
                             <span className="da-sk-avatar">
@@ -467,8 +535,12 @@ export function SkullKingTable({
                             </span>
                         </div>
                         <div className="da-sk-seat-stats">
-                            <span className="da-sk-stat" data-tone="tricks">
-                                {view.ghost.tricksWon} pli{view.ghost.tricksWon > 1 ? "s" : ""}
+                            <span
+                                className="da-sk-stat da-sk-tricks-pill"
+                                data-tone="contract"
+                                aria-label={`Plis ${view.ghost.tricksWon} / ? — ${view.ghost.tricksWon} pli${view.ghost.tricksWon > 1 ? "s" : ""} remporté${view.ghost.tricksWon > 1 ? "s" : ""}`}
+                            >
+                                Plis {view.ghost.tricksWon} / ?
                             </span>
                         </div>
                     </div>
@@ -508,6 +580,7 @@ export function SkullKingTable({
                         key={`${view.round}-${trickIndex ?? "none"}-${winnerSeat ?? "cur"}-${lastWinnerTick}`}
                         data-resolved={showingResolution ? "true" : undefined}
                         data-collect-dir={showingResolution ? collectDirection : undefined}
+                        data-count={plays.length}
                     >
                         {plays.map((play, index) => (
                             <TrickCard
@@ -518,6 +591,7 @@ export function SkullKingTable({
                                 isRemoved={Boolean(play.removed)}
                                 origin={play.seat === selfSeat ? "self" : "seat"}
                                 collecting={collected && showingResolution}
+                                onOpen={onCardClick}
                             />
                         ))}
                     </div>

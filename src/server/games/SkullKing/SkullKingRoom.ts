@@ -39,10 +39,16 @@ import {
     type ZeroFourteenValue,
 } from "@/lib/games/skull-king";
 import {
+    SKULL_KING_CHAT_MAX_MESSAGES,
+    SKULL_KING_CHAT_MIN_INTERVAL_MS,
     SKULL_KING_ERROR_MESSAGES,
     SKULL_KING_TEMPO_FACTORS,
+    normalizeSkullKingChatName,
+    normalizeSkullKingChatText,
     type BotLevel,
     type SkullKingActiveRoomMessage,
+    type SkullKingChatMessage,
+    type SkullKingChatMessagePayload,
     type SkullKingLobbyPlayerMessage,
     type SkullKingNoticeMessage,
     type SkullKingPrivatePayload,
@@ -225,6 +231,8 @@ interface AttachedSocket {
     socket: Socket;
     userId: string | null;
     spectator: boolean;
+    /** Pseudonyme résolu à l'attache (repli pour les spectateurs, sans userId). */
+    name: string;
 }
 
 export interface SkullKingActionMeta {
@@ -287,6 +295,9 @@ export class SkullKingRoom {
     private rematchVotes = new Set<string>();
     private abortVotes = new Set<string>();
     private notice: SkullKingNoticeMessage | null = null;
+    private chatHistory: SkullKingChatMessage[] = [];
+    private chatSeq = 0;
+    private readonly chatLastBySocket = new Map<string, number>();
     private readonly graceTimers = new Map<string, NodeJS.Timeout>();
     private botCounter = 0;
     private destroyed = false;
@@ -448,8 +459,15 @@ export class SkullKingRoom {
                 );
             }
             if (previous) this.removeSocketEntry(socket.id, false);
-            this.sockets.set(socket.id, { socket, userId: null, spectator: true });
+            const spectatorEntry: AttachedSocket = {
+                socket,
+                userId: null,
+                spectator: true,
+                name: normalizeSkullKingChatName(identity.userName),
+            };
+            this.sockets.set(socket.id, spectatorEntry);
             this.broadcastState();
+            this.emitChatHistoryTo(spectatorEntry);
             return;
         }
         const previousIsSamePlayer =
@@ -528,9 +546,16 @@ export class SkullKingRoom {
                 }
             }
         }
-        this.sockets.set(socket.id, { socket, userId: identity.userId, spectator: false });
+        const playerEntry: AttachedSocket = {
+            socket,
+            userId: identity.userId,
+            spectator: false,
+            name: normalizeSkullKingChatName(identity.userName),
+        };
+        this.sockets.set(socket.id, playerEntry);
         if (this.game) this.scheduleTimers();
         this.broadcastState();
+        this.emitChatHistoryTo(playerEntry);
     }
 
     /**
@@ -549,6 +574,7 @@ export class SkullKingRoom {
         const entry = this.sockets.get(socketId);
         if (!entry) return;
         this.sockets.delete(socketId);
+        this.chatLastBySocket.delete(socketId);
         if (entry.spectator || !entry.userId) {
             if (broadcast) this.broadcastState();
             return;
@@ -569,6 +595,7 @@ export class SkullKingRoom {
                         message: "Vous avez quitté cette partie : le siège est tenu par un bot jusqu'à la fin.",
                     });
                     this.sockets.delete(otherId);
+                    this.chatLastBySocket.delete(otherId);
                 }
             }
             player.connected = false;
@@ -616,7 +643,75 @@ export class SkullKingRoom {
 
     public emitSyncTo(socketId: string): void {
         const entry = this.sockets.get(socketId);
-        if (entry) this.emitStateTo(entry);
+        if (!entry) return;
+        this.emitStateTo(entry);
+        this.emitChatHistoryTo(entry);
+    }
+
+    /** Historique du chat de salon (lecture défensive, copie). */
+    public getChatHistory(): SkullKingChatMessage[] {
+        return this.chatHistory.map((message) => ({ ...message }));
+    }
+
+    /**
+     * Message de chat libre d'un socket attaché (joueur ou spectateur).
+     * Borné, débit limité par socket (800 ms) et diffusé aux seuls sockets du salon.
+     */
+    public postChat(socketId: string, rawText: unknown): SkullKingChatMessage {
+        if (this.destroyed) {
+            throw new SkullKingRoomError("ROOM_NOT_FOUND", SKULL_KING_ERROR_MESSAGES.ROOM_NOT_FOUND);
+        }
+        const entry = this.sockets.get(socketId);
+        if (!entry) {
+            throw new SkullKingRoomError(
+                "NOT_IN_ROOM",
+                "Vous n'êtes pas dans ce salon.",
+            );
+        }
+        const text = normalizeSkullKingChatText(rawText);
+        if (!text) {
+            throw new SkullKingRoomError("INVALID_MESSAGE", "Message invalide.");
+        }
+        const now = this.now();
+        const last = this.chatLastBySocket.get(socketId);
+        if (last !== undefined && now - last < SKULL_KING_CHAT_MIN_INTERVAL_MS) {
+            throw new SkullKingRoomError(
+                "RATE_LIMITED",
+                SKULL_KING_ERROR_MESSAGES.RATE_LIMITED,
+            );
+        }
+        this.chatLastBySocket.set(socketId, now);
+        const player = entry.spectator
+            ? null
+            : (this.players.find(
+                  (candidate) => !candidate.isBot && candidate.id === entry.userId,
+              ) ?? null);
+        const name = normalizeSkullKingChatName(player?.name ?? entry.name);
+        this.chatSeq += 1;
+        const message: SkullKingChatMessage = {
+            id: `chat-${this.chatSeq}`,
+            senderId: entry.spectator || !entry.userId ? null : entry.userId,
+            name,
+            text,
+            at: now,
+        };
+        this.chatHistory.push(message);
+        if (this.chatHistory.length > SKULL_KING_CHAT_MAX_MESSAGES) {
+            this.chatHistory.splice(
+                0,
+                this.chatHistory.length - SKULL_KING_CHAT_MAX_MESSAGES,
+            );
+        }
+        const payload: SkullKingChatMessagePayload = { message: { ...message } };
+        for (const target of this.sockets.values()) {
+            target.socket.emit("skullking:chat-message", payload);
+        }
+        // Jamais de journalisation du contenu (PII) : seul le compteur de salon reste interne.
+        return message;
+    }
+
+    private emitChatHistoryTo(entry: AttachedSocket): void {
+        entry.socket.emit("skullking:chat-history", { messages: this.getChatHistory() });
     }
 
     public setReady(userId: string, ready: boolean): void {
@@ -737,6 +832,7 @@ export class SkullKingRoom {
                     message: "Vous avez été exclu du salon par l'hôte.",
                 });
                 this.sockets.delete(socketId);
+                this.chatLastBySocket.delete(socketId);
                 detached.push(socketId);
             }
         }
@@ -1070,6 +1166,9 @@ export class SkullKingRoom {
         this.game = null;
         this.sockets.clear();
         this.players = [];
+        this.chatHistory = [];
+        this.chatSeq = 0;
+        this.chatLastBySocket.clear();
     }
 
     // ------------------------------------------------------------------
@@ -1138,6 +1237,12 @@ export class SkullKingRoom {
         this.resetGameTracking();
         this.notice = null;
         this.game = null;
+        this.chatHistory = [];
+        this.chatSeq = 0;
+        this.chatLastBySocket.clear();
+        for (const entry of this.sockets.values()) {
+            entry.socket.emit("skullking:chat-history", { messages: [] });
+        }
         this.players = this.players.filter(
             (player) => player.isBot || (player.connected && !player.left),
         );

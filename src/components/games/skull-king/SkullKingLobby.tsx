@@ -3,6 +3,7 @@
 import React, { useId, useState } from "react";
 import Link from "next/link";
 import {
+    BookOpen,
     Bot,
     Check,
     Copy,
@@ -43,6 +44,11 @@ import {
     MiniGameChip,
     MiniGamePanel,
 } from "@/components/games/shell/MiniGamePrimitives";
+import {
+    SkullKingAdvancedReminder,
+    SkullKingOnboardingDialog,
+    useSkullKingOnboarding,
+} from "./SkullKingOnboarding";
 
 function sameConfig(a: SkullKingConfig, b: SkullKingConfig): boolean {
     return (
@@ -237,6 +243,7 @@ export function SkullKingRoomBrowser({
     onCreate,
     onJoin,
     onList,
+    viewerId = null,
 }: {
     roomList: SkullKingRoomSummary[];
     activeRoom: SkullKingActiveRoomMessage | null;
@@ -249,9 +256,12 @@ export function SkullKingRoomBrowser({
     onCreate: () => void;
     onJoin: (roomId: string, spectate?: boolean) => void;
     onList: () => void;
+    /** Identifiant du joueur pour mémoriser la découverte par joueur. */
+    viewerId?: string | null;
 }) {
     const [joinCode, setJoinCode] = useState("");
     const [joinError, setJoinError] = useState<string | null>(null);
+    const onboarding = useSkullKingOnboarding(viewerId);
 
     const submitJoin = (event: React.FormEvent) => {
         event.preventDefault();
@@ -314,10 +324,23 @@ export function SkullKingRoomBrowser({
                         onChange={onDraftConfigChange}
                         disabled={busy}
                     />
+                    <SkullKingAdvancedReminder
+                        config={draftConfig}
+                        seen={onboarding.seen}
+                        onOpen={onboarding.openOnboarding}
+                        onAcknowledge={onboarding.markSeen}
+                    />
                     <div className="da-sk-config-actions">
                         <p className="da-sk-config-help" aria-live="polite">
                             {`Ta partie : ${configSummary(draftConfig)}`}
                         </p>
+                        <MiniGameButton
+                            variant="ghost"
+                            onClick={onboarding.openOnboarding}
+                        >
+                            <BookOpen size={15} aria-hidden="true" />
+                            Découvrir les bases
+                        </MiniGameButton>
                         <MiniGameButton
                             variant="main"
                             disabled={busy || !connected}
@@ -415,6 +438,11 @@ export function SkullKingRoomBrowser({
                     </div>
                 </MiniGamePanel>
             </div>
+            <SkullKingOnboardingDialog
+                open={onboarding.open}
+                onClose={onboarding.closeOnboarding}
+                onComplete={onboarding.markSeen}
+            />
         </div>
     );
 }
@@ -463,6 +491,7 @@ export function SkullKingLobbyRoom({
     const editPanelId = useId();
     const configRows = describeSkullKingConfig(lobby.config);
     const tempoDescription = describeSkullKingTempo(lobby.tempo);
+    const onboarding = useSkullKingOnboarding(you?.userId ?? null);
 
     return (
         <div className="da-sk-lobby">
@@ -685,6 +714,24 @@ export function SkullKingLobbyRoom({
                             </dd>
                         </div>
                     </dl>
+                    {isHost ? (
+                        <SkullKingAdvancedReminder
+                            config={lobby.config}
+                            seen={onboarding.seen}
+                            onOpen={onboarding.openOnboarding}
+                            onAcknowledge={onboarding.markSeen}
+                        />
+                    ) : null}
+                    <div className="da-sk-config-actions">
+                        <MiniGameButton
+                            variant="ghost"
+                            size="sm"
+                            onClick={onboarding.openOnboarding}
+                        >
+                            <BookOpen size={14} aria-hidden="true" />
+                            Découvrir les bases
+                        </MiniGameButton>
+                    </div>
                     {!isHost || !editing ? (
                         <p className="da-sk-note">{SKULL_KING_TEMPO_HINT}</p>
                     ) : null}
@@ -752,6 +799,11 @@ export function SkullKingLobbyRoom({
                     )}
                 </MiniGamePanel>
             </div>
+            <SkullKingOnboardingDialog
+                open={onboarding.open}
+                onClose={onboarding.closeOnboarding}
+                onComplete={onboarding.markSeen}
+            />
         </div>
     );
 }

@@ -22667,6 +22667,1416 @@ body:has([data-pwa-install]) .support-orb {
 
 
 /* ==========================================================================
+   LE ROI DES CRÂNES — Refonte hybride « Gouache Wakfu × pirate / Île de Moon »
+   Plaques de pont en bois patiné, voile, cordages, parchemin, or terni, encre,
+   lune et vagues. Tokens --da-* et color-mix() seulement, aucun hex ni flou.
+   ========================================================================== */
+
+/* ── En-tête : plaque de capitaine ───────────────────────────────────────── */
+[data-da="wakfu"] .da-sk-root > .da-mg-header {
+  position: relative;
+  padding: .45rem .7rem;
+  border: 1.8px solid color-mix(in srgb, var(--da-amber) 30%, var(--da-outline));
+  border-radius: 12px 5px 12px 5px;
+  background-color: color-mix(in srgb, var(--da-field) 60%, var(--da-card));
+  background-image: url("/assets/games/skull-king/ui/texture-wood.svg");
+  background-size: 256px 128px;
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--da-outline) 55%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, var(--da-amber) 9%, transparent);
+}
+
+[data-da="wakfu"] .da-sk-root .da-mg-header-icon {
+  border: 2px solid color-mix(in srgb, var(--da-amber) 62%, var(--da-outline));
+  border-radius: 50%;
+  background-color: var(--da-field);
+  background-image: url("/assets/games/skull-king/ui/compass-rose.svg");
+  background-position: center;
+  background-size: 118%;
+  color: var(--da-amber-ink);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--da-outline) 55%, transparent),
+    0 2px 0 color-mix(in srgb, var(--da-outline) 50%, transparent);
+}
+
+[data-da="wakfu"] .da-sk-root .da-mg-header-kicker {
+  color: var(--da-amber-ink);
+  letter-spacing: .14em;
+}
+
+[data-da="wakfu"] .da-sk-root .da-mg-header-title {
+  letter-spacing: .05em;
+}
+
+[data-da="wakfu"] .da-sk-root:not([data-mode="game"]) .da-mg-header-title {
+  font-size: clamp(1.55rem, 3.4vw, 2.15rem);
+}
+
+[data-da="wakfu"] .da-sk-root .da-mg-header-sub {
+  font: 500 12.5px/1.45 var(--da-font-text);
+}
+
+[data-da="wakfu"] .da-sk-root .da-mg-header-actions {
+  gap: .4rem;
+}
+
+/* ── Boutons : planches de pont cloutées, variantes sémantiques conservées ── */
+[data-da="wakfu"] .da-sk-root .da-minijeux-btn {
+  border: 1.6px solid color-mix(in srgb, var(--da-outline) 78%, var(--da-amber));
+  border-radius: 9px 3px 9px 3px;
+  background-color: color-mix(in srgb, var(--da-card) 58%, var(--da-field));
+  background-image: url("/assets/games/skull-king/ui/texture-sail.svg");
+  background-size: 120px 120px;
+  color: var(--da-ink);
+  font: 700 11.5px/1.15 var(--da-font-text);
+  letter-spacing: .05em;
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--da-outline) 52%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, var(--da-ink) 5%, transparent);
+  transition: border-color .14s ease, background-color .14s ease, color .14s ease,
+    transform .12s ease;
+}
+
+[data-da="wakfu"] .da-sk-root .da-minijeux-btn[data-variant="ghost"] {
+  background-color: color-mix(in srgb, var(--da-card) 58%, var(--da-field));
+  color: var(--da-ink);
+}
+
+[data-da="wakfu"] .da-sk-root .da-minijeux-btn[data-variant="main"] {
+  border-color: var(--da-outline);
+  background-color: var(--da-acc);
+  background-image: url("/assets/games/skull-king/ui/texture-sail.svg");
+  color: var(--da-on);
+}
+
+[data-da="wakfu"] .da-sk-root .da-minijeux-btn[data-variant="ok"] {
+  border-color: var(--da-outline);
+  background-color: var(--da-ok);
+  background-image: url("/assets/games/skull-king/ui/texture-sail.svg");
+  color: var(--da-on);
+}
+
+[data-da="wakfu"] .da-sk-root .da-minijeux-btn[data-variant="danger"] {
+  border-color: var(--da-outline);
+  background-color: var(--da-warn);
+  background-image: url("/assets/games/skull-king/ui/texture-sail.svg");
+  color: var(--da-on);
+}
+
+[data-da="wakfu"] .da-sk-root .da-minijeux-btn:hover:not(:disabled) {
+  border-color: var(--da-amber);
+  transform: translateY(-1px);
+}
+
+[data-da="wakfu"] .da-sk-root .da-minijeux-btn[data-variant="ghost"]:hover:not(:disabled) {
+  background-color: color-mix(in srgb, var(--da-amber) 12%, var(--da-card));
+  color: var(--da-ink);
+}
+
+[data-da="wakfu"] .da-sk-root .da-minijeux-btn[data-variant="main"]:hover:not(:disabled) {
+  background-color: color-mix(in srgb, var(--da-acc) 88%, var(--da-plank));
+  color: var(--da-on);
+}
+
+[data-da="wakfu"] .da-sk-root .da-minijeux-btn[data-variant="ok"]:hover:not(:disabled) {
+  background-color: color-mix(in srgb, var(--da-ok) 88%, var(--da-plank));
+  color: var(--da-on);
+}
+
+[data-da="wakfu"] .da-sk-root .da-minijeux-btn[data-variant="danger"]:hover:not(:disabled) {
+  background-color: color-mix(in srgb, var(--da-warn) 88%, var(--da-plank));
+  color: var(--da-on);
+}
+
+[data-da="wakfu"] .da-sk-root .da-minijeux-btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+[data-da="wakfu"] .da-sk-root .da-minijeux-btn:disabled {
+  transform: none;
+}
+
+/* ── HUD : bandeau de bord, badges de quête et cadran de chrono ──────────── */
+[data-da="wakfu"] .da-sk-hud {
+  border: 1.5px solid color-mix(in srgb, var(--da-amber) 22%, var(--da-line));
+  border-left: 4px solid var(--da-amber);
+  border-radius: 8px 4px 10px 4px;
+  background-color: color-mix(in srgb, var(--da-card) 78%, var(--da-field));
+  background-image: url("/assets/games/skull-king/ui/texture-wood.svg");
+  background-size: 256px 128px;
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--da-outline) 42%, transparent);
+}
+
+[data-da="wakfu"] .da-sk-hud-meta .da-minijeux-chip {
+  padding: .16rem .5rem;
+  border: 1.5px solid color-mix(in srgb, var(--da-amber) 30%, var(--da-line));
+  border-radius: 7px 2px 7px 2px;
+  background-color: color-mix(in srgb, var(--da-card) 68%, var(--da-field));
+  background-image: url("/assets/games/skull-king/ui/texture-parchment.svg");
+  background-size: 160px 160px;
+  color: var(--da-ink);
+  font: 700 10.5px/1.3 var(--da-font-title);
+  letter-spacing: .06em;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--da-ink) 4%, transparent);
+}
+
+[data-da="wakfu"] .da-sk-hud-meta .da-minijeux-chip[data-tone="acc"] {
+  border-color: var(--da-acc2);
+  background-color: color-mix(in srgb, var(--da-acc) 14%, var(--da-card));
+  color: var(--da-acc-ink);
+}
+
+[data-da="wakfu"] .da-sk-hud-meta .da-minijeux-chip[data-tone="ok"] {
+  border-color: var(--da-ok);
+  background-color: var(--da-ok-soft);
+  color: var(--da-ok);
+}
+
+[data-da="wakfu"] .da-sk-hud-meta .da-minijeux-chip[data-tone="amber"] {
+  border-color: var(--da-amber);
+  background-color: var(--da-amber-soft);
+  color: var(--da-amber-ink);
+}
+
+[data-da="wakfu"] .da-sk-hud-meta .da-minijeux-chip[data-tone="warn"] {
+  border-color: var(--da-warn);
+  background-color: color-mix(in srgb, var(--da-warn) 12%, var(--da-card));
+  color: var(--da-warn);
+}
+
+[data-da="wakfu"] .da-sk-hud-actions .da-sk-hud-config {
+  color: var(--da-muted);
+  font: italic 600 11.5px/1.3 var(--da-font-serif);
+  letter-spacing: .01em;
+}
+
+[data-da="wakfu"] .da-sk-hud-scores {
+  gap: .35rem;
+  border-color: color-mix(in srgb, var(--da-amber) 42%, var(--da-outline));
+  background-color: color-mix(in srgb, var(--da-field) 58%, var(--da-card));
+}
+
+[data-da="wakfu"] .da-sk-hud-scores[data-variant="main"] {
+  border-color: var(--da-outline);
+  background-color: var(--da-acc);
+  color: var(--da-on);
+}
+
+[data-da="wakfu"] .da-sk-hud-scores-total {
+  padding: .06rem .4rem;
+  border: 1px solid color-mix(in srgb, var(--da-amber) 55%, var(--da-line));
+  border-radius: 6px 2px 6px 2px;
+  background-color: color-mix(in srgb, var(--da-amber) 14%, var(--da-field));
+  color: var(--da-amber-ink);
+  font: 700 11px/1.2 var(--da-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+[data-da="wakfu"] .da-sk-hud-code {
+  border: 1.5px dashed color-mix(in srgb, var(--da-amber) 58%, var(--da-line));
+  border-radius: 6px 3px 6px 3px;
+  background-color: color-mix(in srgb, var(--da-field) 70%, var(--da-card));
+  background-image: url("/assets/games/skull-king/ui/texture-parchment.svg");
+  background-size: 160px 160px;
+  color: var(--da-amber-ink);
+  font: 700 11.5px/1.2 var(--da-font-mono);
+  letter-spacing: .06em;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--da-amber) 10%, transparent);
+}
+
+[data-da="wakfu"] .da-sk-hud-room-label {
+  color: var(--da-amber-ink);
+}
+
+/* Chrono : cadran de bord lisible, jauge et texte conservés */
+[data-da="wakfu"] .da-sk-timer {
+  border: 1.6px solid color-mix(in srgb, var(--da-amber) 45%, var(--da-outline));
+  border-radius: 10px 4px 10px 4px;
+  background-color: color-mix(in srgb, var(--da-field) 78%, var(--da-card));
+  background-image: url("/assets/games/skull-king/ui/texture-parchment.svg");
+  background-size: 160px 160px;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--da-amber) 12%, transparent);
+}
+
+[data-da="wakfu"] .da-sk-timer-kind {
+  color: var(--da-amber-ink);
+  font: 700 12.5px/1.25 var(--da-font-title);
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+
+[data-da="wakfu"] .da-sk-timer-clock {
+  padding: .05rem .4rem;
+  border: 1px solid color-mix(in srgb, var(--da-line) 80%, var(--da-amber));
+  border-radius: 7px 2px 7px 2px;
+  background-color: color-mix(in srgb, var(--da-card) 60%, var(--da-field));
+}
+
+[data-da="wakfu"] .da-sk-timer-gauge {
+  border: 1px solid color-mix(in srgb, var(--da-outline) 65%, var(--da-line));
+  background-color: var(--da-field);
+}
+
+[data-da="wakfu"] .da-sk-timer[data-urgent="true"] {
+  border-color: var(--da-warn);
+  background-color: color-mix(in srgb, var(--da-warn) 12%, var(--da-card));
+  color: var(--da-warn);
+}
+
+[data-da="wakfu"] .da-sk-timer[data-urgent="true"] .da-sk-timer-kind {
+  color: var(--da-warn);
+}
+
+[data-da="wakfu"] .da-sk-timer[data-urgent="true"] .da-sk-timer-clock {
+  border-color: color-mix(in srgb, var(--da-warn) 55%, var(--da-line));
+  background-color: color-mix(in srgb, var(--da-warn) 10%, var(--da-field));
+}
+
+[data-da="wakfu"] .da-sk-timer-value {
+  font: 700 19px/1.1 var(--da-font-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .02em;
+}
+
+[data-da="wakfu"] .da-sk-status {
+  padding-left: .45rem;
+  border-left: 3px solid var(--da-acc);
+  color: var(--da-ink);
+  font: 600 12.5px/1.45 var(--da-font-text);
+}
+
+[data-da="wakfu"] .da-sk-note {
+  border: 1.5px solid color-mix(in srgb, var(--da-amber) 38%, var(--da-line));
+  border-left: 4px solid var(--da-amber);
+  border-radius: 8px 3px 8px 3px;
+  background-color: color-mix(in srgb, var(--da-amber) 8%, var(--da-card));
+  background-image: url("/assets/games/skull-king/ui/texture-parchment.svg");
+  background-size: 180px 180px;
+  color: var(--da-ink);
+}
+
+[data-da="wakfu"] .da-sk-absent-banner,
+[data-da="wakfu"] .da-sk-resume-banner {
+  border: 1.5px solid var(--da-amber);
+  border-left: 4px solid var(--da-amber);
+  border-radius: 10px 4px 10px 4px;
+  background-color: color-mix(in srgb, var(--da-amber) 11%, var(--da-card));
+  background-image: url("/assets/games/skull-king/ui/texture-parchment.svg");
+  background-size: 200px 200px;
+  color: var(--da-ink);
+}
+
+/* ── Plateau : pont du navire, sièges d'équipage, tapis du pli ──────────── */
+[data-da="wakfu"] .da-sk-stage {
+  border: 2px solid color-mix(in srgb, var(--da-amber) 36%, var(--da-outline));
+  border-radius: 12px 5px 12px 5px;
+  background-color: var(--da-field);
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--da-outline) 55%, transparent),
+    inset 0 0 0 2px color-mix(in srgb, var(--da-outline) 45%, transparent);
+}
+
+[data-da="wakfu"] .da-sk-stage::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  z-index: 4;
+  border: 1.5px solid color-mix(in srgb, var(--da-amber) 28%, transparent);
+  border-radius: 9px 3px 9px 3px;
+  pointer-events: none;
+}
+
+[data-da="wakfu"] .da-sk-board-veil {
+  background-color: color-mix(in srgb, var(--da-outline) 52%, transparent);
+}
+
+[data-da="wakfu"] .da-sk-seat {
+  border: 1.5px solid color-mix(in srgb, var(--da-amber) 22%, var(--da-line));
+  border-left: 4px solid var(--da-line);
+  border-radius: 10px 4px 10px 4px;
+  background-color: color-mix(in srgb, var(--da-card) 90%, var(--da-field));
+  background-image: url("/assets/games/skull-king/ui/texture-parchment.svg");
+  background-size: 180px 180px;
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--da-outline) 42%, transparent);
+  transition: border-color .15s ease, background-color .15s ease, box-shadow .15s ease;
+}
+
+[data-da="wakfu"] .da-sk-seat[data-bot="true"] {
+  border-left-color: var(--da-acc2);
+  background-image: url("/assets/games/skull-king/ui/texture-sail.svg"),
+    url("/assets/games/skull-king/ui/texture-parchment.svg");
+  background-size: 120px 120px, 180px 180px;
+}
+
+[data-da="wakfu"] .da-sk-seat[data-self="true"] {
+  border-color: color-mix(in srgb, var(--da-amber) 62%, var(--da-line));
+  border-left-color: var(--da-amber);
+  background-color: color-mix(in srgb, var(--da-amber) 8%, var(--da-card));
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--da-outline) 42%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, var(--da-amber) 18%, transparent);
+}
+
+[data-da="wakfu"] .da-sk-seat[data-connected="false"] {
+  border-style: dashed;
+  border-left-style: solid;
+  opacity: .72;
+}
+
+[data-da="wakfu"] .da-sk-seat[data-absent="true"] {
+  border-color: var(--da-warn);
+  border-left-color: var(--da-warn);
+  border-style: dashed;
+  border-left-style: solid;
+  opacity: .82;
+}
+
+[data-da="wakfu"] .da-sk-seat[data-active="true"] {
+  border-color: var(--da-acc);
+  border-left-color: var(--da-acc);
+  border-style: solid;
+  border-left-style: solid;
+  background-color: color-mix(in srgb, var(--da-acc) 13%, var(--da-card));
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--da-outline) 42%, transparent),
+    0 0 0 2px color-mix(in srgb, var(--da-acc) 38%, transparent);
+}
+
+[data-da="wakfu"] .da-sk-seat[data-active="true"] .da-sk-turn-tag {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--da-amber) 35%, transparent);
+}
+
+[data-da="wakfu"] .da-sk-avatar {
+  border: 2px solid color-mix(in srgb, var(--da-amber) 45%, var(--da-outline));
+  border-radius: 50%;
+  background-color: var(--da-field);
+  background-image: url("/assets/games/skull-king/ui/compass-rose.svg");
+  background-position: center;
+  background-size: 118%;
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--da-outline) 45%, transparent),
+    0 1px 0 color-mix(in srgb, var(--da-outline) 50%, transparent);
+}
+
+[data-da="wakfu"] .da-sk-seat-name {
+  font: 700 12.5px/1.15 var(--da-font-title);
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+
+[data-da="wakfu"] .da-sk-seat-meta {
+  font: 600 11px/1.35 var(--da-font-text);
+}
+
+[data-da="wakfu"] .da-sk-mini-tag {
+  padding: .1rem .38rem;
+  border: 1px solid color-mix(in srgb, var(--da-amber) 32%, var(--da-line));
+  border-radius: 6px 2px 6px 2px;
+  background-color: var(--da-field);
+  background-image: url("/assets/games/skull-king/ui/texture-parchment.svg");
+  background-size: 120px 120px;
+  color: var(--da-muted);
+  font: 700 9.5px/1.3 var(--da-font-title);
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+
+[data-da="wakfu"] .da-sk-mini-tag[data-tone="host"] {
+  border-color: var(--da-amber);
+  color: var(--da-amber-ink);
+}
+
+[data-da="wakfu"] .da-sk-mini-tag[data-tone="bot"] {
+  border-color: var(--da-acc2);
+  color: var(--da-acc-ink);
+}
+
+[data-da="wakfu"] .da-sk-mini-tag[data-tone="ok"] {
+  border-color: var(--da-ok);
+  color: var(--da-ok);
+}
+
+[data-da="wakfu"] .da-sk-mini-tag[data-tone="warn"] {
+  border-color: var(--da-warn);
+  color: var(--da-warn);
+}
+
+[data-da="wakfu"] .da-sk-stat {
+  padding: .13rem .4rem;
+  border: 1px solid color-mix(in srgb, var(--da-line) 85%, var(--da-amber));
+  border-radius: 7px 2px 7px 2px;
+  background-color: color-mix(in srgb, var(--da-field) 68%, var(--da-card));
+  color: var(--da-muted);
+  font: 700 10.5px/1.3 var(--da-font-text);
+  letter-spacing: .02em;
+}
+
+[data-da="wakfu"] .da-sk-stat[data-tone="score"] {
+  border-color: color-mix(in srgb, var(--da-ok) 48%, var(--da-line));
+  background-color: color-mix(in srgb, var(--da-ok) 10%, var(--da-card));
+  color: var(--da-ok);
+  font-family: var(--da-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+[data-da="wakfu"] .da-sk-stat[data-tone="bid"] {
+  border-color: var(--da-amber);
+  background-color: var(--da-amber-soft);
+  color: var(--da-amber-ink);
+}
+
+[data-da="wakfu"] .da-sk-stat[data-tone="tricks"] {
+  border-color: color-mix(in srgb, var(--da-acc2) 50%, var(--da-line));
+  color: var(--da-acc-ink);
+}
+
+[data-da="wakfu"] .da-sk-stat[data-tone="pile"] {
+  border-color: color-mix(in srgb, var(--da-amber) 45%, var(--da-line));
+  background-color: color-mix(in srgb, var(--da-field) 70%, var(--da-card));
+  color: var(--da-amber-ink);
+  font-family: var(--da-font-title);
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+
+[data-da="wakfu"] .da-sk-turn-tag {
+  border: 1px solid var(--da-outline);
+  border-radius: 6px 2px 6px 2px;
+  background-color: var(--da-amber);
+  color: var(--da-on);
+  font: 700 10px/1.35 var(--da-font-title);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--da-outline) 55%, transparent);
+}
+
+[data-da="wakfu"] .da-sk-center {
+  isolation: isolate;
+  border: 1.5px solid color-mix(in srgb, var(--da-amber) 38%, var(--da-outline));
+  border-radius: 10px 4px 10px 4px;
+  background-color: color-mix(in srgb, var(--da-card) 88%, var(--da-field));
+  background-image: url("/assets/games/skull-king/ui/texture-parchment.svg");
+  background-size: 220px 220px;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--da-outline) 35%, transparent),
+    0 2px 0 color-mix(in srgb, var(--da-outline) 42%, transparent);
+}
+
+[data-da="wakfu"] .da-sk-center::before {
+  content: "";
+  position: absolute;
+  inset: .4rem;
+  z-index: -1;
+  background: url("/assets/games/skull-king/ui/compass-rose.svg") center / contain no-repeat;
+  opacity: .16;
+  pointer-events: none;
+}
+
+[data-da="wakfu"] .da-sk-center::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: -1;
+  height: 2.3rem;
+  background: url("/assets/games/skull-king/ui/moon-waves.svg") right bottom / auto 100%
+    no-repeat;
+  border-radius: 0 0 10px 4px;
+  opacity: .26;
+  pointer-events: none;
+}
+
+[data-da="wakfu"] .da-sk-center-title {
+  font: 700 clamp(1.02rem, 2.3vw, 1.3rem)/1.05 var(--da-font-title);
+  letter-spacing: .05em;
+  text-transform: uppercase;
+}
+
+[data-da="wakfu"] .da-sk-center .da-sk-stat[data-tone="phase"] {
+  border-color: var(--da-amber);
+  background-color: color-mix(in srgb, var(--da-amber) 12%, var(--da-field));
+  color: var(--da-amber-ink);
+  font-family: var(--da-font-title);
+  letter-spacing: .05em;
+  text-transform: uppercase;
+}
+
+[data-da="wakfu"] .da-sk-card-img {
+  border: 1.8px solid color-mix(in srgb, var(--da-outline) 80%, var(--da-amber) 14%);
+  border-radius: 8px 4px 8px 4px;
+  background-color: var(--da-field);
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--da-outline) 50%, transparent);
+}
+
+[data-da="wakfu"] .da-sk-trick-card-owner {
+  font: 700 9.5px/1.25 var(--da-font-title);
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+
+[data-da="wakfu"] .da-sk-trick-card-decl {
+  padding: 0 .28rem;
+  border: 1px solid color-mix(in srgb, var(--da-amber) 38%, var(--da-line));
+  border-radius: 5px 2px 5px 2px;
+  background-color: color-mix(in srgb, var(--da-amber) 12%, var(--da-field));
+  color: var(--da-amber-ink);
+}
+
+[data-da="wakfu"] .da-sk-trick-card[data-winner="true"] .da-sk-card-img {
+  border-color: var(--da-amber);
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--da-outline) 50%, transparent),
+    0 0 0 2px color-mix(in srgb, var(--da-amber) 55%, transparent);
+}
+
+[data-da="wakfu"] .da-sk-trick-card[data-removed="true"] .da-sk-card-img {
+  border-style: dashed;
+}
+
+[data-da="wakfu"] .da-sk-trick-outcome {
+  max-width: 100%;
+  padding: .1rem .45rem;
+  border: 1px solid color-mix(in srgb, var(--da-amber) 32%, var(--da-line));
+  border-radius: 6px 2px 6px 2px;
+  background-color: color-mix(in srgb, var(--da-amber) 8%, var(--da-card));
+  color: var(--da-ink);
+  font: 700 11.5px/1.3 var(--da-font-title);
+  letter-spacing: .04em;
+  text-align: center;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+
+[data-da="wakfu"] .da-sk-trick-outcome[data-winner="true"] {
+  border-color: color-mix(in srgb, var(--da-ok) 55%, var(--da-line));
+  background-color: color-mix(in srgb, var(--da-ok) 10%, var(--da-card));
+  color: var(--da-ok);
+}
+
+[data-da="wakfu"] .da-sk-effect {
+  border: 2px solid var(--da-amber);
+  border-radius: 10px 4px 10px 4px;
+  background-color: color-mix(in srgb, var(--da-card) 94%, var(--da-field));
+  background-image: url("/assets/games/skull-king/ui/crest-corsair.svg"),
+    url("/assets/games/skull-king/ui/texture-parchment.svg");
+  background-position: center, left top;
+  background-repeat: no-repeat, repeat;
+  background-size: 60% auto, 220px 220px;
+}
+
+[data-da="wakfu"] .da-sk-effect[data-kind="kraken"] {
+  border-color: var(--da-warn);
+}
+
+[data-da="wakfu"] .da-sk-effect[data-kind="whale"] {
+  border-color: var(--da-acc2);
+}
+
+[data-da="wakfu"] .da-sk-effect[data-kind="skull"] {
+  border-color: var(--da-amber);
+}
+
+[data-da="wakfu"] .da-sk-suit-row .da-sk-stat[data-tone="suit"] {
+  border: 1.5px solid color-mix(in srgb, var(--da-amber) 55%, var(--da-line));
+  background-color: color-mix(in srgb, var(--da-amber) 9%, var(--da-card));
+  color: var(--da-ink);
+  font: 700 10.5px/1.35 var(--da-font-title);
+  letter-spacing: .05em;
+  text-transform: uppercase;
+}
+
+[data-da="wakfu"] .da-sk-suit-row .da-sk-stat[data-suit="G"] {
+  border-color: var(--da-ok);
+}
+
+[data-da="wakfu"] .da-sk-suit-row .da-sk-stat[data-suit="Y"] {
+  border-color: var(--da-amber);
+}
+
+[data-da="wakfu"] .da-sk-suit-row .da-sk-stat[data-suit="B"] {
+  border-color: var(--da-acc2);
+}
+
+[data-da="wakfu"] .da-sk-suit-row .da-sk-stat[data-suit="K"] {
+  border-color: var(--da-ink);
+}
+
+[data-da="wakfu"] .da-sk-trick-empty {
+  font: italic 600 11.5px/1.4 var(--da-font-serif);
+}
+
+/* ── Panneaux, feuilles et tiroirs : parchemin de bord sur planche ────────── */
+[data-da="wakfu"] .da-sk-action-panel,
+[data-da="wakfu"] .da-sk-score-panel,
+[data-da="wakfu"] .da-sk-end-panel,
+[data-da="wakfu"] .da-sk-ability,
+[data-da="wakfu"] .da-sk-scoreboard-panel,
+[data-da="wakfu"] .da-sk-panel-pad,
+[data-da="wakfu"] .da-sk-feed-side,
+[data-da="wakfu"] .da-sk-feed-sheet {
+  border: 1.5px solid color-mix(in srgb, var(--da-amber) 26%, var(--da-line));
+  border-radius: 11px 4px 11px 4px;
+  background-color: color-mix(in srgb, var(--da-card) 88%, var(--da-field));
+  background-image: url("/assets/games/skull-king/ui/texture-parchment.svg");
+  background-size: 220px 220px;
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--da-outline) 45%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, var(--da-ink) 4%, transparent);
+}
+
+[data-da="wakfu"] .da-sk-sheet[data-sheet="score"] {
+  border-top: 3px solid var(--da-acc);
+}
+
+[data-da="wakfu"] .da-sk-sheet[data-sheet="end"] {
+  border-top: 3px solid var(--da-amber);
+}
+
+[data-da="wakfu"] .da-sk-sheet[data-sheet="ability"] {
+  border-top: 3px solid var(--da-acc2);
+}
+
+[data-da="wakfu"] .da-sk-sheet[data-sheet="scoreboard"] {
+  border-top: 3px solid var(--da-acc2);
+}
+
+[data-da="wakfu"] .da-sk-sheet[data-sheet="feed"] {
+  border-top: 3px solid var(--da-acc);
+}
+
+[data-da="wakfu"] .da-sk-sheet[data-sheet="end"],
+[data-da="wakfu"] .da-sk-sheet[data-sheet="ability"] {
+  background-image: url("/assets/games/skull-king/ui/crest-corsair.svg"),
+    url("/assets/games/skull-king/ui/texture-parchment.svg");
+  background-position: right .45rem top .45rem, left top;
+  background-repeat: no-repeat, repeat;
+  background-size: 4.5rem auto, 220px 220px;
+}
+
+[data-da="wakfu"] .da-sk-kicker {
+  color: var(--da-amber-ink);
+  font: 700 10px/1.4 var(--da-font-text);
+  letter-spacing: .14em;
+}
+
+[data-da="wakfu"] .da-sk-section-title {
+  letter-spacing: .035em;
+}
+
+[data-da="wakfu"] .da-sk-panel-pad > .da-sk-section-head {
+  padding-bottom: .4rem;
+  background: url("/assets/games/skull-king/ui/divider-flourish.svg") left bottom / 7rem auto
+    no-repeat;
+}
+
+[data-da="wakfu"] .da-sk-score-panel .da-sk-section-title,
+[data-da="wakfu"] .da-sk-end-panel .da-sk-section-title {
+  font-size: clamp(1.25rem, 2.8vw, 1.65rem);
+}
+
+/* Mise : tuiles de pont, cible 44 px conservée */
+[data-da="wakfu"] .da-sk-bid-btn {
+  border: 1.8px solid color-mix(in srgb, var(--da-amber) 40%, var(--da-outline));
+  border-radius: 9px 3px 9px 3px;
+  background-color: color-mix(in srgb, var(--da-field) 72%, var(--da-card));
+  background-image: url("/assets/games/skull-king/ui/texture-wood.svg");
+  background-size: 140px 70px;
+  color: var(--da-ink);
+  font: 700 19px/1 var(--da-font-title);
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--da-outline) 55%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, var(--da-ink) 5%, transparent);
+}
+
+[data-da="wakfu"] .da-sk-bid-btn:hover:not(:disabled),
+[data-da="wakfu"] .da-sk-bid-btn:focus-visible {
+  border-color: var(--da-amber);
+  background-color: color-mix(in srgb, var(--da-amber) 12%, var(--da-field));
+}
+
+[data-da="wakfu"] .da-sk-bid-btn[aria-pressed="true"] {
+  border-color: var(--da-outline);
+  background-color: var(--da-acc);
+  background-image: url("/assets/games/skull-king/ui/texture-sail.svg");
+  color: var(--da-on);
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--da-outline) 55%, transparent),
+    inset 0 0 0 2px color-mix(in srgb, var(--da-on) 22%, transparent);
+}
+
+/* ── Main : dock en rampe de cartes ──────────────────────────────────────── */
+[data-da="wakfu"] .da-sk-hand-dock {
+  border: 1.8px solid color-mix(in srgb, var(--da-amber) 35%, var(--da-outline));
+  border-radius: 12px 5px 12px 5px;
+  background-color: color-mix(in srgb, var(--da-field) 55%, var(--da-card));
+  background-image: url("/assets/games/skull-king/ui/texture-wood.svg"),
+    url("/assets/games/skull-king/ui/rope-rail.svg");
+  background-position: center, left top;
+  background-repeat: repeat, repeat-x;
+  background-size: 300px 130px, 160px 10px;
+  box-shadow: 0 -2px 0 color-mix(in srgb, var(--da-outline) 42%, transparent),
+    0 2px 0 color-mix(in srgb, var(--da-outline) 42%, transparent);
+}
+
+[data-da="wakfu"] .da-sk-hand-dock .da-sk-hand {
+  border-top: 1px solid color-mix(in srgb, var(--da-amber) 24%, transparent);
+}
+
+[data-da="wakfu"] .da-sk-hand-card {
+  border-radius: 10px 4px 10px 4px;
+}
+
+[data-da="wakfu"] .da-sk-hand-card .da-sk-card-img {
+  border-width: 1.8px;
+  border-radius: 9px 4px 9px 4px;
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--da-outline) 52%, transparent);
+  transition: border-color .14s ease, box-shadow .14s ease, transform .14s ease;
+}
+
+[data-da="wakfu"] .da-sk-hand-card[data-selectable="true"]:hover:not(:disabled) .da-sk-card-img,
+[data-da="wakfu"] .da-sk-hand-card[data-selectable="true"]:focus-visible .da-sk-card-img {
+  border-color: var(--da-acc2);
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--da-outline) 52%, transparent),
+    0 0 0 2px color-mix(in srgb, var(--da-acc2) 45%, transparent);
+}
+
+[data-da="wakfu"] .da-sk-hand-card[data-playable="true"]:hover:not(:disabled) .da-sk-card-img,
+[data-da="wakfu"] .da-sk-hand-card[data-playable="true"]:focus-visible .da-sk-card-img {
+  border-color: var(--da-amber);
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--da-outline) 52%, transparent),
+    0 0 0 2px color-mix(in srgb, var(--da-amber) 55%, transparent);
+}
+
+[data-da="wakfu"] .da-sk-hand-card[data-selected="true"] .da-sk-card-img {
+  border-color: var(--da-acc);
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--da-outline) 52%, transparent),
+    0 0 0 2px color-mix(in srgb, var(--da-acc) 55%, transparent);
+}
+
+[data-da="wakfu"] .da-sk-hand-card[data-forced="true"] .da-sk-card-img {
+  border-color: var(--da-warn);
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--da-outline) 52%, transparent),
+    0 0 0 2px color-mix(in srgb, var(--da-warn) 45%, transparent);
+}
+
+[data-da="wakfu"] .da-sk-hand-zoom {
+  border: 1.5px solid color-mix(in srgb, var(--da-amber) 35%, var(--da-line));
+  border-radius: 8px 3px 8px 3px;
+  background-color: color-mix(in srgb, var(--da-card) 70%, var(--da-field));
+  background-image: url("/assets/games/skull-king/ui/texture-parchment.svg");
+  background-size: 120px 120px;
+  color: var(--da-amber-ink);
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--da-outline) 42%, transparent);
+  transition: border-color .14s ease, background-color .14s ease, color .14s ease;
+}
+
+[data-da="wakfu"] .da-sk-hand-zoom:hover,
+[data-da="wakfu"] .da-sk-hand-zoom:focus-visible {
+  border-color: var(--da-amber);
+  background-color: color-mix(in srgb, var(--da-amber) 12%, var(--da-card));
+  color: var(--da-ink);
+}
+
+[data-da="wakfu"] .da-sk-hand-reason {
+  padding: 0 .25rem;
+  border-radius: 4px;
+  background-color: color-mix(in srgb, var(--da-warn) 14%, var(--da-field));
+  color: var(--da-warn);
+  font: 700 9px/1.25 var(--da-font-text);
+}
+
+[data-da="wakfu"] .da-sk-declare {
+  border: 1.5px solid color-mix(in srgb, var(--da-amber) 45%, var(--da-line));
+  border-left: 4px solid var(--da-amber);
+  border-radius: 8px 3px 8px 3px;
+  background-color: color-mix(in srgb, var(--da-amber) 7%, var(--da-card));
+  background-image: url("/assets/games/skull-king/ui/texture-parchment.svg");
+  background-size: 180px 180px;
+}
+
+[data-da="wakfu"] .da-sk-peek {
+  border: 1.5px dashed color-mix(in srgb, var(--da-acc2) 65%, var(--da-line));
+  border-radius: 8px 3px 8px 3px;
+  background-color: color-mix(in srgb, var(--da-field) 78%, var(--da-card));
+  background-image: url("/assets/games/skull-king/ui/texture-sail.svg");
+  background-size: 120px 120px;
+}
+
+[data-da="wakfu"] .da-sk-peek-title {
+  color: var(--da-acc-ink);
+  font: 700 12px/1.3 var(--da-font-title);
+  letter-spacing: .06em;
+}
+
+/* ── Score de manche, classement et pouvoirs ─────────────────────────────── */
+[data-da="wakfu"] .da-sk-score-card {
+  border: 1.5px solid color-mix(in srgb, var(--da-amber) 26%, var(--da-line));
+  border-radius: 10px 4px 10px 4px;
+  background-color: color-mix(in srgb, var(--da-field) 62%, var(--da-card));
+  background-image: url("/assets/games/skull-king/ui/texture-parchment.svg");
+  background-size: 200px 200px;
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--da-outline) 40%, transparent);
+}
+
+[data-da="wakfu"] .da-sk-score-card[data-me="true"] {
+  border-color: var(--da-amber);
+  border-left: 4px solid var(--da-amber);
+  background-color: color-mix(in srgb, var(--da-amber) 8%, var(--da-card));
+}
+
+[data-da="wakfu"] .da-sk-score-card-identity h3 {
+  font: 700 14.5px/1.15 var(--da-font-title);
+  letter-spacing: .04em;
+}
+
+[data-da="wakfu"] .da-sk-score-total {
+  min-width: 3.4rem;
+  padding: .12rem .45rem;
+  border: 1.5px solid currentColor;
+  border-radius: 8px 3px 8px 3px;
+  background-color: var(--da-field);
+  font: 700 25px/1.05 var(--da-font-title);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .01em;
+  text-align: center;
+}
+
+[data-da="wakfu"] .da-sk-score-grid div {
+  border: 1px solid color-mix(in srgb, var(--da-line) 85%, var(--da-amber));
+  border-radius: 7px 3px 7px 3px;
+  background-color: color-mix(in srgb, var(--da-card) 85%, var(--da-field));
+}
+
+[data-da="wakfu"] .da-sk-score-grid dt {
+  color: var(--da-amber-ink);
+  font: 700 9.5px/1.3 var(--da-font-title);
+  letter-spacing: .06em;
+}
+
+[data-da="wakfu"] .da-sk-score-grid dd {
+  font: 700 15px/1.15 var(--da-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+[data-da="wakfu"] .da-sk-bonus-list li {
+  padding: .22rem .45rem;
+  border-left: 3px solid var(--da-amber);
+  border-radius: 0 6px 6px 0;
+  background-color: color-mix(in srgb, var(--da-amber) 9%, var(--da-card));
+}
+
+[data-da="wakfu"] .da-sk-ranking-row {
+  border: 1.5px solid color-mix(in srgb, var(--da-line) 85%, var(--da-amber));
+  border-left: 4px solid var(--da-line);
+  border-radius: 9px 3px 9px 3px;
+  background-color: color-mix(in srgb, var(--da-field) 64%, var(--da-card));
+  background-image: url("/assets/games/skull-king/ui/texture-parchment.svg");
+  background-size: 180px 180px;
+}
+
+[data-da="wakfu"] .da-sk-ranking-row[data-winner="true"] {
+  border-color: var(--da-amber);
+  border-left-color: var(--da-amber);
+  background-color: color-mix(in srgb, var(--da-amber) 11%, var(--da-card));
+}
+
+[data-da="wakfu"] .da-sk-ranking-row[data-me="true"] {
+  border-left-color: var(--da-acc2);
+}
+
+[data-da="wakfu"] .da-sk-ranking-row[data-me="true"][data-winner="true"] {
+  border-left-color: var(--da-amber);
+}
+
+[data-da="wakfu"] .da-sk-rank {
+  border: 1.5px solid color-mix(in srgb, var(--da-amber) 55%, var(--da-outline));
+  border-radius: 50%;
+  background-color: color-mix(in srgb, var(--da-amber) 10%, var(--da-field));
+  color: var(--da-amber-ink);
+  font: 700 15px/1 var(--da-font-title);
+}
+
+[data-da="wakfu"] .da-sk-ranking-name {
+  font: 700 14px/1.2 var(--da-font-title);
+  letter-spacing: .03em;
+  text-transform: uppercase;
+}
+
+[data-da="wakfu"] .da-sk-ranking-score {
+  font: 700 19px/1.15 var(--da-font-title);
+  font-variant-numeric: tabular-nums;
+}
+
+[data-da="wakfu"] .da-sk-ability-head h2 {
+  font: 700 clamp(1.2rem, 2.6vw, 1.5rem)/1.08 var(--da-font-title);
+  letter-spacing: .035em;
+}
+
+[data-da="wakfu"] .da-sk-ability-power {
+  color: var(--da-amber-ink);
+  font: italic 600 12.5px/1.45 var(--da-font-serif);
+}
+
+[data-da="wakfu"] .da-sk-choice-card {
+  border: 2px solid transparent;
+  border-radius: 10px 4px 10px 4px;
+  transition: border-color .14s ease, background-color .14s ease, transform .12s ease;
+}
+
+[data-da="wakfu"] .da-sk-choice-card:hover:not(:disabled),
+[data-da="wakfu"] .da-sk-choice-card:focus-visible {
+  border-color: var(--da-amber);
+  background-color: color-mix(in srgb, var(--da-amber) 10%, transparent);
+  transform: translateY(-2px);
+}
+
+[data-da="wakfu"] .da-sk-choice-card[data-selected="true"] {
+  border-color: var(--da-acc);
+  background-color: color-mix(in srgb, var(--da-acc) 14%, transparent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--da-acc) 32%, transparent);
+}
+
+[data-da="wakfu"] .da-sk-choice-card[data-drawn="true"] .da-sk-card-img {
+  border-color: var(--da-amber);
+}
+
+/* ── Fil de la partie : journal de bord ──────────────────────────────────── */
+[data-da="wakfu"] .da-sk-feed-head {
+  border-bottom: 1.5px solid color-mix(in srgb, var(--da-amber) 28%, var(--da-line));
+  background-color: color-mix(in srgb, var(--da-field) 55%, var(--da-card));
+}
+
+[data-da="wakfu"] .da-sk-feed-title {
+  color: var(--da-amber-ink);
+  font: 700 12px/1.3 var(--da-font-title);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+[data-da="wakfu"] .da-sk-feed-count {
+  padding: .05rem .35rem;
+  border: 1px solid color-mix(in srgb, var(--da-amber) 45%, var(--da-line));
+  border-radius: 6px 2px 6px 2px;
+  background-color: var(--da-field);
+  color: var(--da-amber-ink);
+  font: 700 10px/1.3 var(--da-font-mono);
+}
+
+[data-da="wakfu"] .da-sk-feed-list {
+  background-image: url("/assets/games/skull-king/ui/texture-parchment.svg");
+  background-size: 200px 200px;
+}
+
+[data-da="wakfu"] .da-sk-feed-entry {
+  border-left: 3px solid var(--da-line);
+  border-radius: 0 7px 7px 0;
+  background-color: color-mix(in srgb, var(--da-card) 74%, var(--da-field));
+  box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--da-line) 35%, transparent);
+}
+
+[data-da="wakfu"] .da-sk-feed-entry[data-tone="accent"] {
+  border-left-color: var(--da-acc);
+}
+
+[data-da="wakfu"] .da-sk-feed-entry[data-tone="good"] {
+  border-left-color: var(--da-ok);
+}
+
+[data-da="wakfu"] .da-sk-feed-entry[data-tone="warn"],
+[data-da="wakfu"] .da-sk-feed-entry[data-tone="danger"] {
+  border-left-color: var(--da-warn);
+}
+
+[data-da="wakfu"] .da-sk-feed-empty {
+  font: italic 500 11.5px/1.45 var(--da-font-serif);
+}
+
+/* ── Feuille de marque : registre du capitaine ───────────────────────────── */
+[data-da="wakfu"] .da-sk-scoreboard-scroll {
+  border: 1.5px solid color-mix(in srgb, var(--da-amber) 22%, var(--da-line));
+  border-radius: 9px 4px 9px 4px;
+  background-color: color-mix(in srgb, var(--da-field) 55%, var(--da-card));
+  background-image: url("/assets/games/skull-king/ui/texture-parchment.svg");
+  background-size: 200px 200px;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--da-outline) 28%, transparent);
+}
+
+[data-da="wakfu"] .da-sk-sb-caption {
+  color: var(--da-muted);
+  font: italic 600 10.5px/1.35 var(--da-font-serif);
+}
+
+[data-da="wakfu"] .da-sk-sb-legend {
+  font: 600 10.5px/1.4 var(--da-font-text);
+}
+
+[data-da="wakfu"] .da-sk-scoreboard th,
+[data-da="wakfu"] .da-sk-scoreboard td {
+  border-bottom: 1px solid color-mix(in srgb, var(--da-line) 72%, var(--da-amber));
+  border-right: 1px solid color-mix(in srgb, var(--da-line) 72%, var(--da-amber));
+}
+
+[data-da="wakfu"] .da-sk-scoreboard thead th {
+  background-color: color-mix(in srgb, var(--da-field) 82%, var(--da-card));
+  color: var(--da-amber-ink);
+  font: 700 10px/1.2 var(--da-font-title);
+  letter-spacing: .05em;
+}
+
+[data-da="wakfu"] .da-sk-scoreboard .da-sk-sb-player,
+[data-da="wakfu"] .da-sk-scoreboard .da-sk-sb-corner {
+  background-color: var(--da-card);
+}
+
+[data-da="wakfu"] .da-sk-scoreboard thead .da-sk-sb-corner {
+  background-color: color-mix(in srgb, var(--da-field) 82%, var(--da-card));
+}
+
+[data-da="wakfu"] .da-sk-scoreboard tr[data-me="true"] .da-sk-sb-player {
+  background-color: color-mix(in srgb, var(--da-acc) 10%, var(--da-card));
+  box-shadow: inset 3px 0 0 var(--da-acc2);
+}
+
+[data-da="wakfu"] .da-sk-sb-name {
+  font: 700 12px/1.2 var(--da-font-title);
+  letter-spacing: .03em;
+  text-transform: uppercase;
+}
+
+[data-da="wakfu"] .da-sk-sb-total strong {
+  font: 700 18px/1.15 var(--da-font-title);
+  font-variant-numeric: tabular-nums;
+}
+
+[data-da="wakfu"] .da-sk-sb-ranking li {
+  padding: .22rem .45rem;
+  border-left: 3px solid var(--da-line);
+  background-color: color-mix(in srgb, var(--da-card) 72%, var(--da-field));
+}
+
+[data-da="wakfu"] .da-sk-sb-ranking li[data-me="true"] {
+  border-left-color: var(--da-acc2);
+  background-color: color-mix(in srgb, var(--da-acc) 8%, var(--da-card));
+}
+
+/* ── Barre de vote ───────────────────────────────────────────────────────── */
+[data-da="wakfu"] .da-sk-vote-bar {
+  border: 1.5px solid color-mix(in srgb, var(--da-amber) 30%, var(--da-line));
+  border-left: 4px solid var(--da-amber);
+  border-radius: 10px 4px 10px 4px;
+  background-color: color-mix(in srgb, var(--da-field) 55%, var(--da-card));
+  background-image: url("/assets/games/skull-king/ui/texture-parchment.svg");
+  background-size: 200px 200px;
+}
+
+[data-da="wakfu"] .da-sk-vote-title {
+  font: 700 clamp(1.05rem, 2.2vw, 1.3rem)/1.1 var(--da-font-title);
+  letter-spacing: .04em;
+}
+
+[data-da="wakfu"] .da-sk-vote-count {
+  border: 1.5px solid color-mix(in srgb, var(--da-amber) 35%, var(--da-line));
+  border-radius: 7px 3px 7px 3px;
+  background-color: color-mix(in srgb, var(--da-field) 70%, var(--da-card));
+  font: 700 11.5px/1.2 var(--da-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+[data-da="wakfu"] .da-sk-vote-count[data-kind="rematch"] {
+  border-left: 3px solid var(--da-ok);
+}
+
+[data-da="wakfu"] .da-sk-vote-count[data-kind="abort"] {
+  border-left: 3px solid var(--da-warn);
+}
+
+/* ── Salon, navigateur de salons et référence ────────────────────────────── */
+[data-da="wakfu"] .da-sk-preset {
+  border: 1.5px solid color-mix(in srgb, var(--da-amber) 28%, var(--da-line));
+  border-radius: 9px 3px 9px 3px;
+  background-color: color-mix(in srgb, var(--da-field) 62%, var(--da-card));
+  background-image: url("/assets/games/skull-king/ui/texture-wood.svg");
+  background-size: 200px 100px;
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--da-outline) 38%, transparent);
+}
+
+[data-da="wakfu"] .da-sk-preset:hover:not(:disabled),
+[data-da="wakfu"] .da-sk-preset:focus-visible {
+  border-color: var(--da-amber);
+  background-color: color-mix(in srgb, var(--da-amber) 10%, var(--da-card));
+}
+
+[data-da="wakfu"] .da-sk-preset[aria-pressed="true"] {
+  border-color: var(--da-amber);
+  background-color: color-mix(in srgb, var(--da-amber) 13%, var(--da-card));
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--da-outline) 38%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, var(--da-amber) 45%, transparent);
+}
+
+[data-da="wakfu"] .da-sk-preset-cards {
+  color: var(--da-amber-ink);
+  font-family: var(--da-font-title);
+  letter-spacing: .06em;
+}
+
+[data-da="wakfu"] .da-sk-config-label {
+  color: var(--da-amber-ink);
+  font: 700 11px/1.35 var(--da-font-title);
+  letter-spacing: .08em;
+}
+
+[data-da="wakfu"] .da-sk-config-row,
+[data-da="wakfu"] .da-sk-config-group,
+[data-da="wakfu"] .da-sk-config-summary-row {
+  border-top-color: color-mix(in srgb, var(--da-amber) 22%, var(--da-line));
+}
+
+[data-da="wakfu"] .da-sk-config-group {
+  border-top-style: dashed;
+}
+
+[data-da="wakfu"] .da-sk-config-summary-row dd {
+  font-family: var(--da-font-title);
+  letter-spacing: .02em;
+}
+
+[data-da="wakfu"] .da-sk-code {
+  border: 1.5px dashed color-mix(in srgb, var(--da-amber) 62%, var(--da-line));
+  border-radius: 8px 3px 8px 3px;
+  background-color: color-mix(in srgb, var(--da-field) 68%, var(--da-card));
+  background-image: url("/assets/games/skull-king/ui/texture-parchment.svg");
+  background-size: 160px 160px;
+  color: var(--da-amber-ink);
+  font: 700 18px/1.2 var(--da-font-mono);
+  letter-spacing: .08em;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--da-amber) 12%, transparent);
+}
+
+[data-da="wakfu"] .da-sk-room-code {
+  color: var(--da-amber-ink);
+  font: 700 14px/1.2 var(--da-font-mono);
+  letter-spacing: .08em;
+}
+
+[data-da="wakfu"] .da-sk-input {
+  border: 1.5px solid color-mix(in srgb, var(--da-amber) 35%, var(--da-line));
+  border-radius: 8px 3px 8px 3px;
+  background-color: color-mix(in srgb, var(--da-field) 74%, var(--da-card));
+  background-image: url("/assets/games/skull-king/ui/texture-parchment.svg");
+  background-size: 180px 180px;
+  color: var(--da-ink);
+  caret-color: var(--da-amber);
+  font: 700 14px/1.2 var(--da-font-mono);
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+
+[data-da="wakfu"] .da-sk-room-row,
+[data-da="wakfu"] .da-sk-lobby-player {
+  border: 1.5px solid color-mix(in srgb, var(--da-line) 82%, var(--da-amber));
+  border-left: 4px solid var(--da-line);
+  border-radius: 9px 3px 9px 3px;
+  background-color: color-mix(in srgb, var(--da-card) 72%, var(--da-field));
+  background-image: url("/assets/games/skull-king/ui/texture-parchment.svg");
+  background-size: 180px 180px;
+}
+
+[data-da="wakfu"] .da-sk-lobby-player[data-self="true"] {
+  border-color: var(--da-amber);
+  border-left-color: var(--da-amber);
+  background-color: color-mix(in srgb, var(--da-amber) 8%, var(--da-card));
+}
+
+[data-da="wakfu"] .da-sk-lobby-player-name,
+[data-da="wakfu"] .da-sk-room-code {
+  font-family: var(--da-font-title);
+}
+
+[data-da="wakfu"] .da-sk-lobby-player-name {
+  font-size: 14px;
+  letter-spacing: .03em;
+  text-transform: uppercase;
+}
+
+[data-da="wakfu"] .da-sk-bot-controls .da-sk-config-label {
+  display: inline-block;
+}
+
+/* ── Zoom de carte, modales et référence : cartes de navigation ──────────── */
+[data-da="wakfu"] .da-sk-root .da-minijeux-dialog {
+  border: 1.8px solid color-mix(in srgb, var(--da-amber) 40%, var(--da-outline));
+  border-radius: 12px 5px 12px 5px;
+  background-color: color-mix(in srgb, var(--da-card) 92%, var(--da-field));
+  background-image: url("/assets/games/skull-king/ui/texture-parchment.svg");
+  background-size: 220px 220px;
+  box-shadow: 0 4px 0 color-mix(in srgb, var(--da-outline) 50%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, var(--da-amber) 12%, transparent);
+}
+
+[data-da="wakfu"] .da-sk-root .da-minijeux-dialog-head {
+  padding-bottom: .35rem;
+  border-bottom: 1.5px solid color-mix(in srgb, var(--da-amber) 26%, var(--da-line));
+}
+
+[data-da="wakfu"] .da-sk-root .da-minijeux-dialog-title {
+  font-family: var(--da-font-title);
+  letter-spacing: .04em;
+}
+
+[data-da="wakfu"] .da-sk-root .da-minijeux-dialog-foot {
+  padding-top: .4rem;
+  border-top: 1.5px solid color-mix(in srgb, var(--da-amber) 22%, var(--da-line));
+}
+
+[data-da="wakfu"] .da-sk-zoom-figure {
+  padding: .5rem;
+  border: 1.5px solid color-mix(in srgb, var(--da-amber) 30%, var(--da-line));
+  border-radius: 10px 4px 10px 4px;
+  background-color: color-mix(in srgb, var(--da-field) 55%, var(--da-card));
+  background-image: url("/assets/games/skull-king/ui/compass-rose.svg");
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 86%;
+}
+
+[data-da="wakfu"] .da-sk-zoom-img {
+  border: 2px solid color-mix(in srgb, var(--da-amber) 45%, var(--da-outline));
+  border-radius: 10px 4px 10px 4px;
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--da-outline) 50%, transparent);
+}
+
+[data-da="wakfu"] .da-sk-zoom-family {
+  color: var(--da-amber-ink);
+  font: 700 11px/1.35 var(--da-font-title);
+  letter-spacing: .1em;
+}
+
+[data-da="wakfu"] .da-sk-zoom-value {
+  font: 700 14px/1.3 var(--da-font-title);
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+
+[data-da="wakfu"] .da-sk-zoom-desc {
+  font: 500 13px/1.5 var(--da-font-text);
+}
+
+[data-da="wakfu"] .da-sk-zoom-pos {
+  padding: .15rem .5rem;
+  border: 1px solid color-mix(in srgb, var(--da-amber) 40%, var(--da-line));
+  border-radius: 6px 2px 6px 2px;
+  background-color: var(--da-field);
+  color: var(--da-amber-ink);
+  font: 700 12px/1.3 var(--da-font-mono);
+}
+
+[data-da="wakfu"] .da-sk-sb-player-inner .da-sk-avatar,
+[data-da="wakfu"] .da-sk-score-card .da-sk-avatar,
+[data-da="wakfu"] .da-sk-ranking-row .da-sk-avatar {
+  width: 2.2rem;
+  height: 2.2rem;
+}
+
+/* ── Responsive : 390 px sans débordement, cibles 44 px conservées ───────── */
+@media (max-width: 767px) {
+  [data-da="wakfu"] .da-sk-root > .da-mg-header {
+    padding: .4rem .55rem;
+  }
+
+  [data-da="wakfu"] .da-sk-hud {
+    padding: .4rem .55rem;
+  }
+
+  [data-da="wakfu"] .da-sk-hud-actions {
+    gap: .35rem .4rem;
+  }
+
+  [data-da="wakfu"] .da-sk-score-total {
+    font-size: 23px;
+  }
+}
+
+@media (max-width: 480px) {
+  [data-da="wakfu"] .da-sk-root > .da-mg-header {
+    padding: .35rem .45rem;
+  }
+
+  [data-da="wakfu"] .da-sk-root .da-mg-header-actions {
+    gap: .3rem;
+  }
+
+  [data-da="wakfu"] .da-sk-root .da-mg-header-actions .da-minijeux-btn {
+    padding: .4rem .55rem;
+    font-size: 10.5px;
+  }
+
+  [data-da="wakfu"] .da-sk-hud-meta .da-minijeux-chip {
+    padding: .14rem .42rem;
+    font-size: 10px;
+  }
+
+  [data-da="wakfu"] .da-sk-hud-actions .da-sk-hud-config {
+    font-size: 11px;
+  }
+
+  [data-da="wakfu"] .da-sk-timer-kind {
+    font-size: 12px;
+  }
+
+  [data-da="wakfu"] .da-sk-timer-value {
+    font-size: 18px;
+  }
+
+  [data-da="wakfu"] .da-sk-center-title {
+    font-size: 16px;
+  }
+
+  [data-da="wakfu"] .da-sk-score-total {
+    min-width: 3rem;
+    font-size: 22px;
+  }
+
+  [data-da="wakfu"] .da-sk-sheet[data-sheet="end"],
+  [data-da="wakfu"] .da-sk-sheet[data-sheet="ability"] {
+    background-size: 3.6rem auto, 220px 220px;
+  }
+}
+
+@media (max-height: 560px) {
+  [data-da="wakfu"] .da-sk-root > .da-mg-header {
+    padding: .25rem .5rem;
+  }
+
+  [data-da="wakfu"] .da-sk-hud {
+    padding: .25rem .5rem;
+  }
+
+  [data-da="wakfu"] .da-sk-timer {
+    padding: .15rem .45rem;
+  }
+
+  [data-da="wakfu"] .da-sk-hand-dock {
+    background-size: 300px 130px, 160px 7px;
+  }
+}
+
+/* ── Mouvement réduit : transitions courtes coupées, pas d'animation infinie ─ */
+@media (prefers-reduced-motion: reduce) {
+  [data-da="wakfu"] .da-sk-seat,
+  [data-da="wakfu"] .da-sk-stat,
+  [data-da="wakfu"] .da-sk-bid-btn,
+  [data-da="wakfu"] .da-sk-hand-zoom,
+  [data-da="wakfu"] .da-sk-hand-card .da-sk-card-img,
+  [data-da="wakfu"] .da-sk-choice-card,
+  [data-da="wakfu"] .da-sk-root .da-minijeux-btn {
+    transition: none;
+  }
+
+  [data-da="wakfu"] .da-sk-root .da-minijeux-btn:hover:not(:disabled),
+  [data-da="wakfu"] .da-sk-choice-card:hover:not(:disabled),
+  [data-da="wakfu"] .da-sk-choice-card:focus-visible {
+    transform: none;
+  }
+
+  [data-da="wakfu"] .da-sk-preset:hover:not(:disabled),
+  [data-da="wakfu"] .da-sk-preset:focus-visible,
+  [data-da="wakfu"] .da-sk-bid-btn:hover:not(:disabled),
+  [data-da="wakfu"] .da-sk-bid-btn:focus-visible {
+    transform: none;
+  }
+}
+
+
+/* ==========================================================================
    Mini-jeux — Sigil-Guesser interne : salon, sessions et Panthéon
    Grammaire partagée da-minijeux-* / da-mg-* : tokens --da-* uniquement,
    rayons <= 12 px, aucun flou, dégradé ni halo.

@@ -204,7 +204,7 @@
 
 | ID | Chantier | Livré |
 |---|---|---|
-| `SKULL-KING-V2` | Roi des Crânes v2 : Table lisible + scène/audio, aide, bots, social, zoom, score live, fil, a11y, DA, piste Le Chouque | 31/12/2026 |
+| `SKULL-KING-V2` | Roi des Crânes v2 : Table lisible, scène/audio, aide, bots, social, zoom, score live, fil/chat, onboarding, UI/DA, Le Chouque (piste) | 31/12/2026 |
 | `SKULL-KING-SALON-CLAIR` | Roi des Crânes lot Salon clair : options expliquées, lobby récapitulatif repliable, chronos détaillés — verrou `skull-king-salon-clair` (9) | 31/12/2026 |
 | `SKULL-KING-SPECTACLE-30-12` | Roi des Crânes lot D1 : spectacle, 8 sons, alerte de tour, gestes — verrou `skull-king-spectacle` | 30/12/2026 |
 | `SKULL-KING-AUDIT-30-12` | Audit Roi des Crânes : 3 lots (#1919-#1921), 249 tests ciblés | 30/12/2026 |

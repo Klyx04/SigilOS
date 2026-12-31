@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildDeck, type CardId } from "@/lib/games/skull-king/catalog";
+import { MAX_TIEBREAK_ROUNDS, TOTAL_ROUNDS } from "@/lib/games/skull-king/deck";
 import { getLegalActions, getPlayerBySeat } from "@/lib/games/skull-king/legal-moves";
 import { applyAction, createGame } from "@/lib/games/skull-king/reducer";
 import { createSeededRng, pickOne, type Rng } from "@/lib/games/skull-king/rng";
@@ -186,7 +187,8 @@ function playRandomGame(options: {
         options.onStep?.(state, step);
     }
     expect(state.roundHistory).toHaveLength(state.totalRounds);
-    expect(state.totalRounds).toBe(10);
+    expect(state.totalRounds).toBeGreaterThanOrEqual(TOTAL_ROUNDS);
+    expect(state.totalRounds).toBeLessThanOrEqual(TOTAL_ROUNDS + MAX_TIEBREAK_ROUNDS);
     expect(state.winnerIds).not.toBeNull();
     expect(state.winnerIds!.length).toBeGreaterThan(0);
     expect(state.winnerSeats).not.toBeNull();
@@ -255,6 +257,12 @@ describe("Skull King — simulations aléatoires seedées et invariants", () => 
             { label: "base-3", players: 3, config: {}, count: 40 },
             { label: "avancees-4", players: 4, config: { includeAdvanced: true }, count: 30 },
             {
+                label: "legendes-seules-4",
+                players: 4,
+                config: { includeExtension: true, piratePowers: true },
+                count: 5,
+            },
+            {
                 label: "extension-5",
                 players: 5,
                 config: { includeAdvanced: true, includeExtension: true, piratePowers: true },
@@ -311,7 +319,7 @@ describe("Skull King — simulations aléatoires seedées et invariants", () => 
                 totalSteps += summary.steps;
             }
         }
-        expect(totalGames).toBe(200);
+        expect(totalGames).toBe(205);
         expect(totalSteps).toBeGreaterThan(10000);
     }, 120_000);
 

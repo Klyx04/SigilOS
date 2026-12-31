@@ -146,12 +146,6 @@ export function mergeRoomConfig(
     if (merged.scoringMode !== "classic" && merged.scoringMode !== "rascal") {
         throw new SkullKingRoomError("INVALID_CONFIG", "Mode de score invalide.");
     }
-    if (merged.includeExtension && !merged.includeAdvanced) {
-        throw new SkullKingRoomError(
-            "INVALID_CONFIG",
-            "L'Extension Pack exige les cartes avancées.",
-        );
-    }
     if (merged.cannonball && merged.scoringMode !== "rascal") {
         throw new SkullKingRoomError(
             "INVALID_CONFIG",
@@ -162,7 +156,7 @@ export function mergeRoomConfig(
 }
 
 export function maxPlayersForConfig(config: SkullKingConfig): number {
-    return config.includeExtension ? 9 : 8;
+    return config.includeAdvanced && config.includeExtension ? 9 : 8;
 }
 
 function isTempo(value: unknown): value is SkullKingTempo {

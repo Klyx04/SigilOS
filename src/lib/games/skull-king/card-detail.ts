@@ -144,9 +144,9 @@ function descriptionOf(card: CardDef): string {
         case "kraken":
             return `${CREATURE_LABEL}. Détruit le pli entier : personne ne gagne, les cartes sont mises de côté. Le joueur qui aurait gagné le pli sans le Kraken entame le suivant. Joué après une couleur établie, les suivants suivent cette couleur.`;
         case "whale":
-            return `${CREATURE_LABEL}. Détruit les cartes spéciales du pli ; les numérotées perdent leur couleur et la plus haute valeur l'emporte (première jouée en cas d'égalité). Si seules des spéciales ont été jouées, le pli est écarté et le joueur de la Baleine entame le suivant.`;
+            return `${CREATURE_LABEL}. Détruit les cartes spéciales du pli ; les numérotées perdent leur couleur et la plus haute valeur l'emporte (première jouée en cas d'égalité). Si seules des spéciales ont été jouées, le pli est écarté et le joueur qui aurait gagné sans la Baleine entame le suivant.`;
         case "stingray":
-            return `${CREATURE_LABEL}. Comme la Baleine blanche, mais la plus petite carte numérotée l'emporte (première jouée en cas d'égalité). Les Pirates, Sirènes et le Roi des Crânes comptent comme des Fuites. Si seules des spéciales ont été jouées, le pli est écarté.`;
+            return `${CREATURE_LABEL}. Comme la Baleine blanche, mais la plus petite carte numérotée l'emporte (première jouée en cas d'égalité). Les Pirates, Sirènes et le Roi des Crânes comptent comme des Fuites. Si seules des spéciales ont été jouées, le pli est écarté et le joueur qui aurait gagné sans la Raie entame le suivant.`;
         case "wild15":
             return "15 joker : représente le jaune, le violet ou le vert (jamais le noir) avec la valeur 15. Si une couleur standard est demandée, joue comme cette couleur ; si le noir est demandé, perd contre l'atout. En tête de pli, choisis la couleur à la pose. Interdit à 2 joueurs.";
         case "second":
@@ -154,7 +154,7 @@ function descriptionOf(card: CardDef): string {
         case "walkPlank":
             return "Supplice de la planche : ne gagne jamais le pli. À la pose, retire un Pirate standard présent dans le pli (tu choisis lequel). En tête de pli, la couleur est déférée au suivant. Interdite à 2 joueurs.";
         case "davyJones":
-            return "Ne gagne jamais le pli. Détruit toutes les Créatures marines du pli (Kraken, Baleine blanche, Raie des Abysses), quel que soit l'ordre. Les Créatures et le Casier sont retirés, puis la plus haute carte restante l'emporte. +20 par Créature marine capturée.";
+            return "Ne gagne jamais le pli. Détruit toutes les Créatures marines du pli (Kraken, Baleine blanche, Raie des Abysses), quel que soit l'ordre. Les Créatures et le Casier sont retirés, puis la plus haute carte restante l'emporte ; s'il ne reste aucune carte gagnante, l'entameur initial du pli relance. +20 par Créature marine capturée.";
         case "lastVolley":
             return "Ne gagne jamais le pli. Après que tous les autres ont joué, joue une carte supplémentaire en suivant les règles de couleur habituelles. Tu sautes le dernier pli de la manche, sauf si tu joues la Dernière Salve lors du dernier pli. En tête de pli, la couleur est déférée au suivant.";
         default:

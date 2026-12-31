@@ -109,7 +109,7 @@ export const SKULL_KING_REFERENCE: SkullKingReferenceDoc = {
             lead: "De 2 à 9 joueurs, 10 manches : mise le nombre exact de plis que tu vas remporter, puis honore ton contrat.",
             blocks: [
                 paragraphBlock(
-                    "Une partie dure 10 manches. À la manche r, chaque main reçoit r cartes (de 1 à 10), plafonné par ce que permet la pioche : floor(taille de la pioche / nombre de mains). Le reste du paquet forme la pioche non distribuée, face cachée ; tout est mélangé avant chaque manche. À 2 joueurs, le fantôme de Barbe-Grise tient une troisième main et le Butin, les 0/14, le 15 joker et La Planche sont retirés.",
+                    "Une partie dure 10 manches. À la manche r, chaque main reçoit r cartes (de 1 à 10), plafonné par ce que permet la pioche : floor(taille de la pioche / nombre de mains). À 8 joueurs, les manches 9 et 10 se jouent avec 8 cartes par joueur (règle officielle). Le reste du paquet forme la pioche non distribuée, face cachée ; tout est mélangé avant chaque manche. À 2 joueurs, le fantôme de Barbe-Grise tient une troisième main et le Butin, les 0/14, le 15 joker et La Planche sont retirés.",
                 ),
                 rowsBlock(
                     row(
@@ -130,7 +130,7 @@ export const SKULL_KING_REFERENCE: SkullKingReferenceDoc = {
                     ),
                     row(
                         "5. Décompte",
-                        "Quand toutes les cartes de la manche sont jouées, chacun marque ses points (voir les barèmes). La manche suivante distribue une carte de plus ; après la manche 10, le plus grand total gagne, égalité partagée. Les totaux négatifs sont autorisés.",
+                        "Quand toutes les cartes de la manche sont jouées, chacun marque ses points (voir les barèmes). La manche suivante distribue une carte de plus ; après la manche 10, le plus grand total gagne. En cas d'égalité au sommet, des manches de départage sont jouées (même distribution que la manche 10) jusqu'à départager ; au-delà de 5 manches supplémentaires, la victoire reste partagée. Les totaux négatifs sont autorisés.",
                     ),
                 ),
                 noteBlock(
@@ -335,6 +335,9 @@ export const SKULL_KING_REFERENCE: SkullKingReferenceDoc = {
                 paragraphBlock(
                     `Couleurs : ${SUIT_NAMES} sont les trois couleurs standards ; ${suitNameFr("K")} (noir) est l'atout. Chaque couleur standard compte 1 à 14 en base, le Pavillon du Roi également.`,
                 ),
+                paragraphBlock(
+                    "Les cartes avancées et les cartes légendaires se combinent librement : 70 cartes (base), 74 (base + avancées), 89 (base + légendaires) ou 93 (les deux). 9 joueurs exigent les 93 cartes.",
+                ),
                 rowsBlock(
                     row(
                         "Fuites — Fuite, Esquive, Recul, Brume, Dérobade",
@@ -368,7 +371,7 @@ export const SKULL_KING_REFERENCE: SkullKingReferenceDoc = {
                     ),
                     row(
                         "La Baleine blanche",
-                        "Neutralise les cartes spéciales du pli (elles ne gagnent pas et ne rapportent rien) ; seules les numérotées comptent et la plus haute valeur gagne, égalité = première jouée. Si aucune numérotée n'est jouée, le pli est écarté et le joueur de la Baleine entame le suivant. En entame, aucune couleur ; jouée après une couleur établie, on continue de la suivre. Si Kraken et Baleine sont dans le pli, la seconde jouée l'emporte : la première agit comme une Fuite ; Baleine seconde = règle Baleine, Kraken second = pli détruit et entameur = gagnant sans les deux.",
+                        "Neutralise les cartes spéciales du pli (elles ne gagnent pas et ne rapportent rien) ; seules les numérotées comptent et la plus haute valeur gagne, égalité = première jouée. Si aucune numérotée n'est jouée, le pli est écarté et le joueur qui aurait gagné sans la Baleine entame le suivant. En entame, aucune couleur ; jouée après une couleur établie, on continue de la suivre. Si Kraken et Baleine sont dans le pli, la seconde jouée l'emporte : la première agit comme une Fuite ; Baleine seconde = règle Baleine, Kraken second = pli détruit et entameur = gagnant sans les deux.",
                     ),
                     row(
                         "Butin de guilde",
@@ -402,7 +405,7 @@ export const SKULL_KING_REFERENCE: SkullKingReferenceDoc = {
                     ),
                     row(
                         "La Raie des Abysses (Raie tachetée)",
-                        "Comme la Baleine blanche, mais la plus petite valeur numérique gagne (égalité = première jouée) ; les spéciales et personnages ne peuvent pas gagner et sont neutralisés. En entame, aucune couleur ; en cours de pli, la couleur établie se suit. Si aucune numérotée, le pli est écarté et le joueur de la Raie entame le suivant.",
+                        "Comme la Baleine blanche, mais la plus petite valeur numérique gagne (égalité = première jouée) ; les spéciales et personnages ne peuvent pas gagner et sont neutralisés. En entame, aucune couleur ; en cours de pli, la couleur établie se suit. Si aucune numérotée, le pli est écarté et le joueur qui aurait gagné sans la Raie entame le suivant.",
                     ),
                     row(
                         "La Planche (Supplice de la planche)",
@@ -410,7 +413,7 @@ export const SKULL_KING_REFERENCE: SkullKingReferenceDoc = {
                     ),
                     row(
                         "Le Casier de Davy Jones",
-                        "Ne gagne jamais. Détruit toutes les Créatures marines du pli (Le Kraken des Abysses, La Baleine blanche, La Raie des Abysses) quel que soit l'ordre et neutralise leurs effets ; Davy Jones et les Créatures sont retirés, puis la plus haute carte restante gagne selon l'ordre du pli. +20 par Créature marine détruite par Davy Jones. En entame, la couleur est déférée au joueur suivant.",
+                        "Ne gagne jamais. Détruit toutes les Créatures marines du pli (Le Kraken des Abysses, La Baleine blanche, La Raie des Abysses) quel que soit l'ordre et neutralise leurs effets ; Davy Jones et les Créatures sont retirés, puis la plus haute carte restante gagne selon l'ordre du pli. S'il ne reste aucune carte gagnante, l'entameur initial du pli relance. +20 par Créature marine détruite par Davy Jones. En entame, la couleur est déférée au joueur suivant.",
                     ),
                     row(
                         "La Dernière Salve",
@@ -468,7 +471,7 @@ export const SKULL_KING_REFERENCE: SkullKingReferenceDoc = {
             blocks: [
                 rowsBlock(
                     row("Pli (Trick)", "Tour où chaque joueur pose une carte."),
-                    row("Manche (Round)", "Distribution de 1 à 10 cartes par joueur ; 10 manches par partie."),
+                    row("Manche (Round)", "Distribution de 1 à 10 cartes par joueur ; 10 manches par partie, puis manches de départage en cas d'égalité au sommet."),
                     row("Mise (Bid)", "Nombre exact de plis annoncé par un joueur."),
                     row("Entameur (Leader)", "Joueur qui pose la première carte du pli."),
                     row("Couleur demandée (Lead suit)", "Couleur fixée par la première carte numérotée du pli."),

@@ -25,6 +25,8 @@ import {
     MAX_SPECTATORS_PER_ROOM,
     SKULL_KING_DEFAULT_BID_REVEAL_PAUSE_MS,
     SkullKingRoom,
+    maxPlayersForConfig,
+    mergeRoomConfig,
 } from "@/server/games/SkullKing/SkullKingRoom";
 import { invalidateMiniGamesStatusCache } from "@/server/games/mini-games-status";
 import {
@@ -361,6 +363,71 @@ describe("Skull King — identité, guilde et validation des payloads", () => {
             expect((limited as any).rooms.size).toBe(0);
         } finally {
             limited.destroy();
+        }
+    });
+});
+
+describe("Skull King — configuration serveur des combinaisons de cartes", () => {
+    it("accepte les légendaires sans les avancées et n'autorise 9 joueurs qu'avec 93 cartes", () => {
+        const base = {
+            includeAdvanced: false,
+            includeExtension: false,
+            scoringMode: "classic" as const,
+            cannonball: false,
+            piratePowers: false,
+        };
+        const extensionOnly = mergeRoomConfig(base, { includeExtension: true });
+        expect(extensionOnly.includeAdvanced).toBe(false);
+        expect(extensionOnly.includeExtension).toBe(true);
+        expect(maxPlayersForConfig(extensionOnly)).toBe(8);
+        const both = mergeRoomConfig(extensionOnly, { includeAdvanced: true });
+        expect(both.includeAdvanced).toBe(true);
+        expect(maxPlayersForConfig(both)).toBe(9);
+        expect(() => mergeRoomConfig(base, { cannonball: true })).toThrow();
+    });
+
+    it("passe une manche de départage (round et totalRounds > 10) via la confirmation de score", () => {
+        const room = new SkullKingRoom(makeIo(), {
+            id: "SK-TIE1",
+            guildId: "guild-1",
+            host: { userId: "user-1", userName: "Alice" },
+            rng: createSeededRng("tie-room"),
+            botDelayMs: 0,
+            trickPauseMs: 0,
+            bidRevealPauseMs: 0,
+        });
+        try {
+            const host = makeSocket("s-host", "user-1", "guild-1");
+            room.attachSocket(host.socket, { userId: "user-1", userName: "Alice" }, false);
+            room.addBot("user-1", "mousse");
+            room.start("user-1");
+            const state = room.getGameState()!;
+            (room as any).game = {
+                ...state,
+                phase: "ROUND_SCORING",
+                round: 10,
+                totalRounds: 10,
+                roundScore: [],
+                players: state.players.map((player) => ({
+                    ...player,
+                    score: 50,
+                    bid: 0,
+                    bidSubmitted: true,
+                    tricksWon: 0,
+                })),
+            };
+            room.handleContinueRound("user-1", { actionId: "tie-break-1" });
+            const next = room.getGameState()!;
+            expect(next.phase).toBe("BIDDING");
+            expect(next.round).toBe(11);
+            expect(next.totalRounds).toBe(11);
+            expect(next.cardsDealt).toBe(10);
+            expect(room.getActiveInfoFor("user-1")?.round).toBe(11);
+            expect(room.getActiveInfoFor("user-1")?.totalRounds).toBe(11);
+            expect(lastState(host.socket)?.view?.round).toBe(11);
+            expect(lastState(host.socket)?.view?.totalRounds).toBe(11);
+        } finally {
+            room.destroy();
         }
     });
 });

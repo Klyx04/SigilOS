@@ -4,6 +4,7 @@
  * Aucune I/O ; le moteur et le serveur n'en dépendent pas.
  */
 
+import { DECK_SIZES } from "./catalog";
 import {
     SKULL_KING_BOT_LEVELS,
     SKULL_KING_TEMPO_FACTORS,
@@ -11,6 +12,17 @@ import {
     type SkullKingTempo,
 } from "./protocol";
 import type { ScoringMode, SkullKingConfig } from "./types";
+
+/** Taille de la pioche jouable selon les deux options indépendantes (70 / 74 / 89 / 93). */
+export function skullKingDeckSize(
+    config: Pick<SkullKingConfig, "includeAdvanced" | "includeExtension">,
+): number {
+    return (
+        DECK_SIZES.base +
+        (config.includeAdvanced ? DECK_SIZES.advanced - DECK_SIZES.base : 0) +
+        (config.includeExtension ? DECK_SIZES.extensionOnly - DECK_SIZES.base : 0)
+    );
+}
 
 export interface SkullKingScoringCopy {
     label: string;
@@ -73,14 +85,14 @@ export interface SkullKingOptionCopy {
 export const SKULL_KING_OPTION_COPY: Record<SkullKingOptionKey, SkullKingOptionCopy> = {
     includeAdvanced: {
         label: "Cartes avancées",
-        help: "Ajoute 4 cartes : le Kraken, la Baleine blanche et 2 Butins de guilde (74 cartes au total).",
+        help: "Ajoute 4 cartes : le Kraken, la Baleine blanche et 2 Butins de guilde. Se combine librement avec les cartes légendaires (74 cartes seul, 93 avec les deux).",
         onLabel: "Activées",
         offLabel: "Désactivées",
     },
     includeExtension: {
         label: "Cartes légendaires (19 cartes en plus)",
-        help: "Passe à 93 cartes : 4 sept et 4 huit supplémentaires, 4 cartes 0/14 (une par couleur), le 15 joker des Songes, La Tisseuse, Le Second du Roi, La Raie des Abysses, La Planche, Le Casier de Davy Jones et La Dernière Salve.",
-        onLabel: "Activées (93)",
+        help: "Ajoute 19 cartes, cumulables avec les cartes avancées : 4 sept et 4 huit supplémentaires, 4 cartes 0/14 (une par couleur), le 15 joker des Songes, La Tisseuse, Le Second du Roi, La Raie des Abysses, La Planche, Le Casier de Davy Jones et La Dernière Salve (89 cartes seules, 93 avec les avancées).",
+        onLabel: "Activées",
         offLabel: "Désactivées",
     },
     piratePowers: {
@@ -126,11 +138,15 @@ export interface SkullKingSummaryRow {
 
 /** Récapitulatif en lecture seule de la configuration d'une partie. */
 export function describeSkullKingConfig(config: SkullKingConfig): SkullKingSummaryRow[] {
-    const cards = config.includeExtension
-        ? "93 cartes (base + avancées + légendaires)"
-        : config.includeAdvanced
-          ? "74 cartes (base + avancées)"
-          : "70 cartes (base)";
+    const count = skullKingDeckSize(config);
+    const cards =
+        count === 93
+            ? "93 cartes (base + avancées + légendaires)"
+            : count === 89
+              ? "89 cartes (base + légendaires)"
+              : count === 74
+                ? "74 cartes (base + avancées)"
+                : "70 cartes (base)";
     const score =
         config.scoringMode === "rascal"
             ? config.cannonball

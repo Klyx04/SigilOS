@@ -25,6 +25,7 @@ import {
     SKULL_KING_TEMPO_HINT,
     describeSkullKingConfig,
     describeSkullKingTempo,
+    skullKingDeckSize,
 } from "@/lib/games/skull-king/lobby-copy";
 import {
     classAvatarUrl,
@@ -55,11 +56,7 @@ function sameConfig(a: SkullKingConfig, b: SkullKingConfig): boolean {
 }
 
 export function configSummary(config: SkullKingConfig): string {
-    const cards = config.includeExtension
-        ? "93 cartes"
-        : config.includeAdvanced
-          ? "74 cartes"
-          : "70 cartes";
+    const cards = `${skullKingDeckSize(config)} cartes`;
     const score = config.scoringMode === "rascal"
         ? config.cannonball
             ? "Rascal + Cannonball"
@@ -126,12 +123,7 @@ function ConfigControls({
                         size="sm"
                         aria-pressed={config.includeAdvanced}
                         disabled={disabled}
-                        onClick={() =>
-                            onChange({
-                                includeAdvanced: !config.includeAdvanced,
-                                ...(config.includeAdvanced ? { includeExtension: false } : {}),
-                            })
-                        }
+                        onClick={() => onChange({ includeAdvanced: !config.includeAdvanced })}
                     >
                         {config.includeAdvanced ? advanced.onLabel : advanced.offLabel}
                     </MiniGameButton>
@@ -146,13 +138,7 @@ function ConfigControls({
                         size="sm"
                         aria-pressed={config.includeExtension}
                         disabled={disabled}
-                        onClick={() =>
-                            onChange(
-                                config.includeExtension
-                                    ? { includeExtension: false }
-                                    : { includeExtension: true, includeAdvanced: true },
-                            )
-                        }
+                        onClick={() => onChange({ includeExtension: !config.includeExtension })}
                     >
                         {config.includeExtension ? extension.onLabel : extension.offLabel}
                     </MiniGameButton>

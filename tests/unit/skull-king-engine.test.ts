@@ -181,10 +181,18 @@ describe("Skull King — création de partie, config et versions", () => {
         expect(errorCode(() => createGame({ players: [{ id: "a", name: "A" }, { id: "a", name: "B" }], rng }))).toBe("INVALID_PLAYERS");
         expect(errorCode(() => createGame({ players: [{ id: " a", name: "A" }, { id: "b", name: "B" }], rng }))).toBe("INVALID_PLAYERS");
         expect(errorCode(() => createGame({ players: [{ id: "a", name: "  " }, { id: "b", name: "B" }], rng }))).toBe("INVALID_PLAYERS");
-        expect(errorCode(() => createGame({ players: players(3), config: { includeExtension: true }, rng }))).toBe("INVALID_CONFIG");
+        const extensionOnly = createGame({
+            players: players(3),
+            config: { includeExtension: true },
+            rng,
+        });
+        expect(extensionOnly.config.includeExtension).toBe(true);
+        expect(extensionOnly.config.includeAdvanced).toBe(false);
+        expect(errorCode(() => createGame({ players: players(3), config: { includeExtension: "yes" as unknown as boolean }, rng }))).toBe("INVALID_CONFIG");
         expect(errorCode(() => createGame({ players: players(3), config: { cannonball: true }, rng }))).toBe("INVALID_CONFIG");
         expect(errorCode(() => createGame({ players: players(3), config: { unknown: true } as unknown as Partial<SkullKingConfig>, rng }))).toBe("INVALID_CONFIG");
         expect(errorCode(() => createGame({ players: players(9), rng }))).toBe("INVALID_PLAYERS");
+        expect(errorCode(() => createGame({ players: players(9), config: { includeExtension: true }, rng }))).toBe("INVALID_PLAYERS");
         expect(() => createGame({ players: players(3), rng: undefined as unknown as Rng })).toThrow();
         const nine = createGame({
             players: players(9),
@@ -374,6 +382,29 @@ describe("Skull King — mise, révélation et déroulement d'un pli", () => {
         state = playCard(state, rng, "p2", "G02");
         state = resolveTrick(state, rng);
         expect(state.roundTricks[0].winnerSeat).toBe(0); // Baleine : plus haute valeur numérique (5 > 2)
+    });
+
+    it("Kraken en cours de pli : la couleur établie reste à suivre ; entamé, aucune couleur", () => {
+        let { state, rng } = prepareRound({
+            hands: [["G05"], ["X_KRAKEN"], ["G02", "Y10"]],
+            bids: [0, 0, 0],
+        });
+        state = playCard(state, rng, "p0", "G05");
+        state = playCard(state, rng, "p1", "X_KRAKEN");
+        expect(state.trick?.demandedSuit).toBe("G");
+        expect(getPlayableCardOptions(state, "p2").map((o) => o.cardId)).toEqual(["G02"]);
+        expect(errorCode(() => playCard(state, rng, "p2", "Y10"))).toBe("ILLEGAL_CARD");
+
+        const lead = prepareRound({
+            hands: [["X_KRAKEN", "G01"], ["G05", "Y10"], ["G02", "X_ESCAPE_1"]],
+            bids: [0, 0, 0],
+        });
+        lead.state = playCard(lead.state, lead.rng, "p0", "X_KRAKEN");
+        expect(lead.state.trick?.demandedSuit).toBeNull();
+        expect(lead.state.trick?.suitLockedFree).toBe(true);
+        expect(getPlayableCardOptions(lead.state, "p1").map((o) => o.cardId).sort()).toEqual(
+            ["G05", "Y10"].sort(),
+        );
     });
 
     it("déclarations obligatoires : Tigresse, 0/14, 15 joker et options légales", () => {

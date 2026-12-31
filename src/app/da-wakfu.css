@@ -22003,6 +22003,106 @@ body:has([data-pwa-install]) .support-orb {
   }
 }
 
+/* Zoom de carte : bouton accolé à chaque carte de la main et fiche modale. */
+[data-da="wakfu"] .da-sk-hand-item {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: center;
+  gap: .15rem;
+  min-width: 44px;
+  scroll-snap-align: start;
+}
+
+[data-da="wakfu"] .da-sk-hand-zoom {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1.5px solid var(--da-line);
+  border-radius: 8px 4px 8px 4px;
+  background: var(--da-card);
+  color: var(--da-muted);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+[data-da="wakfu"] .da-sk-hand-zoom:hover,
+[data-da="wakfu"] .da-sk-hand-zoom:focus-visible {
+  border-color: var(--da-acc2);
+  color: var(--da-ink);
+}
+
+[data-da="wakfu"] .da-sk-hand-zoom:focus-visible {
+  outline: 2px solid var(--da-acc);
+  outline-offset: 2px;
+}
+
+[data-da="wakfu"] .da-sk-zoom-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: .85rem;
+  align-items: start;
+}
+
+@media (min-width: 560px) {
+  [data-da="wakfu"] .da-sk-zoom-body {
+    grid-template-columns: minmax(0, 16rem) minmax(0, 1fr);
+  }
+}
+
+[data-da="wakfu"] .da-sk-zoom-figure {
+  display: flex;
+  justify-content: center;
+  min-width: 0;
+}
+
+[data-da="wakfu"] .da-sk-zoom-img {
+  width: min(100%, 16rem);
+  height: auto;
+}
+
+[data-da="wakfu"] .da-sk-zoom-info {
+  display: flex;
+  flex-direction: column;
+  gap: .45rem;
+  min-width: 0;
+}
+
+[data-da="wakfu"] .da-sk-zoom-family {
+  margin: 0;
+  color: var(--da-amber-ink);
+  font: 700 11px/1.35 var(--da-font-text);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+[data-da="wakfu"] .da-sk-zoom-value {
+  margin: 0;
+  color: var(--da-ink);
+  font: 700 13px/1.4 var(--da-font-text);
+}
+
+[data-da="wakfu"] .da-sk-zoom-desc {
+  margin: 0;
+  color: var(--da-ink);
+  font: 500 13px/1.5 var(--da-font-text);
+  overflow-wrap: anywhere;
+}
+
+[data-da="wakfu"] .da-sk-zoom-nav {
+  justify-content: space-between;
+  align-items: center;
+}
+
+[data-da="wakfu"] .da-sk-zoom-pos {
+  margin: 0;
+  color: var(--da-muted);
+  font: 600 12px/1.4 var(--da-font-text);
+}
+
 /* ==========================================================================
    Mini-jeux — Sigil-Guesser interne : salon, sessions et Panthéon
    Grammaire partagée da-minijeux-* / da-mg-* : tokens --da-* uniquement,

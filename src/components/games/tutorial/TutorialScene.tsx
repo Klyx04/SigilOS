@@ -104,11 +104,11 @@ function SceneArt({ scene }: { scene: TutorialSceneId }) {
         },
         "skull-suits": {
             icon: <Compass size={46} aria-hidden="true" />,
-            label: "Quatre couleurs, Pavillon du Roi à l'atout",
+            label: "Quatre couleurs, Pavillon du Chouque à l'atout",
         },
         "skull-cycle": {
             icon: <Sparkles size={46} aria-hidden="true" />,
-            label: "Pirate > Sirène > Roi des Crânes > Pirate",
+            label: "Pirate > Sirène > Chouque > Pirate",
         },
         "skull-trick": {
             icon: <Trophy size={46} aria-hidden="true" />,
@@ -116,7 +116,7 @@ function SceneArt({ scene }: { scene: TutorialSceneId }) {
         },
         "skull-advanced": {
             icon: <Zap size={46} aria-hidden="true" />,
-            label: "Kraken, Baleine blanche, Butin et pouvoirs",
+            label: "Tortue Colossale de Moon, Baleine de Moon, Œuf de Kokoko et pouvoirs",
         },
         "skull-score": {
             icon: <Clock size={46} aria-hidden="true" />,

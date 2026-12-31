@@ -1,7 +1,10 @@
 /**
  * Skull King — distribution et pioche.
- * 10 manches, `cartes(r) = min(r, floor(tailleDeck / nbMains))`, le reste du
- * paquet reste face cachée (pioche non distribuée). Aucune I/O.
+ * 10 manches, `cartes(r) = min(r, floor(tailleDeck / nbMains))`, plafonné à
+ * 8 cartes par joueur à 8 joueurs (règle officielle), le reste du paquet reste
+ * face cachée (pioche non distribuée). Les manches de départage (r > 10)
+ * reprennent la distribution de la manche 10 : jusqu'à 5 manches
+ * supplémentaires, puis victoire partagée si l'égalité persiste. Aucune I/O.
  */
 
 import type { CardId } from "./catalog";
@@ -11,6 +14,10 @@ export { buildDeck, DECK_SIZES, getCard, SKULL_KING_CARDS } from "./catalog";
 export type { DeckConfig } from "./catalog";
 
 export const TOTAL_ROUNDS = 10;
+/** Plafond de sécurité des manches de départage après la 10e manche. */
+export const MAX_TIEBREAK_ROUNDS = 5;
+/** Règle officielle du livret 2024 : à 8 joueurs, les manches 9 et 10 se jouent avec 8 cartes. */
+export const EIGHT_PLAYER_CARD_CAP = 8;
 export const MIN_PLAYERS = 2;
 export const MAX_PLAYERS_WITH_EXTENSION = 9;
 export const MAX_PLAYERS_BASE = 8;
@@ -30,10 +37,15 @@ function assertPositiveInt(value: number, label: string): void {
     }
 }
 
-/** Nombre de cartes distribuées à chaque main pour la manche `round` (1..10). */
+/**
+ * Nombre de cartes distribuées à chaque main pour la manche `round`.
+ * Les manches 1..10 suivent `min(r, floor(deck / mains))` ; au-delà (manches
+ * de départage), la distribution reprend celle de la manche 10. À 8 joueurs,
+ * la main est plafonnée à 8 cartes (règle officielle).
+ */
 export function cardsForRound(round: number, deckSize: number, handCount: number): number {
-    if (!Number.isInteger(round) || round < 1 || round > TOTAL_ROUNDS) {
-        throw new SkullKingDeckError(`Manche invalide : ${String(round)} (1..${TOTAL_ROUNDS}).`);
+    if (!Number.isInteger(round) || round < 1) {
+        throw new SkullKingDeckError(`Manche invalide : ${String(round)} (entier >= 1 attendu).`);
     }
     assertPositiveInt(deckSize, "Taille de pioche");
     assertPositiveInt(handCount, "Nombre de mains");
@@ -43,7 +55,9 @@ export function cardsForRound(round: number, deckSize: number, handCount: number
             `Distribution impossible : ${deckSize} cartes pour ${handCount} mains (au moins une carte par main requise).`,
         );
     }
-    return Math.min(round, maxByDeck);
+    const cappedBySeatCount = handCount === 8 ? Math.min(maxByDeck, EIGHT_PLAYER_CARD_CAP) : maxByDeck;
+    const effectiveRound = Math.min(round, TOTAL_ROUNDS);
+    return Math.min(effectiveRound, cappedBySeatCount);
 }
 
 /** Plan des 10 manches (ou `totalRounds` borné 1..10) pour une pioche et un nombre de mains. */

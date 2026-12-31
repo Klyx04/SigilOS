@@ -140,7 +140,7 @@ describe("Skull King — catalogue exact des 93 cartes", () => {
 });
 
 describe("Skull King — buildDeck et validation fail-closed", () => {
-    it("construit 70 / 74 / 93 cartes selon la configuration", () => {
+    it("construit 70 / 74 / 89 / 93 cartes selon les 4 combinaisons avancées × légendaires", () => {
         const base = buildDeck({ includeAdvanced: false, includeExtension: false });
         expect(base).toHaveLength(DECK_SIZES.base);
         expect(new Set(base).size).toBe(70);
@@ -148,17 +148,25 @@ describe("Skull King — buildDeck et validation fail-closed", () => {
         expect(advanced).toHaveLength(DECK_SIZES.advanced);
         expect(advanced).toEqual(expect.arrayContaining(base));
         expect(advanced).toEqual(expect.arrayContaining(["X_KRAKEN", "X_WHALE", "X_LOOT_1", "X_LOOT_2"]));
+        const extensionOnly = buildDeck({ includeAdvanced: false, includeExtension: true });
+        expect(extensionOnly).toHaveLength(DECK_SIZES.extensionOnly);
+        expect(new Set(extensionOnly).size).toBe(89);
+        expect(extensionOnly).toEqual(expect.arrayContaining(base));
+        expect(extensionOnly).toEqual(
+            expect.arrayContaining(["P_MARY", "X_FIRST_MATE", "X_DAVY_JONES", "X_LAST_VOLLEY", "X_WILD15"]),
+        );
+        expect(extensionOnly).not.toContain("X_KRAKEN");
+        expect(extensionOnly).not.toContain("X_WHALE");
         const full = buildDeck({ includeAdvanced: true, includeExtension: true });
         expect(full).toHaveLength(DECK_SIZES.extension);
         expect(new Set(full).size).toBe(93);
         expect(full).toEqual(expect.arrayContaining(advanced));
+        expect(full).toEqual(expect.arrayContaining(extensionOnly));
         expect(full).toContain("X_LAST_VOLLEY");
     });
 
-    it("refuse l'extension sans les avancées et les configurations invalides", () => {
-        expect(() => buildDeck({ includeAdvanced: false, includeExtension: true })).toThrow(
-            SkullKingCatalogError,
-        );
+    it("accepte l'extension sans les avancées et refuse les configurations invalides", () => {
+        expect(buildDeck({ includeAdvanced: false, includeExtension: true })).toHaveLength(89);
         expect(() =>
             buildDeck({ includeAdvanced: "yes" as unknown as boolean, includeExtension: false }),
         ).toThrow(SkullKingCatalogError);
@@ -168,6 +176,12 @@ describe("Skull King — buildDeck et validation fail-closed", () => {
         expect(() =>
             buildDeck({ includeAdvanced: false, includeExtension: false, playerCount: 9 }),
         ).toThrow(SkullKingCatalogError);
+        expect(() =>
+            buildDeck({ includeAdvanced: false, includeExtension: true, playerCount: 9 }),
+        ).toThrow(SkullKingCatalogError);
+        expect(
+            buildDeck({ includeAdvanced: true, includeExtension: true, playerCount: 9 }),
+        ).toHaveLength(93);
     });
 
     it("retire à 2 joueurs Butin, 0/14, 15 joker et Supplice de la planche", () => {
@@ -194,6 +208,18 @@ describe("Skull King — buildDeck et validation fail-closed", () => {
         }
         expect(ext2p).toContain("X_DAVY_JONES");
         expect(ext2p).toContain("X_LAST_VOLLEY");
+        const extOnly2p = buildDeck({
+            includeAdvanced: false,
+            includeExtension: true,
+            playerCount: 2,
+        });
+        expect(extOnly2p).toHaveLength(83);
+        expect(extOnly2p).not.toContain("X_LOOT_1");
+        expect(extOnly2p).not.toContain("G00_14");
+        expect(extOnly2p).not.toContain("X_WILD15");
+        expect(extOnly2p).not.toContain("X_WALK_PLANK");
+        expect(extOnly2p).toContain("X_DAVY_JONES");
+        expect(extOnly2p).not.toContain("X_KRAKEN");
     });
 
     it("valide le catalogue et rejette doublon, rang/couleur ou quantité invalides", () => {
@@ -269,7 +295,7 @@ describe("Skull King — RNG injectable et mélange", () => {
 });
 
 describe("Skull King — distribution des manches", () => {
-    it("applique cartes(r) = min(r, floor(tailleDeck / nbMains))", () => {
+    it("applique cartes(r) = min(r, floor(tailleDeck / nbMains)), plafond 8 à 8 joueurs et répétition en départage", () => {
         expect(cardsForRound(1, 70, 3)).toBe(1);
         expect(cardsForRound(10, 70, 3)).toBe(10);
         expect(cardsForRound(7, 70, 7)).toBe(7);
@@ -277,11 +303,16 @@ describe("Skull King — distribution des manches", () => {
         expect(cardsForRound(8, 70, 8)).toBe(8);
         expect(cardsForRound(9, 70, 8)).toBe(8);
         expect(cardsForRound(10, 70, 8)).toBe(8);
-        expect(cardsForRound(9, 74, 8)).toBe(9); // floor(74/8)=9
-        expect(cardsForRound(10, 74, 8)).toBe(9);
-        expect(cardsForRound(10, 93, 9)).toBe(10); // 9 joueurs + extension
+        // Règle officielle : à 8 joueurs, les manches 9-10 restent à 8 cartes même avec 74/89/93 cartes.
+        expect(cardsForRound(9, 74, 8)).toBe(8);
+        expect(cardsForRound(10, 74, 8)).toBe(8);
+        expect(cardsForRound(9, 89, 8)).toBe(8);
+        expect(cardsForRound(10, 93, 8)).toBe(8);
+        expect(cardsForRound(10, 93, 9)).toBe(10); // 9 joueurs + 93 cartes
+        // Manches de départage (r > 10) : même distribution que la manche 10.
+        expect(cardsForRound(11, 70, 3)).toBe(10);
+        expect(cardsForRound(15, 74, 8)).toBe(8);
         expect(() => cardsForRound(0, 70, 3)).toThrow(SkullKingDeckError);
-        expect(() => cardsForRound(11, 70, 3)).toThrow(SkullKingDeckError);
         expect(() => cardsForRound(1, 2, 3)).toThrow(SkullKingDeckError);
     });
 
@@ -289,6 +320,7 @@ describe("Skull King — distribution des manches", () => {
         const schedule = buildRoundSchedule(70, 8);
         expect(schedule).toHaveLength(TOTAL_ROUNDS);
         expect(schedule).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 8, 8]);
+        expect(buildRoundSchedule(74, 8)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 8, 8]);
         expect(buildRoundSchedule(93, 9)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
         expect(() => buildRoundSchedule(70, 3, 0)).toThrow(SkullKingDeckError);
         expect(() => buildRoundSchedule(70, 3, 11)).toThrow(SkullKingDeckError);

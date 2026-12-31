@@ -70,14 +70,14 @@ export const SKULL_KING_ONBOARDING_CONCEPTS: readonly SkullKingOnboardingConcept
     {
         id: "cartes-speciales",
         kicker: "Les personnages",
-        title: "Pirates, Sirènes, Roi des Crânes et Tigresse",
+        title: "Pirates, Sirènes, Chouque et Tigrokoko",
         summary:
-            "Les cartes spéciales battent les numérotées. Retiens le cycle : Pirate bat Sirène, Sirène bat Roi des Crânes, Roi des Crânes bat Pirate. Si un Pirate, une Sirène et le Roi sont dans le même pli, la Sirène l'emporte.",
+            "Les cartes spéciales battent les numérotées. Retiens le cycle : Pirate bat Sirène, Sirène bat le Chouque, le Chouque bat Pirate. Si un Pirate, une Sirène et le Chouque sont dans le même pli, la Sirène l'emporte.",
         example:
-            "Le 14 d'une couleur est sa plus forte numérotée. La carte 0/14 (légendaire) se déclare 0 ou 14 à la pose : déclarée 14, elle se joue comme un 14 de sa couleur ; déclarée 0, comme la plus faible. La Panthère des Brumes (Tigresse) se déclare Pirate ou Fuite. Les Fuites perdent contre tout le reste.",
+            "Le 14 d'une couleur est sa plus forte numérotée. La carte 0/14 du Cycle de Moon (légendaire) se déclare 0 ou 14 à la pose : déclarée 14, elle se joue comme un 14 de sa couleur ; déclarée 0, comme la plus faible. Tigrokoko (la Tigresse) se déclare Pirate ou Fuite. Les Fuites perdent contre tout le reste.",
         keyPoints: [
-            "Pirate > Sirène > Roi des Crânes > atout > couleur demandée.",
-            "La Tigresse prend le rôle choisi à la pose : Pirate ou Fuite.",
+            "Pirate > Sirène > Chouque > atout > couleur demandée.",
+            "Tigrokoko (la Tigresse) prend le rôle choisi à la pose : Pirate ou Fuite.",
             "Une carte spéciale ne suit pas la couleur demandée.",
         ],
         details: [],
@@ -85,15 +85,15 @@ export const SKULL_KING_ONBOARDING_CONCEPTS: readonly SkullKingOnboardingConcept
     {
         id: "cartes-avancees",
         kicker: "Cartes avancées",
-        title: "Kraken, Baleine blanche et Butin",
+        title: "Tortue Colossale de Moon, Baleine de Moon et Œuf de Kokoko",
         summary:
-            "Trois cartes ajoutent des retournements de situation : Le Kraken des Abysses détruit tout le pli, La Baleine blanche neutralise les cartes spéciales et ne laisse gagner que les numérotées, et le Butin de guilde se joue comme une Fuite en formant une alliance.",
+            "Trois cartes ajoutent des retournements de situation : la Tortue Colossale de Moon détruit tout le pli, la Baleine de Moon neutralise les cartes spéciales et ne laisse gagner que les numérotées, et l'Œuf de Kokoko se joue comme une Fuite en formant une alliance.",
         example:
-            "Kraken posé : personne ne gagne le pli. Baleine blanche : la plus haute carte numérotée gagne, même si un Pirate est présent. Butin : +20 pour son joueur et +20 pour le gagnant du pli si leurs deux mises sont exactes.",
+            "Tortue Colossale de Moon posée : personne ne gagne le pli. Baleine de Moon : la plus haute carte numérotée gagne, même si un Pirate est présent. Œuf de Kokoko : +20 pour son joueur et +20 pour le gagnant du pli si leurs deux mises sont exactes.",
         keyPoints: [
-            "Kraken : pli détruit, aucune carte capturée.",
-            "Baleine blanche : seules les numérotées comptent.",
-            "Butin : Fuite + alliance si les deux mises sont exactes.",
+            "Tortue Colossale de Moon : pli détruit, aucune carte capturée.",
+            "Baleine de Moon : seules les numérotées comptent.",
+            "Œuf de Kokoko : Fuite + alliance si les deux mises sont exactes.",
         ],
         details: [SKULL_KING_OPTION_COPY.includeAdvanced.help],
     },
@@ -104,7 +104,7 @@ export const SKULL_KING_ONBOARDING_CONCEPTS: readonly SkullKingOnboardingConcept
         summary:
             "Les modes avancés ajoutent des décisions, pas seulement des cartes. Quand ton pirate gagne un pli, son pouvoir peut se déclencher : désigner l'entameur, piocher et défausser, parier, regarder la pioche ou ajuster sa mise. Le score Rascal remplace les malus par 10 points par carte ; Cannonball laisse choisir 15 points par carte seulement si la mise est exacte. Les cartes légendaires complètent le paquet à 93 cartes.",
         example:
-            "Preset Capitaine : cartes avancées + pouvoirs. Preset Légende : 93 cartes, pouvoirs et cartes légendaires. Cannonball ne se joue qu'avec le score Rascal.",
+            "Preset Flibustier : cartes avancées + pouvoirs. Preset Capitaine du Chouque : 93 cartes, pouvoirs et cartes légendaires. Cannonball ne se joue qu'avec le score Rascal.",
         keyPoints: [
             "Un pouvoir se déclenche quand le pirate que tu as joué gagne le pli.",
             "Rascal : 10 points par carte si la mise est exacte, moitié à 1 pli d'écart, rien au-delà.",

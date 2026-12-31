@@ -2154,6 +2154,44 @@ export async function sendDiscordRawEmbed(
 }
 
 /**
+ * Envoie un message Discord brut (embed + composants éventuels) sans jamais lever —
+ * utilisé pour les notifications best-effort (ex. invitation de lobby Skull King).
+ * Fail-open : token absent, salon invalide, outbox en échec ou API Discord en erreur
+ * renvoient `null` (jamais de throw, jamais de token/PII dans les logs).
+ */
+export async function sendDiscordRawMessage(
+    channelId: string,
+    body: Record<string, unknown>
+): Promise<string | null> {
+    if (!/^\d{17,20}$/.test(channelId)) return null;
+    const token = process.env.DISCORD_BOT_TOKEN;
+    if (!token) return null;
+
+    if (isDiscordOutboxEnabled()) {
+        try {
+            const { enqueueDiscordWrite } = await import("@/server/discord-outbox");
+            const jobId = await enqueueDiscordWrite({ kind: "postMessage", channelId, body });
+            return `outbox:${jobId}`;
+        } catch (error) {
+            logger.warn("[Discord] Message brut non mis en file (outbox)", {
+                blocked: isDiscordChannelBlockedError(error),
+                status: getDiscordApiStatus(error),
+            });
+            return null;
+        }
+    }
+
+    try {
+        return await postChannelMessage(channelId, body);
+    } catch (error) {
+        logger.warn("[Discord] Envoi du message brut impossible", {
+            status: getDiscordApiStatus(error),
+        });
+        return null;
+    }
+}
+
+/**
  * Add a Discord role to a guild member
  */
 export async function addGuildMemberRole(

@@ -109,11 +109,11 @@ describe("tutoriels de mini-jeux — decks déclaratifs", () => {
             "mise",
             "atout",
             "sirène",
-            "roi des crânes",
+            "chouque",
             "cycle",
-            "kraken",
+            "tortue colossale",
             "baleine",
-            "butin",
+            "œuf de kokoko",
             "20",
             "-10",
             "rascal",
@@ -340,7 +340,7 @@ describe("harmonisation — source guards et intégration", () => {
         const start = provider.indexOf("const MINIJEU_STEPS");
         const end = provider.indexOf("const PRESENTATION_STEPS", start);
         const steps = provider.slice(start, end);
-        expect(steps).toContain("Sigil-Guesser, Sigil-Bomb, L'Atelier de Kerubim et Le Roi des Crânes");
+        expect(steps).toContain("Sigil-Guesser, Sigil-Bomb, L'Atelier de Kerubim et Le Chouque");
         expect(steps).toContain("quatre épreuves de guilde");
         expect(steps).toContain("Comment jouer ?");
         expect(steps).toContain("minijeu-header");

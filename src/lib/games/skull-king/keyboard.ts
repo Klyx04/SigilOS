@@ -1,5 +1,5 @@
 /**
- * Raccourcis clavier purs du Roi des Crânes (testables sans DOM) :
+ * Raccourcis clavier purs du Chouque (testables sans DOM) :
  * correspondance touche → intention d'interface, garde de frappe et de modale.
  * Aucune règle métier ici : le composant reste seul juge de la légalité de l'action.
  */

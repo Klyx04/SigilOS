@@ -1,6 +1,6 @@
 {
   "version": "v1",
-  "title": "Le Roi des Crânes — Skull King × SigilOS",
+  "title": "Le Chouque — Skull King à la sauce SigilOS",
   "generator": "scripts/build-skull-king-cards.mjs",
   "paletteNotes": "Direction hybride Gouache Wakfu × cartes de pirates (or terni, encre, bois patiné, voiles, vagues, lune) — palettes ancrées sur les tokens DA Wakfu, teintes mates, codes de couleur et de forme par famille.",
   "palettes": {
@@ -118,7 +118,7 @@
       "family": "G",
       "rank": 1,
       "value": 1,
-      "nameFr": "Plume d'Émeraude 1",
+      "nameFr": "Feuille de Vieux Grokoko 1",
       "sources": [
         "public/game-data/harvest-icons/36653.png"
       ],
@@ -132,7 +132,7 @@
       "family": "G",
       "rank": 2,
       "value": 2,
-      "nameFr": "Plume d'Émeraude 2",
+      "nameFr": "Feuille de Vieux Grokoko 2",
       "sources": [
         "public/assets/dofus/items/395.png"
       ],
@@ -146,7 +146,7 @@
       "family": "G",
       "rank": 3,
       "value": 3,
-      "nameFr": "Plume d'Émeraude 3",
+      "nameFr": "Feuille de Vieux Grokoko 3",
       "sources": [
         "public/game-data/harvest-icons/36642.png"
       ],
@@ -160,7 +160,7 @@
       "family": "G",
       "rank": 4,
       "value": 4,
-      "nameFr": "Plume d'Émeraude 4",
+      "nameFr": "Feuille de Vieux Grokoko 4",
       "sources": [
         "public/assets/dofus/items/421.png"
       ],
@@ -174,7 +174,7 @@
       "family": "G",
       "rank": 5,
       "value": 5,
-      "nameFr": "Plume d'Émeraude 5",
+      "nameFr": "Feuille de Vieux Grokoko 5",
       "sources": [
         "public/game-data/harvest-icons/34082.png"
       ],
@@ -188,7 +188,7 @@
       "family": "G",
       "rank": 6,
       "value": 6,
-      "nameFr": "Plume d'Émeraude 6",
+      "nameFr": "Feuille de Vieux Grokoko 6",
       "sources": [
         "public/game-data/harvest-icons/36645.png"
       ],
@@ -202,7 +202,7 @@
       "family": "G",
       "rank": 7,
       "value": 7,
-      "nameFr": "Plume d'Émeraude 7",
+      "nameFr": "Feuille de Vieux Grokoko 7",
       "sources": [
         "public/game-data/harvest-icons/36052.png"
       ],
@@ -216,7 +216,7 @@
       "family": "G",
       "rank": 8,
       "value": 8,
-      "nameFr": "Plume d'Émeraude 8",
+      "nameFr": "Feuille de Vieux Grokoko 8",
       "sources": [
         "public/game-data/harvest-icons/34121.png"
       ],
@@ -230,7 +230,7 @@
       "family": "G",
       "rank": 9,
       "value": 9,
-      "nameFr": "Plume d'Émeraude 9",
+      "nameFr": "Feuille de Vieux Grokoko 9",
       "sources": [
         "public/game-data/harvest-icons/35635.png"
       ],
@@ -244,7 +244,7 @@
       "family": "G",
       "rank": 10,
       "value": 10,
-      "nameFr": "Plume d'Émeraude 10",
+      "nameFr": "Feuille de Vieux Grokoko 10",
       "sources": [
         "public/game-data/harvest-icons/34080.png"
       ],
@@ -258,7 +258,7 @@
       "family": "G",
       "rank": 11,
       "value": 11,
-      "nameFr": "Plume d'Émeraude 11",
+      "nameFr": "Feuille de Vieux Grokoko 11",
       "sources": [
         "public/assets/dofus/items/306.png"
       ],
@@ -272,7 +272,7 @@
       "family": "G",
       "rank": 12,
       "value": 12,
-      "nameFr": "Plume d'Émeraude 12",
+      "nameFr": "Feuille de Vieux Grokoko 12",
       "sources": [
         "public/assets/dofus/items/13487.png"
       ],
@@ -286,7 +286,7 @@
       "family": "G",
       "rank": 13,
       "value": 13,
-      "nameFr": "Plume d'Émeraude 13",
+      "nameFr": "Feuille de Vieux Grokoko 13",
       "sources": [
         "public/game-data/harvest-icons/35192.png"
       ],
@@ -300,7 +300,7 @@
       "family": "G",
       "rank": 14,
       "value": 14,
-      "nameFr": "Plume d'Émeraude 14",
+      "nameFr": "Feuille de Vieux Grokoko 14",
       "sources": [
         "public/assets/dofus/game-icons/dofus.png"
       ],
@@ -314,7 +314,7 @@
       "family": "Y",
       "rank": 1,
       "value": 1,
-      "nameFr": "Coffre de Kamas 1",
+      "nameFr": "Pulpe de Nodkoko 1",
       "sources": [
         "public/assets/dofus/items/19643.png"
       ],
@@ -328,7 +328,7 @@
       "family": "Y",
       "rank": 2,
       "value": 2,
-      "nameFr": "Coffre de Kamas 2",
+      "nameFr": "Pulpe de Nodkoko 2",
       "sources": [
         "public/assets/dofus/game-icons/chest.png"
       ],
@@ -342,7 +342,7 @@
       "family": "Y",
       "rank": 3,
       "value": 3,
-      "nameFr": "Coffre de Kamas 3",
+      "nameFr": "Pulpe de Nodkoko 3",
       "sources": [
         "public/assets/dofus/game-icons/kamas.png"
       ],
@@ -356,7 +356,7 @@
       "family": "Y",
       "rank": 4,
       "value": 4,
-      "nameFr": "Coffre de Kamas 4",
+      "nameFr": "Pulpe de Nodkoko 4",
       "sources": [
         "public/assets/dofus/game-icons/money.png"
       ],
@@ -370,7 +370,7 @@
       "family": "Y",
       "rank": 5,
       "value": 5,
-      "nameFr": "Coffre de Kamas 5",
+      "nameFr": "Pulpe de Nodkoko 5",
       "sources": [
         "public/assets/dofus/items/19656.png"
       ],
@@ -384,7 +384,7 @@
       "family": "Y",
       "rank": 6,
       "value": 6,
-      "nameFr": "Coffre de Kamas 6",
+      "nameFr": "Pulpe de Nodkoko 6",
       "sources": [
         "public/assets/dofus/items/19642.png"
       ],
@@ -398,7 +398,7 @@
       "family": "Y",
       "rank": 7,
       "value": 7,
-      "nameFr": "Coffre de Kamas 7",
+      "nameFr": "Pulpe de Nodkoko 7",
       "sources": [
         "public/assets/dofus/items/1813.png"
       ],
@@ -412,7 +412,7 @@
       "family": "Y",
       "rank": 8,
       "value": 8,
-      "nameFr": "Coffre de Kamas 8",
+      "nameFr": "Pulpe de Nodkoko 8",
       "sources": [
         "public/assets/dofus/items/289.png"
       ],
@@ -426,7 +426,7 @@
       "family": "Y",
       "rank": 9,
       "value": 9,
-      "nameFr": "Coffre de Kamas 9",
+      "nameFr": "Pulpe de Nodkoko 9",
       "sources": [
         "public/game-data/harvest-icons/34009.png"
       ],
@@ -440,7 +440,7 @@
       "family": "Y",
       "rank": 10,
       "value": 10,
-      "nameFr": "Coffre de Kamas 10",
+      "nameFr": "Pulpe de Nodkoko 10",
       "sources": [
         "public/assets/dofus/items/468.png"
       ],
@@ -454,7 +454,7 @@
       "family": "Y",
       "rank": 11,
       "value": 11,
-      "nameFr": "Coffre de Kamas 11",
+      "nameFr": "Pulpe de Nodkoko 11",
       "sources": [
         "public/game-data/harvest-icons/34554.png"
       ],
@@ -468,7 +468,7 @@
       "family": "Y",
       "rank": 12,
       "value": 12,
-      "nameFr": "Coffre de Kamas 12",
+      "nameFr": "Pulpe de Nodkoko 12",
       "sources": [
         "public/assets/dofus/items/2659.png"
       ],
@@ -482,7 +482,7 @@
       "family": "Y",
       "rank": 13,
       "value": 13,
-      "nameFr": "Coffre de Kamas 13",
+      "nameFr": "Pulpe de Nodkoko 13",
       "sources": [
         "public/assets/dofus/game-icons/badge-gold.png"
       ],
@@ -496,7 +496,7 @@
       "family": "Y",
       "rank": 14,
       "value": 14,
-      "nameFr": "Coffre de Kamas 14",
+      "nameFr": "Pulpe de Nodkoko 14",
       "sources": [
         "public/assets/dofus/game-icons/crown.png"
       ],
@@ -510,7 +510,7 @@
       "family": "B",
       "rank": 1,
       "value": 1,
-      "nameFr": "Carte des Songes 1",
+      "nameFr": "Carte de Moon 1",
       "sources": [
         "public/assets/dofus/items/385.png"
       ],
@@ -524,7 +524,7 @@
       "family": "B",
       "rank": 2,
       "value": 2,
-      "nameFr": "Carte des Songes 2",
+      "nameFr": "Carte de Moon 2",
       "sources": [
         "public/assets/dofus/items/19641.png"
       ],
@@ -538,7 +538,7 @@
       "family": "B",
       "rank": 3,
       "value": 3,
-      "nameFr": "Carte des Songes 3",
+      "nameFr": "Carte de Moon 3",
       "sources": [
         "public/assets/dofus/game-icons/treasure-map.png"
       ],
@@ -552,7 +552,7 @@
       "family": "B",
       "rank": 4,
       "value": 4,
-      "nameFr": "Carte des Songes 4",
+      "nameFr": "Carte de Moon 4",
       "sources": [
         "public/assets/dofus/game-icons/prism.png"
       ],
@@ -566,7 +566,7 @@
       "family": "B",
       "rank": 5,
       "value": 5,
-      "nameFr": "Carte des Songes 5",
+      "nameFr": "Carte de Moon 5",
       "sources": [
         "public/assets/dofus/items/28256.png"
       ],
@@ -580,7 +580,7 @@
       "family": "B",
       "rank": 6,
       "value": 6,
-      "nameFr": "Carte des Songes 6",
+      "nameFr": "Carte de Moon 6",
       "sources": [
         "public/game-data/harvest-icons/34122.png"
       ],
@@ -594,7 +594,7 @@
       "family": "B",
       "rank": 7,
       "value": 7,
-      "nameFr": "Carte des Songes 7",
+      "nameFr": "Carte de Moon 7",
       "sources": [
         "public/game-data/harvest-icons/35191.png"
       ],
@@ -608,7 +608,7 @@
       "family": "B",
       "rank": 8,
       "value": 8,
-      "nameFr": "Carte des Songes 8",
+      "nameFr": "Carte de Moon 8",
       "sources": [
         "public/assets/dofus/items/1984.png"
       ],
@@ -622,7 +622,7 @@
       "family": "B",
       "rank": 9,
       "value": 9,
-      "nameFr": "Carte des Songes 9",
+      "nameFr": "Carte de Moon 9",
       "sources": [
         "public/game-data/monsters/arm-e-de-brume.webp"
       ],
@@ -636,7 +636,7 @@
       "family": "B",
       "rank": 10,
       "value": 10,
-      "nameFr": "Carte des Songes 10",
+      "nameFr": "Carte de Moon 10",
       "sources": [
         "public/game-data/monsters/givrefoux.webp"
       ],
@@ -650,7 +650,7 @@
       "family": "B",
       "rank": 11,
       "value": 11,
-      "nameFr": "Carte des Songes 11",
+      "nameFr": "Carte de Moon 11",
       "sources": [
         "public/game-data/monsters/trithons.webp"
       ],
@@ -664,7 +664,7 @@
       "family": "B",
       "rank": 12,
       "value": 12,
-      "nameFr": "Carte des Songes 12",
+      "nameFr": "Carte de Moon 12",
       "sources": [
         "public/game-data/dungeons/il-de-vortex.webp"
       ],
@@ -678,7 +678,7 @@
       "family": "B",
       "rank": 13,
       "value": 13,
-      "nameFr": "Carte des Songes 13",
+      "nameFr": "Carte de Moon 13",
       "sources": [
         "public/game-data/dungeons/souvenir-d-imagiro.webp"
       ],
@@ -692,7 +692,7 @@
       "family": "B",
       "rank": 14,
       "value": 14,
-      "nameFr": "Carte des Songes 14",
+      "nameFr": "Carte de Moon 14",
       "sources": [
         "public/assets/dofus/classes/renders/xelor-static.webp"
       ],
@@ -706,7 +706,7 @@
       "family": "K",
       "rank": 1,
       "value": 1,
-      "nameFr": "Pavillon du Roi 1",
+      "nameFr": "Pavillon du Chouque 1",
       "sources": [
         "public/assets/dofus/icons/skull.png"
       ],
@@ -720,7 +720,7 @@
       "family": "K",
       "rank": 2,
       "value": 2,
-      "nameFr": "Pavillon du Roi 2",
+      "nameFr": "Pavillon du Chouque 2",
       "sources": [
         "public/assets/dofus/game-icons/flag.png"
       ],
@@ -734,7 +734,7 @@
       "family": "K",
       "rank": 3,
       "value": 3,
-      "nameFr": "Pavillon du Roi 3",
+      "nameFr": "Pavillon du Chouque 3",
       "sources": [
         "public/assets/dofus/game-icons/crossed-swords.png"
       ],
@@ -748,7 +748,7 @@
       "family": "K",
       "rank": 4,
       "value": 4,
-      "nameFr": "Pavillon du Roi 4",
+      "nameFr": "Pavillon du Chouque 4",
       "sources": [
         "public/assets/dofus/items/19637.png"
       ],
@@ -762,7 +762,7 @@
       "family": "K",
       "rank": 5,
       "value": 5,
-      "nameFr": "Pavillon du Roi 5",
+      "nameFr": "Pavillon du Chouque 5",
       "sources": [
         "public/assets/dofus/game-icons/shiny-sword.png"
       ],
@@ -776,7 +776,7 @@
       "family": "K",
       "rank": 6,
       "value": 6,
-      "nameFr": "Pavillon du Roi 6",
+      "nameFr": "Pavillon du Chouque 6",
       "sources": [
         "public/assets/dofus/game-icons/shield.png"
       ],
@@ -790,7 +790,7 @@
       "family": "K",
       "rank": 7,
       "value": 7,
-      "nameFr": "Pavillon du Roi 7",
+      "nameFr": "Pavillon du Chouque 7",
       "sources": [
         "public/assets/dofus/monsters/1664.png"
       ],
@@ -804,7 +804,7 @@
       "family": "K",
       "rank": 8,
       "value": 8,
-      "nameFr": "Pavillon du Roi 8",
+      "nameFr": "Pavillon du Chouque 8",
       "sources": [
         "public/assets/dofus/monsters/1966.png"
       ],
@@ -818,7 +818,7 @@
       "family": "K",
       "rank": 9,
       "value": 9,
-      "nameFr": "Pavillon du Roi 9",
+      "nameFr": "Pavillon du Chouque 9",
       "sources": [
         "public/assets/dofus/monsters/1968.png"
       ],
@@ -832,7 +832,7 @@
       "family": "K",
       "rank": 10,
       "value": 10,
-      "nameFr": "Pavillon du Roi 10",
+      "nameFr": "Pavillon du Chouque 10",
       "sources": [
         "public/assets/dofus/monsters/1970.png"
       ],
@@ -846,7 +846,7 @@
       "family": "K",
       "rank": 11,
       "value": 11,
-      "nameFr": "Pavillon du Roi 11",
+      "nameFr": "Pavillon du Chouque 11",
       "sources": [
         "public/assets/dofus/monsters/1987.png"
       ],
@@ -860,7 +860,7 @@
       "family": "K",
       "rank": 12,
       "value": 12,
-      "nameFr": "Pavillon du Roi 12",
+      "nameFr": "Pavillon du Chouque 12",
       "sources": [
         "public/assets/dofus/monsters/1992.png"
       ],
@@ -874,7 +874,7 @@
       "family": "K",
       "rank": 13,
       "value": 13,
-      "nameFr": "Pavillon du Roi 13",
+      "nameFr": "Pavillon du Chouque 13",
       "sources": [
         "public/assets/dofus/monsters/1994.png"
       ],
@@ -888,7 +888,7 @@
       "family": "K",
       "rank": 14,
       "value": 14,
-      "nameFr": "Pavillon du Roi 14",
+      "nameFr": "Pavillon du Chouque 14",
       "sources": [
         "public/game-data/legendary/couronne-de-br-m-barbe-monde.webp"
       ],
@@ -902,7 +902,7 @@
       "family": "P",
       "rank": null,
       "value": "pirate",
-      "nameFr": "La Marmitaine (Rosie D'Laney)",
+      "nameFr": "Jack Martel",
       "sources": [
         "public/assets/dofus/classes/renders/pandawa-static.webp",
         "public/assets/dofus/items/16440.png"
@@ -917,7 +917,7 @@
       "family": "P",
       "rank": null,
       "value": "pirate",
-      "nameFr": "Le Contrebandier (Bendt the Bandit)",
+      "nameFr": "Pilpoil",
       "sources": [
         "public/assets/dofus/classes/renders/roublard-static.webp",
         "public/assets/dofus/items/1782.png"
@@ -932,7 +932,7 @@
       "family": "P",
       "rank": null,
       "value": "pirate",
-      "nameFr": "Le Parieur (Rascal of Roatan)",
+      "nameFr": "Gros Bob",
       "sources": [
         "public/assets/dofus/classes/renders/ecaflip-static.webp",
         "public/assets/dofus/icons/dice.png"
@@ -947,7 +947,7 @@
       "family": "P",
       "rank": null,
       "value": "pirate",
-      "nameFr": "L'Oracle (Juanita Jade)",
+      "nameFr": "Nomoon",
       "sources": [
         "public/assets/dofus/classes/renders/eliotrope-static.webp",
         "public/assets/dofus/icons/almanax.png"
@@ -962,7 +962,7 @@
       "family": "P",
       "rank": null,
       "value": "pirate",
-      "nameFr": "Le Colosse (Harry the Giant)",
+      "nameFr": "L'Égorgeur",
       "sources": [
         "public/assets/dofus/classes/renders/iop-static.webp",
         "public/assets/dofus/game-icons/hammer.png"
@@ -977,7 +977,7 @@
       "family": "X",
       "rank": null,
       "value": "tiger",
-      "nameFr": "La Panthère des Brumes",
+      "nameFr": "Tigrokoko",
       "sources": [
         "public/game-data/monsters/matougarous.webp"
       ],
@@ -991,7 +991,7 @@
       "family": "X",
       "rank": null,
       "value": "skull-king",
-      "nameFr": "Le Roi des Crânes",
+      "nameFr": "Le Chouque",
       "sources": [],
       "palette": "encre",
       "variant": "skull-king",
@@ -1003,7 +1003,7 @@
       "family": "X",
       "rank": null,
       "value": "mermaid",
-      "nameFr": "Sirène — L'Ondine",
+      "nameFr": "Servante de Moon",
       "sources": [],
       "palette": "lune",
       "variant": "mermaid",
@@ -1015,7 +1015,7 @@
       "family": "X",
       "rank": null,
       "value": "mermaid",
-      "nameFr": "Sirène — La Nixe",
+      "nameFr": "Moon",
       "sources": [],
       "palette": "lune",
       "variant": "mermaid",
@@ -1027,7 +1027,7 @@
       "family": "X",
       "rank": null,
       "value": "escape",
-      "nameFr": "Repli — Fuite",
+      "nameFr": "Nodkoko",
       "sources": [
         "public/assets/dofus/icons/waveMonsters.png"
       ],
@@ -1042,7 +1042,7 @@
       "family": "X",
       "rank": null,
       "value": "escape",
-      "nameFr": "Repli — Esquive",
+      "nameFr": "Grokoko Fuyard",
       "sources": [
         "public/game-data/harvest-icons/34010.png"
       ],
@@ -1057,7 +1057,7 @@
       "family": "X",
       "rank": null,
       "value": "escape",
-      "nameFr": "Repli — Recul",
+      "nameFr": "Grokoko Peureux",
       "sources": [
         "public/assets/dofus/game-icons/ogrine.png"
       ],
@@ -1072,7 +1072,7 @@
       "family": "X",
       "rank": null,
       "value": "escape",
-      "nameFr": "Repli — Brume",
+      "nameFr": "Brume de Moon",
       "sources": [
         "public/assets/dofus/game-icons/zaap.png"
       ],
@@ -1087,7 +1087,7 @@
       "family": "X",
       "rank": null,
       "value": "escape",
-      "nameFr": "Repli — Dérobade",
+      "nameFr": "Tikoko",
       "sources": [
         "public/assets/dofus/icons/teleport.png"
       ],
@@ -1102,7 +1102,7 @@
       "family": "X",
       "rank": null,
       "value": "creature",
-      "nameFr": "Le Kraken des Abysses",
+      "nameFr": "La Tortue Colossale de Moon",
       "sources": [],
       "palette": "abysses",
       "variant": "kraken",
@@ -1114,7 +1114,7 @@
       "family": "X",
       "rank": null,
       "value": "creature",
-      "nameFr": "La Baleine blanche",
+      "nameFr": "La Baleine de Moon",
       "sources": [],
       "palette": "abysses",
       "variant": "whale",
@@ -1126,7 +1126,7 @@
       "family": "X",
       "rank": null,
       "value": "loot",
-      "nameFr": "Butin de guilde — coffre",
+      "nameFr": "Œuf de Kokoko — coffre",
       "sources": [
         "public/assets/dofus/icons/chest.png"
       ],
@@ -1141,7 +1141,7 @@
       "family": "X",
       "rank": null,
       "value": "loot",
-      "nameFr": "Butin de guilde — bourse",
+      "nameFr": "Œuf de Kokoko — bourse",
       "sources": [
         "public/assets/dofus/icons/kamas.png"
       ],
@@ -1156,7 +1156,7 @@
       "family": "G",
       "rank": 7,
       "value": 7,
-      "nameFr": "Plume d'Émeraude — 7 de saison",
+      "nameFr": "Feuille de Vieux Grokoko — 7 de la Marée",
       "sources": [
         "public/game-data/harvest-icons/38017.png"
       ],
@@ -1170,7 +1170,7 @@
       "family": "G",
       "rank": 8,
       "value": 8,
-      "nameFr": "Plume d'Émeraude — 8 de saison",
+      "nameFr": "Feuille de Vieux Grokoko — 8 de la Marée",
       "sources": [
         "public/assets/dofus/items/16489.png"
       ],
@@ -1184,7 +1184,7 @@
       "family": "G",
       "rank": "0/14",
       "value": "0/14",
-      "nameFr": "Plume d'Émeraude — 0/14 de l'Almanax",
+      "nameFr": "Feuille de Vieux Grokoko — 0/14 du Cycle de Moon",
       "sources": [
         "public/assets/dofus/game-icons/almanax.png"
       ],
@@ -1198,7 +1198,7 @@
       "family": "Y",
       "rank": 7,
       "value": 7,
-      "nameFr": "Coffre de Kamas — 7 de saison",
+      "nameFr": "Pulpe de Nodkoko — 7 de la Marée",
       "sources": [
         "public/assets/dofus/game-icons/trophy-1.png"
       ],
@@ -1212,7 +1212,7 @@
       "family": "Y",
       "rank": 8,
       "value": 8,
-      "nameFr": "Coffre de Kamas — 8 de saison",
+      "nameFr": "Pulpe de Nodkoko — 8 de la Marée",
       "sources": [
         "public/assets/dofus/game-icons/ranking-gold.png"
       ],
@@ -1226,7 +1226,7 @@
       "family": "Y",
       "rank": "0/14",
       "value": "0/14",
-      "nameFr": "Coffre de Kamas — 0/14 de l'Almanax",
+      "nameFr": "Pulpe de Nodkoko — 0/14 du Cycle de Moon",
       "sources": [
         "public/assets/dofus/game-icons/calendar-seven.png"
       ],
@@ -1240,7 +1240,7 @@
       "family": "B",
       "rank": 7,
       "value": 7,
-      "nameFr": "Carte des Songes — 7 de saison",
+      "nameFr": "Carte de Moon — 7 de la Marée",
       "sources": [
         "public/game-data/dungeons/arbre-de-moon.webp"
       ],
@@ -1254,7 +1254,7 @@
       "family": "B",
       "rank": 8,
       "value": 8,
-      "nameFr": "Carte des Songes — 8 de saison",
+      "nameFr": "Carte de Moon — 8 de la Marée",
       "sources": [
         "public/assets/dofus/classes/renders/eniripsa-static.webp"
       ],
@@ -1268,7 +1268,7 @@
       "family": "B",
       "rank": "0/14",
       "value": "0/14",
-      "nameFr": "Carte des Songes — 0/14 de l'Almanax",
+      "nameFr": "Carte de Moon — 0/14 du Cycle de Moon",
       "sources": [
         "public/assets/dofus/game-icons/calendar-one.png"
       ],
@@ -1282,7 +1282,7 @@
       "family": "K",
       "rank": 7,
       "value": 7,
-      "nameFr": "Pavillon du Roi — 7 de saison",
+      "nameFr": "Pavillon du Chouque — 7 de la Marée",
       "sources": [
         "public/assets/dofus/monsters/1971.png"
       ],
@@ -1296,7 +1296,7 @@
       "family": "K",
       "rank": 8,
       "value": 8,
-      "nameFr": "Pavillon du Roi — 8 de saison",
+      "nameFr": "Pavillon du Chouque — 8 de la Marée",
       "sources": [
         "public/assets/dofus/monsters/1967.png"
       ],
@@ -1310,7 +1310,7 @@
       "family": "K",
       "rank": "0/14",
       "value": "0/14",
-      "nameFr": "Pavillon du Roi — 0/14 de l'Almanax",
+      "nameFr": "Pavillon du Chouque — 0/14 du Cycle de Moon",
       "sources": [
         "public/assets/dofus/game-icons/pin-clock.png"
       ],
@@ -1324,7 +1324,7 @@
       "family": "X",
       "rank": 15,
       "value": 15,
-      "nameFr": "15 joker des Songes",
+      "nameFr": "Le 15 de Moon",
       "sources": [],
       "palette": "lune",
       "variant": "wild15",
@@ -1336,7 +1336,7 @@
       "family": "P",
       "rank": null,
       "value": "pirate",
-      "nameFr": "La Tisseuse (Mary Thorne)",
+      "nameFr": "Mamie Voudou",
       "sources": [
         "public/assets/dofus/classes/renders/sadida-static.webp"
       ],
@@ -1350,7 +1350,7 @@
       "family": "X",
       "rank": null,
       "value": "pirate",
-      "nameFr": "Le Second du Roi",
+      "nameFr": "Kaponor",
       "sources": [
         "public/assets/dofus/classes/renders/steamer-static.webp",
         "public/assets/dofus/icons/shield.png"
@@ -1365,7 +1365,7 @@
       "family": "X",
       "rank": null,
       "value": "creature",
-      "nameFr": "La Raie des Abysses",
+      "nameFr": "La Raie de Moon",
       "sources": [],
       "palette": "abysses",
       "variant": "stingray",
@@ -1377,7 +1377,7 @@
       "family": "X",
       "rank": null,
       "value": "penalty",
-      "nameFr": "La Planche (Supplice de la planche)",
+      "nameFr": "La Planche du Chouque",
       "sources": [
         "public/assets/dofus/items/16490.png"
       ],
@@ -1391,7 +1391,7 @@
       "family": "X",
       "rank": null,
       "value": "penalty",
-      "nameFr": "Le Casier de Davy Jones",
+      "nameFr": "Le Casier des Noyés",
       "sources": [
         "public/assets/dofus/game-icons/lock.png"
       ],
@@ -1405,7 +1405,7 @@
       "family": "X",
       "rank": null,
       "value": "penalty",
-      "nameFr": "La Dernière Salve",
+      "nameFr": "La Dernière Salve du Chouque",
       "sources": [
         "public/assets/dofus/icons/crossedSwords.png"
       ],

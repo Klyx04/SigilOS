@@ -9,6 +9,7 @@ import { buildDeck, getCard, type CardId, type PiratePower, type Suit } from "./
 import {
     GHOST_SEAT,
     MAX_PLAYERS_WITH_EXTENSION,
+    MAX_TIEBREAK_ROUNDS,
     MIN_PLAYERS,
     TOTAL_ROUNDS,
     dealRound,
@@ -78,12 +79,6 @@ function resolveConfig(partial?: Partial<SkullKingConfig>): SkullKingConfig {
     if (scoringMode !== "classic" && scoringMode !== "rascal") {
         throw new SkullKingError("INVALID_CONFIG", "Mode de score invalide (classic ou rascal).");
     }
-    if (includeExtension && !includeAdvanced) {
-        throw new SkullKingError(
-            "INVALID_CONFIG",
-            "L'Extension Pack exige les cartes avancées (Baleine blanche requise).",
-        );
-    }
     if (cannonball && scoringMode !== "rascal") {
         throw new SkullKingError("INVALID_CONFIG", "Cannonball/Grapeshot n'existe qu'avec le score Rascal.");
     }
@@ -106,8 +101,11 @@ export function createGame(input: CreateGameInput): GameState {
             `Nombre de joueurs invalide (${MIN_PLAYERS}..${MAX_PLAYERS_WITH_EXTENSION}).`,
         );
     }
-    if (input.players.length === 9 && !config.includeExtension) {
-        throw new SkullKingError("INVALID_PLAYERS", "9 joueurs exigent l'Extension Pack complet.");
+    if (input.players.length === 9 && !(config.includeAdvanced && config.includeExtension)) {
+        throw new SkullKingError(
+            "INVALID_PLAYERS",
+            "9 joueurs exigent les cartes avancées et légendaires (93 cartes).",
+        );
     }
     const ids = new Set<string>();
     const players: PlayerState[] = input.players.map((raw, index) => {
@@ -1223,8 +1221,22 @@ function applyActionInternal(state: GameState, action: SkullKingAction, rng: Rng
             }
             if (state.round >= state.totalRounds) {
                 const maxScore = Math.max(...state.players.map((p) => p.score));
-                state.winnerSeats = state.players.filter((p) => p.score === maxScore).map((p) => p.seat);
-                state.winnerIds = state.players.filter((p) => p.score === maxScore).map((p) => p.id);
+                const leaders = state.players.filter((p) => p.score === maxScore);
+                const extraRoundsPlayed = state.round - TOTAL_ROUNDS;
+                const tiebreakAllowed =
+                    leaders.length > 1 && extraRoundsPlayed < MAX_TIEBREAK_ROUNDS;
+                if (tiebreakAllowed) {
+                    // Livret FR : en cas d'égalité au sommet, jouer une manche de
+                    // départage (même distribution que la manche 10) jusqu'à
+                    // départager, plafonnée à MAX_TIEBREAK_ROUNDS pour éviter
+                    // une boucle infinie (puis victoire partagée).
+                    state.round += 1;
+                    state.totalRounds = state.round;
+                    startRound(state, rng);
+                    return;
+                }
+                state.winnerSeats = leaders.map((p) => p.seat);
+                state.winnerIds = leaders.map((p) => p.id);
                 state.phase = "GAME_END";
                 state.events.push({ type: "GAME_ENDED", winnerSeats: [...state.winnerSeats] });
                 return;
@@ -1257,6 +1269,7 @@ function applyActionInternal(state: GameState, action: SkullKingAction, rng: Rng
                 state.ghost.tricksWon = 0;
             }
             state.round = 0;
+            state.totalRounds = TOTAL_ROUNDS;
             state.cardsDealt = 0;
             state.roundLeaderSeat = 0;
             state.drawPile = [];

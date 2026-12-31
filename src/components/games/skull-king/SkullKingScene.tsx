@@ -145,7 +145,7 @@ export interface SkullKingSceneProps {
 }
 
 /**
- * Couche décorative PixiJS v8 (WebGL2) de la table du Roi des Crânes.
+ * Couche décorative PixiJS v8 (WebGL2) de la table du Chouque.
  * Le canvas est `aria-hidden` et `pointer-events: none` : toute l'interaction
  * et l'accessibilité restent portées par le DOM. PixiJS est importé
  * paresseusement dans l'effet, jamais au niveau module (SSR et tests jsdom

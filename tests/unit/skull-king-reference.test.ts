@@ -162,13 +162,13 @@ describe("Le Roi des Crânes — module de référence", () => {
         expect(text).toContain("10 manches");
         expect(text).toContain("Mise simultanée");
         expect(text).toContain("contrat exact");
-        expect(text).toContain("Pirate > Sirène > Roi des Crânes > atout (Pavillon du Roi) > couleur demandée > autres");
-        expect(text).toContain("Pirate bat Sirène, Sirène bat Roi des Crânes, Roi des Crânes bat Pirate");
+        expect(text).toContain("Pirate > Sirène > Chouque > atout (Pavillon du Chouque) > couleur demandée > autres");
+        expect(text).toContain("Pirate bat Sirène, Sirène bat le Chouque, le Chouque bat Pirate");
         expect(text).toContain("la Sirène gagne toujours");
         expect(text).toContain("Déclare Pirate ou Fuite à la pose");
         expect(text).toContain("Déclare 0 ou 14 à la pose");
         expect(text).toContain("Valeur 15 et couleur joker");
-        expect(text).toContain("jamais le Pavillon du Roi");
+        expect(text).toContain("jamais le Pavillon du Chouque");
         for (const suit of ["G", "Y", "B", "K"] as const) {
             expect(text).toContain(suitNameFr(suit));
         }
@@ -194,9 +194,9 @@ describe("Le Roi des Crânes — module de référence", () => {
         expect(text).toContain("+20 par Sirène");
         expect(text).toContain("+30 par Pirate");
         expect(text).toContain("+40");
-        expect(text).toContain("+30 ; le Second du Roi ne rapporte aucun bonus");
+        expect(text).toContain("+30 ; Kaponor (Second du Chouque) ne rapporte aucun bonus");
         expect(text).toContain("DEUX mises sont exactes");
-        expect(text).toContain("+20 au joueur du Butin et +20 au gagnant");
+        expect(text).toContain("+20 au joueur de l'Œuf de Kokoko et +20 au gagnant");
         expect(text).toContain("+20 par Créature marine détruite");
         expect(text).toContain("0, 10 ou 20 points pariés");
         expect(text).toContain(SKULL_KING_SCORING_COPY.classic.help);
@@ -205,23 +205,23 @@ describe("Le Roi des Crânes — module de référence", () => {
 
     it("détaille les 5 pirates, La Tisseuse et le Second du Roi", () => {
         const text = docText();
-        expect(text).toContain("La Marmitaine");
+        expect(text).toContain("Jack Martel");
         expect(text).toContain("Désigner n'importe quel joueur, soi inclus, pour entamer le pli suivant");
-        expect(text).toContain("Le Contrebandier");
+        expect(text).toContain("Pilpoil");
         expect(text).toContain("Piocher 2 cartes");
         expect(text).toContain("défausser 2 cartes face cachée");
-        expect(text).toContain("Le Parieur");
+        expect(text).toContain("Gros Bob");
         expect(text).toContain("Parie 0, 10 ou 20 points");
-        expect(text).toContain("L'Oracle");
+        expect(text).toContain("Nomoon");
         expect(text).toContain("Regarder en privé les cartes de la pioche non distribuée");
-        expect(text).toContain("Le Colosse");
+        expect(text).toContain("L'Égorgeur");
         expect(text).toContain("Ajuster sa mise de ±1");
         expect(text).toContain("Seul pouvoir utilisable après le dernier pli");
-        expect(text).toContain("La Tisseuse (Mary Thorne");
+        expect(text).toContain("Mamie Voudou");
         expect(text).toContain("carte au hasard de sa main");
-        expect(text).toContain("Le Second du Roi");
+        expect(text).toContain("Kaponor, Second du Chouque");
         expect(text).toContain("copier les pouvoirs des Pirates capturés");
-        expect(text).toContain("La Panthère n'a pas de pouvoir");
+        expect(text).toContain("Tigrokoko n'a pas de pouvoir");
     });
 
     it("liste les cartes spéciales du catalogue, les avancées et les légendaires", () => {
@@ -235,18 +235,18 @@ describe("Le Roi des Crânes — module de référence", () => {
             "70 cartes de base",
             "4 cartes avancées (74 au total)",
             "19 cartes légendaires (93 au total)",
-            "Le Kraken des Abysses",
-            "La Baleine blanche",
-            "Butin de guilde",
-            "La Tisseuse (Mary Thorne)",
-            "Le Second du Roi",
-            "La Raie des Abysses (Raie tachetée)",
-            "La Planche (Supplice de la planche)",
-            "Le Casier de Davy Jones",
-            "La Dernière Salve",
-            "15 joker des Songes",
-            "0/14 de l'Almanax",
-            "7 et 8 de saison",
+            "La Tortue Colossale de Moon",
+            "La Baleine de Moon",
+            "Œuf de Kokoko",
+            "Mamie Voudou",
+            "Kaponor, Second du Chouque",
+            "La Raie de Moon (Raie tachetée)",
+            "La Planche du Chouque",
+            "Le Casier des Noyés",
+            "La Dernière Salve du Chouque",
+            "Le 15 de Moon",
+            "0/14 du Cycle de Moon",
+            "7 et 8 de la Marée",
             "Créatures marines",
         ]) {
             expect(text, needle).toContain(needle);
@@ -275,9 +275,9 @@ describe("Le Roi des Crânes — module de référence", () => {
             expect(text).toContain(preset.cards);
             expect(text).toContain(preset.description);
         }
-        expect(text).toContain("Preset Classique — 70 cartes");
-        expect(text).toContain("Preset Capitaine — 74 cartes + pouvoirs");
-        expect(text).toContain("Preset Légende — 93 cartes + pouvoirs");
+        expect(text).toContain("Preset Mousse — 70 cartes");
+        expect(text).toContain("Preset Flibustier — 74 cartes + pouvoirs");
+        expect(text).toContain("Preset Capitaine du Chouque — 93 cartes + pouvoirs");
         expect(text).toContain("De 2 à 9 joueurs");
     });
 
@@ -289,15 +289,16 @@ describe("Le Roi des Crânes — module de référence", () => {
             "Mise (Bid)",
             "Couleur demandée (Lead suit)",
             "Atout (Trump)",
+            "Chouque (Skull King)",
             "Fuite / Repli (Escape)",
-            "Butin (Loot)",
+            "Œuf de Kokoko (Loot)",
             "Dernière salve (The Last Volley)",
             "Second (First Mate)",
             "Créature marine (Sea Monster)",
             "Rascal scoring",
             "Grapeshot / Cannonball",
-            "Mary Thorne",
-            "Supplice de la planche",
+            "Kaponor",
+            "Planche du Chouque",
             "Raie tachetée",
         ]) {
             expect(text, needle).toContain(needle);
@@ -328,7 +329,8 @@ describe("Le Roi des Crânes — composant Aide & référence", () => {
         expect(dialog?.getAttribute("aria-modal")).toBe("true");
         expect(dialog?.getAttribute("aria-labelledby")).toBe("skull-king-reference-title");
         expect(dialog?.getAttribute("aria-describedby")).toBe("skull-king-reference-desc");
-        expect(dialog?.querySelector("h2")?.textContent).toBe("Aide & référence");
+        expect(dialog?.querySelector("h2")?.textContent).toBe(SKULL_KING_REFERENCE.title);
+        expect(dialog?.querySelector("h2")?.textContent).toContain("Le Chouque");
         expect(dialog?.textContent).toContain(SKULL_KING_REFERENCE.lead);
 
         const nav = dialog?.querySelector('nav[aria-label="Sommaire de l\'aide et de la référence"]');
@@ -463,7 +465,7 @@ describe("Le Roi des Crânes — bouton Règles dans la partie", () => {
         click(rulesButton);
         const dialog = container.querySelector('[role="dialog"]');
         expect(dialog).not.toBeNull();
-        expect(dialog?.querySelector("h2")?.textContent).toBe("Aide & référence");
+        expect(dialog?.querySelector("h2")?.textContent).toBe(SKULL_KING_REFERENCE.title);
         expect(dialog?.textContent).toContain("Barèmes de score et bonus");
         expect(dialog?.textContent).toContain("Chronos et réserve");
 

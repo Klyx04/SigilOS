@@ -7,14 +7,15 @@
  * `bidsRevealed` est faux, même si la vue amont les exposait par erreur.
  */
 
-import { TOTAL_ROUNDS } from "./deck";
+import { MAX_TIEBREAK_ROUNDS, TOTAL_ROUNDS } from "./deck";
 import type {
     RoundScoreBreakdown,
     ScoreOutcome,
 } from "./types";
 import type { PlayerView } from "./view";
 
-export const SCOREBOARD_ROUNDS_MAX = TOTAL_ROUNDS;
+/** 10 manches règlementaires + jusqu'à 5 manches de départage. */
+export const SCOREBOARD_ROUNDS_MAX = TOTAL_ROUNDS + MAX_TIEBREAK_ROUNDS;
 
 export type ScoreboardPlayerStatus = "active" | "absent" | "left";
 

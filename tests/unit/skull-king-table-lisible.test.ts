@@ -255,7 +255,7 @@ describe("Le Roi des Crânes — table lisible et panneaux en surcouche", () => 
         expect(html).toContain("da-sk-seats");
         expect(html).toContain("da-sk-center");
         expect(html).toContain("Pli 2");
-        expect(html).toContain("Couleur demandée : Plume d");
+        expect(html).toContain("Couleur demandée : Feuille de Vieux Grokoko");
         expect(html).toContain("Pioche 60");
         expect(html).toContain("Défausse 4");
         expect(html).toContain("Alice");
@@ -338,12 +338,12 @@ describe("Le Roi des Crânes — table lisible et panneaux en surcouche", () => 
 
     it("chaque pouvoir proposé porte les hooks de panneau et des boutons accessibles", () => {
         const powers: Array<{ power: PiratePower; label: string }> = [
-            { power: "rosie", label: "La Marmitaine" },
-            { power: "bendt", label: "Le Contrebandier" },
-            { power: "rascal", label: "Le Parieur" },
-            { power: "juanita", label: "L'Oracle" },
-            { power: "harry", label: "Le Colosse" },
-            { power: "mary", label: "La Tisseuse" },
+            { power: "rosie", label: "Jack Martel" },
+            { power: "bendt", label: "Pilpoil" },
+            { power: "rascal", label: "Gros Bob" },
+            { power: "juanita", label: "Nomoon" },
+            { power: "harry", label: "L'Égorgeur" },
+            { power: "mary", label: "Mamie Voudou" },
         ];
         for (const { power, label } of powers) {
             const html = renderAbility({
@@ -368,9 +368,9 @@ describe("Le Roi des Crânes — table lisible et panneaux en surcouche", () => 
         });
         expectRootHooks(html, ["da-sk-ability", "da-sk-sheet"], "ability");
         expect(html).toContain("Copie un pouvoir capturé");
-        expect(html).toContain("La Marmitaine");
+        expect(html).toContain("Jack Martel");
         expectAccessibleButtons(html, [
-            "La Marmitaine — désigner l'entameur du prochain pli",
+            "Jack Martel — désigner l'entameur du prochain pli",
             "Passer",
         ]);
     });
@@ -405,7 +405,7 @@ describe("Le Roi des Crânes — table lisible et panneaux en surcouche", () => 
                     playerId: 0,
                     sourceCardId: "P_RASCAL",
                 },
-                title: "Pari de Rascal",
+                title: "Pari de Gros Bob",
                 labels: ["Ne rien parier", "Parier 10 points", "Parier 20 points"],
             },
             {
@@ -444,7 +444,7 @@ describe("Le Roi des Crânes — table lisible et panneaux en surcouche", () => 
                     options: ["P_ROSIE"],
                 },
                 title: "Retirer le Pirate du pli",
-                labels: ["Retirer La Marmitaine"],
+                labels: ["Retirer Jack Martel"],
             },
         ];
 
@@ -458,7 +458,7 @@ describe("Le Roi des Crânes — table lisible et panneaux en surcouche", () => 
         const bendtHtml = renderAbility(cases[1].prompt, view);
         expect(bendtHtml).toContain('aria-label="Cartes à défausser"');
         expect(bendtHtml).toContain('aria-pressed="false"');
-        expect(bendtHtml).toContain('aria-label="Plume d');
+        expect(bendtHtml).toContain('aria-label="Feuille de Vieux Grokoko');
 
         const plankHtml = renderAbility(cases[6].prompt, view);
         expect(plankHtml).toContain('aria-label="Pirates du pli"');

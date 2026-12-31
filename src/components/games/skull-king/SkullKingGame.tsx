@@ -264,7 +264,7 @@ function describeEvent(event: GameEvent, view: PlayerView | null): string {
         case "CARD_PLAYED":
             return `${name(event.seat)} joue ${event.cardId ? safeCardName(event.cardId) : "une carte"}.`;
         case "TRICK_RESOLVED":
-            if (event.destroyed) return "Le Kraken détruit le pli.";
+            if (event.destroyed) return "La Tortue Colossale de Moon détruit le pli.";
             if (event.discarded) return "Le pli est écarté.";
             if (event.winnerSeat !== null && event.winnerSeat !== undefined) {
                 return `Pli remporté par ${name(event.winnerSeat)}.`;
@@ -337,7 +337,6 @@ export default function SkullKingGame({
     initialSpectate?: boolean;
 }) {
     const reducedMotion = useReducedMotion();
-    const { muted, toggleMuted, play: playSound } = useSkullKingSound();
     const [socket, setSocket] = useState<Socket | null>(null);
     const [connected, setConnected] = useState(false);
     const [state, setState] = useState<SkullKingStateMessage | null>(null);
@@ -415,9 +414,28 @@ export default function SkullKingGame({
     const resolutionSoundKeyRef = useRef<string | null>(null);
     const scoreSoundReadyRef = useRef(false);
     const scoreSoundKeyRef = useRef<string | null>(null);
+    const abilitySoundReadyRef = useRef(false);
+    const abilitySoundKeyRef = useRef<string | null>(null);
     const initialJoinRef = useRef<{ roomId: string; spectate: boolean } | null>(
         initialRoomId ? { roomId: initialRoomId, spectate: initialSpectate } : null,
     );
+
+    const ambienceMode = state
+        ? state.status === "IN_GAME"
+            ? ("game" as const)
+            : ("lobby" as const)
+        : null;
+    const {
+        muted,
+        toggleMuted,
+        play: playSound,
+        playCard,
+        playEvent,
+    } = useSkullKingSound({
+        active: Boolean(state),
+        mode: ambienceMode,
+        reducedMotion,
+    });
 
     useEffect(() => {
         stateRef.current = state;
@@ -549,17 +567,65 @@ export default function SkullKingGame({
         });
         s.on("skullking:event", (payload: SkullKingEventPayload) => {
             if (!payload?.event) return;
+            const event = payload.event;
             applyFeedBatch(
                 feedEntriesForEvent(
-                    payload.event,
+                    event,
                     feedContextForState(stateRef.current),
                     feedSeqRef.current,
                     Date.now(),
                 ),
             );
-            setLastEvent(payload.event);
-            if (payload.event.type === "CARD_PLAYED") playSound("land");
-            else if (payload.event.type === "BIDS_REVEALED") playSound("flip");
+            setLastEvent(event);
+            const snapView = stateRef.current?.view ?? null;
+            const selfSeat = snapView?.self?.seat ?? null;
+            const playerCount = snapView
+                ? snapView.players.length + (snapView.ghost ? 1 : 0)
+                : 0;
+            const isBotSeat = (seat?: number) =>
+                seat !== undefined &&
+                Boolean(
+                    snapView?.players.some(
+                        (player) => player.seat === seat && player.isBot,
+                    ),
+                );
+            if (event.type === "CARD_PLAYED") {
+                if (event.cardId) {
+                    playCard(event.cardId, {
+                        seat: event.seat ?? null,
+                        selfSeat,
+                        playerCount,
+                        isBot: isBotSeat(event.seat),
+                    });
+                } else {
+                    playSound("land");
+                }
+            } else if (event.type === "BIDS_REVEALED") {
+                playEvent("bid-reveal");
+            } else if (event.type === "POWER_USED") {
+                playEvent("power", {
+                    seat: event.seat ?? null,
+                    selfSeat,
+                    playerCount,
+                    isBot: isBotSeat(event.seat),
+                });
+            } else if (
+                event.type === "POWER_DECLINED" ||
+                event.type === "FORCED_CARD_SET" ||
+                event.type === "PEEKED"
+            ) {
+                const seat = event.seat ?? event.targetSeat ?? null;
+                playEvent("ability", {
+                    seat,
+                    selfSeat,
+                    playerCount,
+                    isBot: isBotSeat(seat ?? undefined),
+                });
+            } else if (event.type === "GAME_ENDED") {
+                const selfWon =
+                    selfSeat !== null && (event.winnerSeats ?? []).includes(selfSeat);
+                playEvent(selfWon ? "game-win" : "game-lose");
+            }
         });
         s.on("skullking:chat-message", (payload: unknown) => {
             const message = parseChatMessagePayload(payload);
@@ -576,7 +642,7 @@ export default function SkullKingGame({
                     `Pioche consultée en privé : ${payload.cards.length} carte${payload.cards.length > 1 ? "s" : ""} non distribuée${payload.cards.length > 1 ? "s" : ""}.`,
                 );
             } else if (payload?.kind === "forced") {
-                setPrivateNotice(`Carte forcée par La Tisseuse : ${safeCardName(payload.cardId)}.`);
+                setPrivateNotice(`Carte forcée par Mamie Voudou : ${safeCardName(payload.cardId)}.`);
             }
         });
         s.on("skullking:error", (payload: SkullKingErrorPayload) => {
@@ -624,7 +690,15 @@ export default function SkullKingGame({
             s.removeAllListeners();
             s.disconnect();
         };
-    }, [applyFeedBatch, guildId, playSound, resetChat, resetFeed]);
+    }, [
+        applyFeedBatch,
+        guildId,
+        playCard,
+        playEvent,
+        playSound,
+        resetChat,
+        resetFeed,
+    ]);
 
     useEffect(() => {
         return () => {
@@ -898,7 +972,7 @@ export default function SkullKingGame({
                 })
             ) {
                 lastTickSecondRef.current = seconds;
-                playSound("tick");
+                playSound("tick", { seconds });
             }
             const milestone = nextTimerMilestone(
                 seconds,
@@ -947,11 +1021,29 @@ export default function SkullKingGame({
             playSound(effect);
             return;
         }
-        playSound("collect", { delayMs: 40 });
-        if (resolution.winnerSeat !== null && view.self && resolution.winnerSeat === view.self.seat) {
+        const selfSeat = view.self?.seat ?? null;
+        const winnerSeat = resolution.winnerSeat;
+        const winnerIsSelf =
+            winnerSeat !== null && selfSeat !== null && winnerSeat === selfSeat;
+        if (winnerIsSelf) {
+            playSound("collect", { delayMs: 40 });
             playSound("win", { delayMs: 170 });
+            return;
         }
-    }, [view, playSound]);
+        if (winnerSeat !== null) {
+            playEvent("collect-other", {
+                delayMs: 40,
+                seat: winnerSeat,
+                selfSeat,
+                playerCount: view.players.length + (view.ghost ? 1 : 0),
+                isBot: view.players.some(
+                    (player) => player.seat === winnerSeat && player.isBot,
+                ),
+            });
+            return;
+        }
+        playEvent("collect-other", { delayMs: 40 });
+    }, [view, playEvent, playSound]);
 
     useEffect(() => {
         if (!view) return;
@@ -976,9 +1068,45 @@ export default function SkullKingGame({
         const seat = view.self.seat;
         const mine = score.find((entry) => entry.seat === seat);
         if (!mine) return;
-        if (mine.outcome === "miss") playSound("bid-lose");
-        else playSound("bid-win");
-    }, [view, playSound]);
+        if (mine.outcome === "miss") {
+            playSound("bid-lose");
+            return;
+        }
+        playSound("bid-win");
+        playEvent(mine.total >= 30 ? "score-big" : "score", { delayMs: 240 });
+    }, [view, playEvent, playSound]);
+
+    useEffect(() => {
+        if (!view) return;
+        const pending = view.pendingAbility ?? null;
+        const key =
+            view.phase === "ABILITY_PENDING" && pending
+                ? `${view.round}:${view.trick?.index ?? 0}:${pending.playerId}:${pending.kind}`
+                : null;
+        if (!abilitySoundReadyRef.current) {
+            // Hydratation / reprise directe sur un pouvoir : silencieux.
+            abilitySoundReadyRef.current = true;
+            abilitySoundKeyRef.current = key;
+            return;
+        }
+        if (!key) {
+            abilitySoundKeyRef.current = null;
+            return;
+        }
+        if (abilitySoundKeyRef.current === key) return;
+        abilitySoundKeyRef.current = key;
+        const selfSeat = view.self?.seat ?? null;
+        const playerCount = view.players.length + (view.ghost ? 1 : 0);
+        playEvent("ability", {
+            seat: pending?.playerId ?? null,
+            selfSeat,
+            playerCount,
+            isBot: view.players.some(
+                (player) =>
+                    player.seat === pending?.playerId && player.isBot,
+            ),
+        });
+    }, [playEvent, view]);
 
     const nextActionId = useCallback(() => {
         actionSeqRef.current += 1;
@@ -1561,8 +1689,8 @@ export default function SkullKingGame({
             <MiniGameHeader
                 icon={<Crown className="h-5 w-5" aria-hidden="true" />}
                 kicker="L'Arène des Sigils · Skull King × SigilOS"
-                title="Le Roi des Crânes"
-                subtitle="Le jeu de plis à contrat exact de la guilde : mise juste, lecture de la table et coups de théâtre."
+                title="Le Chouque"
+                subtitle="Le jeu de plis à contrat exact du Bateau du Chouque : mise juste, lecture de la mer et coups de sabre maudit."
                 compact={isGameMode}
                 actions={
                     <>
@@ -1570,6 +1698,7 @@ export default function SkullKingGame({
                             <MiniGameButton
                                 variant="ghost"
                                 size="sm"
+                                className="da-sk-hdr-btn"
                                 onClick={toggleFullscreen}
                                 aria-pressed={isFullscreen}
                                 aria-label={isFullscreen ? "Quitter le plein écran" : "Plein écran"}
@@ -1579,12 +1708,15 @@ export default function SkullKingGame({
                                 ) : (
                                     <Maximize2 size={15} aria-hidden="true" />
                                 )}
-                                {isFullscreen ? "Quitter le plein écran" : "Plein écran"}
+                                <span className="da-sk-btn-label">
+                                    {isFullscreen ? "Quitter le plein écran" : "Plein écran"}
+                                </span>
                             </MiniGameButton>
                         ) : null}
                         <MiniGameButton
                             variant="ghost"
                             size="sm"
+                            className="da-sk-hdr-btn"
                             onClick={toggleMuted}
                             aria-pressed={muted}
                             aria-label={muted ? "Réactiver les sons" : "Couper les sons"}
@@ -1594,37 +1726,47 @@ export default function SkullKingGame({
                             ) : (
                                 <Volume2 size={15} aria-hidden="true" />
                             )}
-                            {muted ? "Sons coupés" : "Sons"}
+                            <span className="da-sk-btn-label">
+                                {muted ? "Sons coupés" : "Sons"}
+                            </span>
                         </MiniGameButton>
                         <MiniGameButton
                             variant="ghost"
+                            className="da-sk-hdr-btn"
                             onClick={() => setReferenceOpen(true)}
                             aria-label="Aide et référence du jeu"
                         >
                             <BookOpen size={15} aria-hidden="true" />
-                            Règles
+                            <span className="da-sk-btn-label">Règles</span>
                         </MiniGameButton>
                         <MiniGameButton
                             variant="ghost"
+                            className="da-sk-hdr-btn"
                             onClick={tutorial.openTutorial}
                             aria-label="Aide et tutoriel"
                         >
                             <HelpCircle size={15} aria-hidden="true" />
-                            Comment jouer ?
+                            <span className="da-sk-btn-label">Comment jouer ?</span>
                         </MiniGameButton>
                         {state ? (
-                            <MiniGameButton variant="ghost" onClick={requestLeave}>
+                            <MiniGameButton
+                                variant="ghost"
+                                className="da-sk-hdr-btn"
+                                onClick={requestLeave}
+                                aria-label="Quitter la partie"
+                            >
                                 <LogOut size={15} aria-hidden="true" />
-                                Quitter
+                                <span className="da-sk-btn-label">Quitter</span>
                             </MiniGameButton>
                         ) : (
                             <Link
                                 href={`/dashboard/${guildId}/mini-jeux`}
-                                className="da-minijeux-btn"
+                                className="da-minijeux-btn da-sk-hdr-btn"
                                 data-variant="ghost"
+                                aria-label="Retour à l'Arène"
                             >
                                 <LogOut size={15} aria-hidden="true" />
-                                Retour à l&apos;Arène
+                                <span className="da-sk-btn-label">Retour à l&apos;Arène</span>
                             </Link>
                         )}
                     </>
@@ -1675,7 +1817,9 @@ export default function SkullKingGame({
                             onClick={() => setScoreboardOpen((open) => !open)}
                         >
                             <List size={15} aria-hidden="true" />
-                            <span>Feuille de marque</span>
+                            <span className="da-sk-hud-scores-label">
+                                Feuille<span className="da-sk-hud-scores-rest"> de marque</span>
+                            </span>
                             {view.self ? (
                                 <span className="da-sk-hud-scores-total">
                                     {view.self.score} pts
@@ -1699,7 +1843,10 @@ export default function SkullKingGame({
                             onClick={() => setFeedSheetOpen((open) => !open)}
                         >
                             <ScrollText size={15} aria-hidden="true" />
-                            Fil de la partie ({feedEntries.length})
+                            <span className="da-sk-feed-toggle-label">
+                                Fil<span className="da-sk-feed-toggle-rest"> de la partie</span>
+                            </span>{" "}
+                            ({feedEntries.length})
                         </MiniGameButton>
                         <div className="da-sk-hud-room">
                             <span className="da-sk-hud-room-label">Salon</span>
@@ -1771,6 +1918,7 @@ export default function SkullKingGame({
                         onJoin={handleJoin}
                         onList={handleList}
                         viewerId={userId}
+                        guildId={guildId}
                     />
                 ) : isLobby ? (
                     <SkullKingLobbyRoom
@@ -2056,7 +2204,7 @@ export default function SkullKingGame({
                                     ) : null}
                                     {view.self.forcedCard ? (
                                         <p className="da-sk-note" role="status">
-                                            Carte forcée par La Tisseuse :{" "}
+                                            Carte forcée par Mamie Voudou :{" "}
                                             <strong>{safeCardName(view.self.forcedCard)}</strong>. Tu dois
                                             la jouer à ce pli.
                                         </p>

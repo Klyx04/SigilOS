@@ -38,4 +38,5 @@ export const SETTINGS_TAB_MODULES: Record<string, string> = {
     services: "services",
     annuaire: "roster",
     marche: "marche",
+    minijeux: "minigames",
 };

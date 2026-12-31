@@ -263,10 +263,10 @@ describe("Skull King — Salon clair : textes des options", () => {
         expect(SKULL_KING_SCORING_COPY.classic.help).toContain("Mise à 0 réussie");
         expect(SKULL_KING_SCORING_COPY.classic.help).toContain("ratée : −10 par carte");
         expect(SKULL_KING_SCORING_COPY.rascal.help).toContain("10 points par carte distribuée");
-        expect(SKULL_KING_OPTION_COPY.includeAdvanced.help).toContain("Kraken");
-        expect(SKULL_KING_OPTION_COPY.includeExtension.help).toContain("La Tisseuse");
+        expect(SKULL_KING_OPTION_COPY.includeAdvanced.help).toContain("Tortue Colossale de Moon");
+        expect(SKULL_KING_OPTION_COPY.includeExtension.help).toContain("Mamie Voudou");
         expect(SKULL_KING_OPTION_COPY.includeExtension.help).toContain("une par couleur");
-        expect(SKULL_KING_OPTION_COPY.piratePowers.help).toContain("La Marmitaine");
+        expect(SKULL_KING_OPTION_COPY.piratePowers.help).toContain("Jack Martel");
         expect(SKULL_KING_OPTION_COPY.cannonball.help).toContain("Grapeshot");
         expect(SKULL_KING_OPTION_COPY.cannonball.help).toContain("10 points par carte distribuée");
         expect(SKULL_KING_OPTION_COPY.cannonball.help).toContain("Cannonball");
@@ -304,6 +304,12 @@ describe("Skull King — Salon clair : textes des options", () => {
         expect(
             byLabel({ ...CLASSIC_CONFIG, includeAdvanced: true }).get("Cartes"),
         ).toContain("74 cartes");
+        expect(
+            byLabel({ ...CLASSIC_CONFIG, includeExtension: true }).get("Cartes"),
+        ).toContain("89 cartes");
+        expect(
+            byLabel({ ...CLASSIC_CONFIG, includeAdvanced: true, includeExtension: true }).get("Cartes"),
+        ).toContain("93 cartes");
         expect(
             byLabel({
                 ...CLASSIC_CONFIG,
@@ -370,19 +376,25 @@ describe("Skull King — Salon clair : création et lobby", () => {
         const advancedGroup = () => groupByLabelPrefix(container, "Cartes avancées");
         const extensionGroup = () => groupByLabelPrefix(container, "Cartes légendaires");
         click(buttonByText(extensionGroup(), "Désactivées"));
-        expect(onPartial).toHaveBeenLastCalledWith({
-            includeExtension: true,
-            includeAdvanced: true,
-        });
+        expect(onPartial).toHaveBeenLastCalledWith({ includeExtension: true });
+        expect(buttonByText(advancedGroup(), "Désactivées")).toBeDefined();
+        expect(buttonByText(extensionGroup(), "Activées")).toBeDefined();
+        expect(container.textContent).toContain("89 cartes · Classique · sans pouvoirs");
+
+        click(buttonByText(advancedGroup(), "Désactivées"));
+        expect(onPartial).toHaveBeenLastCalledWith({ includeAdvanced: true });
         expect(buttonByText(advancedGroup(), "Activées")).toBeDefined();
-        expect(buttonByText(extensionGroup(), "Activées (93)")).toBeDefined();
-        expect(container.textContent).toContain("93 cartes");
+        expect(buttonByText(extensionGroup(), "Activées")).toBeDefined();
+        expect(container.textContent).toContain("93 cartes · Classique · sans pouvoirs");
+
+        click(buttonByText(extensionGroup(), "Activées"));
+        expect(onPartial).toHaveBeenLastCalledWith({ includeExtension: false });
+        expect(buttonByText(advancedGroup(), "Activées")).toBeDefined();
+        expect(buttonByText(extensionGroup(), "Désactivées")).toBeDefined();
+        expect(container.textContent).toContain("74 cartes · Classique · sans pouvoirs");
 
         click(buttonByText(advancedGroup(), "Activées"));
-        expect(onPartial).toHaveBeenLastCalledWith({
-            includeAdvanced: false,
-            includeExtension: false,
-        });
+        expect(onPartial).toHaveBeenLastCalledWith({ includeAdvanced: false });
         expect(buttonByText(extensionGroup(), "Désactivées")).toBeDefined();
         expect(container.textContent).toContain("70 cartes · Classique · sans pouvoirs");
     });

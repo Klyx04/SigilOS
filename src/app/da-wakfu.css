@@ -21936,7 +21936,8 @@ body:has([data-pwa-install]) .support-orb {
   }
 }
 
-[data-da="wakfu"] #skull-king-page:fullscreen {
+[data-da="wakfu"] #skull-king-page:fullscreen,
+[data-da="wakfu"]#skull-king-page:fullscreen {
   display: flex;
   flex-direction: column;
   width: 100vw;
@@ -22687,6 +22688,892 @@ body:has([data-pwa-install]) .support-orb {
 @media (prefers-reduced-motion: reduce) {
   [data-da="wakfu"] .da-sk-scene {
     display: none;
+  }
+}
+
+
+/* ==========================================================================
+   LE CHOUQUE — QA responsive (390 portrait, tablette, 1024×768, paysage court)
+   Compacte l'en-tête, le HUD et la table sans masquer les contrôles critiques.
+   Tokens --da-* uniquement, rayons <= 12 px, aucun hex ni flou.
+   ========================================================================== */
+[data-da="wakfu"] .da-sk-root .da-minijeux-btn {
+  min-width: 44px;
+}
+
+/* Le pli vide garde un centre compact même quand `data-display="current"`. */
+[data-da="wakfu"] .da-sk-playfield .da-sk-center .da-sk-trick-empty {
+  min-height: 0;
+}
+
+/* Centre du pli : cartes bornées et pioche/défausse en pastilles compactes. */
+[data-da="wakfu"] .da-sk-playfield .da-sk-trick-card {
+  max-width: 3.5rem;
+}
+
+[data-da="wakfu"] .da-sk-playfield .da-sk-center {
+  gap: .18rem;
+  padding: .3rem .45rem;
+}
+
+[data-da="wakfu"] .da-sk-playfield .da-sk-center .da-sk-pile .da-sk-card-img {
+  display: none;
+}
+
+[data-da="wakfu"] .da-sk-playfield .da-sk-center .da-sk-pile {
+  flex-direction: row;
+  align-items: center;
+  min-width: 0;
+}
+
+[data-da="wakfu"] .da-sk-playfield .da-sk-center .da-sk-pile .da-sk-stat {
+  padding: .06rem .32rem;
+  font-size: 9.5px;
+}
+
+[data-da="wakfu"] .da-sk-playfield .da-sk-center .da-sk-piles {
+  align-items: center;
+  gap: .35rem;
+}
+
+@media (min-width: 768px) {
+  /* Desktop/tablette : main plus compacte, sièges sur une rangée dès que la largeur le permet. */
+  [data-da="wakfu"] .da-sk-playfield .da-sk-hand-dock .da-sk-hand-card {
+    width: clamp(3.3rem, 6.5vw, 4.4rem);
+  }
+
+  [data-da="wakfu"] .da-sk-playfield .da-sk-hand-dock .da-sk-hand {
+    flex: none;
+  }
+
+  [data-da="wakfu"] .da-sk-playfield .da-sk-center {
+    gap: .28rem;
+  }
+
+  [data-da="wakfu"] .da-sk-playfield .da-sk-seats {
+    grid-template-columns: repeat(auto-fit, minmax(min(6rem, calc(50% - .3rem)), 1fr));
+  }
+}
+
+@media (max-width: 1100px) {
+  [data-da="wakfu"] .da-sk-playfield .da-sk-seats {
+    gap: .3rem;
+  }
+
+  [data-da="wakfu"] .da-sk-playfield .da-sk-seat {
+    gap: .2rem;
+    padding: .3rem .35rem;
+    border-left-width: 3px;
+  }
+
+  [data-da="wakfu"] .da-sk-playfield .da-sk-seat .da-sk-avatar {
+    width: 1.7rem;
+    height: 1.7rem;
+  }
+
+  [data-da="wakfu"] .da-sk-playfield .da-sk-seat .da-sk-seat-name {
+    font-size: 11px;
+  }
+
+  [data-da="wakfu"] .da-sk-playfield .da-sk-seat .da-sk-seat-meta {
+    display: none;
+  }
+
+  [data-da="wakfu"] .da-sk-playfield .da-sk-seat-stats .da-sk-stat[data-tone="tricks"],
+  [data-da="wakfu"] .da-sk-playfield .da-sk-seat-stats .da-sk-stat[data-tone="cards"] {
+    display: none;
+  }
+
+  [data-da="wakfu"] .da-sk-playfield .da-sk-seat .da-sk-stat {
+    padding: .04rem .28rem;
+    font-size: 9px;
+  }
+
+  [data-da="wakfu"] .da-sk-playfield .da-sk-self .da-sk-seat {
+    gap: .15rem .35rem;
+    max-width: 100%;
+    padding: .22rem .4rem;
+  }
+
+  [data-da="wakfu"] .da-sk-playfield .da-sk-self .da-sk-seat .da-sk-avatar {
+    width: 1.4rem;
+    height: 1.4rem;
+  }
+}
+
+@media (min-width: 768px) and (max-height: 940px) {
+  [data-da="wakfu"] .da-sk-playfield .da-sk-hand-dock .da-sk-hand-panel {
+    gap: .25rem;
+    padding: .4rem .55rem;
+  }
+
+  [data-da="wakfu"] .da-sk-playfield .da-sk-hand-dock .da-sk-hand-head .da-sk-muted,
+  [data-da="wakfu"] .da-sk-playfield .da-sk-hand-dock .da-sk-hand-head .da-sk-kicker {
+    display: none;
+  }
+
+  [data-da="wakfu"] .da-sk-playfield .da-sk-hand-dock .da-sk-hand-head .da-sk-section-title {
+    font-size: 1rem;
+  }
+
+  [data-da="wakfu"] .da-sk-playfield .da-sk-hand-dock .da-sk-hand {
+    padding: .3rem .15rem .35rem;
+  }
+}
+
+@media (max-width: 767px) {
+  /* En-tête : titre seul + actions en icônes 44 px sur une seule rangée. */
+  [data-da="wakfu"] .da-sk-root > .da-mg-header {
+    gap: .3rem;
+    padding: .3rem .45rem;
+    border-radius: 10px 4px 10px 4px;
+  }
+
+  [data-da="wakfu"] .da-sk-root .da-mg-header-main {
+    gap: .5rem;
+  }
+
+  [data-da="wakfu"] .da-sk-root .da-mg-header-icon {
+    width: 2rem;
+    height: 2rem;
+  }
+
+  [data-da="wakfu"] .da-sk-root .da-mg-header-title {
+    font-size: clamp(1.1rem, 5vw, 1.35rem);
+  }
+
+  [data-da="wakfu"] .da-sk-root .da-mg-header-kicker,
+  [data-da="wakfu"] .da-sk-root .da-mg-header-sub {
+    display: none;
+  }
+
+  [data-da="wakfu"] .da-sk-root .da-mg-header-actions {
+    flex-wrap: nowrap;
+    gap: .25rem;
+  }
+
+  [data-da="wakfu"] .da-sk-root .da-mg-header-actions .da-sk-hdr-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    min-width: 44px;
+    padding: 0;
+    gap: 0;
+  }
+
+  [data-da="wakfu"] .da-sk-root .da-sk-hdr-btn .da-sk-btn-label {
+    display: none;
+  }
+
+  /* HUD : deux rangées maximum, salon et config masqués, chrono compact. */
+  [data-da="wakfu"] .da-sk-hud {
+    gap: .25rem .4rem;
+    padding: .3rem .4rem;
+    border-radius: 8px 4px 8px 4px;
+  }
+
+  [data-da="wakfu"] .da-sk-hud-meta {
+    gap: .25rem;
+  }
+
+  [data-da="wakfu"] .da-sk-hud-meta .da-minijeux-chip {
+    padding: .1rem .35rem;
+    font-size: 9.5px;
+  }
+
+  [data-da="wakfu"] .da-sk-hud-meta .da-minijeux-chip:nth-child(n+3) {
+    display: none;
+  }
+
+  [data-da="wakfu"] .da-sk-hud-actions {
+    width: 100%;
+    margin-left: 0;
+    justify-content: flex-start;
+    flex-wrap: nowrap;
+    gap: .25rem .3rem;
+  }
+
+  [data-da="wakfu"] .da-sk-hud-actions .da-sk-hud-room,
+  [data-da="wakfu"] .da-sk-hud-actions .da-sk-hud-config {
+    display: none;
+  }
+
+  [data-da="wakfu"] .da-sk-hud-actions .da-minijeux-btn {
+    padding: .25rem .35rem;
+    gap: .2rem;
+    font-size: 10px;
+    white-space: nowrap;
+  }
+
+  [data-da="wakfu"] .da-sk-hud-scores-total {
+    padding: .02rem .25rem;
+    font-size: 10px;
+  }
+
+  [data-da="wakfu"] .da-sk-feed-toggle-rest {
+    display: none;
+  }
+
+  [data-da="wakfu"] .da-sk-timer {
+    flex-wrap: nowrap;
+    gap: .25rem;
+    padding: .15rem .35rem;
+  }
+
+  [data-da="wakfu"] .da-sk-timer-kind,
+  [data-da="wakfu"] .da-sk-timer-total,
+  [data-da="wakfu"] .da-sk-timer-reserve {
+    display: none;
+  }
+
+  [data-da="wakfu"] .da-sk-timer-gauge {
+    width: 2rem;
+  }
+
+  [data-da="wakfu"] .da-sk-timer-value {
+    font-size: 16px;
+  }
+
+  [data-da="wakfu"] .da-sk-status-row {
+    padding: .15rem .45rem 0;
+  }
+
+  [data-da="wakfu"] .da-sk-status {
+    font-size: 11px;
+    line-height: 1.35;
+  }
+
+  [data-da="wakfu"] .da-sk-root[data-mode="game"] > .da-sk-content {
+    gap: .3rem;
+    padding: .25rem .4rem .4rem;
+  }
+
+  [data-da="wakfu"] .da-sk-game-layout,
+  [data-da="wakfu"] .da-sk-playfield {
+    gap: .3rem;
+  }
+
+  /* Sièges compacts : 4 colonnes possibles, score + mise seulement. */
+  [data-da="wakfu"] .da-sk-playfield .da-sk-stage {
+    gap: .25rem;
+    padding: .3rem;
+    border-radius: 10px 4px 10px 4px;
+  }
+
+  [data-da="wakfu"] .da-sk-playfield .da-sk-seats {
+    grid-template-columns: repeat(auto-fit, minmax(min(4.8rem, calc(50% - .2rem)), 1fr));
+    gap: .25rem;
+  }
+
+  [data-da="wakfu"] .da-sk-playfield .da-sk-seat {
+    gap: .18rem;
+    padding: .22rem .28rem;
+    border-left-width: 3px;
+    border-radius: 8px 4px 8px 4px;
+  }
+
+  [data-da="wakfu"] .da-sk-playfield .da-sk-seat-head {
+    gap: .25rem;
+  }
+
+  [data-da="wakfu"] .da-sk-playfield .da-sk-seat .da-sk-avatar {
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+
+  [data-da="wakfu"] .da-sk-playfield .da-sk-seat .da-sk-seat-name {
+    gap: .15rem;
+    font-size: 10px;
+    line-height: 1.12;
+  }
+
+  [data-da="wakfu"] .da-sk-playfield .da-sk-seat .da-sk-seat-meta {
+    display: none;
+  }
+
+  [data-da="wakfu"] .da-sk-playfield .da-sk-seat-stats .da-sk-stat[data-tone="tricks"],
+  [data-da="wakfu"] .da-sk-playfield .da-sk-seat-stats .da-sk-stat[data-tone="cards"] {
+    display: none;
+  }
+
+  [data-da="wakfu"] .da-sk-playfield .da-sk-seat-stats,
+  [data-da="wakfu"] .da-sk-playfield .da-sk-seat-flags {
+    gap: .15rem;
+  }
+
+  [data-da="wakfu"] .da-sk-playfield .da-sk-seat .da-sk-stat {
+    padding: .03rem .24rem;
+    border-radius: 5px 2px 5px 2px;
+    font-size: 8.8px;
+    line-height: 1.25;
+  }
+
+  [data-da="wakfu"] .da-sk-playfield .da-sk-turn-tag {
+    padding: .04rem .3rem;
+    font-size: 8px;
+  }
+
+  [data-da="wakfu"] .da-sk-playfield .da-sk-mini-tag {
+    padding: .03rem .22rem;
+    font-size: 8px;
+  }
+
+  [data-da="wakfu"] .da-sk-playfield .da-sk-self .da-sk-seat {
+    gap: .15rem .35rem;
+    max-width: 100%;
+    padding: .18rem .38rem;
+  }
+
+  [data-da="wakfu"] .da-sk-playfield .da-sk-self .da-sk-seat .da-sk-avatar {
+    width: 1.35rem;
+    height: 1.35rem;
+  }
+
+  [data-da="wakfu"] .da-sk-playfield .da-sk-self .da-sk-seat .da-sk-seat-name {
+    font-size: 10px;
+  }
+
+  /* Centre du pli : cartes et textes compacts, piles en pastilles. */
+  [data-da="wakfu"] .da-sk-playfield .da-sk-center {
+    gap: .2rem;
+    padding: .3rem .35rem;
+    border-radius: 8px 4px 8px 4px;
+  }
+
+  [data-da="wakfu"] .da-sk-playfield .da-sk-center-head {
+    gap: .25rem;
+  }
+
+  [data-da="wakfu"] .da-sk-playfield .da-sk-center-title {
+    font-size: 15px;
+  }
+
+  [data-da="wakfu"] .da-sk-playfield .da-sk-center .da-sk-stat[data-tone="phase"],
+  [data-da="wakfu"] .da-sk-playfield .da-sk-suit-row .da-sk-stat[data-tone="suit"] {
+    padding: .06rem .3rem;
+    font-size: 9px;
+  }
+
+  [data-da="wakfu"] .da-sk-playfield .da-sk-trick {
+    grid-template-columns: repeat(auto-fit, minmax(min(3.4rem, 30%), 1fr));
+    gap: .25rem;
+  }
+
+  [data-da="wakfu"] .da-sk-playfield .da-sk-trick-card {
+    max-width: 3.5rem;
+  }
+
+  [data-da="wakfu"] .da-sk-playfield .da-sk-trick-card-owner {
+    font-size: 8.5px;
+  }
+
+  [data-da="wakfu"] .da-sk-playfield .da-sk-trick-outcome {
+    padding: .06rem .3rem;
+    font-size: 10px;
+  }
+
+  [data-da="wakfu"] .da-sk-playfield .da-sk-center .da-sk-trick-empty {
+    font-size: 10.5px;
+  }
+
+  [data-da="wakfu"] .da-sk-playfield .da-sk-center .da-sk-pile {
+    flex-direction: row;
+    align-items: center;
+    min-width: 0;
+  }
+
+  [data-da="wakfu"] .da-sk-playfield .da-sk-center .da-sk-pile .da-sk-card-img {
+    display: none;
+  }
+
+  [data-da="wakfu"] .da-sk-playfield .da-sk-center .da-sk-pile .da-sk-stat {
+    padding: .05rem .3rem;
+    font-size: 9px;
+  }
+
+  [data-da="wakfu"] .da-sk-playfield .da-sk-piles {
+    align-items: center;
+    gap: .3rem;
+  }
+
+  /* Main : une rangée de cartes, en-tête réduit, zoom 44 px. */
+  [data-da="wakfu"] .da-sk-playfield .da-sk-hand-dock {
+    max-height: min(32dvh, 9.75rem, 42%);
+    margin-top: auto;
+  }
+
+  [data-da="wakfu"] .da-sk-playfield .da-sk-hand-dock .da-sk-hand {
+    flex: none;
+  }
+
+  [data-da="wakfu"] .da-sk-playfield .da-sk-hand-dock .da-sk-hand-panel {
+    gap: .2rem;
+    padding: .25rem .45rem .3rem;
+  }
+
+  [data-da="wakfu"] .da-sk-playfield .da-sk-hand-dock .da-sk-hand-head .da-sk-muted,
+  [data-da="wakfu"] .da-sk-playfield .da-sk-hand-dock .da-sk-hand-head .da-sk-kicker {
+    display: none;
+  }
+
+  [data-da="wakfu"] .da-sk-playfield .da-sk-hand-dock .da-sk-hand-head .da-sk-section-title {
+    font-size: 12px;
+    line-height: 1.1;
+  }
+
+  [data-da="wakfu"] .da-sk-playfield .da-sk-hand-dock .da-sk-hand {
+    gap: .35rem;
+    padding: .25rem .1rem .3rem;
+  }
+
+  [data-da="wakfu"] .da-sk-playfield .da-sk-hand-dock .da-sk-hand-card {
+    width: clamp(2.75rem, 11.5vw, 3.4rem);
+  }
+
+  /* Validation de carte : barre ancrée en bas de la main, toujours visible au doigt. */
+  [data-da="wakfu"] .da-sk-playfield .da-sk-hand-dock .da-sk-declare {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 4;
+    gap: .35rem;
+    padding: .45rem .5rem;
+    border-width: 1.5px 0 0;
+    border-radius: 10px 10px 0 0;
+    box-shadow: 0 -2px 0 color-mix(in srgb, var(--da-outline) 42%, transparent);
+  }
+
+  [data-da="wakfu"] .da-sk-playfield .da-sk-hand-dock .da-sk-declare-text {
+    font-size: 11px;
+    line-height: 1.3;
+  }
+
+  [data-da="wakfu"] .da-sk-playfield .da-sk-hand-dock .da-sk-declare .da-sk-action-row {
+    gap: .35rem;
+  }
+
+  [data-da="wakfu"] .da-sk-playfield .da-sk-hand-dock .da-sk-declare .da-minijeux-btn {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+
+  /* Mise : le plateau (centre déjà masqué) laisse la place au panneau + main. */
+  [data-da="wakfu"] .da-sk-root .da-sk-playfield > .da-sk-action-panel {
+    gap: .25rem;
+    max-height: min(48dvh, 62%);
+    padding: .4rem .5rem;
+  }
+
+  [data-da="wakfu"] .da-sk-root .da-sk-playfield > .da-sk-action-panel .da-sk-section-title {
+    font-size: 1.05rem;
+  }
+
+  [data-da="wakfu"] .da-sk-root .da-sk-playfield > .da-sk-action-panel .da-sk-muted {
+    display: none;
+  }
+
+  [data-da="wakfu"] .da-sk-root .da-sk-playfield .da-sk-bid-grid {
+    gap: .25rem;
+  }
+
+  [data-da="wakfu"] .da-sk-root .da-sk-playfield .da-sk-bid-btn {
+    padding: .25rem .4rem;
+    font-size: 17px;
+  }
+
+  [data-da="wakfu"] .da-sk-playfield > .da-sk-stage[data-phase="BIDDING"],
+  [data-da="wakfu"] .da-sk-playfield > .da-sk-stage[data-phase="BID_REVEAL"] {
+    display: none;
+  }
+}
+
+@media (max-width: 767px) and (max-height: 720px) {
+  [data-da="wakfu"] .da-sk-playfield .da-sk-hand-dock {
+    max-height: 8.6rem;
+  }
+
+  [data-da="wakfu"] .da-sk-playfield .da-sk-hand-dock .da-sk-hand-head {
+    display: none;
+  }
+
+  [data-da="wakfu"] .da-sk-playfield .da-sk-center .da-sk-trick-card {
+    max-width: 3.1rem;
+  }
+
+  [data-da="wakfu"] .da-sk-playfield .da-sk-center .da-sk-trick {
+    gap: .2rem;
+  }
+
+  [data-da="wakfu"] .da-sk-status {
+    font-size: 10.5px;
+  }
+
+  [data-da="wakfu"] .da-sk-hud-actions .da-minijeux-btn {
+    padding: .2rem .3rem;
+    font-size: 9.5px;
+  }
+}
+
+/* Écrans desktop peu hauts (1024×768, laptops) : table à gauche, main à droite. */
+@media (min-width: 768px) and (max-height: 820px) {
+  [data-da="wakfu"] .da-sk-root[data-mode="game"] .da-sk-playfield {
+    flex-direction: row;
+    align-items: stretch;
+    overflow: hidden;
+  }
+
+  [data-da="wakfu"] .da-sk-root[data-mode="game"] .da-sk-playfield > .da-sk-stage {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 0;
+  }
+
+  [data-da="wakfu"] .da-sk-root[data-mode="game"] .da-sk-playfield > .da-sk-hand-dock {
+    flex: 0 0 clamp(11rem, 24vw, 16rem);
+    width: clamp(11rem, 24vw, 16rem);
+    max-width: 34%;
+    max-height: 100%;
+    margin-top: 0;
+  }
+
+  [data-da="wakfu"] .da-sk-root[data-mode="game"] .da-sk-playfield > .da-sk-hand-dock .da-sk-hand-panel {
+    height: 100%;
+  }
+
+  [data-da="wakfu"] .da-sk-root[data-mode="game"] .da-sk-playfield > .da-sk-action-panel {
+    flex: 1 1 0;
+    max-width: 46%;
+    max-height: 100%;
+    overflow-y: auto;
+  }
+
+  [data-da="wakfu"] .da-sk-root[data-mode="game"] .da-sk-playfield > .da-sk-stage[data-phase="BIDDING"] + .da-sk-action-panel,
+  [data-da="wakfu"] .da-sk-root[data-mode="game"] .da-sk-playfield > .da-sk-stage[data-phase="BID_REVEAL"] + .da-sk-action-panel {
+    max-width: none;
+  }
+
+  [data-da="wakfu"] .da-sk-root[data-mode="game"] .da-sk-playfield > .da-sk-stage[data-phase="BIDDING"],
+  [data-da="wakfu"] .da-sk-root[data-mode="game"] .da-sk-playfield > .da-sk-stage[data-phase="BID_REVEAL"] {
+    display: none;
+  }
+
+  /* Sièges compacts dans une table étroite : score + mise seulement. */
+  [data-da="wakfu"] .da-sk-root[data-mode="game"] .da-sk-playfield .da-sk-seats {
+    gap: .3rem;
+  }
+
+  [data-da="wakfu"] .da-sk-root[data-mode="game"] .da-sk-playfield .da-sk-seat {
+    gap: .2rem;
+    padding: .3rem .35rem;
+    border-left-width: 3px;
+  }
+
+  [data-da="wakfu"] .da-sk-root[data-mode="game"] .da-sk-playfield .da-sk-seat .da-sk-avatar {
+    width: 1.7rem;
+    height: 1.7rem;
+  }
+
+  [data-da="wakfu"] .da-sk-root[data-mode="game"] .da-sk-playfield .da-sk-seat .da-sk-seat-name {
+    font-size: 11px;
+  }
+
+  [data-da="wakfu"] .da-sk-root[data-mode="game"] .da-sk-playfield .da-sk-seat .da-sk-seat-meta {
+    display: none;
+  }
+
+  [data-da="wakfu"] .da-sk-root[data-mode="game"] .da-sk-playfield .da-sk-seat-stats .da-sk-stat[data-tone="tricks"],
+  [data-da="wakfu"] .da-sk-root[data-mode="game"] .da-sk-playfield .da-sk-seat-stats .da-sk-stat[data-tone="cards"] {
+    display: none;
+  }
+
+  [data-da="wakfu"] .da-sk-root[data-mode="game"] .da-sk-playfield .da-sk-seat .da-sk-stat {
+    padding: .04rem .28rem;
+    font-size: 9px;
+  }
+
+  [data-da="wakfu"] .da-sk-root[data-mode="game"] .da-sk-playfield .da-sk-self .da-sk-seat {
+    gap: .15rem .35rem;
+    max-width: 100%;
+    padding: .22rem .4rem;
+  }
+
+  [data-da="wakfu"] .da-sk-root[data-mode="game"] .da-sk-playfield .da-sk-self .da-sk-seat .da-sk-avatar {
+    width: 1.4rem;
+    height: 1.4rem;
+  }
+}
+
+/* Paysage mobile et hauteurs courtes (<= 560 px) : chrome réduit au minimum. */
+@media (max-height: 560px) {
+  [data-da="wakfu"] .da-sk-root[data-mode="game"] > .da-mg-header {
+    gap: .2rem;
+    padding: .2rem .4rem;
+  }
+
+  [data-da="wakfu"] .da-sk-root[data-mode="game"] .da-mg-header-main {
+    gap: .4rem;
+  }
+
+  [data-da="wakfu"] .da-sk-root[data-mode="game"] .da-mg-header-icon {
+    width: 1.8rem;
+    height: 1.8rem;
+  }
+
+  [data-da="wakfu"] .da-sk-root[data-mode="game"] .da-mg-header-title {
+    font-size: 1rem;
+  }
+
+  [data-da="wakfu"] .da-sk-root[data-mode="game"] .da-mg-header-actions {
+    flex-wrap: nowrap;
+    gap: .2rem;
+  }
+
+  [data-da="wakfu"] .da-sk-root[data-mode="game"] .da-mg-header-actions .da-sk-hdr-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    min-width: 44px;
+    padding: 0;
+    gap: 0;
+  }
+
+  [data-da="wakfu"] .da-sk-root[data-mode="game"] .da-sk-btn-label {
+    display: none;
+  }
+
+  [data-da="wakfu"] .da-sk-hud {
+    flex-wrap: nowrap;
+    gap: .25rem;
+    padding: .2rem .4rem;
+  }
+
+  [data-da="wakfu"] .da-sk-hud-meta .da-minijeux-chip:nth-child(n+3) {
+    display: none;
+  }
+
+  [data-da="wakfu"] .da-sk-hud-actions {
+    width: auto;
+    margin-left: auto;
+    flex-wrap: nowrap;
+    gap: .25rem;
+  }
+
+  [data-da="wakfu"] .da-sk-hud-actions .da-sk-hud-room,
+  [data-da="wakfu"] .da-sk-hud-actions .da-sk-hud-config,
+  [data-da="wakfu"] .da-sk-feed-toggle-rest {
+    display: none;
+  }
+
+  [data-da="wakfu"] .da-sk-hud-actions .da-minijeux-btn {
+    padding: .25rem .4rem;
+    font-size: 10px;
+  }
+
+  [data-da="wakfu"] .da-sk-timer {
+    flex-wrap: nowrap;
+    padding: .1rem .35rem;
+  }
+
+  [data-da="wakfu"] .da-sk-timer-kind,
+  [data-da="wakfu"] .da-sk-timer-total,
+  [data-da="wakfu"] .da-sk-timer-reserve {
+    display: none;
+  }
+
+  [data-da="wakfu"] .da-sk-timer-value {
+    font-size: 15px;
+  }
+
+  [data-da="wakfu"] .da-sk-root[data-mode="game"] > .da-sk-status-row {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  [data-da="wakfu"] .da-sk-root[data-mode="game"] > .da-sk-content {
+    padding: .15rem .35rem .25rem;
+  }
+
+  [data-da="wakfu"] .da-sk-playfield .da-sk-stage {
+    gap: .2rem;
+    padding: .25rem;
+  }
+
+  [data-da="wakfu"] .da-sk-playfield .da-sk-seats {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: .2rem;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+  }
+
+  [data-da="wakfu"] .da-sk-playfield .da-sk-seat {
+    flex: 0 0 auto;
+    width: clamp(5.5rem, 14vw, 7.2rem);
+    gap: .12rem;
+    padding: .15rem .25rem;
+    border-left-width: 2.5px;
+  }
+
+  [data-da="wakfu"] .da-sk-playfield .da-sk-seat .da-sk-avatar {
+    width: 1.35rem;
+    height: 1.35rem;
+  }
+
+  [data-da="wakfu"] .da-sk-playfield .da-sk-seat .da-sk-seat-name {
+    font-size: 9.5px;
+    line-height: 1.08;
+  }
+
+  [data-da="wakfu"] .da-sk-playfield .da-sk-seat-stats .da-sk-stat[data-tone="tricks"],
+  [data-da="wakfu"] .da-sk-playfield .da-sk-seat-stats .da-sk-stat[data-tone="cards"] {
+    display: none;
+  }
+
+  [data-da="wakfu"] .da-sk-playfield .da-sk-seat .da-sk-stat {
+    padding: .02rem .22rem;
+    font-size: 8.5px;
+  }
+
+  [data-da="wakfu"] .da-sk-playfield .da-sk-self .da-sk-seat {
+    gap: .12rem .3rem;
+    padding: .12rem .35rem;
+  }
+
+  [data-da="wakfu"] .da-sk-playfield .da-sk-self .da-sk-seat .da-sk-avatar {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+
+  [data-da="wakfu"] .da-sk-playfield .da-sk-center {
+    gap: .15rem;
+    padding: .25rem .3rem;
+  }
+
+  [data-da="wakfu"] .da-sk-playfield .da-sk-center-title {
+    font-size: 13px;
+  }
+
+  [data-da="wakfu"] .da-sk-playfield .da-sk-trick {
+    gap: .2rem;
+  }
+
+  [data-da="wakfu"] .da-sk-playfield .da-sk-trick-card {
+    max-width: 3rem;
+  }
+
+  [data-da="wakfu"] .da-sk-playfield .da-sk-trick-outcome {
+    padding: .04rem .25rem;
+    font-size: 9px;
+  }
+
+  [data-da="wakfu"] .da-sk-playfield .da-sk-suit-row .da-sk-stat[data-tone="suit"],
+  [data-da="wakfu"] .da-sk-playfield .da-sk-center .da-sk-stat[data-tone="phase"] {
+    padding: .04rem .25rem;
+    font-size: 8.5px;
+  }
+
+  [data-da="wakfu"] .da-sk-playfield .da-sk-center .da-sk-pile .da-sk-card-img {
+    display: none;
+  }
+
+  [data-da="wakfu"] .da-sk-playfield .da-sk-center .da-sk-pile {
+    flex-direction: row;
+    align-items: center;
+    min-width: 0;
+  }
+
+  [data-da="wakfu"] .da-sk-root .da-sk-playfield .da-sk-hand-dock {
+    flex-basis: clamp(9.5rem, 22vw, 13rem);
+    width: clamp(9.5rem, 22vw, 13rem);
+    max-width: 30%;
+  }
+
+  [data-da="wakfu"] .da-sk-playfield .da-sk-hand-dock .da-sk-hand-panel {
+    gap: .15rem;
+    padding: .2rem .35rem;
+  }
+
+  [data-da="wakfu"] .da-sk-playfield .da-sk-hand-dock .da-sk-hand-head .da-sk-muted,
+  [data-da="wakfu"] .da-sk-playfield .da-sk-hand-dock .da-sk-hand-head .da-sk-kicker {
+    display: none;
+  }
+
+  [data-da="wakfu"] .da-sk-playfield .da-sk-hand-dock .da-sk-hand-head .da-sk-section-title {
+    font-size: 11px;
+    line-height: 1.05;
+  }
+
+  [data-da="wakfu"] .da-sk-playfield .da-sk-hand-dock .da-sk-hand {
+    gap: .3rem;
+    padding: .15rem .05rem .2rem;
+  }
+
+  [data-da="wakfu"] .da-sk-root .da-sk-playfield .da-sk-hand-dock .da-sk-hand-card {
+    width: clamp(2.6rem, 8vw, 3.3rem);
+  }
+
+  [data-da="wakfu"] .da-sk-root .da-sk-playfield > .da-sk-action-panel {
+    max-height: 100%;
+    padding: .3rem .4rem;
+    gap: .2rem;
+  }
+
+  [data-da="wakfu"] .da-sk-root .da-sk-playfield > .da-sk-action-panel .da-sk-muted {
+    display: none;
+  }
+
+  [data-da="wakfu"] .da-sk-root .da-sk-playfield > .da-sk-action-panel .da-sk-section-head .da-sk-kicker,
+  [data-da="wakfu"] .da-sk-root .da-sk-playfield > .da-sk-action-panel .da-sk-section-head .da-minijeux-chip {
+    display: none;
+  }
+
+  [data-da="wakfu"] .da-sk-root .da-sk-playfield > .da-sk-action-panel .da-sk-section-title {
+    font-size: 1rem;
+  }
+
+  [data-da="wakfu"] .da-sk-root .da-sk-playfield .da-sk-bid-btn {
+    padding: .15rem .35rem;
+    font-size: 15px;
+  }
+
+  /* Validation de carte : barre ancrée en bas de la main, même en paysage court. */
+  [data-da="wakfu"] .da-sk-playfield .da-sk-hand-dock .da-sk-declare {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 4;
+    gap: .25rem;
+    padding: .35rem .4rem;
+    border-width: 1.5px 0 0;
+    border-radius: 10px 10px 0 0;
+    box-shadow: 0 -2px 0 color-mix(in srgb, var(--da-outline) 42%, transparent);
+  }
+
+  [data-da="wakfu"] .da-sk-playfield .da-sk-hand-dock .da-sk-declare-text {
+    font-size: 10px;
+    line-height: 1.25;
+  }
+
+  [data-da="wakfu"] .da-sk-playfield .da-sk-hand-dock .da-sk-declare .da-sk-action-row {
+    flex-wrap: nowrap;
+    gap: .25rem;
+  }
+
+  [data-da="wakfu"] .da-sk-playfield .da-sk-hand-dock .da-sk-declare .da-minijeux-btn {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: .25rem .3rem;
+    font-size: 10px;
+    justify-content: center;
   }
 }
 

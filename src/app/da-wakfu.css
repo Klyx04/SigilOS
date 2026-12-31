@@ -25173,7 +25173,8 @@ body:has([data-pwa-install]) .support-orb {
 }
 
 /* ── Zoom de carte, modales et référence : cartes de navigation ──────────── */
-[data-da="wakfu"] .da-sk-root .da-minijeux-dialog {
+[data-da="wakfu"] .da-sk-root .da-minijeux-dialog,
+[data-da="wakfu"][data-sk-dialog="true"] .da-minijeux-dialog {
   border: 1.8px solid color-mix(in srgb, var(--da-amber) 40%, var(--da-outline));
   border-radius: 12px 5px 12px 5px;
   background-color: color-mix(in srgb, var(--da-card) 92%, var(--da-field));
@@ -25183,17 +25184,20 @@ body:has([data-pwa-install]) .support-orb {
     inset 0 0 0 1px color-mix(in srgb, var(--da-amber) 12%, transparent);
 }
 
-[data-da="wakfu"] .da-sk-root .da-minijeux-dialog-head {
+[data-da="wakfu"] .da-sk-root .da-minijeux-dialog-head,
+[data-da="wakfu"][data-sk-dialog="true"] .da-minijeux-dialog-head {
   padding-bottom: .35rem;
   border-bottom: 1.5px solid color-mix(in srgb, var(--da-amber) 26%, var(--da-line));
 }
 
-[data-da="wakfu"] .da-sk-root .da-minijeux-dialog-title {
+[data-da="wakfu"] .da-sk-root .da-minijeux-dialog-title,
+[data-da="wakfu"][data-sk-dialog="true"] .da-minijeux-dialog-title {
   font-family: var(--da-font-title);
   letter-spacing: .04em;
 }
 
-[data-da="wakfu"] .da-sk-root .da-minijeux-dialog-foot {
+[data-da="wakfu"] .da-sk-root .da-minijeux-dialog-foot,
+[data-da="wakfu"][data-sk-dialog="true"] .da-minijeux-dialog-foot {
   padding-top: .4rem;
   border-top: 1.5px solid color-mix(in srgb, var(--da-amber) 22%, var(--da-line));
 }
@@ -26675,7 +26679,8 @@ body:has([data-pwa-install]) .support-orb {
 }
 
 /* ── Aide-mémoire des cartes ─────────────────────────────────────────────── */
-[data-da="wakfu"] .da-sk-root .da-sk-memo-dialog {
+[data-da="wakfu"] .da-sk-root .da-sk-memo-dialog,
+[data-da="wakfu"][data-sk-dialog="true"] .da-sk-memo-dialog {
   width: min(100%, 48rem);
   max-height: 88dvh;
 }
@@ -26697,7 +26702,8 @@ body:has([data-pwa-install]) .support-orb {
   min-width: 0;
 }
 
-.da-sk-root .da-sk-memo-search {
+.da-sk-root .da-sk-memo-search,
+[data-da="wakfu"][data-sk-dialog="true"] .da-sk-memo-search {
   width: 100%;
   min-height: 44px;
   text-transform: none;

@@ -28,6 +28,8 @@ export type SkullKingKeyboardContext = {
     tutorialOpen?: boolean;
     leaveDialogOpen?: boolean;
     modalOpen?: boolean;
+    /** Vrai si la modale de mise est la seule modale ouverte (au premier plan). */
+    bidModalOpen?: boolean;
 };
 
 export type SkullKingKeyboardAction =
@@ -143,6 +145,20 @@ export function resolveSkullKingKeyboardAction(
     if (!key) return null;
 
     if (context.modalOpen) {
+        if (context.bidModalOpen && context.bidPanelOpen) {
+            // Modale de mise au premier plan : seuls chiffres et Entrée passent,
+            // Échap est géré par le piège de focus de la modale.
+            if (key === "Escape") return null;
+            if (!context.spectator && !context.absent) {
+                if (/^[0-9]$/.test(key)) {
+                    const value = Number(key);
+                    const max = context.cardsDealt ?? 0;
+                    return value <= max ? { type: "select-bid", value } : null;
+                }
+                if (key === "Enter") return { type: "confirm-bid" };
+            }
+            return null;
+        }
         if (key === "Escape") return { type: "close-modal" };
         if ((key === "t" || key === "T") && context.tutorialOpen) {
             return { type: "toggle-tutorial" };

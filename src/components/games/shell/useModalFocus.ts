@@ -33,8 +33,11 @@ export function useModalFocus<T extends HTMLElement>({
         const node = dialogRef.current;
         if (!node) return;
 
+        // Le nœud peut être recréé après hydratation (portail) : on relit toujours
+        // `dialogRef.current` dans le gestionnaire pour ne pas piéger un nœud détaché.
+        const getNode = () => dialogRef.current ?? node;
         const getFocusable = () =>
-            Array.from(node.querySelectorAll<HTMLElement>(MODAL_FOCUSABLE_SELECTOR));
+            Array.from(getNode().querySelectorAll<HTMLElement>(MODAL_FOCUSABLE_SELECTOR));
 
         (node as HTMLElement).focus();
 
@@ -45,10 +48,11 @@ export function useModalFocus<T extends HTMLElement>({
                 return;
             }
             if (event.key !== "Tab") return;
+            const root = getNode();
             const focusable = getFocusable();
             if (focusable.length === 0) {
                 event.preventDefault();
-                node.focus();
+                root.focus();
                 return;
             }
             const current = focusable.indexOf(document.activeElement as HTMLElement);

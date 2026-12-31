@@ -41,6 +41,7 @@ export function SkullKingBiddingModal({
     onDismiss,
     onZoomCard,
     timerSlot,
+    focusSuspended = false,
 }: {
     open: boolean;
     view: PlayerView;
@@ -52,8 +53,13 @@ export function SkullKingBiddingModal({
     onZoomCard?: (cardId: CardId) => void;
     /** Chrono de mise (rendu par le parent) pour rester visible au-dessus du tapis. */
     timerSlot?: React.ReactNode;
+    /** Vrai quand une fiche (zoom) est ouverte par-dessus : on suspend piège/Échap. */
+    focusSuspended?: boolean;
 }) {
-    const dialogRef = useModalFocus<HTMLDivElement>({ open, onEscape: onDismiss });
+    const dialogRef = useModalFocus<HTMLDivElement>({
+        open: open && !focusSuspended,
+        onEscape: onDismiss,
+    });
     if (!open || !view.self) return null;
     const hand = view.self.hand;
     const placed = view.players.filter((player) => player.bidSubmitted).length;

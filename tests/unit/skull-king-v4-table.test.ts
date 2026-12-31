@@ -439,11 +439,24 @@ describe("Le Chouque v4 — table ovale, sièges en arc et pastille de plis", ()
         }
         expect(block).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
         expect(block).not.toMatch(/linear-gradient|radial-gradient|backdrop-filter|blur\(/);
+        // Exception actée : seul le tapis ovale (::before/::after) utilise 50 %.
+        const percentRadii = [...block.matchAll(/border-radius:\s*([^;]+%);/g)];
+        expect(percentRadii).toHaveLength(2);
+        for (const pseudo of ["::before", "::after"]) {
+            const rule = block.match(
+                new RegExp(`\\.da-sk-stage${pseudo}\\s*\\{([^}]*)\\}`),
+            );
+            expect(rule?.[1], `ovale ${pseudo}`).toContain("border-radius: 50%");
+        }
         for (const match of block.matchAll(/border-radius:\s*([^;]+);/g)) {
             for (const px of match[1].match(/(\d+(?:\.\d+)?)px/g) ?? []) {
                 expect(parseFloat(px), match[0]).toBeLessThanOrEqual(12);
             }
+            if (match[1].includes("%")) {
+                expect(match[1].trim(), match[0]).toBe("50%");
+            }
         }
+        expect(block).toContain('[data-sk-dialog="true"]');
         // La table reste affichée pendant la mise (pas de display:none résiduel).
         expect(block).toMatch(
             /\.da-sk-stage\[data-phase="BIDDING"\][\s\S]{0,120}display:\s*grid/,
@@ -558,6 +571,18 @@ describe("Le Chouque v4 — modale de mise avec main agrandie", () => {
         expect(container.querySelector('[role="dialog"]')?.textContent).toContain(
             "Feuille de Vieux Grokoko 1",
         );
+        // Le piège de focus de la modale sous-jacente est suspendu : Tab parcourt le zoom.
+        const zoomDialog = document
+            .querySelector(".da-sk-zoom-desc")
+            ?.closest<HTMLElement>('[role="dialog"]');
+        expect(zoomDialog).not.toBeNull();
+        const zoomClose = zoomDialog!.querySelector<HTMLButtonElement>(
+            'button[aria-label="Fermer"]',
+        );
+        act(() => zoomClose!.focus());
+        pressKey("Tab");
+        expect(zoomDialog!.contains(document.activeElement)).toBe(true);
+        expect(document.activeElement?.getAttribute("aria-label")).toBe("Carte précédente");
 
         // Mise enregistrée : la modale laisse place à l'attente compacte.
         emitServerEvent(
@@ -648,6 +673,22 @@ describe("Le Chouque v4 — overlay de main et bouton Voir ma main", () => {
         pressKey("Escape");
         expect(container.querySelector(".da-sk-hand-overlay")).toBeNull();
         expect(container.querySelector('[data-sk-modal="bid"]')).not.toBeNull();
+    });
+
+    it("ferme l'overlay quand une carte ouvre sa fiche (pas de timer coincé derrière le zoom)", () => {
+        const { container } = mountGame();
+        emitServerEvent("skullking:state", sampleState());
+        click(container.querySelector<HTMLButtonElement>(".da-sk-hand-see")!);
+        expect(container.querySelector(".da-sk-hand-overlay")).not.toBeNull();
+
+        const overlayCard = container.querySelector<HTMLButtonElement>(".da-sk-hand-overlay-card");
+        click(overlayCard!);
+        expect(container.querySelector(".da-sk-hand-overlay")).toBeNull();
+        const zoom = document
+            .querySelector(".da-sk-zoom-desc")
+            ?.closest<HTMLElement>('[role="dialog"]');
+        expect(zoom?.textContent).toContain("Feuille de Vieux Grokoko 1");
+        expect(zoom?.querySelector('[data-sk-zoom-source="hand"]')).not.toBeNull();
     });
 
     it("adapte les colonnes de l'overlay et respecte le mouvement réduit", () => {
@@ -765,6 +806,8 @@ describe("Le Chouque v4 — aide-mémoire et cartes du pli cliquables", () => {
         // MiniGameDialog est monté en portail dans document.body après hydratation.
         const memo = document.querySelector(".da-sk-memo-dialog");
         expect(memo).not.toBeNull();
+        // Le portail du Chouque garde ses styles une fois hors de `.da-sk-root`.
+        expect(memo?.closest('[data-sk-dialog="true"]')).not.toBeNull();
         expect(memo?.textContent).toContain("Aide-mémoire des cartes");
         expect(memo?.querySelectorAll(".da-sk-memo-card").length).toBeGreaterThan(50);
 
@@ -805,6 +848,37 @@ describe("Le Chouque v4 — aide-mémoire et cartes du pli cliquables", () => {
         click(cardButton!);
         expect(document.querySelector(".da-sk-memo-dialog")).toBeNull();
         expect(document.querySelector('[role="dialog"]')?.textContent).toContain("Chouque");
+    });
+
+    it("ouvre une carte de la main depuis l'aide-mémoire sans navigation de main", () => {
+        const { container } = mountGame();
+        emitServerEvent("skullking:state", sampleState());
+        click(
+            container.querySelector<HTMLButtonElement>(
+                'button[aria-label="Aide-mémoire des cartes"]',
+            )!,
+        );
+        const memo = document.querySelector(".da-sk-memo-dialog");
+        expect(memo).not.toBeNull();
+        const search = memo!.querySelector<HTMLInputElement>(".da-sk-memo-search");
+        expect(search).not.toBeNull();
+        act(() => {
+            const setter = Object.getOwnPropertyDescriptor(
+                HTMLInputElement.prototype,
+                "value",
+            )?.set;
+            setter?.call(search, "Feuille de Vieux Grokoko 1");
+            search!.dispatchEvent(new Event("input", { bubbles: true }));
+        });
+        const cardButton = memo!.querySelector<HTMLButtonElement>(".da-sk-memo-card-btn");
+        expect(cardButton).not.toBeNull();
+        click(cardButton!);
+        const zoom = document
+            .querySelector(".da-sk-zoom-desc")
+            ?.closest<HTMLElement>('[role="dialog"]');
+        expect(zoom?.textContent).toContain("Aide-mémoire");
+        expect(zoom?.querySelector('[data-sk-zoom-source="detail"]')).not.toBeNull();
+        expect(zoom?.querySelector('button[aria-label="Carte précédente"]')).toBeNull();
     });
 
     it("ouvre la fiche complète au clic sur une carte posée sur le pli", () => {

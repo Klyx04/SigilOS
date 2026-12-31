@@ -1730,15 +1730,16 @@ export default function SkullKingGame({
                 activeElement instanceof HTMLElement
                     ? activeElement.getAttribute("data-sk-card")
                     : null;
-            const modalOpen = Boolean(
-                document.querySelector(
-                    '[role="dialog"][aria-modal="true"]:not([data-sk-modal="bid"])',
-                ),
-            );
+            const dialogs = document.querySelectorAll('[role="dialog"][aria-modal="true"]');
+            const modalOpen = dialogs.length > 0;
+            const bidModalOnTop =
+                dialogs.length === 1 &&
+                dialogs[0]?.getAttribute("data-sk-modal") === "bid";
             const action = resolveSkullKingKeyboardAction(event, {
                 ...runtime.context,
                 focusedCardId: focusedCardId ?? runtime.context.selectedCardId,
                 modalOpen,
+                bidModalOpen: bidModalOnTop,
             });
             if (!action) return;
             switch (action.type) {
@@ -2632,6 +2633,7 @@ export default function SkullKingGame({
                         onSubmit={handleSubmitBid}
                         onDismiss={dismissBidModal}
                         onZoomCard={(cardId) => openZoomCard(cardId)}
+                        focusSuspended={zoomCardId !== null}
                         timerSlot={
                             state?.timer ? (
                                 <ActionTimer
@@ -2652,7 +2654,12 @@ export default function SkullKingGame({
                             handOverlay?.mode === "auto" ? SKULL_KING_HAND_OVERLAY_MS : 0
                         }
                         onClose={closeHandOverlay}
-                        onZoomCard={(cardId) => openZoomCard(cardId)}
+                        onZoomCard={(cardId) => {
+                            // L'utilisateur a choisi une carte : l'overlay a fini son rôle,
+                            // ce qui évite aussi un timer de fermeture bloqué derrière le zoom.
+                            setHandOverlay(null);
+                            openZoomCard(cardId);
+                        }}
                     />
                     <SkullKingCardMemo
                         open={memoOpen}
@@ -2669,9 +2676,9 @@ export default function SkullKingGame({
             <SkullKingCardZoom
                 open={zoomCardId !== null}
                 cardId={zoomCardId}
-                hand={view?.self?.hand ?? []}
+                hand={zoomContext ? [] : (view?.self?.hand ?? [])}
                 contextLabel={zoomContext}
-                onNavigate={setZoomCardId}
+                onNavigate={zoomContext ? undefined : setZoomCardId}
                 onClose={closeZoomCard}
             />
         </MiniGameShell>

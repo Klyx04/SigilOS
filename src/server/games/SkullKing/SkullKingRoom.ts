@@ -43,6 +43,7 @@ import {
     type BotLevel,
     type SkullKingActiveRoomMessage,
     type SkullKingLobbyPlayerMessage,
+    type SkullKingNoticeMessage,
     type SkullKingPrivatePayload,
     type SkullKingRoomSummary,
     type SkullKingStateMessage,
@@ -281,6 +282,9 @@ export class SkullKingRoom {
     private phaseStartedAt: number | null = null;
     private scoringKey: string | null = null;
     private scoreConfirmations = new Set<string>();
+    private rematchVotes = new Set<string>();
+    private abortVotes = new Set<string>();
+    private notice: SkullKingNoticeMessage | null = null;
     private readonly graceTimers = new Map<string, NodeJS.Timeout>();
     private botCounter = 0;
     private destroyed = false;
@@ -570,6 +574,7 @@ export class SkullKingRoom {
             player.left = true;
             player.consecutiveOmissions = 0;
             this.clearGraceTimer(userId);
+            this.clearVotes();
             if (this.hostUserId === userId) this.transferHost();
             const seat = this.seatOfUser(userId);
             if (seat !== null && this.isPersonalDeadlineForSeat(seat)) {
@@ -587,6 +592,7 @@ export class SkullKingRoom {
         if (this.game === null) {
             const index = this.players.indexOf(player);
             if (index >= 0) this.players.splice(index, 1);
+            this.clearVotes();
             if (this.hostUserId === userId) this.transferHost();
             this.broadcastState();
             return;
@@ -802,6 +808,7 @@ export class SkullKingRoom {
         this.players = ordered;
         this.clearActionTimers();
         this.resetGameTracking();
+        this.notice = null;
         this.resetPlayersForNewGame();
         let state: GameState;
         try {
@@ -970,15 +977,164 @@ export class SkullKingRoom {
         }
     }
 
+    /**
+     * Vote de revanche d'un joueur humain actif (fin de partie uniquement).
+     * Les bots ne votent jamais ; le vote de l'hôte compte comme celui des autres.
+     */
+    public voteRematch(userId: string, vote: boolean): void {
+        this.requireVoteContext(userId);
+        if (vote) {
+            this.rematchVotes.add(userId);
+            this.abortVotes.delete(userId);
+        } else {
+            this.rematchVotes.delete(userId);
+        }
+        this.broadcastState();
+    }
+
+    /**
+     * Vote d'arrêt collectif (fin de partie uniquement). Quand tous les joueurs
+     * humains actifs ont voté pour l'arrêt, la table revient au salon et un
+     * événement public `GAME_ABORTED` est émis.
+     */
+    public voteAbort(userId: string, vote: boolean): void {
+        const state = this.requireVoteContext(userId);
+        if (vote) {
+            this.abortVotes.add(userId);
+            this.rematchVotes.delete(userId);
+        } else {
+            this.abortVotes.delete(userId);
+        }
+        if (vote && this.allActiveHumansVoted(state, this.abortVotes)) {
+            this.rematchVotes.clear();
+            this.abortVotes.clear();
+            this.resetToLobby();
+            this.emitEventToAll({ type: "GAME_ABORTED" });
+            this.broadcastState();
+            return;
+        }
+        this.broadcastState();
+    }
+
+    /**
+     * L'hôte relance la partie quand tous les joueurs humains actifs ont voté
+     * pour la revanche (son propre appel vaut vote s'il ne l'a pas encore émis).
+     */
     public rematch(userId: string): void {
         if (userId !== this.hostUserId) {
             throw new SkullKingRoomError("NOT_HOST", "Seul l'hôte peut relancer une partie.");
         }
+        const player = this.requireRoomPlayer(userId);
+        if (player.left) {
+            throw new SkullKingRoomError(
+                "PLAYER_LEFT",
+                "Vous avez quitté cette partie : le siège est tenu par un bot jusqu'à la fin.",
+            );
+        }
+        if (player.absent) {
+            throw new SkullKingRoomError(
+                "PLAYER_ABSENT",
+                "Vous êtes absent : reprenez le contrôle avec « Je reviens ».",
+            );
+        }
         if (!this.game || this.game.phase !== "GAME_END") {
             throw new SkullKingRoomError("GAME_NOT_ENDED", "La partie n'est pas terminée.");
         }
+        const state = this.game;
+        const activeHumans = this.activeHumanIds(state);
+        const votes = new Set(this.rematchVotes);
+        if (activeHumans.includes(userId)) votes.add(userId);
+        if (!activeHumans.every((id) => votes.has(id))) {
+            throw new SkullKingRoomError(
+                "REMATCH_VOTES_REQUIRED",
+                "Tous les joueurs humains actifs doivent voter pour la revanche.",
+            );
+        }
+        this.rematchVotes.clear();
+        this.abortVotes.clear();
+        this.resetToLobby();
+        this.emitEventToAll({ type: "REMATCH_STARTED" });
+        this.broadcastState();
+    }
+
+    public destroy(): void {
+        this.destroyed = true;
+        this.clearActionTimers();
+        this.clearGraceTimers();
+        this.scoreConfirmations.clear();
+        this.clearVotes();
+        this.notice = null;
+        this.activeTimer = null;
+        this.game = null;
+        this.sockets.clear();
+        this.players = [];
+    }
+
+    // ------------------------------------------------------------------
+    // Internes : joueurs, hôtes, erreurs
+    // ------------------------------------------------------------------
+
+    private transferHost(): void {
+        const previous = this.hostUserId;
+        const next =
+            this.players.find((player) => !player.isBot && player.connected && !player.left) ??
+            this.players.find((player) => !player.isBot && !player.left);
+        if (next) {
+            this.hostUserId = next.id;
+            next.ready = true;
+            if (next.id !== previous) {
+                this.notice = { kind: "HOST_TRANSFERRED", hostName: next.name };
+            }
+        }
+        this.clearVotes();
+    }
+
+    private clearVotes(): void {
+        this.rematchVotes.clear();
+        this.abortVotes.clear();
+    }
+
+    /** Joueurs humains actifs de la partie (hors bots, départs et sièges joués par un bot). */
+    private activeHumanIds(state: GameState): string[] {
+        return state.players
+            .filter((enginePlayer) => !enginePlayer.isBot)
+            .map((enginePlayer) => enginePlayer.id)
+            .filter((id) => {
+                const roomPlayer = this.players.find(
+                    (candidate) => !candidate.isBot && candidate.id === id,
+                );
+                return Boolean(roomPlayer && !roomPlayer.left && !roomPlayer.absent);
+            });
+    }
+
+    private allActiveHumansVoted(state: GameState, votes: Set<string>): boolean {
+        const humans = this.activeHumanIds(state);
+        return humans.length > 0 && humans.every((id) => votes.has(id));
+    }
+
+    private requireVoteContext(userId: string): GameState {
+        this.requireActiveHuman(userId);
+        const state = this.requireGame();
+        if (state.phase !== "GAME_END") {
+            throw new SkullKingRoomError("GAME_NOT_ENDED", "La partie n'est pas terminée.");
+        }
+        const enginePlayer = state.players.find(
+            (player) => player.id === userId && !player.isBot,
+        );
+        if (!enginePlayer) {
+            throw new SkullKingRoomError(
+                "SPECTATOR_READONLY",
+                SKULL_KING_ERROR_MESSAGES.SPECTATOR_READONLY,
+            );
+        }
+        return state;
+    }
+
+    /** Retour au salon (revanche ou arrêt collectif) : joueurs actifs conservés, votes purgés. */
+    private resetToLobby(): void {
         this.clearActionTimers();
         this.resetGameTracking();
+        this.notice = null;
         this.game = null;
         this.players = this.players.filter(
             (player) => player.isBot || (player.connected && !player.left),
@@ -997,32 +1153,6 @@ export class SkullKingRoom {
         }
         if (!this.players.some((player) => !player.isBot && player.id === this.hostUserId)) {
             this.transferHost();
-        }
-        this.broadcastState();
-    }
-
-    public destroy(): void {
-        this.destroyed = true;
-        this.clearActionTimers();
-        this.clearGraceTimers();
-        this.scoreConfirmations.clear();
-        this.activeTimer = null;
-        this.game = null;
-        this.sockets.clear();
-        this.players = [];
-    }
-
-    // ------------------------------------------------------------------
-    // Internes : joueurs, hôtes, erreurs
-    // ------------------------------------------------------------------
-
-    private transferHost(): void {
-        const next =
-            this.players.find((player) => !player.isBot && player.connected && !player.left) ??
-            this.players.find((player) => !player.isBot && !player.left);
-        if (next) {
-            this.hostUserId = next.id;
-            next.ready = true;
         }
     }
 
@@ -1089,6 +1219,7 @@ export class SkullKingRoom {
     private resetGameTracking(): void {
         this.clearGraceTimers();
         this.scoreConfirmations.clear();
+        this.clearVotes();
         this.scoringKey = null;
         this.phaseKey = null;
         this.phaseStartedAt = null;
@@ -1135,10 +1266,12 @@ export class SkullKingRoom {
         this.runAutoTransitions();
         const finalState = this.game;
         if (!finalState) {
+            this.clearVotes();
             this.scheduleTimers();
             this.broadcastState();
             return;
         }
+        if (finalState.phase !== "GAME_END") this.clearVotes();
         const newEvents = finalState.events.slice(previousEventCount);
         this.emitEvents(newEvents, finalState);
         this.emitPrivateForEvents(newEvents, finalState);
@@ -1535,6 +1668,7 @@ export class SkullKingRoom {
         roomPlayer.consecutiveOmissions += 1;
         if (roomPlayer.consecutiveOmissions >= 2) {
             roomPlayer.absent = true;
+            this.clearVotes();
             logger.info("[SkullKing] Joueur absent après deux oublis consécutifs", {
                 roomId: this.id,
             });
@@ -1803,6 +1937,7 @@ export class SkullKingRoom {
         if (stillAttached) return;
         player.absent = true;
         player.consecutiveOmissions = 0;
+        this.clearVotes();
         logger.info("[SkullKing] Joueur remplacé par un bot (grâce expirée)", {
             roomId: this.id,
         });
@@ -1812,6 +1947,13 @@ export class SkullKingRoom {
     // ------------------------------------------------------------------
     // Internes : émission
     // ------------------------------------------------------------------
+
+    /** Événement public hors moteur (REMATCH_STARTED / GAME_ABORTED de fin de salon). */
+    private emitEventToAll(event: GameEvent): void {
+        for (const entry of this.sockets.values()) {
+            entry.socket.emit("skullking:event", { event });
+        }
+    }
 
     private emitEvents(events: GameEvent[], state: GameState): void {
         if (events.length === 0) return;
@@ -1893,6 +2035,8 @@ export class SkullKingRoom {
             this.players.length >= 2 &&
             this.players.length <= maxPlayers &&
             humansReady;
+        const activeHumanIds =
+            state?.phase === "GAME_END" ? new Set(this.activeHumanIds(state)) : null;
         let you: SkullKingStateMessage["lobby"]["you"] = null;
         if (spectator || !userId) {
             you = {
@@ -1931,6 +2075,13 @@ export class SkullKingRoom {
             timer: this.activeTimer ? { ...this.activeTimer } : null,
             scoreConfirmations:
                 state?.phase === "ROUND_SCORING" ? Array.from(this.scoreConfirmations) : [],
+            rematchVotes: activeHumanIds
+                ? Array.from(this.rematchVotes).filter((id) => activeHumanIds.has(id))
+                : [],
+            abortVotes: activeHumanIds
+                ? Array.from(this.abortVotes).filter((id) => activeHumanIds.has(id))
+                : [],
+            notice: this.notice ? { ...this.notice } : null,
             serverTime: this.now(),
         };
     }

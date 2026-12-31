@@ -123,6 +123,13 @@ export interface SkullKingLobbyPlayerMessage {
     left: boolean;
 }
 
+/** Avis système éphémère (jamais persisté, jamais de donnée sensible). */
+export interface SkullKingNoticeMessage {
+    kind: "HOST_TRANSFERRED";
+    /** Pseudonyme du nouveau hôte (déjà visible dans la liste des joueurs). */
+    hostName: string;
+}
+
 export interface SkullKingStateMessage {
     roomId: string;
     status: "LOBBY" | "IN_GAME";
@@ -148,6 +155,12 @@ export interface SkullKingStateMessage {
     timer: SkullKingTimerMessage | null;
     /** Confirmations de l'écran des scores (identifiants de joueurs prêts). */
     scoreConfirmations: string[];
+    /** Votes de revanche des joueurs humains actifs (GAME_END uniquement). */
+    rematchVotes?: string[];
+    /** Votes d'arrêt collectif des joueurs humains actifs (GAME_END uniquement). */
+    abortVotes?: string[];
+    /** Avis système éphémère (ex. transfert d'hôte), sinon null. */
+    notice?: SkullKingNoticeMessage | null;
     serverTime: number;
 }
 

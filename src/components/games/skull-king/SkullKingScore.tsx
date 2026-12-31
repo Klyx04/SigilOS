@@ -14,6 +14,7 @@ import {
     MiniGameChip,
     MiniGamePanel,
 } from "@/components/games/shell/MiniGamePrimitives";
+import { SkullKingVoteBar } from "./SkullKingVoteBar";
 
 const BONUS_LABELS: Record<BonusLine["kind"], string> = {
     fourteenStandard: "14 couleur capturé",
@@ -224,6 +225,15 @@ export function SkullKingRoundScore({
     );
 }
 
+export interface SkullKingGameEndVoting {
+    activeHumanIds: string[];
+    rematchVotes: string[];
+    abortVotes: string[];
+    viewerId: string | null;
+    onVoteRematch: (vote: boolean) => void;
+    onVoteAbort: (vote: boolean) => void;
+}
+
 export function SkullKingGameEnd({
     view,
     lobbyPlayers,
@@ -233,6 +243,7 @@ export function SkullKingGameEnd({
     busy,
     onRematch,
     onLeave,
+    voting,
 }: {
     view: PlayerView;
     lobbyPlayers: SkullKingLobbyPlayerMessage[];
@@ -242,6 +253,8 @@ export function SkullKingGameEnd({
     busy: boolean;
     onRematch: () => void;
     onLeave: () => void;
+    /** Fourni par le jeu en ligne : barre de votes visible et validée serveur. */
+    voting?: SkullKingGameEndVoting;
 }) {
     const ranking = [...view.players].sort(
         (a, b) => b.score - a.score || a.seat - b.seat,
@@ -312,14 +325,37 @@ export function SkullKingGameEnd({
                 })}
             </div>
 
+            {voting ? (
+                <SkullKingVoteBar
+                    activeHumanIds={voting.activeHumanIds}
+                    rematchVotes={voting.rematchVotes}
+                    abortVotes={voting.abortVotes}
+                    viewerId={voting.viewerId}
+                    isHost={isHost}
+                    canVote={
+                        !isSpectator &&
+                        voting.viewerId !== null &&
+                        voting.activeHumanIds.includes(voting.viewerId)
+                    }
+                    busy={busy}
+                    onVoteRematch={voting.onVoteRematch}
+                    onVoteAbort={voting.onVoteAbort}
+                    onRematch={onRematch}
+                />
+            ) : null}
+
             <div className="da-sk-score-actions">
-                {isHost ? (
-                    <MiniGameButton variant="main" disabled={busy} onClick={onRematch}>
-                        <RotateCcw size={15} aria-hidden="true" />
-                        Rejouer
-                    </MiniGameButton>
-                ) : !isSpectator ? (
-                    <p className="da-sk-muted">En attente de l&apos;hôte pour relancer une partie.</p>
+                {!voting ? (
+                    isHost ? (
+                        <MiniGameButton variant="main" disabled={busy} onClick={onRematch}>
+                            <RotateCcw size={15} aria-hidden="true" />
+                            Rejouer
+                        </MiniGameButton>
+                    ) : !isSpectator ? (
+                        <p className="da-sk-muted">
+                            En attente de l&apos;hôte pour relancer une partie.
+                        </p>
+                    ) : null
                 ) : null}
                 <Link
                     href={`/dashboard/${guildId}/mini-jeux`}

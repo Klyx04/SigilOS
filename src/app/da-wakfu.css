@@ -22003,6 +22003,68 @@ body:has([data-pwa-install]) .support-orb {
   }
 }
 
+[data-da="wakfu"] .da-sk-vote-bar {
+  display: flex;
+  flex-direction: column;
+  gap: .55rem;
+  min-width: 0;
+  padding: .75rem;
+  border: 1.5px solid var(--da-line);
+  border-radius: 8px 4px 8px 4px;
+  background: color-mix(in srgb, var(--da-card) 82%, var(--da-field));
+}
+
+[data-da="wakfu"] .da-sk-vote-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: .4rem;
+  min-width: 0;
+}
+
+[data-da="wakfu"] .da-sk-vote-title {
+  margin: 0;
+  color: var(--da-ink);
+  font: 700 clamp(1rem, 2vw, 1.25rem)/1.1 var(--da-font-title);
+  letter-spacing: .02em;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+
+[data-da="wakfu"] .da-sk-vote-counts,
+[data-da="wakfu"] .da-sk-vote-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .45rem;
+  min-width: 0;
+}
+
+[data-da="wakfu"] .da-sk-vote-count {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.75rem;
+  padding: .2rem .55rem;
+  border: 1.5px solid var(--da-line);
+  border-radius: 8px 4px 8px 4px;
+  background: var(--da-field);
+  color: var(--da-ink);
+  font: 700 11.5px/1.2 var(--da-font-text);
+}
+
+[data-da="wakfu"] .da-sk-vote-count[data-kind="rematch"] {
+  border-left: 3px solid var(--da-ok);
+}
+
+[data-da="wakfu"] .da-sk-vote-count[data-kind="abort"] {
+  border-left: 3px solid var(--da-warn);
+}
+
+[data-da="wakfu"] .da-sk-host-notice {
+  margin: 0 .75rem .2rem;
+}
+
 /* ==========================================================================
    Mini-jeux — Sigil-Guesser interne : salon, sessions et Panthéon
    Grammaire partagée da-minijeux-* / da-mg-* : tokens --da-* uniquement,

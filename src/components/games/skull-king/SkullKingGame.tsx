@@ -18,6 +18,7 @@ import {
     Users,
     Volume2,
     VolumeX,
+    ZoomIn,
 } from "lucide-react";
 import { buildWsUrl } from "@/lib/socket-utils";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
@@ -83,6 +84,7 @@ import {
 import { SkullKingTable, SuitIcon, phaseLabel } from "./SkullKingTable";
 import { SkullKingLeaveDialog } from "./SkullKingLeaveDialog";
 import { SkullKingReference } from "./SkullKingReference";
+import { SkullKingCardZoom } from "./SkullKingCardZoom";
 import {
     SkullKingRoomBrowser,
     SkullKingLobbyRoom,
@@ -311,6 +313,7 @@ export default function SkullKingGame({
     const [bidValue, setBidValue] = useState<number | null>(null);
     const [leaveConfirmOpen, setLeaveConfirmOpen] = useState(false);
     const [referenceOpen, setReferenceOpen] = useState(false);
+    const [zoomCardId, setZoomCardId] = useState<string | null>(null);
     const [copied, setCopied] = useState(false);
     const [linkCopied, setLinkCopied] = useState(false);
     const [serverOffset, setServerOffset] = useState(0);
@@ -535,6 +538,12 @@ export default function SkullKingGame({
     useEffect(() => {
         setBidValue(null);
     }, [view?.round, view?.cardsDealt, view?.phase]);
+
+    useEffect(() => {
+        setZoomCardId((current) =>
+            current && handKey.split("|").includes(current) ? current : null,
+        );
+    }, [handKey]);
 
     useEffect(() => {
         const canDeal =
@@ -1661,50 +1670,65 @@ export default function SkullKingGame({
                                                 : {}),
                                         } as React.CSSProperties;
                                         return (
-                                            <button
-                                                key={cardId}
-                                                type="button"
-                                                className="da-sk-hand-card"
-                                                data-playable={isPlayable ? "true" : "false"}
-                                                data-selected={isSelected ? "true" : undefined}
-                                                data-forced={isForced ? "true" : undefined}
-                                                data-selectable={playability.selectable ? "true" : "false"}
-                                                data-dragging={isDragging ? "true" : undefined}
-                                                aria-pressed={isSelected}
-                                                aria-label={`${safeCardLabel(cardId)}${
-                                                    isPlayable
-                                                        ? ", jouable"
-                                                        : playability.reason === "not-turn"
-                                                          ? ", pré-sélectionnable"
-                                                          : blockLabel
-                                                            ? `, non jouable : ${blockLabel}`
-                                                            : ", non jouable"
-                                                }`}
-                                                disabled={!canSelect}
-                                                style={cardStyle}
-                                                onPointerDown={(event) =>
-                                                    handleCardPointerDown(event, cardId)
-                                                }
-                                                onPointerMove={handleCardPointerMove}
-                                                onPointerUp={(event) =>
-                                                    finishCardPointer(event, cardId, false)
-                                                }
-                                                onPointerCancel={(event) =>
-                                                    finishCardPointer(event, cardId, true)
-                                                }
-                                                onDoubleClick={() => {
-                                                    suppressClickRef.current = null;
-                                                    playCardByGesture(cardId);
-                                                }}
-                                                onClick={() => handleCardClick(cardId)}
-                                            >
-                                                <SkullKingCardFace cardId={cardId} size={280} loading="eager" />
-                                                {showLockReason ? (
-                                                    <span className="da-sk-hand-reason">
-                                                        {blockLabel}
-                                                    </span>
-                                                ) : null}
-                                            </button>
+                                            <div key={cardId} className="da-sk-hand-item">
+                                                <button
+                                                    type="button"
+                                                    className="da-sk-hand-card"
+                                                    data-playable={isPlayable ? "true" : "false"}
+                                                    data-selected={isSelected ? "true" : undefined}
+                                                    data-forced={isForced ? "true" : undefined}
+                                                    data-selectable={playability.selectable ? "true" : "false"}
+                                                    data-dragging={isDragging ? "true" : undefined}
+                                                    aria-pressed={isSelected}
+                                                    aria-label={`${safeCardLabel(cardId)}${
+                                                        isPlayable
+                                                            ? ", jouable"
+                                                            : playability.reason === "not-turn"
+                                                              ? ", pré-sélectionnable"
+                                                              : blockLabel
+                                                                ? `, non jouable : ${blockLabel}`
+                                                                : ", non jouable"
+                                                    }`}
+                                                    disabled={!canSelect}
+                                                    style={cardStyle}
+                                                    onPointerDown={(event) =>
+                                                        handleCardPointerDown(event, cardId)
+                                                    }
+                                                    onPointerMove={handleCardPointerMove}
+                                                    onPointerUp={(event) =>
+                                                        finishCardPointer(event, cardId, false)
+                                                    }
+                                                    onPointerCancel={(event) =>
+                                                        finishCardPointer(event, cardId, true)
+                                                    }
+                                                    onDoubleClick={() => {
+                                                        suppressClickRef.current = null;
+                                                        playCardByGesture(cardId);
+                                                    }}
+                                                    onClick={() => handleCardClick(cardId)}
+                                                >
+                                                    <SkullKingCardFace cardId={cardId} size={280} loading="eager" />
+                                                    {showLockReason ? (
+                                                        <span className="da-sk-hand-reason">
+                                                            {blockLabel}
+                                                        </span>
+                                                    ) : null}
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    className="da-sk-hand-zoom"
+                                                    aria-label={`Agrandir : ${safeCardName(cardId)}`}
+                                                    title={`Agrandir : ${safeCardName(cardId)}`}
+                                                    onPointerDown={(event) => event.stopPropagation()}
+                                                    onDoubleClick={(event) => event.stopPropagation()}
+                                                    onClick={(event) => {
+                                                        event.stopPropagation();
+                                                        setZoomCardId(cardId);
+                                                    }}
+                                                >
+                                                    <ZoomIn size={18} aria-hidden="true" />
+                                                </button>
+                                            </div>
                                         );
                                     })}
                                 </div>
@@ -1878,6 +1902,14 @@ export default function SkullKingGame({
                 busy={pending}
                 onCancel={() => setLeaveConfirmOpen(false)}
                 onConfirm={handleLeave}
+            />
+
+            <SkullKingCardZoom
+                open={zoomCardId !== null}
+                cardId={zoomCardId}
+                hand={view?.self?.hand ?? []}
+                onNavigate={setZoomCardId}
+                onClose={() => setZoomCardId(null)}
             />
         </MiniGameShell>
     );

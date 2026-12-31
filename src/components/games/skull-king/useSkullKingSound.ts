@@ -107,6 +107,7 @@ export function useSkullKingSound(options: UseSkullKingSoundOptions = {}) {
             const director = getSkullKingAudioDirector(ctx, {
                 reducedMotion: reducedRef.current,
                 muted: mutedRef.current,
+                samples: "all",
             });
             directorRef.current = director;
             return director;

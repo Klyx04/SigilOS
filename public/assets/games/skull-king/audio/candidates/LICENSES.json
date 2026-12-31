@@ -1,5 +1,5 @@
 {
-  "note": "Candidats audio du Chouque (Skull King) — phase écoute uniquement, non intégrés par défaut. Tous libres de droits (CC0 1.0), aucune attribution obligatoire, aucun extrait Ankama/Dofus/Wakfu. Sources vérifiées le 2026-12-31.",
+  "note": "Sons retenus pour Le Chouque (Skull King) — lot v4-3. Échantillons CC0 1.0 (aucune attribution obligatoire) sauf le rire fourni par le propriétaire du projet ; aucun extrait Ankama/Dofus/Wakfu. Sélection validée le 2026-12-31 après écoute : vagues, ambiance taverne, shanty, sabre, choc de chopes et craquement 2 écartés.",
   "basePath": "/assets/games/skull-king/audio/candidates/",
   "sounds": [
     {
@@ -15,7 +15,7 @@
       "aiGenerated": false,
       "durationSeconds": 0.69,
       "sizeBytes": 9624,
-      "usage": "Pose de carte sur la table (événement card-land, cartes numérotées)"
+      "usage": "Pose de carte sur la table (événement card-land, cartes numérotées, repli)"
     },
     {
       "file": "foley-card-slide.ogg",
@@ -30,7 +30,7 @@
       "aiGenerated": false,
       "durationSeconds": 0.6,
       "sizeBytes": 8833,
-      "usage": "Glissement / retournement de carte (flip, révélation de mise)"
+      "usage": "Glissement / retournement de carte (flip, révélation de mise, échappée)"
     },
     {
       "file": "foley-card-shuffle.ogg",
@@ -60,7 +60,7 @@
       "aiGenerated": false,
       "durationSeconds": 0.85,
       "sizeBytes": 25394,
-      "usage": "Butin / ramassage de pli, pari gagné, score (pièces)"
+      "usage": "Butin / ramassage de pli, pari gagné, score, pièces (Larcin, butin)"
     },
     {
       "file": "coins-kamas-2.ogg",
@@ -75,37 +75,7 @@
       "aiGenerated": false,
       "durationSeconds": 0.34,
       "sizeBytes": 13094,
-      "usage": "Petit gain de pièces (score, collecte adverse)"
-    },
-    {
-      "file": "mug-tankard.ogg",
-      "category": "taverne",
-      "title": "Metal Pot 1 (proxy chope)",
-      "author": "Kenney",
-      "sourcePage": "https://opengameart.org/content/50-rpg-sound-effects",
-      "upstream": "https://kenney.nl/assets/rpg-audio",
-      "license": "CC0-1.0",
-      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "attributionRequired": false,
-      "aiGenerated": false,
-      "durationSeconds": 1.46,
-      "sizeBytes": 31619,
-      "usage": "Choc de chopes à la taverne (victoire de partie, accents salon). Proxy métallique à valider à l'écoute."
-    },
-    {
-      "file": "cutlass-draw.ogg",
-      "category": "sabre",
-      "title": "Draw Knife 1",
-      "author": "Kenney",
-      "sourcePage": "https://opengameart.org/content/50-rpg-sound-effects",
-      "upstream": "https://kenney.nl/assets/rpg-audio",
-      "license": "CC0-1.0",
-      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "attributionRequired": false,
-      "aiGenerated": false,
-      "durationSeconds": 0.4,
-      "sizeBytes": 11134,
-      "usage": "Sabre dégainé (L'Égorgeur / cartes de pirate)"
+      "usage": "Petit gain de pièces (score, collecte adverse, accents salon)"
     },
     {
       "file": "ship-creak-1.ogg",
@@ -120,22 +90,7 @@
       "aiGenerated": false,
       "durationSeconds": 0.66,
       "sizeBytes": 15761,
-      "usage": "Craquement de coque / membrure (accents d'ambiance, Tortue Colossale / Kraken)"
-    },
-    {
-      "file": "ship-creak-2.ogg",
-      "category": "coque",
-      "title": "Creak 2",
-      "author": "Kenney",
-      "sourcePage": "https://opengameart.org/content/50-rpg-sound-effects",
-      "upstream": "https://kenney.nl/assets/rpg-audio",
-      "license": "CC0-1.0",
-      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "attributionRequired": false,
-      "aiGenerated": false,
-      "durationSeconds": 0.83,
-      "sizeBytes": 19012,
-      "usage": "Variante craquement (Planche du Chouque, accents d'ambiance)"
+      "usage": "Craquement de coque (Tortue Colossale / Kraken, accents d'ambiance pont et salon)"
     },
     {
       "file": "ship-creak-3.ogg",
@@ -150,7 +105,7 @@
       "aiGenerated": false,
       "durationSeconds": 0.34,
       "sizeBytes": 10408,
-      "usage": "Variante courte craquement (Casier des Noyés)"
+      "usage": "Craquement court (Casier des Noyés, Planche du Chouque, accents d'ambiance)"
     },
     {
       "file": "cannon-oga.ogg",
@@ -168,51 +123,6 @@
       "usage": "Dernière Salve du Chouque (X_LAST_VOLLEY), détonation de canon"
     },
     {
-      "file": "waves-ocean.ogg",
-      "category": "vagues",
-      "title": "Beach Ocean Waves (jasinski)",
-      "author": "jasinski (soumis par qubodup)",
-      "sourcePage": "https://opengameart.org/content/beach-ocean-waves",
-      "upstream": "https://freesound.org/people/jasinski/sounds/18363/",
-      "license": "CC0-1.0",
-      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "attributionRequired": false,
-      "aiGenerated": false,
-      "durationSeconds": 12.26,
-      "sizeBytes": 163241,
-      "usage": "Lit de vagues océan (ambiance pont, boucle) — remplace les bruits blancs/vent"
-    },
-    {
-      "file": "tavern-ambience.mp3",
-      "category": "taverne",
-      "title": "Pirate Tavern",
-      "author": "brunoboselli",
-      "sourcePage": "https://freesound.org/people/brunoboselli/sounds/695295/",
-      "upstream": "https://freesound.org/people/brunoboselli/sounds/695295/",
-      "license": "CC0-1.0",
-      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "attributionRequired": false,
-      "aiGenerated": false,
-      "durationSeconds": 61.08,
-      "sizeBytes": 522672,
-      "usage": "Ambiance taverne / salon (boucle). Version basse qualité (preview lq) pour la phase écoute : prendre la version HQ sur Freesound si retenu."
-    },
-    {
-      "file": "shanty-pirates-orchestra.mp3",
-      "category": "shanty",
-      "title": "Pirate's Orchestra",
-      "author": "Dizzy Crow",
-      "sourcePage": "https://opengameart.org/content/pirates-orchestra-208",
-      "upstream": "https://opengameart.org/content/pirates-orchestra-208",
-      "license": "CC0-1.0",
-      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "attributionRequired": false,
-      "aiGenerated": false,
-      "durationSeconds": 128.1,
-      "sizeBytes": 2053894,
-      "usage": "Musique pirate orchestre + accordéon (boucle longue, 2:08) — extrait court à découper si retenu"
-    },
-    {
       "file": "seagull.wav",
       "category": "mouette",
       "title": "Seagull Ambient 2",
@@ -225,7 +135,23 @@
       "aiGenerated": false,
       "durationSeconds": 1.56,
       "sizeBytes": 274476,
-      "usage": "Cri de mouette léger (accents d'ambiance pont, Servante de Moon éventuelle)"
+      "usage": "Cri de mouette (carte Sirène, accents d'ambiance pont, repli léger)"
+    },
+    {
+      "file": "pirates-laugh.ogg",
+      "category": "chouque",
+      "title": "Rire pirate (fourni par le propriétaire du projet)",
+      "author": "Fourni par le propriétaire du projet",
+      "sourcePage": "",
+      "license": "Fourni par le propriétaire",
+      "licenseUrl": "",
+      "attributionRequired": false,
+      "aiGenerated": false,
+      "userProvided": true,
+      "provenance": "Fichier transmis par le propriétaire du projet ; en-tête Vorbis « converted from Audiokinetic Wwise by ww2ogg 0.24 », aucune métadonnée de licence embarquée. Licence à confirmer avant diffusion publique.",
+      "durationSeconds": 1.73,
+      "sizeBytes": 18206,
+      "usage": "Rire du Chouque (carte X_SKULL_KING, son historique skull)"
     }
   ]
 }

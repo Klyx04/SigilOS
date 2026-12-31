@@ -1118,8 +1118,12 @@ class SkullKingAudioDirectorImpl implements SkullKingAudioDirector {
                 }
 
                 if (samplesAllowedForAmbience(this.sampleMode)) {
-                    for (const entry of SKULL_KING_AMBIENCE_SAMPLE_PLANS[mode].bed) {
+                    const plan = SKULL_KING_AMBIENCE_SAMPLE_PLANS[mode];
+                    for (const entry of plan.bed) {
                         void this.loadSample(entry.key);
+                    }
+                    for (const key of plan.accents) {
+                        void this.loadSample(key);
                     }
                 }
             }
@@ -1339,7 +1343,6 @@ class SkullKingAudioDirectorImpl implements SkullKingAudioDirector {
     }
 
     private playShantyPhrase(mode: SkullKingAmbienceMode): void {
-        if (this.samplesAmbienceActive && this.peekSample("shanty")) return;
         const start = this.baseStart(0);
         // Gamme mineure douce (ré mineur) : notes de l'accordéon et du sifflet.
         const scale = [293.66, 329.63, 349.23, 392, 440, 466.16, 523.25, 587.33];

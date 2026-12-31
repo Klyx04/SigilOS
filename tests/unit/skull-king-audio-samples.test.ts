@@ -301,7 +301,7 @@ afterEach(() => {
 
 describe("Le Chouque — table d'échantillons candidats (pure)", () => {
     it("définit des clés uniques, des URLs de candidats réelles et un preload borné", () => {
-        expect(SKULL_KING_ALL_SAMPLE_KEYS.length).toBeGreaterThanOrEqual(12);
+        expect(SKULL_KING_ALL_SAMPLE_KEYS.length).toBeGreaterThanOrEqual(10);
         expect(new Set(SKULL_KING_ALL_SAMPLE_KEYS).size).toBe(
             SKULL_KING_ALL_SAMPLE_KEYS.length,
         );
@@ -330,7 +330,7 @@ describe("Le Chouque — table d'échantillons candidats (pure)", () => {
         expect(total).toBeLessThanOrEqual(4_000_000);
     });
 
-    it("couvre tous les fichiers audio candidats par LICENSES.json (CC0, aucune PII)", () => {
+    it("couvre tous les fichiers audio retenus par LICENSES.json (CC0 sauf rire fourni, aucune PII)", () => {
         const raw = readFileSync(join(CANDIDATES_DIR, "LICENSES.json"), "utf8");
         const parsed = JSON.parse(raw) as {
             sounds: Array<{
@@ -338,16 +338,52 @@ describe("Le Chouque — table d'échantillons candidats (pure)", () => {
                 license: string;
                 attributionRequired: boolean;
                 sourcePage: string;
+                userProvided?: boolean;
             }>;
         };
         const audioFiles = readdirSync(CANDIDATES_DIR)
             .filter((name) => /\.(ogg|mp3|wav)$/i.test(name))
             .sort();
         expect(parsed.sounds.map((entry) => entry.file).sort()).toEqual(audioFiles);
+        expect(audioFiles).toEqual(
+            [
+                "cannon-oga.ogg",
+                "coins-kamas-2.ogg",
+                "coins-kamas.ogg",
+                "foley-card-place.ogg",
+                "foley-card-slide.ogg",
+                "foley-card-shuffle.ogg",
+                "pirates-laugh.ogg",
+                "seagull.wav",
+                "ship-creak-1.ogg",
+                "ship-creak-3.ogg",
+            ].sort(),
+        );
         for (const entry of parsed.sounds) {
-            expect(entry.license, entry.file).toBe("CC0-1.0");
             expect(entry.attributionRequired, entry.file).toBe(false);
-            expect(entry.sourcePage, entry.file).toMatch(/^https:\/\/(opengameart\.org|freesound\.org)\//);
+            if (entry.userProvided) {
+                expect(entry.file).toBe("pirates-laugh.ogg");
+                expect(entry.license, entry.file).toContain("Fourni par le propriétaire");
+            } else {
+                expect(entry.license, entry.file).toBe("CC0-1.0");
+                expect(entry.sourcePage, entry.file).toMatch(
+                    /^https:\/\/(opengameart\.org|freesound\.org)\//,
+                );
+            }
+        }
+        expect(
+            parsed.sounds.filter((entry) => entry.userProvided).map((entry) => entry.file),
+        ).toEqual(["pirates-laugh.ogg"]);
+        // Échantillons écartés à l'écoute (vagues, taverne, shanty, sabre, chope, craquement 2).
+        for (const removed of [
+            "mug-tankard.ogg",
+            "cutlass-draw.ogg",
+            "ship-creak-2.ogg",
+            "waves-ocean.ogg",
+            "tavern-ambience.mp3",
+            "shanty-pirates-orchestra.mp3",
+        ]) {
+            expect(audioFiles, removed).not.toContain(removed);
         }
         expect(raw).not.toMatch(/(api[_-]?key|token|password|secret)/i);
         expect(raw.toLowerCase()).not.toContain("sfxmint");
@@ -377,16 +413,33 @@ describe("Le Chouque — table d'échantillons candidats (pure)", () => {
         expect(SKULL_KING_CARD_SAMPLE_KEYS.numbered).toBe("card-place");
         expect(SKULL_KING_CARD_SAMPLE_KEYS["last-volley"]).toBe("cannon");
         expect(SKULL_KING_CARD_SAMPLE_KEYS.loot).toBe("coins");
-        expect(SKULL_KING_CARD_SAMPLE_KEYS["pirate-harry"]).toBe("cutlass");
+        expect(SKULL_KING_CARD_SAMPLE_KEYS["skull-king"]).toBe("chouque-laugh");
+        expect(SKULL_KING_CARD_SAMPLE_KEYS["pirate-harry"]).toBeNull();
+        expect(SKULL_KING_CARD_SAMPLE_KEYS["walk-plank"]).toBe("ship-creak-3");
         expect(SKULL_KING_CARD_SAMPLE_KEYS.whale).toBeNull();
         expect(SKULL_KING_CARD_SAMPLE_KEYS.kraken).toBe("ship-creak-1");
         expect(SKULL_KING_EVENT_SAMPLE_KEYS.deal).toBe("card-shuffle");
         expect(SKULL_KING_EVENT_SAMPLE_KEYS["bid-win"]).toBe("coins");
+        expect(SKULL_KING_EVENT_SAMPLE_KEYS["game-win"]).toBeNull();
         expect(SKULL_KING_EVENT_SAMPLE_KEYS.tick).toBeNull();
+        expect(SKULL_KING_LEGACY_SAMPLE_KEYS.win).toBeNull();
+        expect(SKULL_KING_LEGACY_SAMPLE_KEYS.skull).toBe("chouque-laugh");
         expect(SKULL_KING_CARD_SAMPLE_KEYS.fallback).toBe("card-place");
+        for (const removed of [
+            "mug",
+            "cutlass",
+            "ship-creak-2",
+            "ocean-waves",
+            "tavern-ambience",
+            "shanty",
+        ]) {
+            expect((SKULL_KING_ALL_SAMPLE_KEYS as readonly string[]).includes(removed), removed).toBe(
+                false,
+            );
+        }
     });
 
-    it("borne les plans d'ambiance et garde le mode échantillons désactivé par défaut", () => {
+    it("borne les plans d'ambiance sans lit échantillonné et garde le mode brut désactivé par défaut", () => {
         expect(SKULL_KING_SAMPLE_MODE_DEFAULT).toBe("off");
         expect(normalizeSkullKingSampleMode(undefined)).toBe("off");
         expect(normalizeSkullKingSampleMode(false)).toBe("off");
@@ -398,14 +451,17 @@ describe("Le Chouque — table d'échantillons candidats (pure)", () => {
         expect(samplesAllowedForAmbience("sfx")).toBe(false);
         expect(samplesAllowedForAmbience("all")).toBe(true);
 
-        expect(primaryAmbienceSampleKey("game")).toBe("ocean-waves");
-        expect(primaryAmbienceSampleKey("lobby")).toBe("tavern-ambience");
+        // Vagues, taverne et shanty écartées : le lit d'ambiance reste synthétisé.
+        expect(primaryAmbienceSampleKey("game")).toBeNull();
+        expect(primaryAmbienceSampleKey("lobby")).toBeNull();
         for (const mode of ["game", "lobby"] as const) {
             const plan = SKULL_KING_AMBIENCE_SAMPLE_PLANS[mode];
-            expect(plan.bed.length).toBeGreaterThan(0);
-            for (const entry of [...plan.bed, ...plan.accents.map((key) => ({ key, gain: 1 }))]) {
-                expect(isValidSampleKey(entry.key), entry.key).toBe(true);
-                expect(SKULL_KING_SAMPLE_DEFS[entry.key].url).not.toMatch(/vent|wind/i);
+            expect(plan.bed).toHaveLength(0);
+            expect(plan.accents.length).toBeGreaterThan(0);
+            for (const key of plan.accents) {
+                expect(isValidSampleKey(key), key).toBe(true);
+                expect(SKULL_KING_SAMPLE_DEFS[key].loop, key).toBe(false);
+                expect(SKULL_KING_SAMPLE_DEFS[key].url).not.toMatch(/vent|wind/i);
             }
             expect(JSON.stringify(plan)).not.toMatch(/wind|vent/i);
         }
@@ -532,16 +588,16 @@ describe("Le Chouque — échantillons réels et repli synthèse", () => {
     it("retombe sur la synthèse si le chargement échoue, sans réessayer en boucle", async () => {
         const fake = new FakeAudioContext();
         const loader = vi.fn(async (key: SkullKingSampleKey) =>
-            key === "cutlass" ? null : makeFakeBuffer({ marker: "sample" }),
+            key === "chouque-laugh" ? null : makeFakeBuffer({ marker: "sample" }),
         );
         const director = createDirector(fake, { samples: "sfx", sampleLoader: loader });
 
-        expect(director.playCard("P_HARRY")).toBe(true);
+        expect(director.playCard("X_SKULL_KING")).toBe(true);
         await flush();
         const oscBefore = fake.oscillators.length;
-        expect(director.playCard("P_HARRY")).toBe(true);
+        expect(director.playCard("X_SKULL_KING")).toBe(true);
         expect(fake.oscillators.length).toBeGreaterThan(oscBefore);
-        expect(loader.mock.calls.filter((call) => call[0] === "cutlass").length).toBe(1);
+        expect(loader.mock.calls.filter((call) => call[0] === "chouque-laugh").length).toBe(1);
         director.dispose();
     });
 
@@ -698,16 +754,13 @@ describe("Le Chouque — échantillons réels et repli synthèse", () => {
 /* Ambiance échantillonnée (mode "all")                                        */
 /* -------------------------------------------------------------------------- */
 
-describe("Le Chouque — lit d'ambiance échantillonné", () => {
-    it("remplace la synthèse par les boucles chargées puis nettoie tout à l'arrêt", async () => {
+describe("Le Chouque — ambiance échantillonnée (accents sur lit synthétisé)", () => {
+    it("garde le lit synthétique, charge les accents retenus et les joue ponctuellement", async () => {
         vi.useFakeTimers();
         const fake = new FakeAudioContext();
         const buffers = new Map<SkullKingSampleKey, FakeBuffer>();
         const loader = vi.fn(async (key: SkullKingSampleKey) => {
-            const buffer = makeFakeBuffer({
-                marker: `sample-${key}`,
-                duration: key === "shanty" ? 5 : 4,
-            });
+            const buffer = makeFakeBuffer({ marker: `sample-${key}`, duration: 2 });
             buffers.set(key, buffer);
             return buffer;
         });
@@ -718,24 +771,40 @@ describe("Le Chouque — lit d'ambiance échantillonné", () => {
         expect(activeLooping(fake).every((source) => source.buffer?.marker === "noise")).toBe(true);
 
         await flush(12);
-        const ocean = buffers.get("ocean-waves");
-        expect(ocean).toBeDefined();
-        expect(loader.mock.calls.some((call) => call[0] === "ocean-waves")).toBe(true);
-        expect(
-            activeLooping(fake).some((source) => source.buffer === ocean),
-        ).toBe(true);
-        expect(activeLooping(fake).some((source) => source.buffer?.marker === "noise")).toBe(
-            false,
-        );
-
-        // Bascule à chaud vers le mode off : retour à la synthèse, sans boucle échantillon.
-        director.setSampleMode("off");
-        expect(director.getSampleMode()).toBe("off");
+        for (const key of ["ship-creak-1", "ship-creak-3", "seagull"] as const) {
+            expect(buffers.get(key), key).toBeDefined();
+            expect(loader.mock.calls.some((call) => call[0] === key), key).toBe(true);
+        }
+        // Aucun lit échantillonné bouclé : la synthèse reste le seul lit.
         expect(
             activeLooping(fake).some(
-                (source) => typeof source.buffer?.marker === "string" && source.buffer.marker.startsWith("sample-"),
+                (source) =>
+                    typeof source.buffer?.marker === "string" &&
+                    source.buffer.marker.startsWith("sample-"),
             ),
         ).toBe(false);
+        expect(activeLooping(fake).every((source) => source.buffer?.marker === "noise")).toBe(true);
+
+        // Un accent échantillonné est joué par-dessus le lit synthétique.
+        vi.advanceTimersByTime(13_000);
+        const accents = fake.bufferSources.filter(
+            (source) =>
+                !source.loop &&
+                typeof source.buffer?.marker === "string" &&
+                source.buffer.marker.startsWith("sample-"),
+        );
+        expect(accents.length).toBeGreaterThan(0);
+        expect(
+            accents.every((source) =>
+                ["ship-creak-1", "ship-creak-3", "seagull"].some(
+                    (key) => source.buffer === buffers.get(key as SkullKingSampleKey),
+                ),
+            ),
+        ).toBe(true);
+
+        // Bascule à chaud vers le mode off : plus aucun accent échantillonné, synthèse seule.
+        director.setSampleMode("off");
+        expect(director.getSampleMode()).toBe("off");
         expect(activeLooping(fake).every((source) => source.buffer?.marker === "noise")).toBe(true);
 
         director.stopAmbience();
@@ -746,29 +815,24 @@ describe("Le Chouque — lit d'ambiance échantillonné", () => {
         expect(fake.oscillators.length + fake.bufferSources.length).toBe(beforeDispose);
     });
 
-    it("démarre directement sur la taverne échantillonnée quand elle est déjà en cache", async () => {
+    it("charge les accents du salon et coupe tout en animations réduites", async () => {
         vi.useFakeTimers();
         const fake = new FakeAudioContext();
         const loader = vi.fn(async (key: SkullKingSampleKey) =>
-            makeFakeBuffer({ marker: `sample-${key}`, duration: 3 }),
+            makeFakeBuffer({ marker: `sample-${key}`, duration: 1 }),
         );
         const director = createDirector(fake, { samples: "all", sampleLoader: loader });
-        director.preloadSamples();
-        await flush();
-        // Charge explicitement la taverne par un premier passage d'ambiance puis arrêt.
         director.startAmbience("lobby");
         await flush(12);
-        director.stopAmbience();
-        expect(activeLooping(fake)).toHaveLength(0);
+        const loadedKeys = loader.mock.calls.map((call) => call[0]);
+        expect(loadedKeys).toEqual(expect.arrayContaining(["coins-small", "ship-creak-1"]));
+        expect(loadedKeys).not.toContain("tavern-ambience");
+        expect(loadedKeys).not.toContain("mug");
+        expect(loadedKeys).not.toContain("shanty");
+        expect(activeLooping(fake).length).toBeGreaterThanOrEqual(3);
+        expect(activeLooping(fake).every((source) => source.buffer?.marker === "noise")).toBe(true);
 
-        director.startAmbience("lobby");
-        const loops = activeLooping(fake);
-        expect(loops.some((source) => source.buffer?.marker === "sample-tavern-ambience")).toBe(
-            true,
-        );
-        expect(loops.some((source) => source.buffer?.marker === "noise")).toBe(false);
-
-        // Animations réduites : pas d'ambiance échantillonnée.
+        // Animations réduites : pas d'ambiance ni d'accents échantillonnés.
         director.setReducedMotion(true);
         expect(director.isAmbienceRunning()).toBe(false);
         expect(activeLooping(fake)).toHaveLength(0);

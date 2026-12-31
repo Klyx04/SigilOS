@@ -521,7 +521,7 @@ describe("Le Roi des Crânes — CSS Gouache et tutoriel", () => {
     it("le deck Skull King et la micro-démo interactive sont branchés dans l'Arène", () => {
         const deck = getTutorialDeck("skullking");
         expect(deck.steps).toHaveLength(7);
-        expect(deck.title).toContain("Roi des Crânes");
+        expect(deck.title).toContain("Chouque");
         const demoStep = deck.steps.find((step) => step.kind === "interactive");
         expect(demoStep?.demo?.kind).toBe("skull-trick");
         const html = renderToStaticMarkup(
@@ -530,9 +530,9 @@ describe("Le Roi des Crânes — CSS Gouache et tutoriel", () => {
                     kind: "skull-trick",
                     prompt: "Qui gagne ?",
                     cards: [
-                        { cardId: "P_ROSIE", label: "Pirate — La Marmitaine" },
-                        { cardId: "X_MERMAID_1", label: "Sirène — L'Ondine" },
-                        { cardId: "X_SKULL_KING", label: "Roi des Crânes" },
+                        { cardId: "P_ROSIE", label: "Pirate — Jack Martel" },
+                        { cardId: "X_MERMAID_1", label: "Sirène — Servante de Moon" },
+                        { cardId: "X_SKULL_KING", label: "Le Chouque" },
                     ],
                     correctIndex: 1,
                     explanation: "La Sirène gagne.",
@@ -547,7 +547,7 @@ describe("Le Roi des Crânes — CSS Gouache et tutoriel", () => {
         expect(ARENA_GAME_IDS).toContain("skullking");
         const arena = getArenaGame("skullking");
         expect(arena?.tutorialGameId).toBe("skullking");
-        expect(arena?.title).toBe("Le Roi des Crânes");
+        expect(arena?.title).toBe("Le Chouque");
         const action = arena?.actions[0];
         if (action?.kind === "link") {
             expect(action.buildHref("g-1")).toBe("/dashboard/g-1/mini-jeux/skull-king");
@@ -573,6 +573,6 @@ describe("Le Roi des Crânes — CSS Gouache et tutoriel", () => {
         expect(godActions).toContain('"skullking"');
         const godClient = codeOnly(read("src/app/god/mini-games/mini-games-god-client.tsx"));
         expect(godClient).toContain('gameId: "skullking"');
-        expect(godClient).toContain("Le Roi des Crânes");
+        expect(godClient).toContain("Le Chouque");
     });
 });

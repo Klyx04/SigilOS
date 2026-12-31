@@ -310,7 +310,7 @@ describe("Le Roi des Crânes — fil de la partie pur", () => {
         expect(hiddenStance[0].text).toBe("Alice choisit Cannonball.");
 
         const card = entriesFor({ type: "CARD_PLAYED", seat: 0, cardId: "G01" });
-        expect(card[0].text).toBe("Alice joue Plume d'Émeraude 1.");
+        expect(card[0].text).toBe("Alice joue Feuille de Vieux Grokoko 1.");
         expect(card[0].kind).toBe("card");
         expect(card[0].tone).toBe("info");
 
@@ -320,7 +320,7 @@ describe("Le Roi des Crânes — fil de la partie pur", () => {
             cardId: "X_TIGER",
             tigress: "escape",
         });
-        expect(tigress[0].text).toBe("Mousse joue La Panthère des Brumes (en Fuite).");
+        expect(tigress[0].text).toBe("Mousse joue Tigrokoko (en Fuite).");
         const zeroFourteen = entriesFor({
             type: "CARD_PLAYED",
             seat: 0,
@@ -334,7 +334,7 @@ describe("Le Roi des Crânes — fil de la partie pur", () => {
             cardId: "X_WILD15",
             wildSuit: "Y",
         });
-        expect(wild[0].text).toContain("couleur Coffre de Kamas");
+        expect(wild[0].text).toContain("couleur Pulpe de Nodkoko");
         const volley = entriesFor({
             type: "CARD_PLAYED",
             seat: 0,
@@ -362,7 +362,7 @@ describe("Le Roi des Crânes — fil de la partie pur", () => {
         expect(trick[0].text).toBe("Mousse remporte le pli 3.");
         expect(trick[0].tone).toBe("good");
         expect(entriesFor({ type: "TRICK_RESOLVED", destroyed: true })[0].text).toBe(
-            "Le Kraken détruit le pli.",
+            "La Tortue Colossale de Moon détruit le pli.",
         );
         expect(entriesFor({ type: "TRICK_RESOLVED", discarded: true })[0].text).toBe(
             "Le pli est écarté.",
@@ -372,13 +372,13 @@ describe("Le Roi des Crânes — fil de la partie pur", () => {
         );
 
         expect(entriesFor({ type: "POWER_USED", seat: 0, power: "rosie" })[0].text).toBe(
-            "Alice active le pouvoir de La Marmitaine.",
+            "Alice active le pouvoir de Jack Martel.",
         );
         expect(entriesFor({ type: "POWER_DECLINED", seat: 1 })[0].text).toBe(
             "Mousse passe son pouvoir.",
         );
         expect(entriesFor({ type: "FORCED_CARD_SET", targetSeat: 1 })[0].text).toBe(
-            "Mousse devra jouer la carte forcée par La Tisseuse au prochain pli.",
+            "Mousse devra jouer la carte forcée par Mamie Voudou au prochain pli.",
         );
         expect(entriesFor({ type: "PEEKED", seat: 0 })[0].text).toBe(
             "Alice consulte la pioche en privé.",
@@ -417,7 +417,7 @@ describe("Le Roi des Crânes — fil de la partie pur", () => {
             targetSeat: 1,
             cardId: "K14",
         } as unknown as GameEvent);
-        expect(forcedWithCard[0].text).not.toMatch(/K14|Pavillon du Roi/);
+        expect(forcedWithCard[0].text).not.toMatch(/K14|Pavillon du Chouque/);
 
         const view = sampleView({
             phase: "BIDDING",
@@ -429,7 +429,7 @@ describe("Le Roi des Crânes — fil de la partie pur", () => {
         if (view.players[1]) view.players[1].bid = 5;
         const lines = texts(viewFeedEntries(view, null, {}, 0).entries);
         expect(lines).toEqual(["Partie en cours : manche 1/10 — Mise."]);
-        expect(lines.join(" ")).not.toMatch(/Kraken|Pavillon|X_KRAKEN|K14| 7| 5/);
+        expect(lines.join(" ")).not.toMatch(/Tortue|Pavillon|X_KRAKEN|K14| 7| 5/);
 
         const noScoreYet = texts(
             viewFeedEntries(view, sampleView(), {}, 0).entries,
@@ -593,9 +593,9 @@ describe("Le Roi des Crânes — fil de la partie pur", () => {
 describe("Le Roi des Crânes — composant Fil de la partie", () => {
     const entries: SkullKingFeedEntry[] = [
         { id: "round-1", kind: "round", tone: "accent", text: "Manche 1 : 2 cartes distribuées à chaque joueur." },
-        { id: "card-2", kind: "card", tone: "info", text: "Alice joue Plume d'Émeraude 1." },
+        { id: "card-2", kind: "card", tone: "info", text: "Alice joue Feuille de Vieux Grokoko 1." },
         { id: "trick-3", kind: "trick", tone: "good", text: "Alice remporte le pli 1." },
-        { id: "power-4", kind: "power", tone: "accent", text: "Mousse active le pouvoir de La Marmitaine." },
+        { id: "power-4", kind: "power", tone: "accent", text: "Mousse active le pouvoir de Jack Martel." },
     ];
 
     it("rend un journal accessible, icônique par type et sans hex ni emoji", () => {
@@ -729,7 +729,7 @@ describe("Le Roi des Crânes — fil branché dans la partie", () => {
         emitServerEvent("skullking:event", {
             event: { type: "CARD_PLAYED", seat: 0, cardId: "G01" },
         });
-        expect(sidebar?.textContent).toContain("Alice joue Plume d'Émeraude 1.");
+        expect(sidebar?.textContent).toContain("Alice joue Feuille de Vieux Grokoko 1.");
         expect(sidebar?.querySelectorAll(".da-sk-feed-entry")).toHaveLength(2);
         expect(sidebar?.querySelector('[role="log"]')?.getAttribute("aria-live")).toBe("polite");
 
@@ -767,7 +767,7 @@ describe("Le Roi des Crânes — fil branché dans la partie", () => {
 
         const sheet = container.querySelector('.da-sk-sheet[data-sheet="feed"]');
         expect(sheet).not.toBeNull();
-        expect(sheet?.textContent).toContain("Alice joue Plume d'Émeraude 1.");
+        expect(sheet?.textContent).toContain("Alice joue Feuille de Vieux Grokoko 1.");
         const close = Array.from(sheet?.querySelectorAll("button") ?? []).find((button) =>
             button.textContent?.includes("Fermer"),
         );

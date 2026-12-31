@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { auth } from "@/auth";
 import { redirect } from "next/navigation";
 import AccessDenied from "@/components/access-denied";
@@ -7,6 +8,10 @@ import SkullKingGame from "@/components/games/skull-king/SkullKingGame";
 import { MiniGamesImmersive } from "@/components/games/mini-games-immersive";
 import { MiniGamePageShell } from "@/components/games/shell/MiniGamePageShell";
 import { isSpectateParam, sanitizeRoomParam } from "@/lib/mini-game-room-link";
+
+export const metadata: Metadata = {
+    title: "Le Chouque — Skull King à la sauce SigilOS",
+};
 
 type Props = {
     params: Promise<{ guildId: string }>;

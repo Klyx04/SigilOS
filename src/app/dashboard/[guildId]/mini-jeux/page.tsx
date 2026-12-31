@@ -46,7 +46,7 @@ export default async function MiniJeuxPage({ params, searchParams }: Props) {
             <div className="worldmap-header flex-shrink-0 border-b border-border bg-surface px-3 py-2 md:px-5" data-tour="minijeu-header">
                 <UnifiedModuleHeader
                     title="Mini-Jeux"
-                    description="Sigil-Guesser, Sigil-Bomb, L'Atelier de Kerubim & Le Roi des Crânes : Défiez vos alliés !"
+                    description="Sigil-Guesser, Sigil-Bomb, L'Atelier de Kerubim & Le Chouque (Skull King à la sauce SigilOS) : Défiez vos alliés !"
                     icon={Trophy}
                     backHref={`/dashboard/${guildId}`}
                     middleContent={<div id="sigil-geoguesser-header-hud" className="flex min-w-0 w-full justify-center" />}

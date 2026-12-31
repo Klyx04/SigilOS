@@ -335,15 +335,15 @@ describe("Le Roi des Crânes — fiche lisible des cartes", () => {
 
     it("décrit un échantillon de cartes couleur, les 7/8 de saison, le 0/14 et un id inconnu", () => {
         const g1 = getCardDetail("G01");
-        expect(g1.name).toBe("Plume d'Émeraude 1");
+        expect(g1.name).toBe("Feuille de Vieux Grokoko 1");
         expect(g1.familyLabel).toBe("Carte couleur");
-        expect(g1.valueLabel).toContain("Plume d'Émeraude");
+        expect(g1.valueLabel).toContain("Feuille de Vieux Grokoko");
         expect(g1.valueLabel).toContain("rang 1");
         expect(g1.description).toContain("couleur demandée");
 
         const k14 = getCardDetail("K14");
-        expect(k14.name).toBe("Pavillon du Roi 14");
-        expect(k14.familyLabel).toBe("Atout — Pavillon du Roi");
+        expect(k14.name).toBe("Pavillon du Chouque 14");
+        expect(k14.familyLabel).toBe("Atout — Pavillon du Chouque");
         expect(k14.valueLabel).toContain("atout");
         expect(k14.description).toContain("+20");
 
@@ -351,15 +351,15 @@ describe("Le Roi des Crânes — fiche lisible des cartes", () => {
         expect(y14.description).toContain("+10");
 
         const b7x = getCardDetail("B07X");
-        expect(b7x.name).toContain("7 de saison");
+        expect(b7x.name).toContain("7 de la Marée");
         expect(b7x.description).toContain("retire 5 points");
 
         const g8x = getCardDetail("G08X");
-        expect(g8x.name).toContain("8 de saison");
+        expect(g8x.name).toContain("8 de la Marée");
         expect(g8x.description).toContain("+5");
 
         const k014 = getCardDetail("K00_14");
-        expect(k014.name).toContain("0/14 de l'Almanax");
+        expect(k014.name).toContain("0/14 du Cycle de Moon");
         expect(k014.valueLabel).toContain("0 ou 14");
         expect(k014.description).toContain("Interdite à 2 joueurs");
 
@@ -377,6 +377,7 @@ describe("Le Roi des Crânes — zoom de carte accessible", () => {
                 open: true,
                 cardId: "X_SKULL_KING",
                 hand: ["G01", "X_SKULL_KING"],
+
                 onNavigate: () => undefined,
                 onClose: () => undefined,
             }),
@@ -385,9 +386,9 @@ describe("Le Roi des Crânes — zoom de carte accessible", () => {
         expect(html).toContain('aria-modal="true"');
         expect(html).toContain('aria-labelledby="da-sk-zoom-title"');
         expect(html).toContain('aria-describedby="da-sk-zoom-desc"');
-        expect(html).toContain("Le Roi des Crânes");
+        expect(html).toContain("Le Chouque");
         expect(html).toContain("/assets/games/skull-king/cards/v1/X_SKULL_KING-560.webp");
-        expect(html).toContain('alt="Carte Le Roi des Crânes"');
+        expect(html).toContain('alt="Carte Le Chouque"');
         expect(html).toContain("Bat les cartes numérotées");
         expect(html).toContain('aria-label="Fermer"');
         expect(html).toContain('aria-label="Carte précédente"');
@@ -438,8 +439,8 @@ describe("Le Roi des Crânes — zoom de carte accessible", () => {
             expect(button.getAttribute("aria-label")).toMatch(/^Agrandir : /);
             expect(button.querySelector("svg")).not.toBeNull();
         }
-        expect(zoomButtons[0].getAttribute("aria-label")).toBe("Agrandir : Plume d'Émeraude 1");
-        expect(zoomButtons[1].getAttribute("aria-label")).toBe("Agrandir : Le Roi des Crânes");
+        expect(zoomButtons[0].getAttribute("aria-label")).toBe("Agrandir : Feuille de Vieux Grokoko 1");
+        expect(zoomButtons[1].getAttribute("aria-label")).toBe("Agrandir : Le Chouque");
 
         const cardButton = container.querySelector<HTMLButtonElement>(".da-sk-hand-card");
         expect(cardButton?.getAttribute("aria-pressed")).toBe("false");
@@ -452,7 +453,7 @@ describe("Le Roi des Crânes — zoom de carte accessible", () => {
         const dialog = container.querySelector('[role="dialog"]');
         expect(dialog).not.toBeNull();
         expect(dialog?.getAttribute("aria-modal")).toBe("true");
-        expect(dialog?.textContent).toContain("Le Roi des Crânes");
+        expect(dialog?.textContent).toContain("Le Chouque");
         expect(dialog?.querySelector("img")?.getAttribute("src")).toContain(
             "/X_SKULL_KING-560.webp",
         );
@@ -468,7 +469,7 @@ describe("Le Roi des Crânes — zoom de carte accessible", () => {
         )!;
         click(previous);
         expect(container.querySelector('[role="dialog"]')?.textContent).toContain(
-            "Plume d'Émeraude 1",
+            "Feuille de Vieux Grokoko 1",
         );
 
         pressEscape();

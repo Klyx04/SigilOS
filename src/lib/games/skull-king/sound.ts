@@ -1,5 +1,5 @@
 /**
- * Sons courts du Roi des Crânes : descripteurs purs (synthèse Web Audio côté
+ * Sons courts du Chouque : descripteurs purs (synthèse Web Audio côté
  * client) et préférence de coupure persistée. Aucun fichier audio externe.
  */
 

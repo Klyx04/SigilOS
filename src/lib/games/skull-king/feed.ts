@@ -65,12 +65,12 @@ export interface SkullKingFeedBatch {
 }
 
 const POWER_LABELS: Readonly<Record<PiratePower, string>> = {
-    rosie: "La Marmitaine",
-    bendt: "Le Contrebandier",
-    rascal: "Le Parieur",
-    juanita: "L'Oracle",
-    harry: "Le Colosse",
-    mary: "La Tisseuse",
+    rosie: "Jack Martel",
+    bendt: "Pilpoil",
+    rascal: "Gros Bob",
+    juanita: "Nomoon",
+    harry: "L'Égorgeur",
+    mary: "Mamie Voudou",
 };
 
 const STANCE_LABELS: Readonly<Record<Stance, string>> = {
@@ -208,7 +208,7 @@ export function describeGameEvent(
             return [draft("card", "info", cardPlayText(event, feedSeatName(context, event.seat)))];
         case "TRICK_RESOLVED": {
             if (event.destroyed) {
-                return [draft("trick", "danger", "Le Kraken détruit le pli.")];
+                return [draft("trick", "danger", "La Tortue Colossale de Moon détruit le pli.")];
             }
             if (event.discarded) {
                 return [draft("trick", "warn", "Le pli est écarté.")];
@@ -248,7 +248,7 @@ export function describeGameEvent(
                 draft(
                     "power",
                     "warn",
-                    `${feedSeatName(context, event.targetSeat)} devra jouer la carte forcée par La Tisseuse au prochain pli.`,
+                    `${feedSeatName(context, event.targetSeat)} devra jouer la carte forcée par Mamie Voudou au prochain pli.`,
                 ),
             ];
         case "PEEKED":

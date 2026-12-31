@@ -512,10 +512,12 @@ puis **4/5** (Extension Pack + 2 variantes SigilOS). [S11], [S13]
 
 ### 2.6 Habillage « Le Chouque » — Île de Moon (piste thématique)
 
-> **Statut** : piste proposée, **aucun code ni asset modifié** dans ce lot. Le user a demandé d'explorer
-> le lore du Chouque et de l'Île de Moon (quêtes du Dokoko) pour reskinner Skull King. Cette piste est
-> une **option d'habillage complète** (noms d'affichage, DA, tutoriel) qui remplace le thème « Le Roi
-> des Crânes » sans toucher aux règles, aux ids techniques ni au moteur. Décision finale : §7 Q1.
+> **Statut** : **décision actée le 31/12/2026** — thème retenu : **« Le Chouque — Skull King à la sauce
+> SigilOS »** (§7 Q1). Les lots **C1 (libellés/thème)** et **C3 (tutoriel, référence, lobby)** sont
+> appliqués en affichage : catalogue `nameFr`, salon, tutoriel, référence, fil, Arène et page mini-jeux
+> utilisent les noms du §2.6.5, **sans toucher aux règles, aux ids techniques ni au moteur**. La DA, le
+> plateau et les visuels des cartes relèvent de **C2** ; les noms publics de repli et la validation
+> juridique relèvent de **C4** (§2.6.8).
 
 #### 2.6.1 Pourquoi le Chouque + l'Île de Moon
 
@@ -638,9 +640,10 @@ dans `src/lib/games/skull-king/catalog.ts`) ; les clés i18n `games.skullKing.*`
 branchées dans `src/lib/i18n/locales/{fr,en}.ts` — la couche de thème doit être l'unique source des
 libellés, reprise ensuite par l'i18n.
 
-**Nom du jeu** : recommandation **« Le Chouque — Skull King à la sauce SigilOS »** (nom de travail
-demandé par le user) ; variante **« Le Butin du Chouque »** ; pour une ouverture **publique** sans nom
-Ankama, repli original **« Le Butin de Moon »** (à valider juridiquement, §2.6.8).
+**Nom du jeu** : **nom retenu le 31/12/2026 : « Le Chouque — Skull King à la sauce SigilOS »**
+(titre court affiché : « Le Chouque », kicker « Skull King × SigilOS »). Variante non retenue :
+« Le Butin du Chouque » ; pour une ouverture **publique** sans nom Ankama, repli original
+**« Le Butin de Moon »** (à valider juridiquement, §2.6.8).
 
 **Univers / plateau** : pont du **Bateau du Chouque** amarré face à l'**Île de Moon** ; canon de Moon
 comme point d'entrée ; décor de fond Arbre de Moon / Plage de la Tortue ; thème clair = jour brumeux,
@@ -773,7 +776,7 @@ l'Île de Moon.
 
 | Lot | Contenu | Fichiers / points d'appui | Effort estimé | Risques / garde-fous |
 |---|---|---|---|---|
-| **C0 — Doc + décision de nom** (ce lot) | Cette section ; trancher le nom avec le user (§7 Q1) | `docs/plans/PLAN-SKULL-KING.md` | 0,5 j | Aucun code ; ne pas marquer la décision comme actée |
+| **C0 — Doc + décision de nom** (ce lot) | Cette section ; trancher le nom avec le user (§7 Q1) | `docs/plans/PLAN-SKULL-KING.md` | 0,5 j | Aucun code ; décision actée ensuite le 31/12/2026 (§7 Q1), appliquée en C1/C3 |
 | **C1 — Couche de libellés/thème** | Introduire un thème d'affichage (ex. `SkullKingThemeId = "roi-des-cranes" \| "chouque"` dans un module pur `src/lib/games/skull-king/theme.ts`, défaut = thème actuel) : noms de familles/cartes/presets, libellés `ui.ts`, `lobby-copy.ts`, `arena-registry.ts`, `SkullKingGame/Lobby/Score/Table`, tutoriel, tour, God, page mini-jeux. **Ids techniques inchangés** ; `nameFr` historique conservé ou dérivé du thème ; futur miroir i18n FR/EN | `src/lib/games/skull-king/{theme,catalog,ui,lobby-copy,protocol}.ts`, `src/lib/games/arena-registry.ts`, `src/components/games/**`, `src/components/tour/tour-provider.tsx`, `src/app/**`, `src/lib/games/tutorials/skull-king.ts` | 1–2 j | Tests à adapter (assertions en dur) : `skull-king-lisibilite` (noms des 4 couleurs), `skull-king-spectacle` (Plume/Coffre, « Roi des Crânes »), `skull-king-salon-clair` (La Marmitaine), `skull-king-table-lisible`, `skull-king-ui` (titre tuto, `P_ROSIE`, `X_SKULL_KING`, titre Arène, God), `mini-jeux-tutoriel*`, `skull-king-cadre`/`room` (titres de describe + messages maintenance). Interdits : renommer un `cardId`, un `suit`, un `preset.id`, un `BotLevel` ou un `gameId` ; garder les tests en vérifiant le nouveau libellé (jamais supprimer un test) |
 | **C2 — Cartes, plateau, DA** | Mettre à jour `scripts/skull-king-art-map.json` (emblèmes/sources/palette par `cardId`, titre) et le générateur si besoin ; régénérer `public/assets/games/skull-king/cards/v1/*` + `board/*` + `manifest.json` via `scripts/build-skull-king-cards.mjs` ; DA hybride Gouache × pirate/lune | `scripts/skull-king-art-map.json`, `scripts/build-skull-king-cards.mjs`, `public/assets/games/skull-king/**`, `tests/unit/skull-king-cards.test.ts` | 2–4 j (+ temps d'illustration) | Manifest/hash et tests d'assets à mettre à jour ; aucun texte dans les WebP ; 0 métadonnée (`node scripts/check-media-metadata.mjs`) ; poids cibles ; fond de table lisible ; ne pas embarquer d'art Ankama dans le build public |
 | **C3 — Tutoriel, référence, lobby** | Réécrire `skull-king.ts` (kicker/titre/étapes/démo), `TutorialScene.tsx`, `lobby-copy.ts` (options, pouvoirs des pirates), aide & référence, écran de score, messages de résolution | `src/lib/games/tutorials/skull-king.ts`, `src/components/games/tutorial/**`, `src/components/games/skull-king/**`, `src/lib/games/skull-king/{ui,lobby-copy}.ts` | 1–2 j | `mini-jeux-tutoriel*`, `skull-king-ui`, `skull-king-spectacle` ; conserver `scene`/`demo.kind` techniques et la persistance localStorage ; vérifier clavier/aria et 390/768/1024/1440 |
@@ -1474,7 +1477,7 @@ revue `reviewer`, docs `ROADMAP`/`activeContext` mis à jour dans la PR le cas �
 
 | # | Question / risque | Proposition par défaut | Impact si non tranché |
 |---|---|---|---|
-| 1 | **Nom et habillage** : « Le Roi des Crânes » vs « Le Chouque » (Île de Moon, §2.6) vs noms officiels Skull King / Pirates ; dosage Dofus ; nom public original | **Piste recommandée** : « Le Chouque — Skull King à la sauce SigilOS » (variante « Le Butin du Chouque » ; repli public « Le Butin de Moon ») + table de correspondance dans le catalogue (§2.6.5) ; **décision non tranchée par le user** | Textes/i18n, cartes, communication, droits |
+| 1 | **Nom et habillage** : « Le Roi des Crânes » vs « Le Chouque » (Île de Moon, §2.6) vs noms officiels Skull King / Pirates ; dosage Dofus ; nom public original | **Tranché le 31/12/2026** : **« Le Chouque — Skull King à la sauce SigilOS »** (titre court « Le Chouque ») + table de correspondance du catalogue appliquée en C1/C3 (§2.6.5) ; repli public « Le Butin de Moon » toujours à valider en C4 | Textes/i18n, cartes, communication, droits |
 | 2 | **Extensions par défaut** : faut-il activer les cartes avancées et l'Extension Pack dès l'ouverture ? | Preset **Classique 70** par défaut ; avancées et Extension en options claires ; pas de variantes SigilOS en ladder | Équilibrage, complexité, onboarding |
 | 3 | **Score par défaut** : classique vs Rascal | **Classique** par défaut ; Rascal + Cannonball en option de salle | Classement, tutoriel |
 | 4 | **Règles ambiguës** listées §1.10 (0/14, 15 joker, Fuite→personnage, Raie, Davy Jones, bonus 40/50, Butin+Kraken/Whale, ordre Dernière salve, etc.) | Décisions proposées en colonne « Décision proposée » ; à valider en bloc ou point par point | Moteur de règles, tests, litiges joueurs |

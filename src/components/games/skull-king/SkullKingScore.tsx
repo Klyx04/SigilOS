@@ -20,13 +20,13 @@ const BONUS_LABELS: Record<BonusLine["kind"], string> = {
     fourteenStandard: "14 couleur capturé",
     fourteenTrump: "14 noir (atout) capturé",
     mermaidByPirate: "Sirène capturée par un Pirate",
-    pirateBySkullKing: "Pirate capturé par le Roi des Crânes",
-    skullKingByMermaid: "Roi des Crânes capturé par une Sirène",
-    secondCaptured: "Second capturé",
-    eightCaptured: "8 de saison capturé",
-    sevenCaptured: "7 de saison capturé",
-    lootAlliance: "Alliance de Butin",
-    davyCreatures: "Créature au Casier de Davy Jones",
+    pirateBySkullKing: "Pirate capturé par le Chouque",
+    skullKingByMermaid: "Chouque capturé par une Sirène",
+    secondCaptured: "Kaponor capturé",
+    eightCaptured: "8 de la Marée capturé",
+    sevenCaptured: "7 de la Marée capturé",
+    lootAlliance: "Alliance de l'Œuf de Kokoko",
+    davyCreatures: "Créature au Casier des Noyés",
 };
 
 const OUTCOME_LABELS: Record<RoundScoreBreakdown["outcome"], string> = {

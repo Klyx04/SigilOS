@@ -84,10 +84,10 @@ export interface DeckConfig {
 }
 
 const SUIT_NAMES_FR: Record<Suit, string> = {
-    G: "Plume d'Émeraude",
-    Y: "Coffre de Kamas",
-    B: "Carte des Songes",
-    K: "Pavillon du Roi",
+    G: "Feuille de Vieux Grokoko",
+    Y: "Pulpe de Nodkoko",
+    B: "Carte de Moon",
+    K: "Pavillon du Chouque",
 };
 
 const UNKNOWN_SUIT_NAME = "Couleur inconnue";
@@ -204,8 +204,8 @@ function makeExtensionNumbered(suit: Suit, rank: 7 | 8 | 0): CardDef {
     const isZeroFourteen = rank === 0;
     const id = isZeroFourteen ? `${suit}00_14` : `${suit}${pad2(rank)}X`;
     const nameFr = isZeroFourteen
-        ? `0/14 de l'Almanax — ${SUIT_NAMES_FR[suit]}`
-        : `${SUIT_NAMES_FR[suit]} ${rank} de saison`;
+        ? `0/14 du Cycle de Moon — ${SUIT_NAMES_FR[suit]}`
+        : `${SUIT_NAMES_FR[suit]} ${rank} de la Marée`;
     return makeCard({
         id,
         kind: "number",
@@ -240,7 +240,7 @@ function buildCatalog(): CardDef[] {
             suit: null,
             family: "pirate",
             rank: null,
-            nameFr: "La Marmitaine",
+            nameFr: "Jack Martel",
             category: "pirate",
             baseDeck: "base",
             isPirate: true,
@@ -253,7 +253,7 @@ function buildCatalog(): CardDef[] {
             suit: null,
             family: "pirate",
             rank: null,
-            nameFr: "Le Contrebandier",
+            nameFr: "Pilpoil",
             category: "pirate",
             baseDeck: "base",
             isPirate: true,
@@ -266,7 +266,7 @@ function buildCatalog(): CardDef[] {
             suit: null,
             family: "pirate",
             rank: null,
-            nameFr: "Le Parieur",
+            nameFr: "Gros Bob",
             category: "pirate",
             baseDeck: "base",
             isPirate: true,
@@ -279,7 +279,7 @@ function buildCatalog(): CardDef[] {
             suit: null,
             family: "pirate",
             rank: null,
-            nameFr: "L'Oracle",
+            nameFr: "Nomoon",
             category: "pirate",
             baseDeck: "base",
             isPirate: true,
@@ -292,7 +292,7 @@ function buildCatalog(): CardDef[] {
             suit: null,
             family: "pirate",
             rank: null,
-            nameFr: "Le Colosse",
+            nameFr: "L'Égorgeur",
             category: "pirate",
             baseDeck: "base",
             isPirate: true,
@@ -305,7 +305,7 @@ function buildCatalog(): CardDef[] {
             suit: null,
             family: "tigress",
             rank: null,
-            nameFr: "La Panthère des Brumes",
+            nameFr: "Tigrokoko",
             category: "tigress",
             baseDeck: "base",
             isTigress: true,
@@ -316,7 +316,7 @@ function buildCatalog(): CardDef[] {
             suit: null,
             family: "skullKing",
             rank: null,
-            nameFr: "Le Roi des Crânes",
+            nameFr: "Le Chouque",
             category: "skullKing",
             baseDeck: "base",
             isSkullKing: true,
@@ -327,7 +327,7 @@ function buildCatalog(): CardDef[] {
             suit: null,
             family: "mermaid",
             rank: null,
-            nameFr: "L'Ondine",
+            nameFr: "Servante de Moon",
             category: "mermaid",
             baseDeck: "base",
             isMermaid: true,
@@ -338,14 +338,14 @@ function buildCatalog(): CardDef[] {
             suit: null,
             family: "mermaid",
             rank: null,
-            nameFr: "La Nixe",
+            nameFr: "Moon",
             category: "mermaid",
             baseDeck: "base",
             isMermaid: true,
         }),
     );
 
-    const escapeNames = ["Fuite", "Esquive", "Recul", "Brume", "Dérobade"];
+    const escapeNames = ["Nodkoko", "Grokoko Fuyard", "Grokoko Peureux", "Brume de Moon", "Tikoko"];
     for (let i = 0; i < escapeNames.length; i++) {
         cards.push(
             makeCard({
@@ -371,7 +371,7 @@ function buildCatalog(): CardDef[] {
             suit: null,
             family: "kraken",
             rank: null,
-            nameFr: "Le Kraken des Abysses",
+            nameFr: "La Tortue Colossale de Moon",
             category: "creature",
             baseDeck: "advanced",
             isCreature: true,
@@ -383,7 +383,7 @@ function buildCatalog(): CardDef[] {
             suit: null,
             family: "whale",
             rank: null,
-            nameFr: "La Baleine blanche",
+            nameFr: "La Baleine de Moon",
             category: "creature",
             baseDeck: "advanced",
             isCreature: true,
@@ -395,7 +395,7 @@ function buildCatalog(): CardDef[] {
             suit: null,
             family: "loot",
             rank: null,
-            nameFr: "Butin de guilde",
+            nameFr: "Œuf de Kokoko",
             category: "loot",
             baseDeck: "advanced",
             isLoot: true,
@@ -409,7 +409,7 @@ function buildCatalog(): CardDef[] {
             suit: null,
             family: "loot",
             rank: null,
-            nameFr: "Butin de guilde",
+            nameFr: "Œuf de Kokoko",
             category: "loot",
             baseDeck: "advanced",
             isLoot: true,
@@ -433,7 +433,7 @@ function buildCatalog(): CardDef[] {
             suit: null,
             family: "wild15",
             rank: null,
-            nameFr: "15 joker des Songes",
+            nameFr: "Le 15 de Moon",
             category: "extension",
             baseDeck: "extension",
             isWild15: true,
@@ -446,7 +446,7 @@ function buildCatalog(): CardDef[] {
             suit: null,
             family: "pirate",
             rank: null,
-            nameFr: "La Tisseuse",
+            nameFr: "Mamie Voudou",
             category: "character",
             baseDeck: "extension",
             isPirate: true,
@@ -460,7 +460,7 @@ function buildCatalog(): CardDef[] {
             suit: null,
             family: "second",
             rank: null,
-            nameFr: "Le Second du Roi",
+            nameFr: "Kaponor",
             category: "character",
             baseDeck: "extension",
             isSecond: true,
@@ -473,7 +473,7 @@ function buildCatalog(): CardDef[] {
             suit: null,
             family: "stingray",
             rank: null,
-            nameFr: "La Raie des Abysses",
+            nameFr: "La Raie de Moon",
             category: "creature",
             baseDeck: "extension",
             isCreature: true,
@@ -485,7 +485,7 @@ function buildCatalog(): CardDef[] {
             suit: null,
             family: "walkPlank",
             rank: null,
-            nameFr: "La Planche",
+            nameFr: "La Planche du Chouque",
             category: "extension",
             baseDeck: "extension",
             isNeverWinner: true,
@@ -499,7 +499,7 @@ function buildCatalog(): CardDef[] {
             suit: null,
             family: "davyJones",
             rank: null,
-            nameFr: "Le Casier de Davy Jones",
+            nameFr: "Le Casier des Noyés",
             category: "extension",
             baseDeck: "extension",
             isNeverWinner: true,
@@ -512,7 +512,7 @@ function buildCatalog(): CardDef[] {
             suit: null,
             family: "lastVolley",
             rank: null,
-            nameFr: "La Dernière Salve",
+            nameFr: "La Dernière Salve du Chouque",
             category: "extension",
             baseDeck: "extension",
             isNeverWinner: true,
@@ -718,7 +718,7 @@ export function buildDeck(config: DeckConfig): CardId[] {
     }
     if (config.includeExtension && !config.includeAdvanced) {
         throw new SkullKingCatalogError(
-            "Extension Pack incompatible sans les cartes avancées (la Baleine blanche est requise).",
+            "Extension Pack incompatible sans les cartes avancées (la Baleine de Moon est requise).",
         );
     }
     if (config.playerCount !== undefined) {

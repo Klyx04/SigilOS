@@ -304,8 +304,9 @@ export function SkullKingRoomBrowser({
                 </div>
             ) : null}
             <p className="da-sk-note">
-                Partie amicale en guilde, salons en mémoire : pas de classement ni d&apos;historique
-                pour cette première version.
+                Partie amicale en guilde, sur le pont du Bateau du Chouque face à l&apos;Île de
+                Moon : salons en mémoire, sans classement ni historique pour cette première
+                version.
             </p>
             <div className="da-sk-lobby-grid">
                 <MiniGamePanel className="da-sk-panel-pad">
@@ -499,7 +500,7 @@ export function SkullKingLobbyRoom({
                 <MiniGamePanel className="da-sk-panel-pad">
                     <div className="da-sk-section-head">
                         <div>
-                            <p className="da-sk-kicker">Établi des Corsaires</p>
+                            <p className="da-sk-kicker">Pont du Bateau du Chouque</p>
                             <h2 className="da-sk-section-title">Salon {state.roomId}</h2>
                         </div>
                         <MiniGameChip tone="acc">

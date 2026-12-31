@@ -400,7 +400,7 @@ export function SkullKingTable({
     let trickOutcome = "";
     if (resolved) {
         if (resolved.destroyed) {
-            trickOutcome = "Pli détruit par le Kraken";
+            trickOutcome = "Pli détruit par la Tortue Colossale de Moon";
         } else if (resolved.discarded) {
             trickOutcome = "Pli écarté";
         } else if (resolved.winnerSeat !== null) {

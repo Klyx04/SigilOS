@@ -510,6 +510,280 @@ puis **4/5** (Extension Pack + 2 variantes SigilOS). [S11], [S13]
 | **Légende** | 74 + Extension Pack | Classique | Oui | Aucune | Non (ou saison dédiée) |
 | **Casual SigilOS** | 70/74/93 au choix | Classique ou Rascal | Option | Contrat, Série, Reliques, Météo, Sabotage (toggles) | Non |
 
+### 2.6 Habillage « Le Chouque » — Île de Moon (piste thématique)
+
+> **Statut** : piste proposée, **aucun code ni asset modifié** dans ce lot. Le user a demandé d'explorer
+> le lore du Chouque et de l'Île de Moon (quêtes du Dokoko) pour reskinner Skull King. Cette piste est
+> une **option d'habillage complète** (noms d'affichage, DA, tutoriel) qui remplace le thème « Le Roi
+> des Crânes » sans toucher aux règles, aux ids techniques ni au moteur. Décision finale : §7 Q1.
+
+#### 2.6.1 Pourquoi le Chouque + l'Île de Moon
+
+- Skull King est un jeu de **pirates, de bateau, de butin et de malédiction** ; l'arc du **Dofus Dokoko**
+  sur l'Île de Moon fournit déjà dans le dépôt un univers complet et cohérent : 5 quêtes, 3 donjons,
+  3 boss (Le Chouque, Moon, Kanniboul Ebil), une faune (Kokoko, Nodkoko, Grokoko, Tigrokoko), un
+  équipage de PNJ et un trésor (l'œuf de Kokoko / le Dofus Dokoko).
+- **Le Chouque** est un capitaine pirate **maudit** : passif « Malédiction Pirate », sorts « Coup de
+  Sabre Maudit » et « Téléportation Spectrale », mécanique de **« Poisse »** qui transforme les
+  victimes affaiblies en pirates aléatoires et invoque des pirates au contact
+  (`public/game-data/unity-bestiary.json` id 230 ; `public/data/songes-bosses.json` id 64). Il
+  endosse naturellement le rôle du **Skull King** (la figure dominante pirate) sans rien changer à la
+  hiérarchie.
+- **Moon** et sa **Servante** (totems, glyphes, Darkli Moon, délock élémentaire, remise à zéro tous
+  les 6 tours — `songes-bosses.json` id 77, `unity-bestiary.json` id 226) donnent le versant
+  **lunaire/mythique** qui manque à un simple thème pirate : parfait pour les **2 Sirènes** et pour
+  les repères bleus/atout.
+- Le **Bateau du Chouque** (donjon 91, boss Le Chouque, monstres Boomba, Nakunbra, Canondorf, Ricanif,
+  Ivremor) et l'**Île de Moon** (Village Kanniboul, Arbre de Moon, canon de Moon, Plage de la Tortue,
+  Forêt des Masques) donnent un **lieu de plateau** lisible : pont du navire amarré face à l'île.
+
+#### 2.6.2 Lore sourcé (résumé court, sources internes)
+
+**Chaîne « Koko Boy » — 5 quêtes, zone Île de Moon** (`prisma/seed-data/dofus-quests/dokoko-compiled.json` ;
+recoupée par `public/game-data/dofusdex.json`, `public/game-data/achievements.json` id 1397 « Koko Boy ») :
+
+| # | Quête (niv.) | PNJ (coords) | Lieu / donjon | Objets / objectifs clés |
+|---:|---|---|---|---|
+| 1 | **Partir un jour sans retour** (50) | Employée de l'agence Touriste (11,10) | Île de Moon | **Canon** pour se rendre sur l'île ; **Casque**, **Ailes en bois** |
+| 2 | **Un parfum de vacances** (50) | Gropinson Cruaulé (33,12) | Île de Moon | **Pulpe macérée de Nodkoko** ×4, **Huile de foie de tortue** ×4, **Feuille de vieux grokoko** ×1 ; vaincre un **Vieux Grokoko** |
+| 3 | **Un indigeste chez les indigènes** (60) | Gentil Organisateur Kanniboul (29,9), Kanniboul Ebil, Mamie Voudou | **Village Kanniboul** (donjon 27, boss **Kanniboul Ebil**) | Vaincre un Kanniboul en un combat ; voir Ebil puis Mamie Voudou |
+| 4 | **Squelettes et amulette** (90) | Jack Martel (33,3), cabine du Chouque | **Village Kanniboul** + **Bateau du Chouque** (donjon 91, boss **Le Chouque**) | Vaincre le Chouque ; interroger 4 membres d'équipage ; vérifier l'alibi de **Gros Bob** ; identifier le voleur de l'amulette ; combat 4230 ; retour Mamie Voudou |
+| 5 | **Rendez-vous avec la lune** (100) | Servante de Moon (31,7), Moon | **Arbre de Moon** (donjon 92, boss **Moon**) | Enterrer une jeune pousse + 5 doses d'**engrais de Moon** au pied d'un totem ; vaincre Moon ; voir Moon |
+
+**Lieux & faune** : Île de Moon (zone commune) ; Village Kanniboul, Bateau du Chouque, Arbre de Moon,
+Plage de la Tortue, Forêt des Masques, Chemin du Crâne (`dokoko-compiled.json`,
+`public/game-data/dungeon-monsters.json`, `src/data/dofus-guild-missions.json`). La super-race 7
+« **Créatures de l'île de Moon** » regroupe **Kannibouls de Moon** (20), **Tortues de Moon** (40) et
+**Pirates de Moon** (41) (`public/game-data/monster-races.json`). Monstres des donjons
+(`dungeon-monsters.json`) : Village Kanniboul = Kanniboul Ark/Eth/Jav/Sarbak/Tam + Ebil ; Bateau du
+Chouque = **Boomba** (228), **Nakunbra** (229), **Canondorf** (231), **Ricanif** (4160), **Ivremor**
+(4161) + Le Chouque ; Arbre de Moon = **Trukikol** (215), **Gloutovore** (216), **Fourbasse** (217),
+**Dostrogo** (4162), **Domoizelle** (4163) + Moon. Faune koko (`unity-bestiary.json`,
+`src/data/rush-monster-map.json`) : **Kokoko** (209), **Nodkoko** (218), **Tikoko** (208), **Grokoko**
+(4152), **Grokoko Fuyard/Peureux/Colérique** (3624–3626), **Vieux Grokoko** (4202), **Tigrokoko**
+(3640).
+
+**Boss et mécaniques** (`unity-bestiary.json`, `songes-bosses.json`) :
+
+- **Le Chouque** (230, niveau 90, 3 100–4 500 PV selon le grade, race Pirates de Moon) : passif
+  **Malédiction Pirate** ; sorts **Coup de Sabre Maudit** (contact, état **Maudit**, −150 Puissance)
+  et **Téléportation Spectrale**. En Songes : applique **Maudit**, coopère 1 mob par tour, frappe le
+  plus proche et les alliés maudits, sa **Poisse** oneshot les personnages à ≤ 30 % PV et les
+  remplace par un **pirate aléatoire**, et son coup au contact invoque un pirate si la cible est à
+  ≤ 50 % PV (`songes-bosses.json` id 64).
+- **Moon** (226, niveau 100, 3 700–5 300 PV) : sorts **Marteau de Moon**, **Choc Sismique**, **Face
+  Cachée** ; en Songes : invoque un **Darkli Moon** (225, sorts Totem du Feu/Eau/Air/Terre, Obscure
+  Singerie), un **totem** par tour + **glyphe** de même couleur, délock à 200 % de résistance,
+  remise à zéro des totems/glyphes tous les 6 tours, échange de place via le Darkli.
+- **Kanniboul Ebil** (2960, niveau 60) : passif **Bénédiction Moonesque**, sorts Ebilation, Bouboule,
+  Inspiration Moonesque ; invoque la **Poupée Aycetroy** (2961, Frénésie Moonesque, Myopie Poupesque).
+
+**Équipage / PNJ de l'Île de Moon** (`prisma/seed-data/npcs/npcs-client.json`) : Le Chouque (3017),
+Jack Martel (3008), Servante de Moon (3007), Moon (160), Gros Bob (3026), Pilpoil (3027), Kaponor
+(3028), Patréfin (3024), L'Égorgeur (3025), Mamie Voudou (3022), Nomoon (3030), Roidébur Ghonde
+(3019), Forempomme (3020), Lucius Drago (3023), Grille (3029), Kanniboul Khau (3031), Kanniboul Ebil
+(3021), Gropinson Cruaulé (151), Gentil Organisateur Kanniboul (1384).
+
+**Trésor & succès** : Dofus **Dokoko** = œuf de Kokoko obtenu via les aventures flibustières
+(`dokoko-compiled.json`, `public/module-dofus/Dofus_Dokoko.png`) ; succès **Koko Boy** (1397),
+**Monnaie de singe** (1400), **T'as le look koko** (1401), **Un trésor bien enfoui** (1406),
+**Bateau du Chouque** (1398), **Le Chouque (Duo/Dernier/Nomade)** (1399/1402/1403), **Kanniboul Ebil
+(Duo/Zombie/Premier)**, **Moon (Duo/Versatile/Statue/brume)** (`public/game-data/achievements.json`).
+Missions de guilde (`src/data/dofus-guild-missions.json`) : « Bateau du Chouque », « Arbre de Moon »,
+« Expédition de Moon », « Régulation des Tortues/Kannibouls/Pirates de Moon », « Piller le Chouque »
+(fête du Ripate).
+
+#### 2.6.3 Ce qui fait un bon habillage Skull King
+
+Sept ingrédients, tous ancrés dans l'arc Dokoko : **pirate** (Le Chouque), **bateau** (Bateau du
+Chouque), **île** (Île de Moon), **malédiction/poisse** (Maudit, Poisse des pirates, pirates
+invoqués), **équipage** (Jack Martel, Pilpoil, Gros Bob, Nomoon, L'Égorgeur, Mamie Voudou, Kaponor),
+**trésor** (œuf de Kokoko, Dofus Dokoko, butin du Chouque), **lune/Moon** (Moon, Servante, Darkli,
+totems et glyphes). Un bon habillage doit rester **lisible avant d'être joli** : 4 familles
+distinctes en un coup d'œil (icône + couleur + numéro), aucun texte FR/EN gravé dans les images,
+aucune image IA, zéro violet (DA), et un vocabulaire cohérent d'un écran à l'autre.
+
+#### 2.6.4 Direction artistique hybride « Gouache Wakfu × pirate / Île de Moon »
+
+- **Ancrage** : conserver les tokens `--da-*` et la grammaire Gouache Wakfu (planches peintes, bords
+  irréguliers `#da-rough`, grain cuit dans le WebP, palette `src/app/da-wakfu.css` : émeraude, ocre,
+  cauchemar bleu/cyan, encre — **jamais de violet**, pas de néon, pas de glassmorphism).
+- **Hybride pirate / Île de Moon** : ajouter une couche de matières et de motifs **propres au Bateau
+  du Chouque et à l'Île de Moon** sans singer un autre univers : **bois patiné** et pont de navire,
+  **voiles** et **cordages**, **or terni**, **encre** et **sabre maudit**, **têtes de mort** discrètes,
+  **vagues** et **lune** (croissant, glyphes, totems), **feuilles et pulpe** pour l'île. Les textures
+  restent **peintes à la gouache** (templates SVG + grain), pas photoréalistes ni « briques ».
+- **Fond de table** : pont du **Bateau du Chouque** amarré face à l'**Île de Moon** (Arbre de Moon,
+  Plage de la Tortue au loin, canon de Moon) ; voile de lisibilité sombre/clair sous les cartes ;
+  variante clair = jour brumeux sur l'île, sombre = nuit de lune / cale du navire ; le tout construit
+  avec les tokens `--da-*` (pas de hex en dur dans les TSX).
+- **Lisibilité des familles** : chaque famille garde sa couleur DA + un **emblème original distinct**
+  + un **motif de bord** propre (feuille, pulpe/noix, carte/glyphe, pavillon) ; le numéro reste très
+  lisible et neutre en langue ; icône de couleur + numéro pour le daltonisme (cf. §2.3). Aucun
+  personnage, costume, logo ou décor Ankama n'est copié/généré ; pour le public, 100 % original
+  (§3.8, §7 Q7).
+
+#### 2.6.5 Mapping complet — noms d'affichage (ids techniques inchangés)
+
+**Règle d'or** : seuls les **libellés affichés** (FR/EN, titres, aides, tutoriel, référence, lobby,
+Panthéon) changent. Ne changent **jamais** : les `cardId` (`G01`…`K14`, `G07X`, `G00_14`, `P_ROSIE`,
+`P_BENDT`, `P_RASCAL`, `P_JUANITA`, `P_HARRY`, `P_MARY`, `X_TIGER`, `X_SKULL_KING`, `X_MERMAID_1/2`,
+`X_ESCAPE_1..5`, `X_KRAKEN`, `X_WHALE`, `X_LOOT_1/2`, `X_WILD15`, `X_FIRST_MATE`, `X_STINGRAY`,
+`X_WALK_PLANK`, `X_DAVY_JONES`, `X_LAST_VOLLEY`), les `suit` `G/Y/B/K`, les `family`/`category`,
+les `power` (`rosie`, `bendt`…), les ids de presets (`classique`, `capitaine`, `legende`), les ids de
+bots (`mousse`, `capitaine`), `gameId: "skullking"`, les noms d'événements Socket.IO, les enums
+Prisma, `ruleVersion: "2024.1"`, les clés localStorage et les noms de fichiers d'assets
+(`{cardId}-{taille}.webp`). Le catalogue porte aujourd'hui les libellés FR (`nameFr`, `SUIT_NAMES_FR`
+dans `src/lib/games/skull-king/catalog.ts`) ; les clés i18n `games.skullKing.*` ne sont pas encore
+branchées dans `src/lib/i18n/locales/{fr,en}.ts` — la couche de thème doit être l'unique source des
+libellés, reprise ensuite par l'i18n.
+
+**Nom du jeu** : recommandation **« Le Chouque — Skull King à la sauce SigilOS »** (nom de travail
+demandé par le user) ; variante **« Le Butin du Chouque »** ; pour une ouverture **publique** sans nom
+Ankama, repli original **« Le Butin de Moon »** (à valider juridiquement, §2.6.8).
+
+**Univers / plateau** : pont du **Bateau du Chouque** amarré face à l'**Île de Moon** ; canon de Moon
+comme point d'entrée ; décor de fond Arbre de Moon / Plage de la Tortue ; thème clair = jour brumeux,
+sombre = nuit de lune. Le tapis de table reste une zone calme sous voile de lisibilité.
+
+**4 familles de couleur** (mêmes couleurs DA, mêmes codes `G/Y/B/K`, mêmes mécaniques) :
+
+| Code | Famille officielle / actuelle | Nom d'affichage proposé | Emblème / illustration (Gouache × pirate) | Ancrage interne |
+|---|---|---|---|---|
+| `G` | Perroquet vert / Plume d'Émeraude | **Feuille de Vieux Grokoko** | Feuille nervurée peinte, bord émeraude | Objet de quête « Un parfum de vacances » (`dokoko-compiled.json`) |
+| `Y` | Coffre jaune / Coffre de Kamas | **Pulpe macérée de Nodkoko** (court : « Pulpe de Nodkoko ») | Noix/pulpe ocre-ambre, éclat de kama | Objet de quête ×4 + Nodkoko (218) ; `dokoko-compiled.json` |
+| `B` | Carte au trésor (violet) / Carte des Songes | **Carte de Moon** | Carte pliée + croissant de lune/glyphe, bleu cauchemar | Île de Moon, glyphes de Moon (`songes-bosses.json` id 77) |
+| `K` | Drapeau pirate noir / Pavillon du Roi (atout) | **Pavillon du Chouque** | Pavillon noir encre, sabre maudit/tête de mort, cordage | « Poisse des pirates », Malédiction Pirate (`songes-bosses.json` id 64) |
+
+**Figures, cartes spéciales et extension** (noms d'affichage ; mécaniques inchangées) :
+
+| Carte / id stable | Nom actuel | Nom d'affichage proposé (Le Chouque) | Idée d'illustration / justification lore |
+|---|---|---|---|
+| `X_SKULL_KING` | Le Roi des Crânes | **Le Chouque** | Capitaine pirate spectral, sabre maudit, chapeau à tête de mort ; Malédiction Pirate et Poisse (`unity-bestiary.json` 230, `songes-bosses.json` 64) |
+| `X_MERMAID_1` | L'Ondine | **Servante de Moon** | Prêtresse lunaire, glyphes et voile clair ; PNJ 3007 (`npcs-client.json`) |
+| `X_MERMAID_2` | La Nixe | **Moon** (alt. **Darkli Moon**) | Entité lunaire à totems/glyphes ; boss 226 (alt. 225) ; bat le Chouque dans le cycle |
+| `X_TIGER` | La Panthère des Brumes | **Tigrokoko** (alt. **Vieux Grokoko**) | Félin-Grokoko à double glyphe Pirate/Fuite ; monstre 3640 (alt. 4202) |
+| `P_ROSIE` | La Marmitaine (Rosie) | **Jack Martel** | Le bosco qui désigne l'entameur suivant ; PNJ 3008, cabine du Chouque, mène l'enquête de la quête 4 |
+| `P_BENDT` | Le Contrebandier (Bendt) | **Pilpoil** | Le chapardeur (pioche 2, défausse 2) ; membre d'équipage PNJ 3027 |
+| `P_RASCAL` | Le Parieur (Rascal) | **Gros Bob** | Le parieur (pari 0/10/20) ; alibi à vérifier dans la quête 4, PNJ 3026 |
+| `P_JUANITA` | L'Oracle (Juanita) | **Nomoon** | L'oracle de Moon (regarde le paquet non distribué) ; PNJ 3030 |
+| `P_HARRY` | Le Colosse (Harry) | **L'Égorgeur** | Le colosse (ajuste sa mise ±1) ; PNJ 3025 |
+| `P_MARY` | La Tisseuse (Mary Thorne) | **Mamie Voudou** | La vaudoue qui force une carte au pli suivant (poupée) ; PNJ 3022, quêtes 3 et 4 ; alt. **Kanniboul Ebil** + Poupée Aycetroy (2960/2961) |
+| `X_FIRST_MATE` | Le Second du Roi | **Kaponor, Second du Chouque** (affiché « Kaponor ») | Second de l'équipage, copie les pouvoirs des pirates capturés ; PNJ 3028 |
+| `X_LOOT_1` / `X_LOOT_2` | Butin de guilde | **Œuf de Kokoko** (alt. **Butin du Chouque**) | L'œuf de Kokoko / Dofus Dokoko, trésor de l'Île de Moon ; `Dofus_Dokoko.png`, `dokoko-compiled.json` |
+| `X_ESCAPE_1` | Fuite | **Nodkoko** | Petite créature koko qui détale (218) |
+| `X_ESCAPE_2` | Esquive | **Grokoko Fuyard** | Grokoko qui fuit (3624) |
+| `X_ESCAPE_3` | Recul | **Grokoko Peureux** | Grokoko craintif (3625) |
+| `X_ESCAPE_4` | Brume | **Brume de Moon** | Brume lunaire sur l'île |
+| `X_ESCAPE_5` | Dérobade | **Tikoko** | Petit koko insaisissable (208) |
+| `X_KRAKEN` | Le Kraken des Abysses | **La Tortue Colossale de Moon** (alt. garder « Le Kraken des Abysses ») | Race Tortues de Moon (40), renverse le pli |
+| `X_WHALE` | La Baleine blanche | **La Baleine de Moon** (alt. garder « La Baleine blanche ») | Cétacé blanc croisant au large de la Plage de la Tortue |
+| `X_STINGRAY` | La Raie des Abysses | **La Raie de Moon** | Raie tachetée des eaux de l'île |
+| `X_WILD15` | 15 joker des Songes | **Le 15 de Moon** | Joker lunaire (couleurs jaune/bleu/vert, jamais noir) |
+| `X_WALK_PLANK` | La Planche | **La Planche du Chouque** | Planche du pont du Bateau du Chouque |
+| `X_DAVY_JONES` | Le Casier de Davy Jones | **Le Casier des Noyés** (alt. conserver « Le Casier de Davy Jones ») | Épaves et créatures marines englouties |
+| `X_LAST_VOLLEY` | La Dernière salve | **La Dernière Salve du Chouque** (ou conserver « La Dernière salve ») | Bordée de canons du navire (Canondorf, `icon-canon-moon`) |
+| `?07X` / `?08X` | 7 / 8 de saison | **7 / 8 de la Marée** | Cartes couleur supplémentaires (mêmes règles) |
+| `?00_14` | 0/14 de l'Almanax | **0/14 du Cycle de Moon** | Écho des totems/glyphes remis à zéro tous les 6 tours par Moon |
+
+- **Rangs 1 à 14** : restent des **chiffres** (aucun renommage des règles ni des valeurs) ; seul le
+  nom de la famille (et l'illustration) change : « Feuille de Vieux Grokoko 7 », « Carte de Moon 14 »…
+- **Équipage secondaire / noms de réserve** (pour les prochaines cartes, les pouvoirs, les bots ou
+  les messages) : **Patreffin**, **Roidébur Ghonde**, **Forempomme**, **Lucius Drago**, **Grille**,
+  **Kanniboul Khau**, **Kanniboul Ebil**, **Gropinson Cruaulé**, **Gentil Organisateur Kanniboul**,
+  **Vieux Grokoko**, **Kokoko** (`npcs-client.json`). Aucun de ces noms n'est Ankama-safe pour le
+  public : voir §2.6.8.
+- **Libellés système à adapter** (mêmes ids) : `SkullKingScore.tsx` (« Pirate capturé par le
+  Chouque », « Chouque capturé par une Sirène »), `ui.ts`
+  (`SKULL_KING_RESOLUTION_EFFECT_LABELS.skull` = « Le Chouque impose sa loi »), `lobby-copy.ts`
+  (noms des pirates, Kraken/Baleine/Butin, cartes légendaires), `arena-registry.ts` (titre,
+  tagline, description, message de maintenance, `ladderLabel`, `ladderRole` « Flibustier »),
+  `src/app/dashboard/[guildId]/mini-jeux/page.tsx`, `src/app/god/mini-games/mini-games-god-client.tsx`,
+  `src/components/tour/tour-provider.tsx`, `SkullKingGame.tsx` (titre), `SkullKingLobby.tsx`
+  (descriptions des options/presets).
+
+**Presets de salle** (ids `classique` / `capitaine` / `legende` inchangés ; seuls les libellés
+changent) :
+
+| Id stable | Libellé actuel | Libellé proposé | Contenu (inchangé) |
+|---|---|---|---|
+| `classique` | Classique | **Mousse** | 70 cartes, règles de base 2024, sans pouvoir |
+| `capitaine` | Capitaine | **Flibustier** | 74 cartes (Kraken/Tortue, Baleine, 2 Butins) + pouvoirs des 5 pirates |
+| `legende` | Légende | **Capitaine du Chouque** | 93 cartes (avancées + légendaires) + pouvoirs |
+
+> Les bots gardent leurs ids `mousse` / `capitaine` (affichés « Bot Mousse », « Bot Capitaine ») :
+> ne pas confondre avec le libellé du preset ; si besoin, renommer les bots en « Moussaillon /
+> Quartier-maître » dans un lot séparé.
+
+**Tutoriel et référence** :
+
+- `src/lib/games/tutorials/skull-king.ts` : `kicker` « Le Chouque », `title` « Comment jouer au
+  Chouque ? », `subtitle` « Annonce tes plis, lis la mer et prends le butin. » ; les 7 étapes gardent
+  leurs `id` et `scene` techniques (`skull-bid`, `skull-suits`, `skull-cycle`, `skull-trick`,
+  `skull-advanced`, `skull-score`, `skull-lobby`) ; textes et démo adaptés : cycle « Pirate > Sirène >
+  Chouque > Pirate », mini-pli `P_ROSIE` (Jack Martel) / `X_MERMAID_1` (Servante de Moon) /
+  `X_SKULL_KING` (Le Chouque), la bonne réponse reste la Sirène (index 1).
+- `src/components/games/tutorial/TutorialScene.tsx` : libellé du cycle « Pirate > Sirène > Chouque >
+  Pirate » ; mêmes scènes visuelles, éventuellement habillées Gouache × pirate/lune.
+- **Aide & référence** (à produire, §6 L7/ROADMAP) : reprendre les noms ci-dessus, le cycle, les
+  bonus (« Pirate capturé par le Chouque », « Chouque capturé par une Sirène ») et les presets
+  Mousse / Flibustier / Capitaine du Chouque.
+
+#### 2.6.6 Ressources locales disponibles (mesurées)
+
+| Ressource | Chemin | Format / taille | Usage proposé |
+|---|---|---|---|
+| Portrait Le Chouque | `public/images/songes-bosses/230_Le Chouque.png` | PNG 256×256, 47,5 Ko | Emblème/portrait du Chouque, carte `X_SKULL_KING` (interne), fiche boss |
+| Portrait Moon | `public/images/songes-bosses/226_Moon.png` | PNG 256×256, 37,2 Ko | Sirène `X_MERMAID_2`, décor lunaire, fiche boss |
+| Portrait Kanniboul Ebil | `public/images/songes-bosses/2960_Kanniboul Ebil.png` | PNG 256×256, 48,3 Ko | Boss Village Kanniboul, alternative `P_MARY` |
+| Dofus Dokoko | `public/module-dofus/Dofus_Dokoko.png` | PNG 128×128, 15,8 Ko | Butin `X_LOOT_1/2`, logo/vignette de l'univers |
+| Icônes de lieux | `public/assets/dofus/map-layers/icon-canon-moon.png` (57×62), `icon-boat.png` (57×64), `icon-brigandin.png` (57×64), `icon-boss.png` (127×128) | PNG | Canon de Moon, bateau, pirate, boss (jetons/lobby/tutoriel) |
+| Icônes de jeu | `public/assets/dofus/game-icons/` (53 fichiers, ~135 Ko) : `crown.png` 64×64, `chest.png` 32×32, `flag.png` 64×64, `kamas.png` 26×24, `treasure-map.png` 64×64, `dofus.png` 46×56, `almanax.png` 56×56, `parchment.png` 64×64, `shiny-sword.png` 28×28… | PNG | Emblèmes discrets et pictos d'interface |
+| Visuel de donjon | `public/game-data/dungeons/arbre-de-moon.webp` | WebP 128×128, 3,9 Ko | Seul visuel de donjon de la chaîne présent (Village Kanniboul et Bateau du Chouque absents) |
+| Monstres (races) | `public/game-data/monsters/` (63 WebP 128×128) | WebP | **Aucun** fichier pour Kannibouls de Moon, Pirates de Moon, Tortues de Moon ni Créatures de l'île de Moon (vérifié) |
+| Boss (Songes) | `public/images/songes-bosses/` (168 PNG 256×256) | PNG | Fiches/modales ; 3 entrées utiles (230, 226, 2960) |
+| Données de lore | `prisma/seed-data/dofus-quests/dokoko-compiled.json`, `prisma/seed-data/npcs/npcs-client.json`, `public/game-data/dofusdex.json`, `public/game-data/achievements.json`, `public/game-data/dungeon-monsters.json`, `public/game-data/monster-races.json`, `public/data/songes-bosses.json` (148 fiches), `public/game-data/unity-bestiary.json` (5 205 entrées), `src/data/rush-monster-map.json`, `src/data/dofus-guild-missions.json` | JSON | Source unique des noms, ids, mécaniques et descriptions |
+| Cartes/plateau actuels | `public/assets/games/skull-king/` : `board/table-1600.webp` (1600×1000), `table-mobile-900.webp` (900×1200), `cards/v1/` (285 fichiers : 93 cartes × 3 tailles 560×870 / 420×653 / 280×435 + dos × 3 + manifest) | WebP | Base du pipeline existant (`scripts/build-skull-king-cards.mjs`, `scripts/skull-king-art-map.json`) |
+| Illustrations DA | `public/assets/illustrations/` (15 WebP) | WebP | En-têtes Gouache existants ; aucune scène Île de Moon |
+
+**Ce qui manque pour une refonte complète** : illustrations originales des 5 pirates/équipage
+(Jack Martel, Pilpoil, Gros Bob, Nomoon, L'Égorgeur, Mamie Voudou, Kaponor…), des 2 Sirènes, de la
+Tigresse, des 5 Fuites, du 15 joker, des 3 Créatures marines, des 4 familles et du dos de carte ;
+fond de table/plateau « pont du Bateau du Chouque × Île de Moon » (1600×1000 et 900×1200) ; grande
+illustration d'ambiance pour le lobby/tutoriel/landing ; visuels de donjons Village Kanniboul et
+Bateau du Chouque ; portraits de PNJ (les `look` de `npcs-client.json` ne sont pas des images) ;
+icônes locales des objets de quête (Casque, Ailes en bois, Pulpe, Huile de foie de tortue, Feuille
+de vieux grokoko : seules des URLs externes DofusDB figurent dans le JSON compilé) ; carte/plan de
+l'Île de Moon.
+
+#### 2.6.7 Droits & public
+
+- **Rappel dépôt public** : aucune nouvelle image Ankama n'est copiée, générée ou capturée ; les
+  visuels Dofus déjà versionnés (PNG 256×256, icônes, Dokoko, donjons, captures) restent réservés à
+  l'**usage interne / bêta de guilde** et ne doivent pas partir dans une offre publique ou
+  commerciale. Pour le public : **100 % de visuels originaux** (templates Gouache + pipeline
+  `build-skull-king-cards`, option `assetsTheme: "original"`), emblèmes Dofus uniquement en interne.
+- **Noms propres** : « Le Chouque », « Île de Moon », « Moon », « Kokoko », « Dokoko », « Kanniboul
+  Ebil », « Bateau du Chouque » sont des termes Dofus ; c'est une **inspiration à valider** avant
+  toute exploitation publique. Prévoir un jeu de noms **publics originaux** (ex. « Le Butin de
+  Moon » / « Le Capitaine Maudit » / « L'Île de la Lune » — à trancher) et éviter toute reprise de
+  logo, carte ou artwork. Aucune validation juridique n'est faite dans ce lot (renvoi §7 Q1/Q7).
+
+#### 2.6.8 Plan de migration par lots (sans casser le moteur)
+
+| Lot | Contenu | Fichiers / points d'appui | Effort estimé | Risques / garde-fous |
+|---|---|---|---|---|
+| **C0 — Doc + décision de nom** (ce lot) | Cette section ; trancher le nom avec le user (§7 Q1) | `docs/plans/PLAN-SKULL-KING.md` | 0,5 j | Aucun code ; ne pas marquer la décision comme actée |
+| **C1 — Couche de libellés/thème** | Introduire un thème d'affichage (ex. `SkullKingThemeId = "roi-des-cranes" \| "chouque"` dans un module pur `src/lib/games/skull-king/theme.ts`, défaut = thème actuel) : noms de familles/cartes/presets, libellés `ui.ts`, `lobby-copy.ts`, `arena-registry.ts`, `SkullKingGame/Lobby/Score/Table`, tutoriel, tour, God, page mini-jeux. **Ids techniques inchangés** ; `nameFr` historique conservé ou dérivé du thème ; futur miroir i18n FR/EN | `src/lib/games/skull-king/{theme,catalog,ui,lobby-copy,protocol}.ts`, `src/lib/games/arena-registry.ts`, `src/components/games/**`, `src/components/tour/tour-provider.tsx`, `src/app/**`, `src/lib/games/tutorials/skull-king.ts` | 1–2 j | Tests à adapter (assertions en dur) : `skull-king-lisibilite` (noms des 4 couleurs), `skull-king-spectacle` (Plume/Coffre, « Roi des Crânes »), `skull-king-salon-clair` (La Marmitaine), `skull-king-table-lisible`, `skull-king-ui` (titre tuto, `P_ROSIE`, `X_SKULL_KING`, titre Arène, God), `mini-jeux-tutoriel*`, `skull-king-cadre`/`room` (titres de describe + messages maintenance). Interdits : renommer un `cardId`, un `suit`, un `preset.id`, un `BotLevel` ou un `gameId` ; garder les tests en vérifiant le nouveau libellé (jamais supprimer un test) |
+| **C2 — Cartes, plateau, DA** | Mettre à jour `scripts/skull-king-art-map.json` (emblèmes/sources/palette par `cardId`, titre) et le générateur si besoin ; régénérer `public/assets/games/skull-king/cards/v1/*` + `board/*` + `manifest.json` via `scripts/build-skull-king-cards.mjs` ; DA hybride Gouache × pirate/lune | `scripts/skull-king-art-map.json`, `scripts/build-skull-king-cards.mjs`, `public/assets/games/skull-king/**`, `tests/unit/skull-king-cards.test.ts` | 2–4 j (+ temps d'illustration) | Manifest/hash et tests d'assets à mettre à jour ; aucun texte dans les WebP ; 0 métadonnée (`node scripts/check-media-metadata.mjs`) ; poids cibles ; fond de table lisible ; ne pas embarquer d'art Ankama dans le build public |
+| **C3 — Tutoriel, référence, lobby** | Réécrire `skull-king.ts` (kicker/titre/étapes/démo), `TutorialScene.tsx`, `lobby-copy.ts` (options, pouvoirs des pirates), aide & référence, écran de score, messages de résolution | `src/lib/games/tutorials/skull-king.ts`, `src/components/games/tutorial/**`, `src/components/games/skull-king/**`, `src/lib/games/skull-king/{ui,lobby-copy}.ts` | 1–2 j | `mini-jeux-tutoriel*`, `skull-king-ui`, `skull-king-spectacle` ; conserver `scene`/`demo.kind` techniques et la persistance localStorage ; vérifier clavier/aria et 390/768/1024/1440 |
+| **C4 — Assets originaux pour le public** | Illustrations 100 % originales (Gouache × pirate/lune) de toutes les familles/figures/plateau/logo ; noms publics de repli ; validation juridique | `public/assets/games/skull-king/**`, `scripts/skull-king-art-map.json`, `docs/plans/PLAN-SKULL-KING.md` §7 Q1/Q7 | 5–10 j (art + validation) | Condition d'ouverture publique ; aucun nom/visuel Ankama ; contrôle métadonnées + revue visuelle planche contact |
+
+Ordre conseillé : **C0 → C1 → C2 → C3** pour la bêta interne (chaque lot = 1 PR vers `dev`, tests
+verts, `tsc`, `lint`), puis **C4** avant toute ouverture publique (§6 L10). Le moteur, le serveur, la
+persistance et les règles ne changent **pas** : si un lot touche `reducer.ts`, `resolve-trick.ts`,
+`scoring.ts`, `view.ts` ou le serveur, c'est un défaut de périmètre.
+
 ---
 
 ## 3. Architecture technique
@@ -1163,7 +1437,7 @@ revue `reviewer`, docs `ROADMAP`/`activeContext` mis à jour dans la PR le cas �
 
 | # | Question / risque | Proposition par défaut | Impact si non tranché |
 |---|---|---|---|
-| 1 | **Nom et habillage** : « Le Roi des Crânes » vs conserver les noms officiels Skull King / Pirates ; dosage Dofus | « Le Roi des Crânes — Skull King à la sauce SigilOS » + table de correspondance dans le catalogue | Textes/i18n, cartes, communication |
+| 1 | **Nom et habillage** : « Le Roi des Crânes » vs « Le Chouque » (Île de Moon, §2.6) vs noms officiels Skull King / Pirates ; dosage Dofus ; nom public original | **Piste recommandée** : « Le Chouque — Skull King à la sauce SigilOS » (variante « Le Butin du Chouque » ; repli public « Le Butin de Moon ») + table de correspondance dans le catalogue (§2.6.5) ; **décision non tranchée par le user** | Textes/i18n, cartes, communication, droits |
 | 2 | **Extensions par défaut** : faut-il activer les cartes avancées et l'Extension Pack dès l'ouverture ? | Preset **Classique 70** par défaut ; avancées et Extension en options claires ; pas de variantes SigilOS en ladder | Équilibrage, complexité, onboarding |
 | 3 | **Score par défaut** : classique vs Rascal | **Classique** par défaut ; Rascal + Cannonball en option de salle | Classement, tutoriel |
 | 4 | **Règles ambiguës** listées §1.10 (0/14, 15 joker, Fuite→personnage, Raie, Davy Jones, bonus 40/50, Butin+Kraken/Whale, ordre Dernière salve, etc.) | Décisions proposées en colonne « Décision proposée » ; à valider en bloc ou point par point | Moteur de règles, tests, litiges joueurs |

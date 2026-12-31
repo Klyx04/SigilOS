@@ -105,7 +105,7 @@ export const SkullKingReadySchema = z.object({ ready: z.boolean() }).strict();
 
 export const SkullKingAddBotSchema = z
     .object({
-        level: z.enum(["mousse", "capitaine"]).optional(),
+        level: z.enum(["mousse", "capitaine", "amiral"]).optional(),
     })
     .strict();
 

@@ -77,7 +77,8 @@ export function classAvatarUrl(seat: number): string {
     return `/assets/dofus/classes/${(safe % 12) + 1}.png`;
 }
 
-export type BotLevel = "mousse" | "capitaine";
+export const SKULL_KING_BOT_LEVELS = ["mousse", "capitaine", "amiral"] as const;
+export type BotLevel = (typeof SKULL_KING_BOT_LEVELS)[number];
 
 /** Rythme des chronos de salon (choisi par l'hôte dans le lobby). */
 export type SkullKingTempo = "tranquille" | "normal" | "rapide";

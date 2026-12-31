@@ -201,7 +201,8 @@ describe("Skull King — cartes avancées : Kraken, Baleine blanche, Davy préal
         );
         expect(onlySpecials.winnerSeat).toBeNull();
         expect(onlySpecials.discarded).toBe(true);
-        expect(onlySpecials.nextLeaderSeat).toBe(2);
+        // Règle officielle : sans numérotée, le gagnant hypothétique sans la Baleine entame.
+        expect(onlySpecials.nextLeaderSeat).toBe(0);
     });
 
     it("Davy Jones retire toutes les Créatures quel que soit l'ordre et neutralise leurs effets", () => {
@@ -260,7 +261,8 @@ describe("Skull King — Extension Pack 2025 : Raie, Planche, 0/14, 15 joker", (
         const onlySpecials = resolve([play(0, "P_ROSIE"), play(1, "X_STINGRAY")], null);
         expect(onlySpecials.winnerSeat).toBeNull();
         expect(onlySpecials.discarded).toBe(true);
-        expect(onlySpecials.nextLeaderSeat).toBe(1);
+        // Comme la Baleine : le gagnant hypothétique sans la Raie (le Pirate) entame.
+        expect(onlySpecials.nextLeaderSeat).toBe(0);
 
         const zero14 = resolve(
             [play(0, "G00_14", { zeroFourteen: 0 }), play(1, "G01"), play(2, "X_STINGRAY")],

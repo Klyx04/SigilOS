@@ -455,9 +455,13 @@ describe("Le Roi des Crânes — feuille de marque (module pur)", () => {
         expect(zero.rounds).toEqual([1]);
         expect(zero.activeRound).toBe(1);
 
+        const tiebreak = buildScoreboard(sampleView({ totalRounds: 11, round: 11 }));
+        expect(tiebreak.rounds).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+        expect(tiebreak.activeRound).toBe(11);
+
         const huge = buildScoreboard(sampleView({ totalRounds: 99 }));
-        expect(huge.rounds).toHaveLength(10);
-        expect(huge.rounds[9]).toBe(10);
+        expect(huge.rounds).toHaveLength(15);
+        expect(huge.rounds[14]).toBe(15);
     });
 
     it("produit des libellés accessibles explicites pour chaque état de case", () => {

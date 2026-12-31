@@ -183,11 +183,35 @@ function resolveNormalIndex(candidates: readonly PlayInfo[], demandedSuit: Suit 
 }
 
 /**
+ * Gagnant hypothétique d'un pli sans les Créatures marines (ou sans la Créature
+ * active) : sert à désigner l'entameur après Kraken, ou après une Baleine/Raie
+ * qui n'a laissé aucune carte numérotée. `ignoreRemovals` permet d'ignorer les
+ * retraits provoqués par la Créature active elle-même (effet annulé).
+ */
+function hypotheticalWinnerSeat(
+    infos: readonly PlayInfo[],
+    outPlays: readonly ResolvedPlay[],
+    demandedSuit: Suit | null,
+    ignoreRemovals: readonly RemovedReason[] = [],
+): number | null {
+    const candidates = infos.filter((info) => {
+        if (info.role === "creature") return false;
+        const removed = outPlays[info.index].removed;
+        if (removed === null) return true;
+        return ignoreRemovals.includes(removed);
+    });
+    const winnerIndex = resolveNormalIndex(candidates, demandedSuit);
+    return winnerIndex === null ? null : infos[winnerIndex].play.seat;
+}
+
+/**
  * Résout un pli complet. Ne mute jamais l'entrée.
  * Décisions §1.10 appliquées : ordre Davy > Créatures (dernière jouée) > Planche
- * > classement ; Kraken + Baleine => entameur = gagnant sans les deux ; Raie
- * seule sans numérotée => joueur de la Raie entame ; Baleine seule => joueur de
- * la Baleine entame ; Davy crédite les Créatures même si le pli est écarté.
+ * > classement ; Kraken + Baleine => entameur = gagnant sans les deux ; Baleine
+ * ou Raie seule sans numérotée => l'entameur suivant est le gagnant
+ * hypothétique sans la Créature (règle officielle du livret), avec repli sur le
+ * joueur de la Créature ; Davy sans carte gagnante => l'entameur initial du pli
+ * relance ; Davy crédite les Créatures même si le pli est écarté.
  */
 export function resolveTrick(input: ResolveTrickInput): ResolveTrickResult {
     if (!Array.isArray(input.plays) || input.plays.length === 0) {
@@ -281,11 +305,8 @@ export function resolveTrick(input: ResolveTrickInput): ResolveTrickResult {
 
     if (!davyInfo && activeCreature === "kraken" && lastCreature) {
         winnerIndex = null;
-        const withoutCreatures = infos.filter(
-            (info) => info.role !== "creature" && outPlays[info.index].removed === null,
-        );
-        const hypothetical = resolveNormalIndex(withoutCreatures, input.demandedSuit);
-        nextLeaderSeat = hypothetical !== null ? infos[hypothetical].play.seat : lastCreature.play.seat;
+        const hypothetical = hypotheticalWinnerSeat(infos, outPlays, input.demandedSuit);
+        nextLeaderSeat = hypothetical ?? lastCreature.play.seat;
     } else if (!davyInfo && (activeCreature === "whale" || activeCreature === "stingray") && lastCreature) {
         const numericCandidates = infos.filter(
             (info) => info.isNumberLike && outPlays[info.index].removed === null && info.numericValue !== null,
@@ -293,7 +314,9 @@ export function resolveTrick(input: ResolveTrickInput): ResolveTrickResult {
         if (numericCandidates.length === 0) {
             discarded = true;
             winnerIndex = null;
-            nextLeaderSeat = lastCreature.play.seat;
+            const reason: RemovedReason = activeCreature === "whale" ? "whale" : "stingray";
+            const hypothetical = hypotheticalWinnerSeat(infos, outPlays, input.demandedSuit, [reason]);
+            nextLeaderSeat = hypothetical ?? lastCreature.play.seat;
         } else {
             let best = numericCandidates[0];
             for (let i = 1; i < numericCandidates.length; i++) {
@@ -313,7 +336,8 @@ export function resolveTrick(input: ResolveTrickInput): ResolveTrickResult {
         winnerIndex = resolveNormalIndex(remaining, input.demandedSuit);
         if (winnerIndex === null) {
             discarded = true;
-            nextLeaderSeat = davyInfo ? davyInfo.play.seat : input.plays[0].seat;
+            // Davy Jones sans carte gagnante (ou pli écarté) : l'entameur initial du pli relance.
+            nextLeaderSeat = input.plays[0].seat;
         } else {
             nextLeaderSeat = infos[winnerIndex].play.seat;
         }

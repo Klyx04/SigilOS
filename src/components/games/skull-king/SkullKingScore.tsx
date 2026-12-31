@@ -3,6 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { Bot, Crown, Play, RotateCcw, Trophy } from "lucide-react";
+import { MAX_TIEBREAK_ROUNDS, TOTAL_ROUNDS } from "@/lib/games/skull-king";
 import type { BonusLine, RoundScoreBreakdown } from "@/lib/games/skull-king";
 import type { PlayerView } from "@/lib/games/skull-king/view";
 import {
@@ -79,6 +80,10 @@ export function SkullKingRoundScore({
 }) {
     const scores = view.roundScore ?? [];
     const isFinalRound = view.round >= view.totalRounds;
+    const maxScore = view.players.length > 0 ? Math.max(...view.players.map((p) => p.score)) : 0;
+    const tiedAtTop = view.players.filter((p) => p.score === maxScore).length > 1;
+    const isTiebreakNext =
+        isFinalRound && tiedAtTop && view.round - TOTAL_ROUNDS < MAX_TIEBREAK_ROUNDS;
     const confirmed = new Set(scoreConfirmations);
     const selfConfirmed = view.self ? confirmed.has(view.self.id) : false;
     const confirmedCount = view.players.filter((player) => confirmed.has(player.id)).length;
@@ -93,7 +98,9 @@ export function SkullKingRoundScore({
         <MiniGamePanel strong className="da-sk-score-panel da-sk-sheet" data-sheet="score">
             <div className="da-sk-section-head">
                 <div>
-                    <p className="da-sk-kicker">Fin de manche</p>
+                    <p className="da-sk-kicker">
+                        {view.round > TOTAL_ROUNDS ? "Manche de départage" : "Fin de manche"}
+                    </p>
                     <h2 className="da-sk-section-title">
                         Score de la manche {view.round} · {view.cardsDealt} carte
                         {view.cardsDealt > 1 ? "s" : ""} distribuée
@@ -206,9 +213,11 @@ export function SkullKingRoundScore({
                         {selfConfirmed ? null : <Play size={15} aria-hidden="true" />}
                         {selfConfirmed
                             ? "En attente…"
-                            : isFinalRound
-                              ? "Voir le classement"
-                              : "Manche suivante"}
+                            : isTiebreakNext
+                              ? "Manche de départage"
+                              : isFinalRound
+                                ? "Voir le classement"
+                                : "Manche suivante"}
                     </MiniGameButton>
                 ) : (
                     <p className="da-sk-muted">

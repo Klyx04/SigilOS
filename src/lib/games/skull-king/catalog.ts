@@ -698,6 +698,8 @@ export function getCard(id: CardId): CardDef {
 export const DECK_SIZES = {
     base: 70,
     advanced: 74,
+    /** Base + 19 cartes de l'extension, sans les 4 avancées : combinaison officielle. */
+    extensionOnly: 89,
     extension: 93,
 } as const;
 
@@ -706,7 +708,9 @@ const TWO_PLAYER_REMOVED_COUNT = 8; // 2 Butin + 4× 0/14 + 15 joker + Planche
 /**
  * Construit la pioche jouable (ids de cartes) selon la config.
  * Fail-closed : toute combinaison incohérente ou tout écart de quantité lève.
- * - base : 70 ; avancées : 74 ; Extension Pack (nécessite les avancées) : 93.
+ * Les cartes avancées et l'extension sont combinables à volonté (livret/extension) :
+ * base 70, avancées seules 74, légendaires seules 89, les deux 93.
+ * 9 joueurs exigent les 93 cartes (avancées + légendaires).
  * - `playerCount: 2` retire Butin, 0/14, 15 joker et Supplice de la planche.
  */
 export function buildDeck(config: DeckConfig): CardId[] {
@@ -716,27 +720,21 @@ export function buildDeck(config: DeckConfig): CardId[] {
     if (typeof config.includeAdvanced !== "boolean" || typeof config.includeExtension !== "boolean") {
         throw new SkullKingCatalogError("Configuration de pioche invalide : drapeaux booléens attendus.");
     }
-    if (config.includeExtension && !config.includeAdvanced) {
-        throw new SkullKingCatalogError(
-            "Extension Pack incompatible sans les cartes avancées (la Baleine blanche est requise).",
-        );
-    }
     if (config.playerCount !== undefined) {
         if (!Number.isInteger(config.playerCount) || config.playerCount < 2 || config.playerCount > 9) {
             throw new SkullKingCatalogError("Nombre de joueurs invalide pour la pioche (2..9).");
         }
-        if (config.playerCount === 9 && !config.includeExtension) {
-            throw new SkullKingCatalogError("9 joueurs exigent l'Extension Pack complet (93 cartes).");
+        if (config.playerCount === 9 && !(config.includeAdvanced && config.includeExtension)) {
+            throw new SkullKingCatalogError("9 joueurs exigent les 93 cartes (avancées et légendaires).");
         }
     }
 
     validateCardCatalog(SKULL_KING_CARDS);
 
-    const expected = config.includeExtension
-        ? DECK_SIZES.extension
-        : config.includeAdvanced
-          ? DECK_SIZES.advanced
-          : DECK_SIZES.base;
+    const expected =
+        DECK_SIZES.base +
+        (config.includeAdvanced ? DECK_SIZES.advanced - DECK_SIZES.base : 0) +
+        (config.includeExtension ? DECK_SIZES.extensionOnly - DECK_SIZES.base : 0);
 
     const selected = SKULL_KING_CARDS.filter((card) => {
         if (card.isExtension) return config.includeExtension;
@@ -757,8 +755,9 @@ export function buildDeck(config: DeckConfig): CardId[] {
     }
 
     if (config.playerCount === 2) {
+        const removedCount = selected.filter((id) => getCard(id).removedInTwoPlayers).length;
         const filtered = selected.filter((id) => !getCard(id).removedInTwoPlayers);
-        if (filtered.length < expected - TWO_PLAYER_REMOVED_COUNT) {
+        if (removedCount > TWO_PLAYER_REMOVED_COUNT || filtered.length === 0) {
             throw new SkullKingCatalogError("Pioche 2 joueurs incohérente : trop de cartes retirées.");
         }
         return filtered;

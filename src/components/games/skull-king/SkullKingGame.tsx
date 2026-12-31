@@ -99,6 +99,7 @@ import {
     safeCardName,
 } from "./SkullKingCard";
 import { SkullKingTable, SuitIcon, phaseLabel } from "./SkullKingTable";
+import { probeWebgl2, shouldEnableScene } from "./scene/choreography";
 import { SkullKingLeaveDialog } from "./SkullKingLeaveDialog";
 import { SkullKingReference } from "./SkullKingReference";
 import { SkullKingCardZoom } from "./SkullKingCardZoom";
@@ -366,6 +367,7 @@ export default function SkullKingGame({
     const [dragPoint, setDragPoint] = useState<{ x: number; y: number } | null>(null);
     const [fullscreenSupported, setFullscreenSupported] = useState(false);
     const [isFullscreen, setIsFullscreen] = useState(false);
+    const [webgl2Available, setWebgl2Available] = useState(false);
     const stateRef = useRef<SkullKingStateMessage | null>(null);
     const feedSeqRef = useRef(0);
     const previousViewRef = useRef<PlayerView | null>(null);
@@ -429,6 +431,16 @@ export default function SkullKingGame({
         setFeedEntries([]);
         setFeedSheetOpen(false);
     }, []);
+
+    useEffect(() => {
+        setWebgl2Available(probeWebgl2());
+    }, []);
+
+    const sceneEnabled = shouldEnableScene({
+        quality: reducedMotion ? "low" : "high",
+        reducedMotion,
+        webgl2: webgl2Available,
+    });
 
     useEffect(() => {
         if (typeof document === "undefined") return;
@@ -1757,6 +1769,7 @@ export default function SkullKingGame({
                             timer={state.timer}
                             serverTime={state.serverTime}
                             serverOffset={serverOffset}
+                            sceneEnabled={sceneEnabled}
                         />
 
                         {view.phase === "BIDDING" ? (

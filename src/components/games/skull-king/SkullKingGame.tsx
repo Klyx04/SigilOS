@@ -10,6 +10,7 @@ import {
     Copy,
     Crown,
     HelpCircle,
+    List,
     Loader2,
     LogOut,
     Maximize2,
@@ -92,6 +93,10 @@ import {
 } from "./SkullKingLobby";
 import { SkullKingAbilityPrompt, type SkullKingAbilityIntent } from "./SkullKingAbilityPrompt";
 import { SkullKingGameEnd, SkullKingRoundScore } from "./SkullKingScore";
+import {
+    SkullKingScoreboard,
+    SKULL_KING_SCOREBOARD_ID,
+} from "./SkullKingScoreboard";
 import { useSkullKingSound } from "./useSkullKingSound";
 
 function seatPlayerName(view: PlayerView, seat: number): string {
@@ -314,6 +319,7 @@ export default function SkullKingGame({
     const [leaveConfirmOpen, setLeaveConfirmOpen] = useState(false);
     const [referenceOpen, setReferenceOpen] = useState(false);
     const [zoomCardId, setZoomCardId] = useState<string | null>(null);
+    const [scoreboardOpen, setScoreboardOpen] = useState(false);
     const [copied, setCopied] = useState(false);
     const [linkCopied, setLinkCopied] = useState(false);
     const [serverOffset, setServerOffset] = useState(0);
@@ -465,6 +471,7 @@ export default function SkullKingGame({
                 setPrivateNotice(null);
                 setLastEvent(null);
                 setLiveMessage("");
+                setScoreboardOpen(false);
                 setActiveRoom(null);
                 syncRoomUrl(null);
                 setError(
@@ -671,6 +678,15 @@ export default function SkullKingGame({
     }, [myTurnActive]);
 
     useEffect(() => {
+        if (!scoreboardOpen) return;
+        const onKeyDown = (event: KeyboardEvent) => {
+            if (event.key === "Escape") setScoreboardOpen(false);
+        };
+        window.addEventListener("keydown", onKeyDown);
+        return () => window.removeEventListener("keydown", onKeyDown);
+    }, [scoreboardOpen]);
+
+    useEffect(() => {
         if (reducedMotion) {
             lastTickSecondRef.current = null;
             return;
@@ -821,6 +837,7 @@ export default function SkullKingGame({
         setPrivateNotice(null);
         setLastEvent(null);
         setLiveMessage("");
+        setScoreboardOpen(false);
         setError(null);
         setPending(false);
         setDealing(false);
@@ -1274,6 +1291,22 @@ export default function SkullKingGame({
                         {isSpectator ? <MiniGameChip tone="amber">Mode spectateur</MiniGameChip> : null}
                     </div>
                     <div className="da-sk-hud-actions">
+                        <MiniGameButton
+                            variant={scoreboardOpen ? "main" : "ghost"}
+                            size="sm"
+                            className="da-sk-hud-scores"
+                            aria-expanded={scoreboardOpen}
+                            aria-controls={SKULL_KING_SCOREBOARD_ID}
+                            onClick={() => setScoreboardOpen((open) => !open)}
+                        >
+                            <List size={15} aria-hidden="true" />
+                            <span>Feuille de marque</span>
+                            {view.self ? (
+                                <span className="da-sk-hud-scores-total">
+                                    {view.self.score} pts
+                                </span>
+                            ) : null}
+                        </MiniGameButton>
                         {state.timer ? (
                             <ActionTimer
                                 timer={state.timer}
@@ -1877,6 +1910,14 @@ export default function SkullKingGame({
                                     loading="eager"
                                 />
                             </div>
+                        ) : null}
+                        {scoreboardOpen ? (
+                            <SkullKingScoreboard
+                                id={SKULL_KING_SCOREBOARD_ID}
+                                view={view}
+                                lobbyPlayers={lobby?.players ?? []}
+                                onClose={() => setScoreboardOpen(false)}
+                            />
                         ) : null}
                     </div>
                 ) : (

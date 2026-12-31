@@ -31,6 +31,7 @@ import {
     Pencil,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { formatParisDate } from "@/lib/date-format";
 import { toast } from "sonner";
 import {
     Select,
@@ -507,7 +508,7 @@ export function TicketDashboard({
                                         </td>
                                         <td className="px-6 py-4 text-right">
                                             <span className="text-muted-foreground text-caption font-medium">
-                                                {new Date(ticket.createdAt).toLocaleDateString("fr-FR", { day: "2-digit", month: "short" })}
+                                                {formatParisDate(ticket.createdAt, { day: "2-digit", month: "short" })}
                                             </span>
                                         </td>
                                     </tr>
@@ -765,7 +766,7 @@ function TicketDetailModal({
                                 <Tag className="w-3.5 h-3.5" /> Détails
                             </h4>
                             <div className="bg-surface border border-border rounded-xl p-4 space-y-3">
-                                <MetaRow icon={Calendar} label="Créé le" value={new Date(ticket.createdAt).toLocaleString("fr-FR")} />
+                                <MetaRow icon={Calendar} label="Créé le" value={formatParisDate(ticket.createdAt, { dateStyle: "short", timeStyle: "short" })} />
                                 {ticket.targetGuildName && (
                                     <MetaRow icon={ShieldCheck} label="Guilde cible" value={ticket.targetGuildName} />
                                 )}
@@ -787,7 +788,7 @@ function TicketDetailModal({
                                 )}
                                 {isClosed && (
                                     <div className="pt-2 border-t border-border space-y-1">
-                                        <MetaRow icon={CheckCircle2} label="Fermé le" value={ticket.closedAt ? new Date(ticket.closedAt).toLocaleString("fr-FR") : "—"} />
+                                        <MetaRow icon={CheckCircle2} label="Fermé le" value={ticket.closedAt ? formatParisDate(ticket.closedAt, { dateStyle: "short", timeStyle: "short" }) : "—"} />
                                         <MetaRow icon={Lock} label="Fermé par" value={ticket.closedBy || "Anonyme"} />
                                         {ticket.closedReason && (
                                             <div className="pt-1 text-caption text-muted-foreground ">{ticket.closedReason}</div>
@@ -924,7 +925,7 @@ function TicketDetailModal({
                                             <Hash className="w-3.5 h-3.5" /> Métadonnées de fermeture
                                         </h4>
                                         <div className="grid grid-cols-2 gap-3 text-caption font-medium text-muted-foreground">
-                                            <div>📅 Fermé le : <span className="text-foreground font-mono">{ticket.closedAt ? new Date(ticket.closedAt).toLocaleString() : "N/A"}</span></div>
+                                            <div>📅 Fermé le : <span className="text-foreground font-mono">{ticket.closedAt ? formatParisDate(ticket.closedAt, { dateStyle: "short", timeStyle: "short" }) : "N/A"}</span></div>
                                             <div>👤 Par : <span className="text-foreground">{ticket.closedBy || "Anonyme"}</span></div>
                                             <div className="col-span-2 mt-1">💬 Raison : <span className="text-foreground ">"{ticket.closedReason || "Aucune"}"</span></div>
                                         </div>

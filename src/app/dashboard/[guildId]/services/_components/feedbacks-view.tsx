@@ -8,9 +8,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Star, MessageSquareHeart, Trophy, Award, ThumbsUp, Calendar, EyeOff, Trash2 } from "lucide-react";
-import { format } from "date-fns";
-import { fr } from "date-fns/locale";
 import { CATEGORY_LABELS } from "@/server/actions/services-constants";
+import { formatParisDateTime } from "@/lib/date-format";
 import { ClassIcon } from "@/components/shared/class-icon";
 import { type DofusClass } from "@/lib/dofus-assets";
 import { toast } from "sonner";
@@ -273,7 +272,7 @@ export function FeedbacksView({
                                         <div className="flex items-center justify-between text-[11px] text-muted-foreground pt-1">
                                             <span className="flex items-center gap-1">
                                                 <Calendar className="w-3 h-3" />
-                                                {format(new Date(f.createdAt), "d MMMM yyyy à HH:mm", { locale: fr })}
+                                                {formatParisDateTime(f.createdAt, { month: "long" })}
                                             </span>
 
                                             {/* Modération Admin */}

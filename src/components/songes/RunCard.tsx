@@ -68,8 +68,7 @@ import type { DreamRun, DreamRunMember, DreamWaitlist } from "@prisma/client";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { DiscordAvatarImage } from "@/components/shared/discord-avatar-image";
 import { cn } from "@/lib/utils";
-import { format } from "date-fns";
-import { fr } from "date-fns/locale";
+import { formatParisDate, formatParisDateTime, formatParisTime } from "@/lib/date-format";
 
 type RunWithRelations = DreamRun & {
     members: DreamRunMember[];
@@ -142,8 +141,8 @@ export function RunCard({ run, currentUserId, canJoinSonges = true, isAdmin = fa
     const progress = (run.currentFloor / 26) * 100;
     // #25 — heure sur la carte : départ programmé si défini, sinon date de création
     const runTimeLabel = run.scheduledAt
-        ? `Départ · ${format(new Date(run.scheduledAt), "d MMM · HH:mm", { locale: fr })}`
-        : `Créée · ${format(new Date(run.createdAt), "d MMM · HH:mm", { locale: fr })}`;
+        ? `Départ · ${formatParisDate(run.scheduledAt, { day: "numeric", month: "short" })} · ${formatParisTime(run.scheduledAt)}`
+        : `Créée · ${formatParisDate(run.createdAt, { day: "numeric", month: "short" })} · ${formatParisTime(run.createdAt)}`;
     const canApplyConditions = !isMember && !isLeader && run.members.length < 4 && !pendingRequest;
     const canApply = canApplyConditions && canJoinSonges;
     // Ma position en file d'attente (promotion automatique au départ d'un membre)
@@ -380,8 +379,8 @@ export function RunCard({ run, currentUserId, canJoinSonges = true, isAdmin = fa
                                         <span className="text-xs font-semibold text-foreground/30">{pseudo}</span>
                                     )}
                                     {member?.joinedAt && (
-                                        <span className="text-[10px] text-foreground/30 font-medium block truncate" title={new Date(member.joinedAt).toLocaleString("fr-FR")}>
-                                            {format(new Date(member.joinedAt), "d MMM à HH:mm", { locale: fr })}
+                                        <span className="text-[10px] text-foreground/30 font-medium block truncate" title={formatParisDateTime(member.joinedAt, { month: "short", withYear: false })}>
+                                            {formatParisDateTime(member.joinedAt, { month: "short", withYear: false })}
                                         </span>
                                     )}
                                 </div>

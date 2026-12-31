@@ -4,11 +4,12 @@ import { cn } from "@/lib/utils";
 import { History, ChevronDown } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { GOD_BRICKS } from "@/lib/god-bricks";
+import { formatParisDate } from "@/lib/date-format";
 
 export interface DelegateHistoryItem { id: string; userName: string | null; status: "EXPIRED" | "REVOKED"; scopes: string[]; expiresAt: string | null; revokedAt: string | null; }
 export interface GrantHistoryItem { id: string; brickId: string; status: "EXPIRED" | "REVOKED"; expiresAt: string | null; revokedAt: string | null; reason: string | null; }
 
-const date = (v: string | null) => v ? new Date(v).toLocaleString("fr-FR") : "";
+const date = (v: string | null) => v ? formatParisDate(v, { dateStyle: "short", timeStyle: "short" }) : "";
 
 export function AccessHistory({ delegates, grants }: { delegates: DelegateHistoryItem[]; grants: GrantHistoryItem[] }) {
     const [open, setOpen] = useState(false);

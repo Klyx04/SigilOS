@@ -23,6 +23,7 @@ import { closeDreamRun, updateDreamRun } from "@/server/actions/songes/dream-run
 import type { DreamRun, DreamRunMember } from "@prisma/client";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
+import { formatParisDate } from "@/lib/date-format";
 
 type RunWithMembers = DreamRun & {
     members: DreamRunMember[];
@@ -123,7 +124,7 @@ export function RunDetailHeader({ run, guildId, isLeader, leaderName, optimistic
 
     const formatDate = (date: Date | null) => {
         if (!date) return "-";
-        return new Date(date).toLocaleDateString("fr-FR", {
+        return formatParisDate(date, {
             day: "numeric",
             month: "short",
             hour: "2-digit",

@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { MapPin, X, ExternalLink, Copy, Check } from "lucide-react";
 
 import { MapViewer } from "@/components/worldmap/map-viewer";
+import { copyToClipboard } from "@/lib/clipboard";
 
 interface MapPositionModalProps {
   posX: number;
@@ -40,9 +41,11 @@ export default function MapPositionModal({ posX, posY, label, guildId, onClose }
 
   const handleCopy = () => {
     const travelCmd = `/travel ${posX} ${posY}`;
-    navigator.clipboard.writeText(travelCmd);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    void copyToClipboard(travelCmd).then((ok) => {
+      if (!ok) return;
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    });
   };
 
   const handleOpenMap = () => {

@@ -26,6 +26,7 @@ import {
     Save,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { copyToClipboard } from "@/lib/clipboard";
 import type { OcreMonster, MonsterState } from "@/lib/metamob-client";
 import type { ExchangePartner } from "@/server/actions/ocre-actions";
 import {
@@ -154,10 +155,15 @@ export const OcreMonsterCard = memo(function OcreMonsterCard({
 
     const handleCopyMP = (partner: ExchangePartner) => {
         const message = `/w ${partner.characterName} Salut ! Tu aurais ${monster.name} en doublon à échanger ? :)`;
-        navigator.clipboard.writeText(message);
-        setCopiedUser(partner.username);
-        toast.success("Message copié !");
-        setTimeout(() => setCopiedUser(null), 2000);
+        void copyToClipboard(message).then((ok) => {
+            if (!ok) {
+                toast.error("Copie impossible : presse-papier indisponible.");
+                return;
+            }
+            setCopiedUser(partner.username);
+            toast.success("Message copié !");
+            setTimeout(() => setCopiedUser(null), 2000);
+        });
     };
 
     return (

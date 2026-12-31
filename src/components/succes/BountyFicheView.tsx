@@ -23,6 +23,7 @@ import {
     Target,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { copyToClipboard } from "@/lib/clipboard";
 import { cleanDofusText, isRenderableDofusEffectLine, normalizeSpellEffectDetails } from "@/lib/dofus-spells";
 import { formatDofusEffectLine, SpellDamageSummaryChips } from "@/lib/dofus-effects-formatter";
 import { isSafeDofusImageSrc, resolveMonsterDisplayImageUrl, resolveSpellIconUrl } from "@/lib/dofus-image-url";
@@ -178,7 +179,9 @@ export function BountyFicheView({
                 {(fiche as any).meta.travelCommand && (
                     <button
                         type="button"
-                        onClick={() => navigator.clipboard.writeText((fiche as any).meta.travelCommand as string)}
+                        onClick={() => {
+                            void copyToClipboard(String((fiche as any).meta.travelCommand));
+                        }}
                         className="inline-flex w-fit items-center gap-1.5 rounded-md border border-border px-2 py-0.5 font-mono text-muted-foreground transition-colors hover:text-foreground"
                         title="Copier la commande de trajet"
                     >

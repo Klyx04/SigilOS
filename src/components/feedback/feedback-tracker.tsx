@@ -19,8 +19,6 @@ import {
     Trash2,
     XCircle,
 } from "lucide-react";
-import { format } from "date-fns";
-import { fr } from "date-fns/locale";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -54,6 +52,7 @@ import {
 } from "@/lib/feedback-ticket-mapping";
 import { cn } from "@/lib/utils";
 import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
+import { formatParisDate, formatParisDateTime } from "@/lib/date-format";
 import { FEEDBACK_REPLY_MOODS } from "@/lib/feedback-reply-moods";
 
 export type TrackerStats = {
@@ -344,7 +343,7 @@ export function FeedbackTracker({
                                     </Badge>
                                 </div>
                                 <span className="text-caption text-muted-foreground">
-                                    {format(new Date(ticket.createdAt), "dd MMM yyyy", { locale: fr })}
+                                    {formatParisDate(ticket.createdAt, { day: "2-digit", month: "short", year: "numeric" })}
                                 </span>
                             </div>
 
@@ -673,7 +672,7 @@ function TicketDetailDialog({
                         <div className="da-modal-body space-y-4">
                             <div className="grid grid-cols-1 gap-2 rounded-lg border border-border bg-surface p-3 text-sm sm:grid-cols-2">
                                 <p><span className="text-muted-foreground">Type :</span> {feedbackLabel(ticket.feedbackType)}</p>
-                                <p><span className="text-muted-foreground">Signalé le :</span> {format(new Date(ticket.createdAt), "dd MMMM yyyy", { locale: fr })}</p>
+                                <p><span className="text-muted-foreground">Signalé le :</span> {formatParisDate(ticket.createdAt, { day: "2-digit", month: "long", year: "numeric" })}</p>
                                 {ticket.memberName && <p className="break-words"><span className="text-muted-foreground">Auteur :</span> {ticket.memberName}</p>}
                                 {ticket.memberGuildName && <p className="break-words"><span className="text-muted-foreground">Guilde :</span> {ticket.memberGuildName}</p>}
                                 {ticket.sourcePage && <p className="break-words"><span className="text-muted-foreground">Page :</span> {ticket.sourcePage}</p>}
@@ -760,7 +759,7 @@ function TicketDetailDialog({
                                                 <p className="break-words text-sm text-foreground">{reply.emoji ? `${reply.emoji} ` : ""}{reply.message}</p>
                                                 {reply.at && (
                                                     <p className="mt-1 text-caption text-muted-foreground">
-                                                        {format(new Date(reply.at), "dd MMM yyyy HH:mm", { locale: fr })}
+                                                        {formatParisDateTime(reply.at, { month: "short", day: "2-digit" })}
                                                     </p>
                                                 )}
                                             </li>

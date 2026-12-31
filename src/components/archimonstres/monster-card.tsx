@@ -12,6 +12,7 @@ import type { OcreMonster } from "@/lib/metamob-client";
 import { findMonsterOwnersAction, type ExchangePartner } from "@/server/actions/ocre-actions";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { copyToClipboard } from "@/lib/clipboard";
 
 interface MonsterCardProps {
     monster: OcreMonster;
@@ -80,10 +81,15 @@ export function MonsterCard({
         e.preventDefault();
         e.stopPropagation();
         const message = `/w ${owner.characterName} Salut ! Tu aurais ${monster.name} en doublon à échanger ? :)`;
-        navigator.clipboard.writeText(message);
-        setCopiedPseudo(owner.username);
-        toast.success("Message copié !");
-        setTimeout(() => setCopiedPseudo(null), 2000);
+        void copyToClipboard(message).then((ok) => {
+            if (!ok) {
+                toast.error("Copie impossible : presse-papier indisponible.");
+                return;
+            }
+            setCopiedPseudo(owner.username);
+            toast.success("Message copié !");
+            setTimeout(() => setCopiedPseudo(null), 2000);
+        });
     };
 
     if (compact) {

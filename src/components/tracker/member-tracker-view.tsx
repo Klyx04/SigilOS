@@ -15,8 +15,6 @@ import {
     Search,
     XCircle,
 } from "lucide-react";
-import { format } from "date-fns";
-import { fr } from "date-fns/locale";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -34,6 +32,7 @@ import {
     type TrackerStatusValue,
 } from "@/lib/feedback-ticket-mapping";
 import { cn } from "@/lib/utils";
+import { formatParisDate, formatParisDateTime } from "@/lib/date-format";
 
 type TrackerStats = { total: number; open: number; resolved: number; ignored: number };
 
@@ -226,7 +225,7 @@ export function MemberTrackerView({
                                     </Badge>
                                 </div>
                                 <span className="text-caption text-muted-foreground">
-                                    {format(new Date(ticket.createdAt), "dd MMM yyyy", { locale: fr })}
+                                    {formatParisDate(ticket.createdAt, { day: "2-digit", month: "short", year: "numeric" })}
                                 </span>
                             </div>
 
@@ -297,7 +296,7 @@ export function MemberTrackerView({
 
                                 <div className="grid grid-cols-1 gap-2 rounded-xl border border-border bg-surface p-3 text-sm sm:grid-cols-2">
                                     <p><span className="text-muted-foreground">Type :</span> {feedbackLabel(selected.feedbackType)}</p>
-                                    <p><span className="text-muted-foreground">Signalé le :</span> {format(new Date(selected.createdAt), "dd MMMM yyyy", { locale: fr })}</p>
+                                    <p><span className="text-muted-foreground">Signalé le :</span> {formatParisDate(selected.createdAt, { day: "2-digit", month: "long", year: "numeric" })}</p>
                                     <p className="break-words"><span className="text-muted-foreground">Auteur :</span> {selected.memberName ?? anonymousMemberLabel(selected.memberGuildName)}</p>
                                     {selected.sourcePage && <p className="break-words"><span className="text-muted-foreground">Page :</span> {selected.sourcePage}</p>}
                                     {selected.targetSlug && <p className="break-words"><span className="text-muted-foreground">Cible :</span> {selected.targetSlug}</p>}
@@ -319,7 +318,7 @@ export function MemberTrackerView({
                                                     </p>
                                                     {reply.at && (
                                                         <p className="mt-1 text-caption text-muted-foreground">
-                                                            {format(new Date(reply.at), "dd MMM yyyy HH:mm", { locale: fr })}
+                                                            {formatParisDateTime(reply.at, { month: "short", day: "2-digit" })}
                                                         </p>
                                                     )}
                                                 </li>

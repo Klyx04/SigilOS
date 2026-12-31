@@ -10,7 +10,8 @@
 
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
+import { formatParisDate } from '@/lib/date-format';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
     Search, Filter, ChevronDown, MoreVertical, Check, Users, Calendar, ExternalLink, Trash2, Archive, Eye, ShieldAlert, ShieldCheck, RotateCcw, Plus, UserPlus, FileText, Hash, Copy, Snowflake, AlertTriangle, LogOut, Radio, ShieldX, Ban, Pencil, Info
@@ -590,6 +591,11 @@ function GuildRow({ guild, selected, onSelect, isReadOnly }: {
     isReadOnly: boolean;
 }) {
     const [isUpdating, setIsUpdating] = useState(false);
+    // Les libellés relatifs/SLA dépendent de l'horloge : rendu déterministe (date Paris)
+    // au SSR et au premier rendu client, puis bascule après montage.
+    const [nowMs, setNowMs] = useState<number | null>(null);
+    useEffect(() => { setNowMs(Date.now()); }, []);
+    const mounted = nowMs !== null;
 
     // Origine — SOURCE UNIQUE (`src/lib/onboarding-gating.ts`). Avant l'audit du
     // 24/09, cette ligne ne reconnaissait ni `addedBy: "SYSTEM_GATEWAY"` ni le
@@ -889,8 +895,10 @@ function GuildRow({ guild, selected, onSelect, isReadOnly }: {
             </td>
 
             <td className="hidden p-4 text-caption text-muted-foreground lg:table-cell">
-                {formatDistanceToNow(new Date(guild.createdAt), { addSuffix: true, locale: fr })}
-                {(!guild.isActive || !!guild.deletedAt) && (Date.now() - new Date(guild.createdAt).getTime() > SLA_FROZEN_MS) && (
+                {mounted
+                    ? formatDistanceToNow(new Date(guild.createdAt), { addSuffix: true, locale: fr })
+                    : formatParisDate(guild.createdAt, { day: '2-digit', month: 'short', year: 'numeric' })}
+                {mounted && (!guild.isActive || !!guild.deletedAt) && (nowMs - new Date(guild.createdAt).getTime() > SLA_FROZEN_MS) && (
                     <span className="ml-2 inline-flex items-center rounded border border-destructive/30 bg-destructive/15 px-1.5 py-0.5 font-semibold uppercase text-destructive" title="SLA God 24 h dépassée">
                         SLA
                     </span>

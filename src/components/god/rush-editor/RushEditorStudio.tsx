@@ -383,6 +383,9 @@ export function RushSylvestreAdminClient({
 }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
+  // Portail flottant : monté seulement après hydratation (SSR ≠ client sinon).
+  const [portalReady, setPortalReady] = useState(false);
+  useEffect(() => { setPortalReady(true); }, []);
   const [isActive, setIsActive] = useState(initialGuide.isActive);
   const [isUnderConstruction, setIsUnderConstruction] = useState(initialGuide.isUnderConstruction);
   const [isPublicUnderConstruction, setIsPublicUnderConstruction] = useState(initialGuide.isPublicUnderConstruction);
@@ -2008,7 +2011,7 @@ export function RushSylvestreAdminClient({
       </Dialog>
 
       {/* Navigation flottante — pilule verticale */}
-      {typeof document !== 'undefined' && createPortal(
+      {portalReady && createPortal(
         <div
           className="fixed right-4 z-[999999] flex flex-col items-center gap-1 bg-surface/90 border border-primary/20 rounded-xl py-2 px-1.5 shadow-2xl "
           style={{ top: '50%', transform: 'translateY(-50%)' }}

@@ -8,6 +8,7 @@ import { DiscordIcon } from "@/components/shared/icons";
 import { SourceLinkIcon } from "@/components/ui/source-link-icon";
 import { toast } from "sonner";
 import { DO_TAGS } from "@/lib/dofus-tags";
+import { formatParisDate } from "@/lib/date-format";
 import { getDofusClassByDofusbookId } from "@/lib/dofus-assets";
 import { canonicalClassId, dofusbookItemIconId, dofusbookItemIconUrl, type DofusbookPreviewData } from "@/lib/dofusbook-utils";
 import { TagWithIcons } from "@/components/gallery/gallery-filters";
@@ -157,7 +158,7 @@ export function GalleryBuildCard({
         return tag ? [tag] : [];
     });
     const createdLabel = build.createdAt
-        ? new Date(build.createdAt).toLocaleDateString("fr-FR", { day: "numeric", month: "short" })
+        ? formatParisDate(build.createdAt, { day: "numeric", month: "short" })
         : null;
 
     return (

@@ -12,6 +12,7 @@ import {
 import { History, ShieldCheck } from "lucide-react";
 import { getActivityLogs } from "@/server/actions/activity-log-actions";
 import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
+import { formatParisDate } from "@/lib/date-format";
 
 type LogEntry = Awaited<ReturnType<typeof getActivityLogs>>[number];
 
@@ -110,7 +111,7 @@ export function ActivityTimeline({ entityId, guildId, trigger }: ActivityTimelin
                                             <div className="flex items-center gap-2">
                                                 <span className={`text-xs font-bold ${style.color}`}>{style.label}</span>
                                                 <span className="text-caption text-muted-foreground">
-                                                    {new Date(log.createdAt).toLocaleDateString("fr-FR", {
+                                                    {formatParisDate(log.createdAt, {
                                                         day: "numeric",
                                                         month: "short",
                                                         hour: "2-digit",

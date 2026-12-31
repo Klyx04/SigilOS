@@ -100,18 +100,21 @@ export function GodAccessBanner({ activeScopes, isFullAdmin, myGrants = [] }: { 
     // ⚡ Mesure du 25/10/2026 : ce timer tournait sur **toutes** les pages God, même quand le
     // bandeau n'était pas rendu (super-admin complet, ou aucun accès expirable) ⇒ un re-render
     // par seconde dans le shell pour rien. On ne tick que s'il y a un décompte à afficher.
-    const [, setTick] = useState(0);
+    // L'horloge n'est lue qu'après montage : le premier rendu client reste strictement
+    // identique au HTML serveur (sinon le décompte en secondes diffère → mismatch texte).
+    const [nowMs, setNowMs] = useState<number | null>(null);
     const hasExpiryCountdown = !isFullAdmin && myGrants.some((grant) => !!grant.expiresAt);
     useEffect(() => {
         if (!hasExpiryCountdown) return;
-        const t = setInterval(() => setTick(v => v + 1), 1000);
+        setNowMs(Date.now());
+        const t = setInterval(() => setNowMs(Date.now()), 1000);
         return () => clearInterval(t);
     }, [hasExpiryCountdown]);
 
-    /** Formate un temps restant en h/m/s. */
-    const formatHMS = (expiresAt: string | null): string | null => {
-        if (!expiresAt) return null;
-        const leftMs = Math.max(0, new Date(expiresAt).getTime() - Date.now());
+    /** Formate un temps restant en h/m/s à partir d'une horloge déjà montée. */
+    const formatHMS = (expiresAt: string | null, now: number | null): string | null => {
+        if (!expiresAt || now === null) return null;
+        const leftMs = Math.max(0, new Date(expiresAt).getTime() - now);
         const s = Math.floor(leftMs / 1000) % 60;
         const m = Math.floor(leftMs / 60000) % 60;
         const h = Math.floor(leftMs / 3600000);
@@ -289,8 +292,8 @@ export function GodAccessBanner({ activeScopes, isFullAdmin, myGrants = [] }: { 
                     ) : (
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
                             {myGrants.map((g) => {
-                                const expired = g.expiresAt ? new Date(g.expiresAt).getTime() < Date.now() : false;
-                                const leftLabel = formatHMS(g.expiresAt);
+                                const expired = g.expiresAt && nowMs !== null ? new Date(g.expiresAt).getTime() < nowMs : false;
+                                const leftLabel = g.expiresAt ? (nowMs === null ? "…" : formatHMS(g.expiresAt, nowMs)) : null;
                                 return (
                                     <div key={g.brickId} className="flex items-center justify-between gap-2 rounded-xl border border-border bg-surface/40 px-3 py-2">
                                         <div className="space-y-0.5">

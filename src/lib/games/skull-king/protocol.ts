@@ -131,6 +131,33 @@ export interface SkullKingNoticeMessage {
     hostName: string;
 }
 
+/** Bornes du chat de salon (miroir serveur/client, jamais dépassées). */
+export const SKULL_KING_CHAT_MAX_LENGTH = 180;
+export const SKULL_KING_CHAT_MAX_MESSAGES = 60;
+export const SKULL_KING_CHAT_MIN_INTERVAL_MS = 800;
+
+/** Message de chat éphémère d'un salon (jamais persisté, jamais journalisé). */
+export interface SkullKingChatMessage {
+    /** Identifiant serveur unique dans le salon (déduplication client). */
+    id: string;
+    /** Identifiant du joueur, ou `null` pour un spectateur (anonymisé). */
+    senderId: string | null;
+    /** Pseudonyme borné de l'expéditeur. */
+    name: string;
+    /** Texte borné (React échappe au rendu, aucune confiance côté client). */
+    text: string;
+    /** Horodatage serveur (ms). */
+    at: number;
+}
+
+export interface SkullKingChatMessagePayload {
+    message: SkullKingChatMessage;
+}
+
+export interface SkullKingChatHistoryPayload {
+    messages: SkullKingChatMessage[];
+}
+
 export interface SkullKingStateMessage {
     roomId: string;
     status: "LOBBY" | "IN_GAME";
@@ -196,6 +223,48 @@ export interface SkullKingEventPayload {
 export type SkullKingPrivatePayload =
     | { kind: "peek"; cards: CardId[] }
     | { kind: "forced"; cardId: CardId };
+
+const CHAT_CONTROL_PATTERN = /[\u0000-\u0009\u000B-\u001F\u007F-\u009F]/u;
+
+/** Normalise un texte de chat (LF, trim, bornes) ; `null` si vide, trop long ou interdit. */
+export function normalizeSkullKingChatText(value: unknown): string | null {
+    if (typeof value !== "string") return null;
+    const normalized = value
+        .replace(/\r\n?/g, "\n")
+        .replace(/\n{3,}/g, "\n\n")
+        .trim();
+    if (normalized.length === 0 || normalized.length > SKULL_KING_CHAT_MAX_LENGTH) return null;
+    if (CHAT_CONTROL_PATTERN.test(normalized)) return null;
+    return normalized;
+}
+
+/** Normalise un pseudonyme d'expéditeur (sans contrôle, borné à 40 caractères). */
+export function normalizeSkullKingChatName(value: unknown): string {
+    if (typeof value !== "string") return "Joueur";
+    const cleaned = value
+        .replace(/[\u0000-\u001F\u007F-\u009F]/gu, "")
+        .trim()
+        .slice(0, 40);
+    return cleaned.length > 0 ? cleaned : "Joueur";
+}
+
+/** Fusionne deux listes de chat par identifiant, en gardant les 60 derniers messages. */
+export function mergeSkullKingChatMessages(
+    current: readonly SkullKingChatMessage[],
+    incoming: readonly SkullKingChatMessage[],
+): SkullKingChatMessage[] {
+    if (incoming.length === 0) return [...current];
+    const seen = new Set(current.map((message) => message.id));
+    const merged = [...current];
+    for (const message of incoming) {
+        if (!message || typeof message.id !== "string" || seen.has(message.id)) continue;
+        seen.add(message.id);
+        merged.push(message);
+    }
+    return merged.length > SKULL_KING_CHAT_MAX_MESSAGES
+        ? merged.slice(merged.length - SKULL_KING_CHAT_MAX_MESSAGES)
+        : merged;
+}
 
 export const SKULL_KING_ERROR_MESSAGES = {
     FORBIDDEN: "Accès refusé : vous n'êtes pas membre de cette guilde.",

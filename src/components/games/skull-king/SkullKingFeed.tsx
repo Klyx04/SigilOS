@@ -20,6 +20,9 @@ import {
 } from "lucide-react";
 import { MiniGameButton, MiniGamePanel } from "@/components/games/shell/MiniGamePrimitives";
 import type { SkullKingFeedEntry, SkullKingFeedKind } from "@/lib/games/skull-king/feed";
+import type { SkullKingChatMessage } from "@/lib/games/skull-king/protocol";
+import { SkullKingChat } from "./SkullKingChat";
+import chatStyles from "./skull-king-chat.module.css";
 
 const FEED_ICONS: Readonly<Record<SkullKingFeedKind, LucideIcon>> = {
     system: Info,
@@ -34,6 +37,15 @@ const FEED_ICONS: Readonly<Record<SkullKingFeedKind, LucideIcon>> = {
     end: Trophy,
 };
 
+export interface SkullKingFeedChatProps {
+    messages: readonly SkullKingChatMessage[];
+    onSend: (text: string) => boolean | void;
+    disabled?: boolean;
+    busy?: boolean;
+    isSpectator?: boolean;
+    viewerId?: string | null;
+}
+
 export interface SkullKingFeedProps {
     id?: string;
     entries: readonly SkullKingFeedEntry[];
@@ -41,10 +53,12 @@ export interface SkullKingFeedProps {
     variant?: "sidebar" | "sheet";
     onClose?: () => void;
     className?: string;
+    /** Chat libre de la table (onglet « Chat » à côté du fil d'actions). */
+    chat?: SkullKingFeedChatProps;
 }
 
 /**
- * Fil de la partie : journal d'actions (pas un chat libre).
+ * Fil de la partie : journal d'actions + chat libre des joueurs et spectateurs.
  * Desktop : panneau repliable à droite de la table. Mobile : feuille `da-sk-sheet`.
  */
 export function SkullKingFeed({
@@ -53,19 +67,21 @@ export function SkullKingFeed({
     variant = "sidebar",
     onClose,
     className,
+    chat,
 }: SkullKingFeedProps) {
     const [collapsed, setCollapsed] = useState(false);
+    const [tab, setTab] = useState<"actions" | "chat">("actions");
     const listRef = useRef<HTMLOListElement | null>(null);
     const stickToBottomRef = useRef(true);
     const listId = useId();
     const sheet = variant === "sheet";
 
     useEffect(() => {
-        if (collapsed) return;
+        if (collapsed || tab !== "actions") return;
         const list = listRef.current;
         if (!list || !stickToBottomRef.current) return;
         list.scrollTop = list.scrollHeight;
-    }, [entries, collapsed]);
+    }, [entries, collapsed, tab]);
 
     const handleScroll = () => {
         const list = listRef.current;
@@ -126,7 +142,56 @@ export function SkullKingFeed({
                 )}
             </div>
 
-            {entries.length === 0 ? (
+            {chat ? (
+                <div
+                    className={chatStyles.tabs}
+                    role="tablist"
+                    aria-label="Actions et chat de la partie"
+                    hidden={collapsed && !sheet}
+                >
+                    <button
+                        type="button"
+                        role="tab"
+                        className={chatStyles.tab}
+                        aria-selected={tab === "actions"}
+                        data-active={tab === "actions" ? "true" : undefined}
+                        data-sk-feed-tab="actions"
+                        onClick={() => setTab("actions")}
+                    >
+                        Actions ({entries.length})
+                    </button>
+                    <button
+                        type="button"
+                        role="tab"
+                        className={chatStyles.tab}
+                        aria-selected={tab === "chat"}
+                        data-active={tab === "chat" ? "true" : undefined}
+                        data-sk-feed-tab="chat"
+                        onClick={() => setTab("chat")}
+                    >
+                        Chat ({chat.messages.length})
+                    </button>
+                </div>
+            ) : null}
+
+            {chat && tab === "chat" ? (
+                collapsed && !sheet ? null : (
+                    <div
+                        className={chatStyles.panel}
+                        role="tabpanel"
+                        aria-label="Chat de la partie"
+                    >
+                        <SkullKingChat
+                            messages={chat.messages}
+                            onSend={chat.onSend}
+                            disabled={chat.disabled}
+                            busy={chat.busy}
+                            isSpectator={chat.isSpectator}
+                            viewerId={chat.viewerId}
+                        />
+                    </div>
+                )
+            ) : entries.length === 0 ? (
                 collapsed && !sheet ? null : (
                     <p className="da-sk-feed-empty">
                         Les actions de la partie s&apos;afficheront ici.

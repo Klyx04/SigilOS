@@ -232,6 +232,13 @@ export const SkullKingContinueSchema = z
     })
     .strict();
 
+export const SkullKingVoteSchema = z
+    .object({
+        vote: z.boolean(),
+        roomId: RoomIdSchema.optional(),
+    })
+    .strict();
+
 export class SkullKingManager {
     private rooms = new Map<string, SkullKingRoom>();
     private socketToRoom = new Map<string, string>();
@@ -282,6 +289,12 @@ export class SkullKingManager {
         });
         socket.on("skullking:room:rematch", (data) => {
             void this.rematch(socket, data);
+        });
+        socket.on("skullking:vote-rematch", (data) => {
+            void this.voteRematch(socket, data);
+        });
+        socket.on("skullking:vote-abort", (data) => {
+            void this.voteAbort(socket, data);
         });
         socket.on("skullking:bid", (data) => {
             void this.handleBid(socket, data);
@@ -716,6 +729,48 @@ export class SkullKingManager {
             return;
         }
         this.broadcastRoomList(identity.guildId);
+    }
+
+    private async voteRematch(socket: Socket, data: unknown) {
+        const parsed = SkullKingVoteSchema.safeParse(data ?? {});
+        if (!parsed.success) {
+            this.emitInvalidPayload(socket);
+            return;
+        }
+        const identity = await this.guard(socket, "vote-rematch", 10, 5_000, false);
+        if (!identity) return;
+        const room = this.getRoomFor(socket, identity, true);
+        if (!room) return;
+        if (parsed.data.roomId !== undefined && parsed.data.roomId !== room.id) {
+            this.emitError(socket, "NOT_IN_ROOM", "Vous n'êtes pas dans ce salon.");
+            return;
+        }
+        try {
+            room.voteRematch(identity.userId, parsed.data.vote);
+        } catch (error) {
+            this.handleActionError(socket, error);
+        }
+    }
+
+    private async voteAbort(socket: Socket, data: unknown) {
+        const parsed = SkullKingVoteSchema.safeParse(data ?? {});
+        if (!parsed.success) {
+            this.emitInvalidPayload(socket);
+            return;
+        }
+        const identity = await this.guard(socket, "vote-abort", 10, 5_000, false);
+        if (!identity) return;
+        const room = this.getRoomFor(socket, identity, true);
+        if (!room) return;
+        if (parsed.data.roomId !== undefined && parsed.data.roomId !== room.id) {
+            this.emitError(socket, "NOT_IN_ROOM", "Vous n'êtes pas dans ce salon.");
+            return;
+        }
+        try {
+            room.voteAbort(identity.userId, parsed.data.vote);
+        } catch (error) {
+            this.handleActionError(socket, error);
+        }
     }
 
     private async handleBid(socket: Socket, data: unknown) {

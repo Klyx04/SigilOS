@@ -927,6 +927,20 @@ export default function SkullKingGame({
         emitWithPending("skullking:room:rematch", {});
     }, [emitWithPending]);
 
+    const handleVoteRematch = useCallback(
+        (vote: boolean) => {
+            emitWithPending("skullking:vote-rematch", { vote });
+        },
+        [emitWithPending],
+    );
+
+    const handleVoteAbort = useCallback(
+        (vote: boolean) => {
+            emitWithPending("skullking:vote-abort", { vote });
+        },
+        [emitWithPending],
+    );
+
     const handleSubmitBid = useCallback(() => {
         if (!view || pending || bidValue === null) return;
         // Mise simultanée : pas d'`expectedVersion` (le serveur ne l'exige pas pour la mise).
@@ -1208,6 +1222,12 @@ export default function SkullKingGame({
             {error ? (
                 <p className="da-mg-error" role="alert">
                     {error}
+                </p>
+            ) : null}
+
+            {state?.notice ? (
+                <p className="da-sk-note da-sk-host-notice" role="status">
+                    L&apos;hôte a changé : {state.notice.hostName} devient l&apos;hôte du salon.
                 </p>
             ) : null}
 
@@ -1530,6 +1550,19 @@ export default function SkullKingGame({
                                 busy={pending}
                                 onRematch={handleRematch}
                                 onLeave={handleLeave}
+                                voting={{
+                                    activeHumanIds: (lobby?.players ?? [])
+                                        .filter(
+                                            (player) =>
+                                                !player.isBot && !player.absent && !player.left,
+                                        )
+                                        .map((player) => player.id),
+                                    rematchVotes: state.rematchVotes ?? [],
+                                    abortVotes: state.abortVotes ?? [],
+                                    viewerId: lobby?.you?.userId ?? null,
+                                    onVoteRematch: handleVoteRematch,
+                                    onVoteAbort: handleVoteAbort,
+                                }}
                             />
                         ) : null}
 

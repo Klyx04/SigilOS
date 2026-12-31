@@ -1,5 +1,6 @@
 import { Queue } from "bullmq";
 import { defaultQueueOptions } from "./metamob-queue";
+import { lazyQueue } from "./lazy-queue";
 
 // Queue name — must match the one in discord-outbox-worker.ts
 export const DISCORD_OUTBOX_QUEUE_NAME = "discord-outbox";
@@ -23,9 +24,7 @@ export const discordOutboxQueueOptions = {
 // This file is safe to import from Next.js server actions.
 const globalForQueue = global as unknown as { discordOutboxQueue: Queue | undefined };
 
-export const discordOutboxQueue =
-    globalForQueue.discordOutboxQueue ?? new Queue(DISCORD_OUTBOX_QUEUE_NAME, discordOutboxQueueOptions);
-
-if (process.env.NODE_ENV !== "production") {
-    globalForQueue.discordOutboxQueue = discordOutboxQueue;
-}
+export const discordOutboxQueue = lazyQueue<Queue>(() => {
+    globalForQueue.discordOutboxQueue ??= new Queue(DISCORD_OUTBOX_QUEUE_NAME, discordOutboxQueueOptions);
+    return globalForQueue.discordOutboxQueue!;
+});

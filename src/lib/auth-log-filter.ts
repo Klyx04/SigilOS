@@ -74,6 +74,32 @@ function isInvalidCheck(error: AuthErrorLike | null): boolean {
     );
 }
 
+/** Code d'erreur OAuth renvoyé par le fournisseur (sans `error_description`, qui peut contenir des données). */
+function providerErrorCode(error: AuthErrorLike | null): string | undefined {
+    if (!error) return undefined;
+    const raw = (error as { error?: unknown }).error;
+    return typeof raw === "string" && /^[a-z0-9_]{1,50}$/i.test(raw) ? raw : undefined;
+}
+
+/**
+ * `OAuthCallbackError` « OAuth Provider returned an error » : Mesure du
+ * 27/12/2026 (`JAVASCRIPT-NEXTJS-3E`, 3 occurrences) — Discord renvoie
+ * `error=access_denied` quand l'utilisateur annule l'écran d'autorisation.
+ * C'est un geste utilisateur, pas une panne : `warn`. Une erreur fournisseur
+ * non listée (`server_error`, configuration) reste une `error`.
+ */
+function isUserDeniedOAuthConsent(error: AuthErrorLike | null): boolean {
+    if (!error) return false;
+    const message = messageOf(error);
+    const cause = authErrorCause(error);
+    const code = providerErrorCode(error) ?? providerErrorCode(cause);
+    if (code === "access_denied") return true;
+    return (
+        error.type === "OAuthCallbackError" &&
+        message.includes("OAuth Provider returned an error: access_denied")
+    );
+}
+
 /**
  * Échec de callback **côté utilisateur**, pas une panne produit.
  *
@@ -88,7 +114,12 @@ function isInvalidCheck(error: AuthErrorLike | null): boolean {
  * reste une **erreur**.
  */
 export function isBenignAuthCallbackError(error: unknown): boolean {
-    return isInvalidCheck(asErrorLike(error)) || isInvalidCheck(authErrorCause(error));
+    const outer = asErrorLike(error);
+    return (
+        isInvalidCheck(outer) ||
+        isInvalidCheck(authErrorCause(error)) ||
+        isUserDeniedOAuthConsent(outer)
+    );
 }
 
 /**
@@ -99,16 +130,19 @@ export function describeAuthError(error: unknown): {
     type: string;
     causeType?: string;
     causeMessage?: string;
+    providerError?: string;
 } {
-    const description: { type: string; causeType?: string; causeMessage?: string } = {
+    const description: { type: string; causeType?: string; causeMessage?: string; providerError?: string } = {
         type: getAuthErrorType(error),
     };
     const cause = authErrorCause(error);
     if (cause) {
         const causeType = typeof cause.type === "string" ? cause.type : undefined;
         const causeMessage = messageOf(cause).slice(0, 300);
+        const providerError = providerErrorCode(cause) ?? providerErrorCode(asErrorLike(error));
         if (causeType) description.causeType = causeType;
         if (causeMessage) description.causeMessage = causeMessage;
+        if (providerError) description.providerError = providerError;
     }
     return description;
 }

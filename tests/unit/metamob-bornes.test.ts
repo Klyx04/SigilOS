@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import {
   bulkUpdateMonsters,
+  getOwnQuestSettings,
   updateMonsterTradeParams,
   updateQuestSettings,
   type QuestSettings,
@@ -111,6 +112,75 @@ describe("updateQuestSettings — réponse aux nouvelles bornes 0–99", () => {
     await expect(
       updateQuestSettings("quete-ocre", { trade_offer_threshold: 100 }, { guildApiKey: "k" })
     ).rejects.toThrow(/Erreur/);
+  });
+});
+
+describe("type_filters — réponse réelle API (Sentry JAVASCRIPT-NEXTJS-42)", () => {
+  it("accepte `type_filters: []` (objet PHP vide sérialisé en tableau) et normalise en {}", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        okResponse({ data: { slug: "quete-ocre", character_name: "Perso", type_filters: [] } })
+      )
+    );
+    const settings = await getOwnQuestSettings("k", "quete-ocre");
+    expect(settings.type_filters).toEqual({});
+  });
+
+  it("accepte un tableau d'entrées id/type_id et le normalise en objet indexé", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        okResponse({
+          data: {
+            slug: "quete-ocre",
+            type_filters: [
+              { id: 1, never_offer: true },
+              { type_id: 3, never_want: true, never_offer: false },
+            ],
+          },
+        })
+      )
+    );
+    const settings = await getOwnQuestSettings("k", "quete-ocre");
+    expect(settings.type_filters).toEqual({
+      "1": { never_offer: true },
+      "3": { never_want: true, never_offer: false },
+    });
+  });
+
+  it("borne le tableau d'entrées (max 20) et refuse une entrée sans clé valide", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        okResponse({
+          data: {
+            slug: "quete-ocre",
+            type_filters: Array.from({ length: 21 }, (_, i) => ({ id: i + 1, never_offer: true })),
+          },
+        })
+      )
+    );
+    await expect(getOwnQuestSettings("k", "quete-ocre")).rejects.toThrow(/Format|invalide/);
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        okResponse({ data: { slug: "quete-ocre", type_filters: [{ never_offer: true }] } })
+      )
+    );
+    await expect(getOwnQuestSettings("k", "quete-ocre")).rejects.toThrow(/Format|invalide/);
+  });
+
+  it("conserve la forme objet documentée sans régression", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        okResponse({ data: { slug: "quete-ocre", type_filters: { "3": { never_want: true } } } })
+      )
+    );
+    const settings = await getOwnQuestSettings("k", "quete-ocre");
+    expect(settings.type_filters?.["3"]?.never_want).toBe(true);
   });
 });
 

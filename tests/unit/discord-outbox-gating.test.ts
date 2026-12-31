@@ -99,6 +99,21 @@ describe("sendChannelMessage — routing (P3.1)", () => {
         // Jamais sérialisé dans le body Discord.
         expect(enqueueCalls[0].body).not.toHaveProperty("storeMessageIdKey");
     });
+
+    it("mode outbox avec Redis fermé (Sentry 3T/3S) : repli HTTP direct, jamais de crash", async () => {
+        process.env.DISCORD_OUTBOX_ENABLED = "true";
+        const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+        mockEnqueue.mockRejectedValueOnce(new Error("Connection is closed."));
+        const fetchMock = vi.fn().mockResolvedValue(makeOkResponse({ id: "msg-direct" }));
+        vi.stubGlobal("fetch", fetchMock);
+
+        const id = await sendChannelMessage("123456", "Salut", { embedTitle: "Titre" });
+
+        expect(id).toBe("msg-direct");
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+        expect(warn).toHaveBeenCalled();
+        warn.mockRestore();
+    });
 });
 
 describe("sendDiscordRawEmbed — routing (P3.1)", () => {

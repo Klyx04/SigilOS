@@ -1,6 +1,7 @@
 import { getAppBaseUrl } from "@/lib/utils";
 import { logger } from "@/lib/logger";
 import { DiscordApiError, describeDiscordFailure, discordFailureLevel, getDiscordApiCode, getDiscordApiStatus, isPermanentDiscordWriteFailure } from "@/lib/discord-api-errors";
+import { isRedisUnavailableError } from "@/lib/redis-errors";
 import {
     isDiscordChannelBlocked,
     isDiscordChannelBlockedError,
@@ -1326,8 +1327,8 @@ export async function sendChannelMessage(
     // est retourné sous forme `outbox:${jobId}` pour indiquer le succès de mise en file.
     // `storeMessageIdKey` : le worker ré-ancre le VRAI ID posté (living status).
     if (isDiscordOutboxEnabled()) {
-        const { enqueueDiscordWrite } = await import("@/server/discord-outbox");
         try {
+            const { enqueueDiscordWrite } = await import("@/server/discord-outbox");
             const jobId = await enqueueDiscordWrite({
                 kind: "postMessage",
                 channelId,
@@ -1343,7 +1344,14 @@ export async function sendChannelMessage(
                 logger.warn("[Discord] Salon en pause d'écriture — job refusé avant la file", { channelId });
                 return null;
             }
-            throw error;
+            // File Redis indisponible (connexion fermée au redémarrage) : l'outbox est
+            // un mode dégradé, l'écriture Discord reste possible en direct. On ne fait
+            // pas échouer la requête (et le status-ping) pour une panne de file.
+            if (isRedisUnavailableError(error)) {
+                logger.warn("[Discord] Outbox Redis indisponible — repli envoi direct", { channelId });
+            } else {
+                logger.warn("[Discord] Outbox indisponible — repli envoi direct", { channelId });
+            }
         }
     }
 

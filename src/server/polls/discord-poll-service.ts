@@ -9,6 +9,7 @@ import { logger } from "@/lib/logger";
 import { sendChannelMessage, updateChannelMessage } from "@/server/discord";
 import { getProgressBar, POLL_NUMBER_EMOJIS } from "@/server/polls/publish";
 import { isDiscordSnowflake, isOutboxMessageId } from "@/lib/discord-ids";
+import { discordFailureLevel, isDiscordMessageGoneError } from "@/lib/discord-api-errors";
 import { DISCORD_DESCRIPTION_MAX, truncate } from "@/lib/discord/embed-limits";
 import { computePollWinners } from "@/lib/polls/post-date-poll";
 import {
@@ -206,7 +207,16 @@ export async function publishDiscordPoll(
         });
         return "sent";
     } catch (error) {
-        logger.error("[DiscordPoll] publication en échec", { error: String(error) });
+        const message = String(error);
+        // Salon/message supprimé (404) ou refus Discord classé exploitation : pas
+        // une panne produit → `warn`. Un 401/erreur inconnue reste `error`.
+        if (isDiscordMessageGoneError(error) || discordFailureLevel(error) === "warn") {
+            logger.warn("[DiscordPoll] publication ignorée (salon/message introuvable ou refus Discord)", {
+                error: message,
+            });
+        } else {
+            logger.error("[DiscordPoll] publication en échec", { error: message });
+        }
         return "failed";
     }
 }

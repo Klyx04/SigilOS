@@ -2,6 +2,7 @@ import { logger } from "@/lib/logger";
 
 import { db } from "@/lib/prisma";
 import { redis } from "@/lib/redis";
+import { isRedisUnavailableError } from "@/lib/redis-errors";
 import { sendChannelMessage, updateChannelMessage } from "@/server/discord";
 // Règle « un ID de message Discord est un snowflake » : source unique partagée
 // (statut Discord, outbox, Marché, embeds du calendrier).
@@ -148,7 +149,13 @@ export async function sendGlobalStatusPingCore(
             redisLatency = Math.round(performance.now() - startRedis);
             isRedisOk = pong === "PONG";
         } catch (e) {
-            logger.error("[Status Ping] Redis error:", e);
+            // Redis momentanément fermé (redémarrage/coupure) : la santé le DIT déjà
+            // (`isRedisOk = false` → statut DEGRADED), pas besoin d'une Issue Sentry.
+            if (isRedisUnavailableError(e)) {
+                logger.warn(`[Status Ping] Redis momentanément indisponible (santé dégradée) [${src}]`, e);
+            } else {
+                logger.error("[Status Ping] Redis error:", e);
+            }
         }
 
         // 2. Dynamic Info

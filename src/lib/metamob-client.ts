@@ -327,12 +327,62 @@ const KralamoureEventDetailsSchema = KralamoureEventSchema.extend({
     })).optional(),
 });
 
-const TypeFiltersSchema = z
-    .record(
-        z.string().max(20),
-        z.object({ never_offer: z.boolean().optional(), never_want: z.boolean().optional() })
-    )
+const TypeFilterValueSchema = z.object({
+    never_offer: z.boolean().optional(),
+    never_want: z.boolean().optional(),
+});
+
+const TypeFiltersRecordSchema = z
+    .record(z.string().max(20), TypeFilterValueSchema)
     .refine((filters) => Object.keys(filters).length <= 20, "Trop de filtres de type");
+
+/**
+ * Forme documentée = objet indexé par id de type (`"1"`/`"2"`/`"3"`).
+ *
+ * ⚠️ Mesure du 30/12/2026 (Sentry `JAVASCRIPT-NEXTJS-42` sur
+ * `POST /dashboard/.../profile`) : `GET /v1/quests/{slug}` a renvoyé
+ * `type_filters: []` — un tableau — et le parseur refusait toute la réponse
+ * (expected record, received array), cassant les réglages de la quête. Un
+ * objet PHP vide sérialisé en JSON donne `[]` ; on accepte aussi un tableau
+ * borné d'entrées `{ id|type_id|key, never_offer?, never_want? }` et on le
+ * normalise vers la forme objet attendue par les consommateurs.
+ */
+const TypeFilterEntrySchema = z
+    .object({
+        id: z.union([z.number().int().min(1).max(99), z.string().min(1).max(20)]).optional(),
+        type_id: z.union([z.number().int().min(1).max(99), z.string().min(1).max(20)]).optional(),
+        type: z.union([z.number().int().min(1).max(99), z.string().min(1).max(20)]).optional(),
+        key: z.string().min(1).max(20).optional(),
+        never_offer: z.boolean().optional(),
+        never_want: z.boolean().optional(),
+    });
+
+const TypeFiltersArraySchema = z
+    .array(TypeFilterEntrySchema)
+    .max(20, "Trop de filtres de type")
+    .transform((entries, ctx) => {
+        const out: Record<string, z.infer<typeof TypeFilterValueSchema>> = {};
+        for (let index = 0; index < entries.length; index++) {
+            const entry = entries[index];
+            const rawKey = entry.key ?? entry.type_id ?? entry.id ?? entry.type;
+            const key = rawKey === undefined ? "" : String(rawKey);
+            if (!/^[a-zA-Z0-9_-]{1,20}$/.test(key)) {
+                ctx.addIssue({
+                    code: "custom",
+                    message: "Clé de filtre de type invalide",
+                    path: [index],
+                });
+                continue;
+            }
+            out[key] = {
+                ...(entry.never_offer !== undefined ? { never_offer: entry.never_offer } : {}),
+                ...(entry.never_want !== undefined ? { never_want: entry.never_want } : {}),
+            };
+        }
+        return out;
+    });
+
+const TypeFiltersSchema = z.union([TypeFiltersRecordSchema, TypeFiltersArraySchema]);
 
 const QuestSettingsSchema = z.object({
     slug: z.string().optional(),

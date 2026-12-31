@@ -1,5 +1,6 @@
 import { Queue } from "bullmq";
 import { redis } from "@/lib/redis";
+import { lazyQueue } from "./lazy-queue";
 
 // Define the name of our queue
 export const METAMOB_QUEUE_NAME = "metamob-sync";
@@ -27,9 +28,7 @@ export const defaultQueueOptions = {
 // Singleton queue instance
 const globalForQueue = global as unknown as { metamobQueue: Queue | undefined };
 
-export const metamobQueue =
-    globalForQueue.metamobQueue ?? new Queue(METAMOB_QUEUE_NAME, defaultQueueOptions);
-
-if (process.env.NODE_ENV !== "production") {
-    globalForQueue.metamobQueue = metamobQueue;
-}
+export const metamobQueue = lazyQueue<Queue>(() => {
+    globalForQueue.metamobQueue ??= new Queue(METAMOB_QUEUE_NAME, defaultQueueOptions);
+    return globalForQueue.metamobQueue!;
+});

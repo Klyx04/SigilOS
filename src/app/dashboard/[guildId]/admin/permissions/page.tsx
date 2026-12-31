@@ -65,12 +65,19 @@ export default async function PermissionsPage({
             getGuildMembers(guildId)
         ]);
     } catch (e) {
+        const message = e instanceof Error ? e.message : String(e);
+        // Refus d'accès attendu (permissions révoquées entre le rendu et l'appel,
+        // ou second getUserContext en repli Discord) : cas utilisateur → `warn`
+        // et écran d'accès, pas une Issue Sentry. Message mesuré :
+        // `getGuildMembers` (user-actions.ts) lève « Forbidden: Admin access required ».
+        if (message === "Forbidden: Admin access required" || message === "Unauthorized") {
+            logger.warn("[Permissions] Accès refusé à l'annuaire (permissions insuffisantes)", { reason: message });
+            return <AccessDenied />;
+        }
         // Détail technique loggé côté serveur uniquement : l'ancien écran affichait
         // le nom du secret bot, le chemin .env et l'erreur brute (fuite d'infra).
-        logger.error("[Permissions] Récupération Discord impossible", {
-            guildId,
-            error: e instanceof Error ? e.message : String(e),
-        });
+        // Aucun snowflake de guilde dans le log (sink partagé Sentry).
+        logger.error("[Permissions] Récupération Discord impossible", { error: message });
         // Serveur supprimé (ou bot expulsé) : pas de matrice à gérer — écran d'accès,
         // pas de page d'erreur technique.
         const guild = await fetchGuild(guildId).catch(() => null);

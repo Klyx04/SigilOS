@@ -48,6 +48,8 @@ vi.mock("@/server/discord", () => ({
 vi.mock("@/lib/logger", () => ({ logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() } }));
 
 import { sendGlobalStatusPingCore } from "@/server/status-ping-core";
+import { redis } from "@/lib/redis";
+import { logger } from "@/lib/logger";
 
 /** Les écritures d'horodatage portent ce fragment de clé (jamais un nom en dur). */
 const LAST_TS_FRAGMENT = "discord_status_last_ts";
@@ -70,6 +72,7 @@ beforeEach(() => {
     mockRedisGet.mockResolvedValue(null);
     mockRedisSet.mockResolvedValue("OK");
     mockUpdateChannelMessage.mockResolvedValue(false);
+    vi.mocked(redis.ping).mockResolvedValue("PONG");
 });
 
 describe("sendGlobalStatusPingCore — salon en pause d'écriture", () => {
@@ -131,6 +134,32 @@ describe("sendGlobalStatusPingCore — salon en pause d'écriture", () => {
         expect(res.success).toBe(true);
         expect(res.delivered).toBe(false);
         expect(mockSendChannelMessage).not.toHaveBeenCalled();
+    });
+});
+
+describe("status-ping — Redis momentanément fermé (Sentry 3W/3T)", () => {
+    it("Redis fermé au health check ⇒ warn (pas error), réponse success mais santé DEGRADED", async () => {
+        vi.mocked(redis.ping).mockRejectedValueOnce(new Error("Connection is closed."));
+        mockSendChannelMessage.mockResolvedValue("outbox:job-abc");
+
+        const res = await sendGlobalStatusPingCore({ source: "cron:status-ping" });
+
+        expect(res.success).toBe(true);
+        expect(res.stats?.systemStatus).toBe("DEGRADED");
+        expect(logger.warn).toHaveBeenCalledWith(
+            expect.stringContaining("Redis momentanément indisponible"),
+            expect.any(Error)
+        );
+        expect(logger.error).not.toHaveBeenCalledWith("[Status Ping] Redis error:", expect.anything());
+    });
+
+    it("une erreur Redis inconnue reste logguée en error (pas de masquage)", async () => {
+        vi.mocked(redis.ping).mockRejectedValueOnce(new Error("WRONGTYPE operation"));
+        mockSendChannelMessage.mockResolvedValue("outbox:job-abc");
+
+        await sendGlobalStatusPingCore({ source: "cron:status-ping" });
+
+        expect(logger.error).toHaveBeenCalledWith("[Status Ping] Redis error:", expect.any(Error));
     });
 });
 

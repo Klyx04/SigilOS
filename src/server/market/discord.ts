@@ -1154,7 +1154,17 @@ export async function deleteListingDiscordMessage(listingId: string): Promise<Ma
         }
 
         const deleted = await deleteMarketMessage(existing.discordChannelId, realListingId, forumMode);
-        if (!deleted) throw new Error("Suppression Discord refusée");
+        if (!deleted) {
+            // Refus attendu (message déjà supprimé à la main, 404, ou bot sans
+            // permission 403) : la trace `FAILED` reste rejouable en God, mais ce
+            // n'est pas un bug produit à transformer en Issue Sentry.
+            const message = "Suppression Discord refusée";
+            logger.warn("[market] suppression du message Discord refusée (déjà absent ou permission manquante)", {
+                listingId,
+            });
+            await markSyncFailed(listingId, message);
+            return { ok: false, error: message };
+        }
 
         await db.marketDiscordMessage.update({
             where: { listingId },
@@ -1172,6 +1182,7 @@ export async function deleteListingDiscordMessage(listingId: string): Promise<Ma
         return { ok: true, messageId: realListingId };
     } catch (error) {
         const message = errorMessage(error);
+        // Seuls les échecs inattendus (DB, erreur non classée) restent en `error`.
         logger.error("[market] deleteListingDiscordMessage failed", { listingId, err: message });
         await markSyncFailed(listingId, message);
         return { ok: false, error: message };

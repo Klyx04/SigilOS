@@ -47,6 +47,7 @@ import {
     timerRingFraction,
     timerTotalSeconds,
 } from "@/lib/games/skull-king/ui";
+import { shouldPlaySkullKingTick } from "@/lib/games/skull-king/sound";
 import type { PlayerView } from "@/lib/games/skull-king/view";
 import {
     type BotLevel,
@@ -338,8 +339,12 @@ export default function SkullKingGame({
     const previousTurnRef = useRef(false);
     const titleBaseRef = useRef<string | null>(null);
     const lastTickSecondRef = useRef<number | null>(null);
+    const dealSoundReadyRef = useRef(false);
+    const dealSoundKeyRef = useRef<string | null>(null);
     const resolutionSoundReadyRef = useRef(false);
     const resolutionSoundKeyRef = useRef<string | null>(null);
+    const scoreSoundReadyRef = useRef(false);
+    const scoreSoundKeyRef = useRef<string | null>(null);
     const initialJoinRef = useRef<{ roomId: string; spectate: boolean } | null>(
         initialRoomId ? { roomId: initialRoomId, spectate: initialSpectate } : null,
     );
@@ -421,7 +426,7 @@ export default function SkullKingGame({
         s.on("skullking:event", (payload: SkullKingEventPayload) => {
             if (!payload?.event) return;
             setLastEvent(payload.event);
-            if (payload.event.type === "CARD_PLAYED") playSound("card");
+            if (payload.event.type === "CARD_PLAYED") playSound("land");
             else if (payload.event.type === "BIDS_REVEALED") playSound("flip");
         });
         s.on("skullking:private", (payload: SkullKingPrivatePayload) => {
@@ -536,16 +541,28 @@ export default function SkullKingGame({
             dealHandCount > 0;
         if (!canDeal) {
             setDealing(false);
-            if (dealPhase === null) dealKeyRef.current = null;
+            if (dealPhase === null) {
+                dealKeyRef.current = null;
+                dealSoundReadyRef.current = false;
+                dealSoundKeyRef.current = null;
+            }
             return;
         }
         const key = `${dealRound}:${dealCards}`;
         if (dealKeyRef.current === key) return;
         dealKeyRef.current = key;
+        if (!dealSoundReadyRef.current) {
+            // Première main (hydratation / reprise de partie) : pas de bruit de distribution.
+            dealSoundReadyRef.current = true;
+            dealSoundKeyRef.current = key;
+        } else if (dealSoundKeyRef.current !== key) {
+            dealSoundKeyRef.current = key;
+            playSound("deal");
+        }
         setDealing(true);
         const timeout = setTimeout(() => setDealing(false), dealAnimationMs(dealHandCount));
         return () => clearTimeout(timeout);
-    }, [dealPhase, dealRound, dealCards, dealHandCount]);
+    }, [dealPhase, dealRound, dealCards, dealHandCount, playSound]);
 
     useEffect(() => {
         preloadImages(cardBackPreloadUrls());
@@ -642,6 +659,10 @@ export default function SkullKingGame({
     }, [myTurnActive]);
 
     useEffect(() => {
+        if (reducedMotion) {
+            lastTickSecondRef.current = null;
+            return;
+        }
         const timer = state?.timer ?? null;
         const serverTimeNow = state?.serverTime ?? 0;
         const ownBidClock = Boolean(
@@ -669,7 +690,13 @@ export default function SkullKingGame({
                 Date.now(),
             );
             const seconds = Math.ceil(remaining / 1000);
-            if (seconds > 0 && seconds <= 5 && lastTickSecondRef.current !== seconds) {
+            if (
+                shouldPlaySkullKingTick({
+                    seconds,
+                    lastTickSecond: lastTickSecondRef.current,
+                    reducedMotion,
+                })
+            ) {
                 lastTickSecondRef.current = seconds;
                 playSound("tick");
             }
@@ -677,32 +704,60 @@ export default function SkullKingGame({
         check();
         const interval = setInterval(check, 250);
         return () => clearInterval(interval);
-    }, [state?.timer, state?.serverTime, mySeat, serverOffset, playSound, view]);
+    }, [state?.timer, state?.serverTime, mySeat, serverOffset, playSound, view, reducedMotion]);
 
     useEffect(() => {
-        const resolution = view?.lastResolution ?? null;
-        const key =
-            resolution && view ? `${view.round}:${resolution.trickIndex}` : null;
+        if (!view) return;
+        const resolution = view.lastResolution;
+        const key = resolution ? `${view.round}:${resolution.trickIndex}` : null;
         if (!resolutionSoundReadyRef.current) {
+            // Premier état reçu (reprise de partie) : on pose la référence sans jouer.
             resolutionSoundReadyRef.current = true;
             resolutionSoundKeyRef.current = key;
             return;
         }
-        if (!resolution || !view || !key) {
+        if (!resolution || !key) {
             resolutionSoundKeyRef.current = null;
             return;
         }
         if (resolutionSoundKeyRef.current === key) return;
         resolutionSoundKeyRef.current = key;
         const effect = resolutionEffectKind(resolution.plays, resolution.activeCreature);
-        if (effect) playSound(effect);
-        else if (
-            resolution.winnerSeat !== null &&
-            view.self &&
-            resolution.winnerSeat === view.self.seat
-        ) {
-            playSound("win");
+        if (effect) {
+            playSound(effect);
+            return;
         }
+        playSound("collect", { delayMs: 40 });
+        if (resolution.winnerSeat !== null && view.self && resolution.winnerSeat === view.self.seat) {
+            playSound("win", { delayMs: 170 });
+        }
+    }, [view, playSound]);
+
+    useEffect(() => {
+        if (!view) return;
+        const score = view.roundScore;
+        const key =
+            view.phase === "ROUND_SCORING" && score && score.length > 0
+                ? `${view.round}:${view.phase}`
+                : null;
+        if (!scoreSoundReadyRef.current) {
+            // Hydratation / reprise directe sur l'écran de score : silencieux.
+            scoreSoundReadyRef.current = true;
+            scoreSoundKeyRef.current = key;
+            return;
+        }
+        if (!key) {
+            scoreSoundKeyRef.current = null;
+            return;
+        }
+        if (scoreSoundKeyRef.current === key) return;
+        scoreSoundKeyRef.current = key;
+        if (!score || !view.self) return;
+        const seat = view.self.seat;
+        const mine = score.find((entry) => entry.seat === seat);
+        if (!mine) return;
+        if (mine.outcome === "miss") playSound("bid-lose");
+        else playSound("bid-win");
     }, [view, playSound]);
 
     const nextActionId = useCallback(() => {

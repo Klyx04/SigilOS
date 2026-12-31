@@ -21,6 +21,10 @@ import {
 } from "./SkullKingRoom";
 import { SkullKingError } from "@/lib/games/skull-king";
 import {
+    recordFinishedMatch,
+    type SkullKingMatchRecord,
+} from "./SkullKingPersistence";
+import {
     SKULL_KING_CHAT_MAX_LENGTH,
     SKULL_KING_ERROR_MESSAGES,
     type SkullKingActiveRoomMessage,
@@ -37,6 +41,11 @@ const ROOM_ID_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 export interface SkullKingManagerOptions {
     /** Délai de suppression d'un salon sans humain connecté (ms) ; configurable en test. */
     emptyRoomMs?: number;
+    /**
+     * Hook de persistance de fin de partie (défaut : `recordFinishedMatch` en base).
+     * Un test peut le remplacer par un no-op ou un espion.
+     */
+    onMatchFinished?: (record: SkullKingMatchRecord) => void | Promise<void>;
     /** Options injectées aux salons créés (tests : rng, timings, botDelayMs, trickPauseMs...). */
     roomOptions?: Partial<
         Pick<
@@ -480,6 +489,11 @@ export class SkullKingManager {
                     userAvatar: identity.userAvatar,
                 },
                 config: parsed.data.config,
+                onMatchFinished:
+                    this.options.onMatchFinished ??
+                    (async (record) => {
+                        await recordFinishedMatch(record);
+                    }),
             });
         } catch (error) {
             this.handleActionError(socket, error);

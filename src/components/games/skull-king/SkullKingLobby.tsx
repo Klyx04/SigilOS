@@ -13,10 +13,12 @@ import {
     Play,
     RefreshCw,
     Trash2,
+    Trophy,
     UserMinus,
     Users,
 } from "lucide-react";
 import type { SkullKingConfig } from "@/lib/games/skull-king";
+import type { SkullKingPalmaresData } from "@/server/games/SkullKing/SkullKingPersistence";
 import {
     SKULL_KING_BOT_LEVEL_COPY,
     SKULL_KING_BOT_LEVEL_OPTIONS,
@@ -231,6 +233,188 @@ function PresetPicker({
     );
 }
 
+function formatPalmaresDate(iso: string): string {
+    const date = new Date(iso);
+    if (!Number.isFinite(date.getTime())) return "—";
+    return date.toLocaleDateString("fr-FR", { timeZone: "UTC" });
+}
+
+/**
+ * Palmarès du Roi des Crânes : classement de guilde, dernières parties et
+ * historique du joueur connecté. Le chargement est déclenché à la demande via
+ * la server action sécurisée (auth + RBAC + isolation guildId côté serveur).
+ */
+export function SkullKingPalmaresSection({
+    guildId,
+    initialData = null,
+}: {
+    guildId: string;
+    initialData?: SkullKingPalmaresData | null;
+}) {
+    const [data, setData] = useState<SkullKingPalmaresData | null>(initialData);
+    const [open, setOpen] = useState(Boolean(initialData));
+    const [loading, setLoading] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+    const panelId = useId();
+    const titleId = useId();
+
+    const load = async () => {
+        setLoading(true);
+        setError(null);
+        try {
+            const { getSkullKingPalmares } = await import(
+                "@/server/actions/skull-king-stats-actions"
+            );
+            const next = await getSkullKingPalmares(guildId, 5);
+            setData(next);
+            setOpen(true);
+        } catch {
+            setError("Palmarès momentanément indisponible.");
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const toggle = () => {
+        if (open) {
+            setOpen(false);
+            return;
+        }
+        if (data) {
+            setOpen(true);
+            return;
+        }
+        void load();
+    };
+
+    return (
+        <MiniGamePanel className="da-sk-panel-pad">
+            <section aria-labelledby={titleId}>
+                <div className="da-sk-section-head">
+                    <div>
+                        <p className="da-sk-kicker">Palmarès de guilde</p>
+                        <h2 className="da-sk-section-title" id={titleId}>
+                            Le tableau des Corsaires
+                        </h2>
+                    </div>
+                    <MiniGameButton
+                        variant="ghost"
+                        size="sm"
+                        aria-expanded={open}
+                        aria-controls={panelId}
+                        disabled={loading}
+                        onClick={toggle}
+                    >
+                        <Trophy size={14} aria-hidden="true" />
+                        {loading ? "Chargement..." : open ? "Masquer le palmarès" : "Voir le palmarès"}
+                    </MiniGameButton>
+                </div>
+                {error ? (
+                    <p className="da-sk-inline-error" role="alert">
+                        {error}
+                    </p>
+                ) : null}
+                <div id={panelId} hidden={!open}>
+                    {open && data ? (
+                        <div className="da-sk-palmares-content">
+                            <div>
+                                <h3 className="da-sk-config-label">Classement</h3>
+                                {data.leaderboard.length === 0 ? (
+                                    <p className="da-sk-muted">
+                                        Aucune partie terminée enregistrée pour le moment. Les bots
+                                        ne sont pas classés.
+                                    </p>
+                                ) : (
+                                    <div className="da-sk-ranking" aria-label="Classement de la guilde">
+                                        {data.leaderboard.map((entry) => (
+                                            <div key={entry.rank} className="da-sk-ranking-row">
+                                                <span className="da-sk-rank">{entry.rank}</span>
+                                                <span className="da-sk-ranking-name">
+                                                    {entry.userName}
+                                                </span>
+                                                <span className="da-sk-ranking-score">
+                                                    {entry.wins} victoire{entry.wins > 1 ? "s" : ""} ·{" "}
+                                                    {entry.matches} partie
+                                                    {entry.matches > 1 ? "s" : ""} · meilleur{" "}
+                                                    {entry.bestScore} pts
+                                                </span>
+                                            </div>
+                                        ))}
+                                    </div>
+                                )}
+                            </div>
+
+                            <div>
+                                <h3 className="da-sk-config-label">Dernières parties</h3>
+                                {data.recentMatches.length === 0 ? (
+                                    <p className="da-sk-muted">
+                                        Aucune partie terminée dans cette guilde.
+                                    </p>
+                                ) : (
+                                    <ul className="da-sk-bonus-list" aria-label="Dernières parties">
+                                        {data.recentMatches.map((match, index) => (
+                                            <li key={`${match.endedAt}-${index}`}>
+                                                <span>
+                                                    {formatPalmaresDate(match.endedAt)} ·{" "}
+                                                    {match.roundsPlayed}/{match.totalRounds} manches ·{" "}
+                                                    {match.winnerNames.length > 0
+                                                        ? `vainqueur : ${match.winnerNames.join(", ")}`
+                                                        : "sans vainqueur"}
+                                                </span>
+                                                <strong>
+                                                    {match.players
+                                                        .slice(0, 3)
+                                                        .map(
+                                                            (player) =>
+                                                                `${player.name}${
+                                                                    player.isBot ? " (bot)" : ""
+                                                                } ${player.score}`,
+                                                        )
+                                                        .join(" · ")}
+                                                </strong>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                )}
+                            </div>
+
+                            <div>
+                                <h3 className="da-sk-config-label">Mon historique</h3>
+                                {data.myHistory.length === 0 ? (
+                                    <p className="da-sk-muted">
+                                        Aucune partie terminée pour toi dans cette guilde.
+                                    </p>
+                                ) : (
+                                    <ul
+                                        className="da-sk-bonus-list"
+                                        aria-label="Mon historique"
+                                    >
+                                        {data.myHistory.map((entry, index) => (
+                                            <li key={`${entry.endedAt}-${index}`}>
+                                                <span>
+                                                    {formatPalmaresDate(entry.endedAt)} ·{" "}
+                                                    {entry.placement}
+                                                    {entry.placement === 1 ? "er" : "e"} /{" "}
+                                                    {entry.playerCount || "?"} ·{" "}
+                                                    {entry.roundsPlayed}/{entry.totalRounds} manches
+                                                </span>
+                                                <strong>
+                                                    {entry.score} pts
+                                                    {entry.isWinner ? " · Vainqueur" : ""}
+                                                </strong>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                )}
+                            </div>
+                        </div>
+                    ) : null}
+                </div>
+            </section>
+        </MiniGamePanel>
+    );
+}
+
 export function SkullKingRoomBrowser({
     roomList,
     activeRoom,
@@ -244,6 +428,7 @@ export function SkullKingRoomBrowser({
     onJoin,
     onList,
     viewerId = null,
+    guildId = null,
 }: {
     roomList: SkullKingRoomSummary[];
     activeRoom: SkullKingActiveRoomMessage | null;
@@ -258,6 +443,8 @@ export function SkullKingRoomBrowser({
     onList: () => void;
     /** Identifiant du joueur pour mémoriser la découverte par joueur. */
     viewerId?: string | null;
+    /** Guilde résolue côté serveur : affiche le palmarès quand fournie. */
+    guildId?: string | null;
 }) {
     const [joinCode, setJoinCode] = useState("");
     const [joinError, setJoinError] = useState<string | null>(null);
@@ -304,8 +491,8 @@ export function SkullKingRoomBrowser({
                 </div>
             ) : null}
             <p className="da-sk-note">
-                Partie amicale en guilde, salons en mémoire : pas de classement ni d&apos;historique
-                pour cette première version.
+                Parties amicales en guilde. Les parties terminées rejoignent le palmarès et
+                l&apos;historique de la guilde ; les bots ne sont pas classés.
             </p>
             <div className="da-sk-lobby-grid">
                 <MiniGamePanel className="da-sk-panel-pad">
@@ -438,6 +625,7 @@ export function SkullKingRoomBrowser({
                     </div>
                 </MiniGamePanel>
             </div>
+            {guildId ? <SkullKingPalmaresSection guildId={guildId} /> : null}
             <SkullKingOnboardingDialog
                 open={onboarding.open}
                 onClose={onboarding.closeOnboarding}
@@ -536,9 +724,9 @@ export function SkullKingLobbyRoom({
                         </span>
                     </div>
                     <p className="da-sk-note">
-                        Partie amicale en mémoire : pas de classement ni d&apos;historique pour cette
-                        v1. Partage le code {state.roomId} ou le lien direct à tes alliés de la guilde.
-                        Rythme des chronos : {SKULL_KING_TEMPO_LABELS[lobby.tempo]}.
+                        Partage le code {state.roomId} ou le lien direct à tes alliés de la guilde.
+                        Les parties terminées rejoignent le palmarès de la guilde (bots exclus du
+                        classement). Rythme des chronos : {SKULL_KING_TEMPO_LABELS[lobby.tempo]}.
                     </p>
 
                     <div className="da-sk-seat-list" aria-label="Joueurs du salon">

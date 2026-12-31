@@ -22422,6 +22422,43 @@ body:has([data-pwa-install]) .support-orb {
 }
 
 
+/* Finitions D2 : focus clavier visible et confort mobile 390 (main ancrée, cibles 44 px). */
+[data-da="wakfu"] .da-sk-hand-card:focus-visible,
+[data-da="wakfu"] .da-sk-bid-btn:focus-visible,
+[data-da="wakfu"] .da-sk-root .da-minijeux-btn:focus-visible {
+  outline: 2px solid var(--da-acc2);
+  outline-offset: 2px;
+}
+
+@media (max-width: 480px) {
+  [data-da="wakfu"] .da-sk-playfield {
+    gap: .35rem;
+  }
+
+  [data-da="wakfu"] .da-sk-hand-dock {
+    margin-top: auto;
+    max-height: min(36dvh, 52%);
+  }
+
+  [data-da="wakfu"] .da-sk-hand-dock .da-sk-hand-panel {
+    padding: .4rem .5rem;
+  }
+
+  [data-da="wakfu"] .da-sk-hand-dock .da-sk-hand-card {
+    width: clamp(2.9rem, 12vw, 4.2rem);
+  }
+
+  [data-da="wakfu"] .da-sk-playfield > .da-sk-action-panel {
+    max-height: min(38dvh, 16rem, 42%);
+    padding: .6rem;
+  }
+
+  [data-da="wakfu"] .da-sk-bid-grid {
+    gap: .3rem;
+  }
+}
+
+
 /* ==========================================================================
    Mini-jeux — Sigil-Guesser interne : salon, sessions et Panthéon
    Grammaire partagée da-minijeux-* / da-mg-* : tokens --da-* uniquement,

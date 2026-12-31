@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400" fill="none">
+  <g stroke-linecap="round" stroke-linejoin="round">
+    <g stroke="#c79a4b" opacity=".55">
+      <circle cx="200" cy="200" r="176" stroke-width="2.2"/>
+      <circle cx="200" cy="200" r="158" stroke-width="1.2" stroke-dasharray="3 9"/>
+      <circle cx="200" cy="200" r="112" stroke-width="1.6"/>
+      <circle cx="200" cy="200" r="46" stroke-width="1.4"/>
+    </g>
+    <g stroke="#241c12" opacity=".42" stroke-width="1">
+      <path d="M200 18 L206 190"/>
+      <path d="M200 382 L194 210"/>
+      <path d="M18 200 L190 194"/>
+      <path d="M382 200 L210 206"/>
+      <path d="M72 72 L184 184"/>
+      <path d="M328 328 L216 216"/>
+      <path d="M328 72 L216 184"/>
+      <path d="M72 328 L184 216"/>
+    </g>
+    <g fill="#c79a4b" fill-opacity=".5" stroke="#241c12" stroke-opacity=".5" stroke-width="1.4">
+      <path d="M200 34 L217 183 L200 200 L183 183 Z"/>
+      <path d="M200 366 L183 217 L200 200 L217 217 Z"/>
+      <path d="M34 200 L183 183 L200 200 L183 217 Z"/>
+      <path d="M366 200 L217 217 L200 200 L217 183 Z"/>
+      <path d="M84 84 L180 166 L200 200 L166 180 Z"/>
+      <path d="M316 316 L220 234 L200 200 L234 220 Z"/>
+      <path d="M316 84 L234 180 L200 200 L220 166 Z"/>
+      <path d="M84 316 L166 234 L200 200 L180 220 Z"/>
+    </g>
+    <g fill="#e9d7a7" fill-opacity=".45" stroke="#241c12" stroke-opacity=".4" stroke-width="1.1">
+      <path d="M200 76 L207 193 L200 200 L193 193 Z"/>
+      <path d="M200 324 L193 207 L200 200 L207 207 Z"/>
+      <path d="M76 200 L193 193 L200 200 L193 207 Z"/>
+      <path d="M324 200 L207 207 L200 200 L207 193 Z"/>
+    </g>
+    <g stroke="#c79a4b" opacity=".6" stroke-width="1.6">
+      <path d="M200 168 C214 168 226 180 226 194 C226 204 218 212 208 214 L206 222 L194 222 L192 214 C182 212 174 204 174 194 C174 180 186 168 200 168Z" stroke-dasharray="2 5"/>
+    </g>
+    <g fill="#241c12" opacity=".25">
+      <circle cx="200" cy="200" r="9"/>
+      <circle cx="200" cy="200" r="4" fill="#e9d7a7" opacity=".8"/>
+    </g>
+  </g>
+  <g stroke="#c79a4b" opacity=".45" stroke-width="1">
+    <path d="M0 200 L8 196 M0 208 L8 212"/>
+    <path d="M392 200 L400 196 M392 208 L400 212"/>
+  </g>
+</svg>

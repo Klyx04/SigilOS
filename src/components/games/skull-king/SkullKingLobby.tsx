@@ -17,6 +17,8 @@ import {
 } from "lucide-react";
 import type { SkullKingConfig } from "@/lib/games/skull-king";
 import {
+    SKULL_KING_BOT_LEVEL_COPY,
+    SKULL_KING_BOT_LEVEL_OPTIONS,
     SKULL_KING_CANNONBALL_NOTE,
     SKULL_KING_OPTION_COPY,
     SKULL_KING_SCORING_COPY,
@@ -545,9 +547,11 @@ export function SkullKingLobbyRoom({
                                         ) : null}
                                         {player.isBot ? (
                                             <span className="da-sk-mini-tag" data-tone="bot">
-                                                {player.botLevel === "capitaine"
-                                                    ? "Bot Capitaine"
-                                                    : "Bot Mousse"}
+                                                {
+                                                    SKULL_KING_BOT_LEVEL_COPY[
+                                                        player.botLevel ?? "mousse"
+                                                    ].badge
+                                                }
                                             </span>
                                         ) : null}
                                     </span>
@@ -600,26 +604,22 @@ export function SkullKingLobbyRoom({
 
                     {isHost ? (
                         <div className="da-sk-bot-controls">
-                            <span className="da-sk-config-label">Ajouter un bot</span>
+                            <span className="da-sk-config-label">Ajouter un bot (non classé)</span>
                             <div className="da-sk-toggle-row">
-                                <MiniGameButton
-                                    variant="ghost"
-                                    size="sm"
-                                    disabled={busy || full}
-                                    onClick={() => onAddBot("mousse")}
-                                >
-                                    <Bot size={14} aria-hidden="true" />
-                                    Mousse (facile)
-                                </MiniGameButton>
-                                <MiniGameButton
-                                    variant="ghost"
-                                    size="sm"
-                                    disabled={busy || full}
-                                    onClick={() => onAddBot("capitaine")}
-                                >
-                                    <Bot size={14} aria-hidden="true" />
-                                    Capitaine (avisé)
-                                </MiniGameButton>
+                                {SKULL_KING_BOT_LEVEL_OPTIONS.map((option) => (
+                                    <MiniGameButton
+                                        key={option.level}
+                                        variant="ghost"
+                                        size="sm"
+                                        disabled={busy || full}
+                                        title={option.help}
+                                        aria-label={`Ajouter un bot ${option.label} — ${option.help}`}
+                                        onClick={() => onAddBot(option.level)}
+                                    >
+                                        <Bot size={14} aria-hidden="true" />
+                                        {option.label}
+                                    </MiniGameButton>
+                                ))}
                             </div>
                         </div>
                     ) : null}

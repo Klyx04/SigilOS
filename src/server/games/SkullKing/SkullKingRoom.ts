@@ -14,6 +14,7 @@ import type { Socket } from "socket.io";
 import { logger } from "@/lib/logger";
 import {
     applyAction,
+    chooseAdmiralAction,
     chooseBid,
     chooseCaptainAction,
     chooseMousseAction,
@@ -53,6 +54,7 @@ import {
 const BOT_NAMES: Record<BotLevel, string> = {
     mousse: "Mousse",
     capitaine: "Capitaine",
+    amiral: "Amiral",
 };
 
 const CONFIG_KEYS = new Set([
@@ -1288,6 +1290,7 @@ export class SkullKingRoom {
 
     private chooseActionForBot(state: GameState, actor: RoomPlayer): SkullKingAction | null {
         const level: BotLevel = actor.isBot ? (actor.botLevel ?? "mousse") : "capitaine";
+        if (level === "amiral") return chooseAdmiralAction(state, actor.id, this.rng);
         if (level === "capitaine") return chooseCaptainAction(state, actor.id, this.rng);
         return chooseMousseAction(state, actor.id, this.rng);
     }

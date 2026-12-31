@@ -86,6 +86,19 @@ export function timerRingFraction(
     return Math.min(1, Math.max(0, remainingMs / durationMs));
 }
 
+/** Durée totale d'un chrono en secondes entières ; `null` si inconnue ou non positive. */
+export function timerTotalSeconds(durationMs: number | null | undefined): number | null {
+    if (
+        durationMs === null ||
+        durationMs === undefined ||
+        !Number.isFinite(durationMs) ||
+        durationMs <= 0
+    ) {
+        return null;
+    }
+    return Math.ceil(durationMs / 1000);
+}
+
 export type SkullKingResolutionEffect = "kraken" | "whale" | "skull";
 
 /** Effet dédié d'un pli résolu : Kraken prioritaire, puis Baleine, puis Roi des Crânes. */

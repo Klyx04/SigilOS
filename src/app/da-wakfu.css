@@ -19781,6 +19781,11 @@ body:has([data-pwa-install]) .support-orb {
   min-height: 0;
 }
 
+/* La scène peinte reste derrière l'en-tête, le HUD et la table (îlot isolé du shell). */
+[data-da="wakfu"] .da-sk-root .da-minijeux-scene {
+  z-index: -1;
+}
+
 [data-da="wakfu"] .da-sk-content {
   gap: .75rem;
 }
@@ -21590,7 +21595,7 @@ body:has([data-pwa-install]) .support-orb {
 [data-da="wakfu"] .da-sk-root[data-mode="game"] {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto auto auto auto minmax(0, 1fr);
+  grid-template-rows: auto auto auto auto auto minmax(0, 1fr);
   height: 100%;
   min-height: 0;
   overflow: hidden;
@@ -21601,20 +21606,25 @@ body:has([data-pwa-install]) .support-orb {
   gap: .35rem;
 }
 
-[data-da="wakfu"] .da-sk-root[data-mode="game"] > .da-sk-hud {
+[data-da="wakfu"] .da-sk-root[data-mode="game"] > .da-mg-error {
   grid-row: 2;
+  margin: 0 0 .25rem;
 }
 
-[data-da="wakfu"] .da-sk-root[data-mode="game"] > .da-sk-status-row {
+[data-da="wakfu"] .da-sk-root[data-mode="game"] > .da-sk-hud {
   grid-row: 3;
 }
 
-[data-da="wakfu"] .da-sk-root[data-mode="game"] > .da-sk-absent-banner {
+[data-da="wakfu"] .da-sk-root[data-mode="game"] > .da-sk-status-row {
   grid-row: 4;
 }
 
-[data-da="wakfu"] .da-sk-root[data-mode="game"] > .da-sk-content {
+[data-da="wakfu"] .da-sk-root[data-mode="game"] > .da-sk-absent-banner {
   grid-row: 5;
+}
+
+[data-da="wakfu"] .da-sk-root[data-mode="game"] > .da-sk-content {
+  grid-row: 6;
   max-width: none;
   min-height: 0;
   padding: .4rem .75rem .75rem;
@@ -21711,14 +21721,15 @@ body:has([data-pwa-install]) .support-orb {
 }
 
 [data-da="wakfu"] .da-sk-playfield > .da-sk-action-panel {
-  flex: none;
+  flex: 0 1 auto;
+  min-height: 0;
   max-height: min(42dvh, 22rem);
   overflow-y: auto;
   overscroll-behavior: contain;
 }
 
 [data-da="wakfu"] .da-sk-playfield .da-sk-stage {
-  flex: 1 1 auto;
+  flex: 1 1 0;
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -21727,6 +21738,7 @@ body:has([data-pwa-install]) .support-orb {
 [data-da="wakfu"] .da-sk-stage.da-sk-stage-fit {
   flex: 1 1 auto;
   justify-content: center;
+  justify-content: safe center;
   min-height: 0;
   overflow-y: auto;
 }
@@ -21743,7 +21755,7 @@ body:has([data-pwa-install]) .support-orb {
   position: relative;
   z-index: 2;
   display: flex;
-  flex: 0 0 auto;
+  flex: 0 1 auto;
   flex-direction: column;
   min-width: 0;
   min-height: 0;
@@ -21789,6 +21801,7 @@ body:has([data-pwa-install]) .support-orb {
   scroll-snap-type: x proximity;
   scroll-padding-inline: .15rem;
   overscroll-behavior-x: contain;
+  touch-action: pan-x;
 }
 
 [data-da="wakfu"] .da-sk-hand-dock .da-sk-hand-card {
@@ -21799,13 +21812,35 @@ body:has([data-pwa-install]) .support-orb {
   scroll-snap-align: start;
 }
 
+/* La main défile horizontalement au doigt : le glissé vertical reste au code. */
+[data-da="wakfu"] .da-sk-hand-dock .da-sk-hand-card[data-playable="true"] {
+  touch-action: pan-x;
+}
+
+[data-da="wakfu"] .da-sk-hand-dock .da-sk-hand-card[data-dragging="true"] {
+  opacity: .35;
+}
+
+[data-da="wakfu"] .da-sk-drag-ghost {
+  position: fixed;
+  z-index: 40;
+  width: clamp(3.8rem, 11vw, 5.2rem);
+  pointer-events: none;
+  transform: translate(-50%, calc(-100% - 12px));
+}
+
+[data-da="wakfu"] .da-sk-drag-ghost .da-sk-card-img {
+  width: 100%;
+  border-color: var(--da-amber);
+}
+
 [data-da="wakfu"] .da-sk-sheet {
   position: absolute;
   left: 0;
   right: 0;
   bottom: 0;
   z-index: 6;
-  max-height: min(72dvh, 36rem);
+  max-height: min(100%, 36rem);
   overflow-y: auto;
   overscroll-behavior: contain;
   border: 1.5px solid var(--da-outline);
@@ -21828,13 +21863,7 @@ body:has([data-pwa-install]) .support-orb {
 
 @media (max-width: 480px) {
   [data-da="wakfu"] .da-sk-sheet {
-    max-height: 60dvh;
-  }
-}
-
-@media (max-width: 390px) {
-  [data-da="wakfu"] .da-sk-sheet {
-    max-height: 60dvh;
+    max-height: 60%;
   }
 }
 

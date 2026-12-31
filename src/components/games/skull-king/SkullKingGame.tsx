@@ -45,6 +45,7 @@ import {
     resolutionEffectKind,
     timerRemainingMs,
     timerRingFraction,
+    timerTotalSeconds,
 } from "@/lib/games/skull-king/ui";
 import type { PlayerView } from "@/lib/games/skull-king/view";
 import {
@@ -166,13 +167,13 @@ function ActionTimer({
             ? Math.ceil(timer.reserveMs / 1000)
             : null;
     const ringFraction = timerRingFraction(remainingMs, timer.durationMs);
-    const totalSeconds =
-        timer.durationMs !== undefined &&
-        Number.isFinite(timer.durationMs) &&
-        timer.durationMs > 0
-            ? Math.ceil(timer.durationMs / 1000)
-            : null;
-    const label = `${phaseText}${seatName ? ` — ${seatName}` : ""} : ${seconds} seconde${seconds > 1 ? "s" : ""} restante${seconds > 1 ? "s" : ""}`;
+    const totalSeconds = timerTotalSeconds(timer.durationMs);
+    const totalLabel = totalSeconds !== null ? ` sur ${formatTimerTotal(totalSeconds)}` : "";
+    const reserveLabel =
+        reserveSeconds !== null
+            ? `, réserve ${reserveSeconds} seconde${reserveSeconds > 1 ? "s" : ""}`
+            : "";
+    const label = `${phaseText}${seatName ? ` — ${seatName}` : ""} : ${seconds} seconde${seconds > 1 ? "s" : ""} restante${seconds > 1 ? "s" : ""}${totalLabel}${reserveLabel}`;
     return (
         <span
             className="da-sk-timer"
@@ -319,6 +320,7 @@ export default function SkullKingGame({
     const [dealing, setDealing] = useState(false);
     const [dragCardId, setDragCardId] = useState<string | null>(null);
     const [dragY, setDragY] = useState(0);
+    const [dragPoint, setDragPoint] = useState<{ x: number; y: number } | null>(null);
     const [fullscreenSupported, setFullscreenSupported] = useState(false);
     const [isFullscreen, setIsFullscreen] = useState(false);
     const stateRef = useRef<SkullKingStateMessage | null>(null);
@@ -592,7 +594,10 @@ export default function SkullKingGame({
         ? getRequiredDeclaration(selectedCard, view?.trick?.demandedSuit ?? null)
         : null;
     const showHand = Boolean(
-        view?.self && view.phase !== "ROUND_SCORING" && view.phase !== "GAME_END",
+        view?.self &&
+            view.phase !== "ROUND_SCORING" &&
+            view.phase !== "GAME_END" &&
+            myPrompt === null,
     );
     const lastWinnerTick = view ? view.round * 100 + view.roundTricks.length : 0;
 
@@ -947,6 +952,7 @@ export default function SkullKingGame({
             suppressClickRef.current = null;
             setDragCardId(null);
             setDragY(0);
+            setDragPoint(null);
             dragRef.current = {
                 cardId,
                 pointerId: event.pointerId,
@@ -969,9 +975,11 @@ export default function SkullKingGame({
         if (dy < 0) {
             setDragCardId(drag.cardId);
             setDragY(Math.max(-96, dy));
+            setDragPoint({ x: event.clientX, y: event.clientY });
         } else {
             setDragCardId(null);
             setDragY(0);
+            setDragPoint(null);
         }
     }, []);
 
@@ -984,6 +992,7 @@ export default function SkullKingGame({
             const dy = event.clientY - drag.startY;
             setDragCardId(null);
             setDragY(0);
+            setDragPoint(null);
             if (!cancelled && isPlayCardDrag(dx, dy)) {
                 suppressClickRef.current = cardId;
                 if (suppressClickTimerRef.current) clearTimeout(suppressClickTimerRef.current);
@@ -1728,6 +1737,22 @@ export default function SkullKingGame({
                                     </div>
                                 ) : null}
                                 </MiniGamePanel>
+                            </div>
+                        ) : null}
+                        {dragCardId && dragPoint && dragY < -8 ? (
+                            <div
+                                className="da-sk-drag-ghost"
+                                aria-hidden="true"
+                                style={{
+                                    left: `${dragPoint.x}px`,
+                                    top: `${dragPoint.y}px`,
+                                }}
+                            >
+                                <SkullKingCardFace
+                                    cardId={dragCardId}
+                                    size={280}
+                                    loading="eager"
+                                />
                             </div>
                         ) : null}
                     </div>

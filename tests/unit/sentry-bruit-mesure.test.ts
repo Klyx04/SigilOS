@@ -33,7 +33,7 @@ function authError(options: {
     type: string;
     message?: string;
     name?: string;
-    cause?: { err?: unknown };
+    cause?: Record<string, unknown> & { err?: unknown };
 }): Error {
     const error = new Error(options.message ?? "") as Error & {
         type?: string;
@@ -86,6 +86,33 @@ describe("Sentry — un log n'est pas une exception (2F / 2S)", () => {
         ]) {
             expect(isBenignAuthCallbackError(error)).toBe(false);
         }
+    });
+
+    it("③ bis OAuthCallbackError d'annulation utilisateur (`access_denied`) → cas utilisateur ; autre erreur provider → error", () => {
+        const denied = authError({
+            type: "OAuthCallbackError",
+            message: "OAuth Provider returned an error. Read more at https://errors.authjs.dev#oauthcallbackerror",
+            cause: { providerId: "discord", error: "access_denied" },
+        });
+        expect(isBenignAuthCallbackError(denied)).toBe(true);
+        const described = describeAuthError(denied);
+        expect(described.type).toBe("OAuthCallbackError");
+        expect(described.providerError).toBe("access_denied");
+        // Jamais de `error_description` (texte libre du fournisseur) dans les logs.
+        expect(JSON.stringify(described)).not.toContain("description");
+
+        const providerFailure = authError({
+            type: "OAuthCallbackError",
+            message: "OAuth Provider returned an error: server_error",
+            cause: { providerId: "discord", error: "server_error" },
+        });
+        expect(isBenignAuthCallbackError(providerFailure)).toBe(false);
+
+        const explicitDenied = authError({
+            type: "OAuthCallbackError",
+            message: "OAuth Provider returned an error: access_denied",
+        });
+        expect(isBenignAuthCallbackError(explicitDenied)).toBe(true);
     });
 
     it("④ le type Auth.js est journalisé même quand `name` est minifié, avec sa cause", () => {

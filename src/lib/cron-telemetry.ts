@@ -3,6 +3,7 @@ import * as Sentry from "@sentry/nextjs";
 import { redis } from "@/lib/redis";
 import { logger } from "@/lib/logger";
 import { buildCronCheckIn, cronMonitorConfigFor } from "@/lib/cron-monitor";
+import { isRedisUnavailableError } from "@/lib/redis-errors";
 
 export interface CronExecutionRecord {
     id: string;
@@ -209,19 +210,8 @@ const TTL_SECONDS = 7 * 24 * 60 * 60; // 7 jours
  * cron écrit sa télémétrie. La télémétrie est explicitement non fatale : ce cas
  * connu reste visible en `warn` sans déclencher une alerte Sentry `error`.
  */
-function isRedisClosedError(err: unknown): boolean {
-    const message = err instanceof Error ? err.message : String(err ?? "");
-    const code = typeof err === "object" && err !== null ? String((err as { code?: unknown }).code ?? "") : "";
-    return (
-        /connection is closed/i.test(message) ||
-        /connection is closed/i.test(code) ||
-        code === "ECONNRESET" ||
-        code === "ECONNREFUSED"
-    );
-}
-
 function logTelemetryFailure(context: string, payload: Record<string, unknown>, err: unknown): void {
-    if (isRedisClosedError(err)) {
+    if (isRedisUnavailableError(err)) {
         logger.warn(`${context} (Redis momentanément fermé, non-fatal)`, payload);
         return;
     }

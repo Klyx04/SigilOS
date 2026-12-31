@@ -5,7 +5,7 @@ import { auth } from "@/auth";
 import { redis } from "@/lib/redis";
 import { logger } from "@/lib/logger";
 
-import { getKralamoureEventDetails } from "@/lib/metamob-client";
+import { getKralamoureEventDetails, MetamobApiError } from "@/lib/metamob-client";
 import { decrypt } from "@/lib/encryption";
 import { getMetamobServerName, resolveMetamobServer } from "@/lib/metamob-servers";
 import { syncGuildKralamoureEvents } from "@/server/kralamoure-events";
@@ -344,6 +344,13 @@ export async function getExternalKralamoureDetails(kralaId: number, guildId: str
         });
         return details;
     } catch (error) {
+        // 404 Metamob = événement annulé/supprimé ou id inexistant : cas attendu
+        // (l'UI affiche « Événement Metamob introuvable » ou le cache local), pas
+        // une panne produit → `warn`, hors Issue Sentry. Le reste reste `error`.
+        if (error instanceof MetamobApiError && error.code === "NOT_FOUND") {
+            logger.warn("[getExternalKralamoureDetails] Événement introuvable (404), ignoré", { kralaId, keySource });
+            return null;
+        }
         logger.error("[getExternalKralamoureDetails] Failed:", { error, kralaId, keySource });
         return null;
     }

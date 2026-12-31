@@ -90,6 +90,7 @@ import {
     deleteListingDiscordMessage,
     syncListingMessage,
 } from "@/server/market/discord";
+import { logger } from "@/lib/logger";
 
 // ─── Fixtures ─────────────────────────────────────────────────────────────────
 
@@ -345,6 +346,34 @@ describe("deleteListingDiscordMessage — nettoyage réel du salon", () => {
         expect(result).toMatchObject({ ok: true, skipped: true });
         expect(mockDeleteChannelMessage).not.toHaveBeenCalled();
         expect(mockDiscordMessageUpdate.mock.calls.at(-1)![0].data.discordMessageId).toBe("");
+    });
+
+    it("suppression refusée par Discord (Sentry JAVASCRIPT-NEXTJS-40) : warn, trace FAILED, aucune Issue error", async () => {
+        mockListingFindUnique.mockResolvedValue(bundleListing());
+        mockComponentFindMany.mockResolvedValue([]);
+        mockDiscordMessageFindUnique.mockResolvedValue({
+            discordChannelId: "1550186337674731712",
+            discordMessageId: REAL_MESSAGE_ID,
+        });
+        mockDeleteChannelMessage.mockResolvedValue(false);
+
+        const result = await deleteListingDiscordMessage("listing-1");
+
+        expect(result).toEqual({ ok: false, error: "Suppression Discord refusée" });
+        expect(logger.warn).toHaveBeenCalledWith(
+            expect.stringContaining("suppression du message Discord refusée"),
+            { listingId: "listing-1" }
+        );
+        expect(logger.error).not.toHaveBeenCalled();
+        // La trace reste rejouable en God (syncStatus FAILED + lastError).
+        expect(mockDiscordMessageUpsert).toHaveBeenCalledWith(
+            expect.objectContaining({
+                update: expect.objectContaining({
+                    syncStatus: "FAILED",
+                    lastError: "Suppression Discord refusée",
+                }),
+            })
+        );
     });
 });
 

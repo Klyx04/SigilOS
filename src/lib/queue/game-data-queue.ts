@@ -1,5 +1,6 @@
 import { Queue } from "bullmq";
 import { redis } from "@/lib/redis";
+import { lazyQueue } from "./lazy-queue";
 import {
     GAME_DATA_BACKGROUND_DATASETS,
     isBackgroundDataset,
@@ -32,12 +33,10 @@ export const gameDataQueueOptions = {
 
 const globalForQueue = global as unknown as { gameDataQueue: Queue | undefined };
 
-export const gameDataQueue =
-    globalForQueue.gameDataQueue ?? new Queue(GAME_DATA_QUEUE_NAME, gameDataQueueOptions);
-
-if (process.env.NODE_ENV !== "production") {
-    globalForQueue.gameDataQueue = gameDataQueue;
-}
+export const gameDataQueue = lazyQueue<Queue>(() => {
+    globalForQueue.gameDataQueue ??= new Queue(GAME_DATA_QUEUE_NAME, gameDataQueueOptions);
+    return globalForQueue.gameDataQueue!;
+});
 
 /**
  * États BullMQ qu'un job peut avoir **en cours de traitement** (donc à ne pas doubler).

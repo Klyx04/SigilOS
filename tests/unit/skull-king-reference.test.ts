@@ -1,0 +1,483 @@
+// @vitest-environment jsdom
+import React from "react";
+import { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { renderToStaticMarkup } from "react-dom/server";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { SKULL_KING_CARDS, suitNameFr } from "@/lib/games/skull-king/catalog";
+import {
+    SKULL_KING_CANNONBALL_NOTE,
+    SKULL_KING_OPTION_COPY,
+    SKULL_KING_SCORING_COPY,
+    SKULL_KING_TEMPO_HINT,
+    describeSkullKingTempo,
+} from "@/lib/games/skull-king/lobby-copy";
+import {
+    SKULL_KING_PRESETS,
+    SKULL_KING_TEMPO_LABELS,
+} from "@/lib/games/skull-king/protocol";
+import {
+    SKULL_KING_REFERENCE,
+    type SkullKingReferenceDoc,
+} from "@/lib/games/skull-king/reference-copy";
+import { SkullKingReference } from "@/components/games/skull-king/SkullKingReference";
+import SkullKingGame from "@/components/games/skull-king/SkullKingGame";
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+const socketMock = vi.hoisted(() => {
+    type Handler = (...args: unknown[]) => void;
+    const handlers = new Map<string, Set<Handler>>();
+    const socket = {
+        on(event: string, handler: Handler) {
+            const set = handlers.get(event) ?? new Set<Handler>();
+            set.add(handler);
+            handlers.set(event, set);
+            return socket;
+        },
+        emit() {
+            return socket;
+        },
+        disconnect() {},
+        removeAllListeners() {
+            handlers.clear();
+            return socket;
+        },
+    };
+    return { socket, handlers };
+});
+
+vi.mock("socket.io-client", () => ({ io: () => socketMock.socket }));
+
+const read = (file: string) => readFileSync(resolve(process.cwd(), file), "utf8");
+const HEX_COLOR = /#[0-9a-fA-F]{3,8}\b/;
+const EMOJI = /[\p{Extended_Pictographic}\u{fe0f}]/u;
+const PALETTE_TAILWIND =
+    /\b(?:text|bg|border|ring|from|to|via|fill|stroke|decoration|shadow|accent|caret|divide)-(?:rose|amber|emerald|zinc|indigo|red|blue|green|yellow|slate|gray|neutral|stone|orange|lime|teal|cyan|sky|violet|purple|fuchsia|pink|white|black)(?:-\d+)?(?:\/\d+)?\b/;
+
+function docText(doc: SkullKingReferenceDoc = SKULL_KING_REFERENCE): string {
+    const parts: string[] = [doc.kicker, doc.title, doc.lead];
+    for (const section of doc.sections) {
+        parts.push(section.title, section.lead);
+        for (const block of section.blocks) {
+            if (block.kind === "paragraph" || block.kind === "note") {
+                parts.push(block.text);
+            } else if (block.kind === "list") {
+                parts.push(...block.items);
+            } else {
+                for (const row of block.rows) parts.push(row.label, row.text);
+            }
+        }
+    }
+    return parts.join("\n");
+}
+
+const roots: Root[] = [];
+const containers: HTMLElement[] = [];
+
+function mount(element: React.ReactElement) {
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    roots.push(root);
+    containers.push(container);
+    act(() => {
+        root.render(element);
+    });
+    return container;
+}
+
+function click(element: Element) {
+    act(() => {
+        element.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+    });
+}
+
+function buttonByLabel(container: ParentNode, label: string): HTMLButtonElement {
+    const button = Array.from(container.querySelectorAll("button")).find(
+        (item) => item.getAttribute("aria-label") === label,
+    );
+    if (!button) throw new Error(`Bouton introuvable : ${label}`);
+    return button;
+}
+
+function buttonByText(container: ParentNode, text: string): HTMLButtonElement {
+    const button = Array.from(container.querySelectorAll("button")).find(
+        (item) => item.textContent?.trim() === text,
+    );
+    if (!button) throw new Error(`Bouton introuvable : ${text}`);
+    return button;
+}
+
+afterEach(() => {
+    for (const root of roots.splice(0)) {
+        act(() => root.unmount());
+    }
+    for (const container of containers.splice(0)) container.remove();
+    document.body.innerHTML = "";
+    socketMock.handlers.clear();
+});
+
+describe("Le Roi des Crânes — module de référence", () => {
+    it("expose des sections typées, non vides et sans emoji", () => {
+        expect(SKULL_KING_REFERENCE.id).toBe("skull-king-reference");
+        expect(SKULL_KING_REFERENCE.title).toContain("référence");
+        expect(SKULL_KING_REFERENCE.sections.map((section) => section.id)).toEqual([
+            "deroulement",
+            "hierarchie",
+            "scores",
+            "pouvoirs",
+            "cartes",
+            "chronos",
+            "salon",
+            "glossaire",
+        ]);
+        for (const section of SKULL_KING_REFERENCE.sections) {
+            expect(section.title.trim().length, section.id).toBeGreaterThan(0);
+            expect(section.lead.trim().length, section.id).toBeGreaterThan(0);
+            expect(section.blocks.length, section.id).toBeGreaterThan(0);
+            for (const block of section.blocks) {
+                if (block.kind === "paragraph" || block.kind === "note") {
+                    expect(block.text.trim().length).toBeGreaterThan(0);
+                } else if (block.kind === "list") {
+                    expect(block.items.length).toBeGreaterThan(0);
+                    for (const item of block.items) expect(item.trim().length).toBeGreaterThan(0);
+                } else {
+                    expect(block.rows.length).toBeGreaterThan(0);
+                    for (const row of block.rows) {
+                        expect(row.label.trim().length).toBeGreaterThan(0);
+                        expect(row.text.trim().length).toBeGreaterThan(0);
+                    }
+                }
+            }
+        }
+        expect(docText()).not.toMatch(EMOJI);
+        expect(docText()).not.toMatch(/<[a-z][^>]*>/i);
+    });
+
+    it("couvre le déroulement, la hiérarchie et les cas Tigresse / 0-14 / 15 joker", () => {
+        const text = docText();
+        expect(text).toContain("10 manches");
+        expect(text).toContain("Mise simultanée");
+        expect(text).toContain("contrat exact");
+        expect(text).toContain("Pirate > Sirène > Roi des Crânes > atout (Pavillon du Roi) > couleur demandée > autres");
+        expect(text).toContain("Pirate bat Sirène, Sirène bat Roi des Crânes, Roi des Crânes bat Pirate");
+        expect(text).toContain("la Sirène gagne toujours");
+        expect(text).toContain("Déclare Pirate ou Fuite à la pose");
+        expect(text).toContain("Déclare 0 ou 14 à la pose");
+        expect(text).toContain("Valeur 15 et couleur joker");
+        expect(text).toContain("jamais le Pavillon du Roi");
+        for (const suit of ["G", "Y", "B", "K"] as const) {
+            expect(text).toContain(suitNameFr(suit));
+        }
+    });
+
+    it("reprend les barèmes Classique, Rascal, Cannonball et tous les bonus", () => {
+        const text = docText();
+        expect(text).toContain("+20 points par pli annoncé");
+        expect(text).toContain("−10 points par pli d'écart");
+        expect(text).toContain("+10 points par carte distribuée");
+        expect(text).toContain("−10 points par carte distribuée");
+        expect(text).toContain("10 points par carte distribuée (10 × cartes) + 100 % des bonus");
+        expect(text).toContain("5 points par carte distribuée");
+        expect(text).toContain("Math.round");
+        expect(text).toContain("15 points par carte distribuée si la mise est exacte, 0 sinon");
+        expect(text).toContain("Choix simultané après révélation des mises");
+        expect(text).toContain("Grapeshot");
+        expect(text).toContain("Cannonball");
+        expect(text).toContain("+10 par 14");
+        expect(text).toContain("+20, dans un pli gagné par le joueur");
+        expect(text).toContain("+5 par 8 supplémentaire capturé");
+        expect(text).toContain("−5 par 7 supplémentaire capturé");
+        expect(text).toContain("+20 par Sirène");
+        expect(text).toContain("+30 par Pirate");
+        expect(text).toContain("+40");
+        expect(text).toContain("+30 ; le Second du Roi ne rapporte aucun bonus");
+        expect(text).toContain("DEUX mises sont exactes");
+        expect(text).toContain("+20 au joueur du Butin et +20 au gagnant");
+        expect(text).toContain("+20 par Créature marine détruite");
+        expect(text).toContain("0, 10 ou 20 points pariés");
+        expect(text).toContain(SKULL_KING_SCORING_COPY.classic.help);
+        expect(text).toContain(SKULL_KING_SCORING_COPY.rascal.help);
+    });
+
+    it("détaille les 5 pirates, La Tisseuse et le Second du Roi", () => {
+        const text = docText();
+        expect(text).toContain("La Marmitaine");
+        expect(text).toContain("Désigner n'importe quel joueur, soi inclus, pour entamer le pli suivant");
+        expect(text).toContain("Le Contrebandier");
+        expect(text).toContain("Piocher 2 cartes");
+        expect(text).toContain("défausser 2 cartes face cachée");
+        expect(text).toContain("Le Parieur");
+        expect(text).toContain("Parie 0, 10 ou 20 points");
+        expect(text).toContain("L'Oracle");
+        expect(text).toContain("Regarder en privé les cartes de la pioche non distribuée");
+        expect(text).toContain("Le Colosse");
+        expect(text).toContain("Ajuster sa mise de ±1");
+        expect(text).toContain("Seul pouvoir utilisable après le dernier pli");
+        expect(text).toContain("La Tisseuse (Mary Thorne");
+        expect(text).toContain("carte au hasard de sa main");
+        expect(text).toContain("Le Second du Roi");
+        expect(text).toContain("copier les pouvoirs des Pirates capturés");
+        expect(text).toContain("La Panthère n'a pas de pouvoir");
+    });
+
+    it("liste les cartes spéciales du catalogue, les avancées et les légendaires", () => {
+        const text = docText();
+        for (const card of SKULL_KING_CARDS) {
+            if (card.kind === "special") {
+                expect(text, card.nameFr).toContain(card.nameFr);
+            }
+        }
+        for (const needle of [
+            "70 cartes de base",
+            "4 cartes avancées (74 au total)",
+            "19 cartes légendaires (93 au total)",
+            "Le Kraken des Abysses",
+            "La Baleine blanche",
+            "Butin de guilde",
+            "La Tisseuse (Mary Thorne)",
+            "Le Second du Roi",
+            "La Raie des Abysses (Raie tachetée)",
+            "La Planche (Supplice de la planche)",
+            "Le Casier de Davy Jones",
+            "La Dernière Salve",
+            "15 joker des Songes",
+            "0/14 de l'Almanax",
+            "7 et 8 de saison",
+            "Créatures marines",
+        ]) {
+            expect(text, needle).toContain(needle);
+        }
+    });
+
+    it("aligne chronos, presets et options de salon sur lobby-copy et protocol", () => {
+        const text = docText();
+        expect(text).toContain("Mise 30 s · Carte 20 s · Pouvoirs 20 s · Scores 20 s.");
+        expect(text).toContain("30 s par joueur et par partie");
+        for (const tempo of ["tranquille", "normal", "rapide"] as const) {
+            expect(text).toContain(SKULL_KING_TEMPO_LABELS[tempo]);
+            expect(text).toContain(describeSkullKingTempo(tempo));
+        }
+        expect(text).toContain("Mise 30 s · Carte 20 s + réserve 30 s · Pouvoirs 20 s · Scores 20 s.");
+        expect(text).toContain("Mise 60 s");
+        expect(text).toContain("Mise 18 s");
+        expect(text).toContain(SKULL_KING_TEMPO_HINT);
+        for (const copy of Object.values(SKULL_KING_OPTION_COPY)) {
+            expect(text).toContain(copy.label);
+            expect(text).toContain(copy.help);
+        }
+        expect(text).toContain(SKULL_KING_CANNONBALL_NOTE);
+        for (const preset of SKULL_KING_PRESETS) {
+            expect(text).toContain(preset.label);
+            expect(text).toContain(preset.cards);
+            expect(text).toContain(preset.description);
+        }
+        expect(text).toContain("Preset Classique — 70 cartes");
+        expect(text).toContain("Preset Capitaine — 74 cartes + pouvoirs");
+        expect(text).toContain("Preset Légende — 93 cartes + pouvoirs");
+        expect(text).toContain("De 2 à 9 joueurs");
+    });
+
+    it("contient un glossaire français et les alias officiels utiles", () => {
+        const text = docText();
+        for (const needle of [
+            "Pli (Trick)",
+            "Manche (Round)",
+            "Mise (Bid)",
+            "Couleur demandée (Lead suit)",
+            "Atout (Trump)",
+            "Fuite / Repli (Escape)",
+            "Butin (Loot)",
+            "Dernière salve (The Last Volley)",
+            "Second (First Mate)",
+            "Créature marine (Sea Monster)",
+            "Rascal scoring",
+            "Grapeshot / Cannonball",
+            "Mary Thorne",
+            "Supplice de la planche",
+            "Raie tachetée",
+        ]) {
+            expect(text, needle).toContain(needle);
+        }
+    });
+});
+
+describe("Le Roi des Crânes — composant Aide & référence", () => {
+    it("rend une modale accessible fermée puis ouverte (SSR)", () => {
+        expect(
+            renderToStaticMarkup(
+                React.createElement(SkullKingReference, {
+                    open: false,
+                    onClose: () => undefined,
+                }),
+            ),
+        ).toBe("");
+
+        const html = renderToStaticMarkup(
+            React.createElement(SkullKingReference, {
+                open: true,
+                onClose: () => undefined,
+            }),
+        );
+        const parsed = new DOMParser().parseFromString(html, "text/html");
+        const dialog = parsed.querySelector('[role="dialog"]');
+        expect(dialog).not.toBeNull();
+        expect(dialog?.getAttribute("aria-modal")).toBe("true");
+        expect(dialog?.getAttribute("aria-labelledby")).toBe("skull-king-reference-title");
+        expect(dialog?.getAttribute("aria-describedby")).toBe("skull-king-reference-desc");
+        expect(dialog?.querySelector("h2")?.textContent).toBe("Aide & référence");
+        expect(dialog?.textContent).toContain(SKULL_KING_REFERENCE.lead);
+
+        const nav = dialog?.querySelector('nav[aria-label="Sommaire de l\'aide et de la référence"]');
+        expect(nav).not.toBeNull();
+        const links = Array.from(nav?.querySelectorAll("a") ?? []);
+        expect(links).toHaveLength(SKULL_KING_REFERENCE.sections.length);
+        for (const [index, section] of SKULL_KING_REFERENCE.sections.entries()) {
+            const link = links[index];
+            expect(link.textContent).toBe(section.title);
+            const href = link.getAttribute("href");
+            expect(href).toBe(`#skull-king-reference-${section.id}`);
+            const target = parsed.querySelector(`section${href ?? ""}`);
+            expect(target, href ?? section.id).not.toBeNull();
+            expect(target?.querySelector("h3")?.textContent).toBe(section.title);
+        }
+        expect(dialog?.querySelector('button[aria-label="Fermer l\'aide et la référence"]')).not.toBeNull();
+        expect(dialog?.textContent).toContain("Fermer");
+        expect(html).not.toMatch(HEX_COLOR);
+        expect(html).not.toMatch(EMOJI);
+    });
+
+    it("ferme par le bouton d'en-tête, le bouton Fermer, Échap et le fond", () => {
+        const onClose = vi.fn();
+        const container = mount(
+            React.createElement(SkullKingReference, { open: true, onClose }),
+        );
+        const dialog = container.querySelector('[role="dialog"]');
+        expect(dialog).not.toBeNull();
+        expect(document.activeElement).toBe(dialog);
+
+        click(buttonByLabel(container, "Fermer l'aide et la référence"));
+        expect(onClose).toHaveBeenCalledTimes(1);
+
+        click(buttonByText(container, "Fermer"));
+        expect(onClose).toHaveBeenCalledTimes(2);
+
+        act(() => {
+            document.dispatchEvent(
+                new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }),
+            );
+        });
+        expect(onClose).toHaveBeenCalledTimes(3);
+
+        const backdrop = container.querySelector(".da-minijeux-dialog-backdrop");
+        expect(backdrop).not.toBeNull();
+        act(() => {
+            dialog!.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true }));
+        });
+        expect(onClose).toHaveBeenCalledTimes(3);
+        act(() => {
+            backdrop!.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true }));
+        });
+        expect(onClose).toHaveBeenCalledTimes(4);
+    });
+
+    it("garde le focus dans la modale au clavier (Tab)", () => {
+        const container = mount(
+            React.createElement(SkullKingReference, { open: true, onClose: () => undefined }),
+        );
+        const dialog = container.querySelector('[role="dialog"]') as HTMLElement;
+        const closeBtn = buttonByLabel(container, "Fermer l'aide et la référence");
+        closeBtn.focus();
+        expect(document.activeElement).toBe(closeBtn);
+        act(() => {
+            document.dispatchEvent(
+                new KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true }),
+            );
+        });
+        expect(dialog.contains(document.activeElement)).toBe(true);
+        act(() => {
+            document.dispatchEvent(
+                new KeyboardEvent("keydown", {
+                    key: "Tab",
+                    shiftKey: true,
+                    bubbles: true,
+                    cancelable: true,
+                }),
+            );
+        });
+        expect(dialog.contains(document.activeElement)).toBe(true);
+    });
+
+    it("respecte la DA et ne laisse aucun debug dans le composant", () => {
+        const source = read("src/components/games/skull-king/SkullKingReference.tsx");
+        expect(source).not.toContain("console.log");
+        expect(source).not.toContain("localStorage");
+        expect(source).not.toMatch(HEX_COLOR);
+        expect(source).not.toMatch(EMOJI);
+        expect(source).not.toMatch(PALETTE_TAILWIND);
+        expect(source).not.toContain("backdrop-blur");
+        expect(source).not.toMatch(/rounded-(?:2xl|3xl|\[[^\]]+\])/);
+        expect(source).not.toMatch(/linear-gradient|radial-gradient/);
+        expect(source).not.toContain("style={");
+    });
+});
+
+describe("Le Roi des Crânes — bouton Règles dans la partie", () => {
+    let gameRoot: Root | null = null;
+    let gameContainer: HTMLElement | null = null;
+
+    beforeEach(() => {
+        gameContainer = document.createElement("div");
+        document.body.appendChild(gameContainer);
+        gameRoot = createRoot(gameContainer);
+        act(() => {
+            gameRoot!.render(
+                React.createElement(SkullKingGame, {
+                    guildId: "g-1",
+                    userId: "u-self",
+                    initialRoomId: "SK-TABLE1",
+                }),
+            );
+        });
+    });
+
+    afterEach(() => {
+        if (gameRoot) {
+            act(() => gameRoot!.unmount());
+            gameRoot = null;
+        }
+        gameContainer?.remove();
+        gameContainer = null;
+    });
+
+    it("ouvre la référence depuis l'en-tête sans remplacer le tutoriel", () => {
+        const container = gameContainer!;
+        expect(buttonByText(container, "Comment jouer ?")).toBeTruthy();
+        const rulesButton = buttonByText(container, "Règles");
+        expect(rulesButton.getAttribute("aria-label")).toBe("Aide et référence du jeu");
+        expect(container.querySelector('[role="dialog"]')).toBeNull();
+
+        click(rulesButton);
+        const dialog = container.querySelector('[role="dialog"]');
+        expect(dialog).not.toBeNull();
+        expect(dialog?.querySelector("h2")?.textContent).toBe("Aide & référence");
+        expect(dialog?.textContent).toContain("Barèmes de score et bonus");
+        expect(dialog?.textContent).toContain("Chronos et réserve");
+
+        click(buttonByLabel(container, "Fermer l'aide et la référence"));
+        expect(container.querySelector('[role="dialog"]')).toBeNull();
+
+        click(buttonByText(container, "Règles"));
+        expect(container.querySelector('[role="dialog"]')).not.toBeNull();
+        act(() => {
+            document.dispatchEvent(
+                new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }),
+            );
+        });
+        expect(container.querySelector('[role="dialog"]')).toBeNull();
+        expect(buttonByText(container, "Comment jouer ?")).toBeTruthy();
+    });
+});

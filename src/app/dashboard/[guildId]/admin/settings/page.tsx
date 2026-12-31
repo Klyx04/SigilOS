@@ -9,7 +9,7 @@ import {
     Settings, Bell, Key, Calendar, Sword, Target, BarChart3,
     HandCoins, ChevronRight, Megaphone,
     ShieldAlert, UserCheck, Layout, Clock,
-    Store, HardDrive
+    Store, HardDrive, Gamepad2
 } from "lucide-react";
 import { AbsenceSettingsClient } from "../absence/_components/absence-settings-client";
 import { MetamobUnlocker } from "../archimonstres/_components/metamob-unlocker";
@@ -37,6 +37,7 @@ import { ServicesSettingsClient } from "../_components/services-settings-client"
 import { MarketSettingsClient } from "../_components/market-settings-client";
 import { KamaSettingsClient } from "../_components/kama-settings-client";
 import { GuildStorageSettingsClient } from "../_components/guild-storage-settings-client";
+import { MiniGamesSettingsClient } from "../_components/minigames-settings-client";
 import Link from "next/link";
 import { Trophy } from "lucide-react";
 
@@ -97,6 +98,7 @@ function buildNavGroups(): SettingsGroup[] {
                 { id: "gallery", label: "Galerie", icon: Layout, description: "Salons Stuffs & Skins", accent: "emerald", module: "gallery", dofusAsset: "/assets/dofus/modules/cosmetics.png" },
                 { id: "services", label: "Services Guilde", icon: Trophy, description: "Salon mention des passeurs", accent: "emerald", module: "services", dofusAsset: "/assets/dofus/modules/guildExperience.png" },
                 { id: "marche", label: "Marché", icon: Store, description: "Salon, rôles & annonces", accent: "emerald", module: "marche", dofusAsset: "/assets/dofus/modules/auctionHouseEquipments.png" },
+                { id: "minijeux", label: "Mini-jeux", icon: Gamepad2, description: "Invitations Discord des salons", accent: "emerald", module: "minigames" },
             ]
         }
     ];
@@ -363,6 +365,7 @@ export default async function FeatureSettingsPage({
                             { resolvedTab === "services" && <ServicesSettingsClient guildId={guildId} /> }
                             { resolvedTab === "marche" && <MarketSettingsClient guildId={guildId} /> }
                             { resolvedTab === "stockage" && <GuildStorageSettingsClient guildId={guildId} /> }
+                            { resolvedTab === "minijeux" && <MiniGamesSettingsClient guildId={guildId} /> }
                         </>
                     )}
 

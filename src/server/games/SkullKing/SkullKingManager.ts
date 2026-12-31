@@ -10,7 +10,9 @@ import { randomInt } from "node:crypto";
 import { Server, Socket } from "socket.io";
 import { z } from "zod";
 import { logger } from "@/lib/logger";
+import { db } from "@/lib/prisma";
 import { rateLimit } from "@/lib/ratelimit";
+import { buildSkullKingInviteMessage } from "@/lib/games/skull-king/invite";
 import { resolveGameIdentity, type GameIdentity } from "../game-identity";
 import { getMiniGameAvailability, MINI_GAME_IDS } from "../mini-games-status";
 import {
@@ -507,6 +509,43 @@ export class SkullKingManager {
         this.cancelCleanup(roomId);
         logger.info("[SkullKing] Salon créé", { roomId });
         this.broadcastRoomList(identity.guildId);
+        // Best-effort : jamais bloquant, une seule notification par salon créé.
+        void this.notifyRoomCreated(identity.guildId, roomId);
+    }
+
+    /**
+     * Publie l'invitation Discord du salon dans le salon configuré par le staff
+     * (`GuildConfig.skullKingNotifyChannelId`). Best-effort : n'échoue jamais la
+     * création du salon et ne journalise ni token ni identifiant de salon.
+     */
+    private async notifyRoomCreated(guildId: string, roomId: string): Promise<void> {
+        try {
+            if (!process.env.DISCORD_BOT_TOKEN) return;
+            if (!db.guildConfig || typeof db.guildConfig.findUnique !== "function") return;
+            const config = await db.guildConfig.findUnique({
+                where: { discordGuildId: guildId },
+                select: { skullKingNotifyChannelId: true, name: true },
+            });
+            const channelId = config?.skullKingNotifyChannelId;
+            if (!channelId) return;
+
+            const [{ getAppBaseUrl }, { sendDiscordRawMessage }] = await Promise.all([
+                import("@/lib/utils"),
+                import("@/server/discord"),
+            ]);
+            const message = buildSkullKingInviteMessage({
+                guildId,
+                roomId,
+                baseUrl: getAppBaseUrl(),
+                guildName: config?.name ?? null,
+            });
+            await sendDiscordRawMessage(channelId, message as unknown as Record<string, unknown>);
+        } catch (error) {
+            logger.warn("[SkullKing] Notification Discord du salon impossible", {
+                roomId,
+                error: error instanceof Error ? error.message : String(error),
+            });
+        }
     }
 
     private async joinRoom(socket: Socket, data: unknown) {

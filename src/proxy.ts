@@ -473,6 +473,16 @@ export default auth(async (req) => {
         }
     }
 
+    // ─── Deep link Skull King : préserver `?room=CODE` à travers la connexion Discord ──
+    // Le lien d'invitation Discord ouvre `/dashboard/<guild>/mini-jeux/skull-king?room=CODE`.
+    // Sans session, le layout dashboard renvoie vers `/` et perd le salon : on passe
+    // par `/login?callbackUrl=...` (relatif, même origine, validé par la page login).
+    if (!hasSession && /^\/dashboard\/[^/]+\/mini-jeux\/skull-king\/?$/.test(nextUrl.pathname)) {
+        const loginUrl = new URL("/login", nextUrl);
+        loginUrl.searchParams.set("callbackUrl", `${nextUrl.pathname}${nextUrl.search}`);
+        return NextResponse.redirect(loginUrl);
+    }
+
     const requestHeaders = new Headers(req.headers);
     requestHeaders.set("x-pathname", godSecretPath ?? nextUrl.pathname);
 

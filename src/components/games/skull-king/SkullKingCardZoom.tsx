@@ -19,12 +19,15 @@ export function SkullKingCardZoom({
     open,
     cardId,
     hand,
+    contextLabel,
     onNavigate,
     onClose,
 }: {
     open: boolean;
     cardId: CardId | null;
     hand?: readonly CardId[];
+    /** Contexte affiché au-dessus de la fiche (ex. « Carte posée sur le pli »). */
+    contextLabel?: string;
     onNavigate?: (cardId: CardId) => void;
     onClose: () => void;
 }) {
@@ -35,6 +38,8 @@ export function SkullKingCardZoom({
     const canNavigate = Boolean(onNavigate && hand && total > 1 && index >= 0);
     const previousId = canNavigate && hand ? hand[(index - 1 + total) % total] : null;
     const nextId = canNavigate && hand ? hand[(index + 1) % total] : null;
+    const inHand = index >= 0;
+    const resolvedContext = contextLabel ?? (inHand ? undefined : "Carte posée sur le pli");
 
     return (
         <MiniGameDialog
@@ -57,7 +62,10 @@ export function SkullKingCardZoom({
                     <X size={20} aria-hidden="true" />
                 </MiniGameIconButton>
             </div>
-            <div className="da-minijeux-dialog-body">
+            <div
+                className="da-minijeux-dialog-body"
+                data-sk-zoom-source={inHand ? "hand" : "detail"}
+            >
                 <div className="da-sk-zoom-body">
                     <div className="da-sk-zoom-figure">
                         <img
@@ -72,6 +80,9 @@ export function SkullKingCardZoom({
                         />
                     </div>
                     <div className="da-sk-zoom-info">
+                        {resolvedContext ? (
+                            <p className="da-sk-zoom-context">{resolvedContext}</p>
+                        ) : null}
                         <p className="da-sk-zoom-family">{detail.familyLabel}</p>
                         <p className="da-sk-zoom-value">{detail.valueLabel}</p>
                         <p id="da-sk-zoom-desc" className="da-sk-zoom-desc">

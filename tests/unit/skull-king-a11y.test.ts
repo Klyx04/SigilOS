@@ -420,6 +420,59 @@ describe("Le Roi des Crânes — module clavier pur", () => {
         ).toBeNull();
     });
 
+    it("n'autorise que chiffres/Entrée derrière la modale de mise et bloque S/T/?", () => {
+        const bidModal: SkullKingKeyboardContext = {
+            ...baseContext(),
+            phase: "BIDDING",
+            isMyTurn: false,
+            bidPanelOpen: true,
+            cardsDealt: 3,
+            modalOpen: true,
+            bidModalOpen: true,
+        };
+        expect(
+            resolveSkullKingKeyboardAction(
+                { key: "2", target: { tagName: "BODY" } },
+                bidModal,
+            ),
+        ).toEqual({ type: "select-bid", value: 2 });
+        expect(
+            resolveSkullKingKeyboardAction(
+                { key: "4", target: { tagName: "BODY" } },
+                bidModal,
+            ),
+        ).toBeNull();
+        expect(
+            resolveSkullKingKeyboardAction(
+                { key: "Enter", target: { tagName: "BODY" } },
+                bidModal,
+            ),
+        ).toEqual({ type: "confirm-bid" });
+        for (const key of ["s", "S", "t", "?", "ArrowRight", "Escape"]) {
+            expect(
+                resolveSkullKingKeyboardAction(
+                    { key, target: { tagName: "BODY" }, shiftKey: key === "?" },
+                    bidModal,
+                ),
+                key,
+            ).toBeNull();
+        }
+        // Une autre modale (zoom, tutoriel, etc.) bloque aussi S et ?.
+        const otherModal = { ...baseContext(), modalOpen: true };
+        expect(
+            resolveSkullKingKeyboardAction(
+                { key: "s", target: { tagName: "BODY" } },
+                otherModal,
+            ),
+        ).toBeNull();
+        expect(
+            resolveSkullKingKeyboardAction(
+                { key: "?", shiftKey: true, target: { tagName: "BODY" } },
+                otherModal,
+            ),
+        ).toBeNull();
+    });
+
     it("gère T, ?, Échap et les modales sans intercepter les champs ni les modificateurs", () => {
         expect(
             resolveSkullKingKeyboardAction(

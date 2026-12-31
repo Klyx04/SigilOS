@@ -53,6 +53,52 @@ export const SCENE_MAX_DELTA_MS = 50;
 export const SCENE_AMBIENT_MAX_PARTICLES = 60;
 export const SCENE_AMBIENT_COUNT = 36;
 
+/** Dimensions des cartes posées au centre (v4) : plus de plafond fixe à 68 px. */
+export const SCENE_CARD_ASPECT = 280 / 435;
+export const SCENE_TRICK_CARD_MIN_HEIGHT = 52;
+export const SCENE_TRICK_CARD_MAX_HEIGHT = 168;
+export const SCENE_TRICK_CARD_GAP_RATIO = 0.18;
+
+export interface SceneTrickCardSizeInput {
+    stageWidth: number;
+    stageHeight: number;
+    /** Nombre de cartes actuellement sur le pli (réduit la taille pour rester dans le centre). */
+    playCount?: number;
+    /** Nombre total de sièges (pression légère à 7–9 joueurs). */
+    seatCount?: number;
+}
+
+/**
+ * Taille (px) d'une carte du pli dans la scène Pixi : proportionnelle à la place
+ * disponible, réduite quand le pli se remplit ou que la table est petite.
+ * Fonction pure et bornée : jamais sous 52 px de haut, jamais au-delà de 168 px.
+ */
+export function sceneTrickCardSize(input: SceneTrickCardSizeInput): {
+    width: number;
+    height: number;
+} {
+    const stageWidth =
+        Number.isFinite(input.stageWidth) && input.stageWidth > 0 ? input.stageWidth : 1;
+    const stageHeight =
+        Number.isFinite(input.stageHeight) && input.stageHeight > 0 ? input.stageHeight : 1;
+    const playCount = Number.isFinite(input.playCount)
+        ? Math.max(1, Math.min(9, Math.floor(input.playCount as number)))
+        : 1;
+    const seatCount = Number.isFinite(input.seatCount)
+        ? Math.max(1, Math.min(9, Math.floor(input.seatCount as number)))
+        : 1;
+    const centerWidth = Math.min(stageWidth * 0.9, 960);
+    const byWidth =
+        centerWidth / (playCount * (SCENE_CARD_ASPECT + SCENE_TRICK_CARD_GAP_RATIO));
+    const heightShare = playCount > 4 ? 0.34 : 0.42;
+    const byHeight = stageHeight * heightShare;
+    const seatPressure = seatCount > 6 ? 0.9 : seatCount > 4 ? 0.95 : 1;
+    const ideal =
+        Math.min(byWidth, byHeight, SCENE_TRICK_CARD_MAX_HEIGHT) * seatPressure;
+    const height = Math.max(SCENE_TRICK_CARD_MIN_HEIGHT, ideal);
+    return { width: Math.round(height * SCENE_CARD_ASPECT), height: Math.round(height) };
+}
+
 /** Toutes les transitions hors effets restent sous ce plafond (ms). */
 export const SCENE_TRANSITION_BUDGET_MS = 450;
 

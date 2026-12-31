@@ -56,6 +56,11 @@ export function MiniGameDialog({
                 const value = source?.getAttribute(attribute);
                 if (value) host.setAttribute(attribute, value);
             }
+            // Marque le portail d'une modale du Chouque pour conserver ses styles
+            // (sélecteurs [data-sk-dialog]) une fois sorti de `.da-sk-root`.
+            if (dialogRef.current?.closest(".da-sk-root")) {
+                host.setAttribute("data-sk-dialog", "true");
+            }
             document.body.appendChild(host);
             portalHostRef.current = host;
         }

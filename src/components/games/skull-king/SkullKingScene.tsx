@@ -16,8 +16,6 @@ import {
     EMPTY_TIMELINE,
     activeTurnSeat,
     advanceTimeline,
-    ambientParticlePosition,
-    ambientParticles,
     ambientSpec,
     buildSceneSnapshot,
     clampDeltaMs,
@@ -26,10 +24,10 @@ import {
     deriveSceneCues,
     isPersistentCue,
     pushCues,
+    sceneTrickCardSize,
     skipTimeline,
     timelineIsIdle,
     turnCue,
-    type AmbientParticle,
     type BidRevealCue,
     type CollectCue,
     type DealCue,
@@ -44,8 +42,6 @@ import {
     type SceneTimelineState,
     type ScoreCue,
 } from "./scene/choreography";
-
-const CARD_ASPECT = 280 / 435;
 
 /** Couleurs numériques de repli : lues d'abord depuis les jetons `--da-*`. */
 const FALLBACK_COLORS = {
@@ -162,6 +158,7 @@ export default function SkullKingScene({
     const timelineRef = useRef<SceneTimelineState>(EMPTY_TIMELINE);
     const seatsRef = useRef<readonly number[]>([]);
     const selfSeatRef = useRef<number | null>(null);
+    const trickPlayCountRef = useRef(1);
 
     // Ingestion des changements de vue : la chorégraphie pure décide des cues.
     useEffect(() => {
@@ -170,6 +167,11 @@ export default function SkullKingScene({
         snapshotRef.current = next;
         seatsRef.current = next.seats;
         selfSeatRef.current = next.selfSeat;
+        trickPlayCountRef.current = Math.max(
+            1,
+            view.trick?.plays.length ?? 0,
+            view.lastResolution?.plays.length ?? 0,
+        );
         const cues = deriveSceneCues(prev, next);
         if (prev === null && next.turnSeat !== null) {
             cues.push(turnCue(next.turnSeat));
@@ -318,10 +320,39 @@ export default function SkullKingScene({
                     return seatPoint(seat);
                 };
 
-                const cardSize = (): { width: number; height: number } => {
-                    const height = Math.max(30, Math.min(68, stageHeight * 0.15));
-                    return { width: height * CARD_ASPECT, height };
+                /**
+                 * Position réelle d'une carte posée dans le DOM (`data-seat`) :
+                 * les vols Pixi atterrissent ainsi exactement sur la carte DOM,
+                 * même quand le centre s'élargit ou passe sur plusieurs rangées.
+                 */
+                const trickCardPoint = (seat: number, occurrence = 0): Point | null => {
+                    const root = host.parentElement;
+                    if (!root) return null;
+                    const cards = root.querySelectorAll<HTMLElement>(
+                        `.da-sk-trick-card[data-seat="${seat}"]`,
+                    );
+                    if (cards.length === 0) return null;
+                    const element = cards[Math.min(occurrence, cards.length - 1)];
+                    const hostRect = host.getBoundingClientRect();
+                    const rect = element.getBoundingClientRect();
+                    if (!Number.isFinite(rect.width) || rect.width <= 0 || rect.height <= 0) {
+                        return null;
+                    }
+                    return {
+                        x: rect.left - hostRect.left + rect.width / 2,
+                        y: rect.top - hostRect.top + rect.height / 2,
+                    };
                 };
+
+                const cardSize = (
+                    playCount = trickPlayCountRef.current,
+                ): { width: number; height: number } =>
+                    sceneTrickCardSize({
+                        stageWidth,
+                        stageHeight,
+                        playCount,
+                        seatCount: seatsRef.current.length,
+                    });
 
                 /* ------------------------------ Textures ------------------------------- */
 
@@ -335,8 +366,11 @@ export default function SkullKingScene({
                     return pending;
                 };
 
-                const createCard = (faceCardId: string | null): CardHandle => {
-                    const { width, height } = cardSize();
+                const createCard = (
+                    faceCardId: string | null,
+                    size?: { width: number; height: number },
+                ): CardHandle => {
+                    const { width, height } = size ?? cardSize();
                     const container = new PIXI.Container();
                     const shadow = new PIXI.Graphics();
                     shadow
@@ -451,7 +485,11 @@ export default function SkullKingScene({
 
                 const createDealView = (cue: DealCue): CueView => {
                     const container = new PIXI.Container();
-                    const card = createCard(cue.faceUp ? cue.cardId : null);
+                    const base = cardSize(4);
+                    const card = createCard(cue.faceUp ? cue.cardId : null, {
+                        width: base.width * 0.68,
+                        height: base.height * 0.68,
+                    });
                     container.addChild(card.container);
                     const start = pilePoint();
                     const end = seatPoint(cue.seat);
@@ -569,10 +607,13 @@ export default function SkullKingScene({
                     container.addChild(card.container);
                     const start = playOriginPoint(cue.seat);
                     const center = centerPoint();
-                    const end: Point = {
-                        x: center.x + ((cue.seat % 3) - 1) * 12,
-                        y: center.y,
+                    const layout = cardSize();
+                    const offsetIndex = cue.seat % 3;
+                    const fallbackEnd: Point = {
+                        x: center.x + (offsetIndex - 1) * layout.width * 0.85,
+                        y: center.y + (cue.isExtraVolley ? layout.height * 0.35 : 0),
                     };
+                    const end: Point = trickCardPoint(cue.seat, cue.isExtraVolley ? 1 : 0) ?? fallbackEnd;
                     const liftMs = Math.max(1, cue.liftMs);
                     const moveMs = 180;
                     const settleMs = Math.max(1, cue.durationMs - liftMs - moveMs);
@@ -607,22 +648,28 @@ export default function SkullKingScene({
                 const createCollectView = (cue: CollectCue): CueView => {
                     const container = new PIXI.Container();
                     const center = centerPoint();
-                    const { width: cardW } = cardSize();
                     const count = cue.plays.length;
+                    const { width: cardW } = cardSize(count);
+                    const seenSeats = new Map<number, number>();
                     const cards = cue.plays.map((play: ScenePlay, index: number) => {
-                        const card = createCard(play.cardId);
+                        const card = createCard(play.cardId, cardSize(count));
                         card.setShowFace(true);
+                        const occurrence = seenSeats.get(play.seat) ?? 0;
+                        seenSeats.set(play.seat, occurrence + 1);
                         const spreadX = (index - (count - 1) / 2) * cardW * 0.6;
                         const spreadY = (index % 2 === 0 ? -1 : 1) * 4;
                         const baseRotation = ((index % 5) - 2) * 0.04;
-                        card.container.position.set(center.x + spreadX, center.y + spreadY);
+                        const measured = trickCardPoint(play.seat, occurrence);
+                        const startX = measured?.x ?? center.x + spreadX;
+                        const startY = measured?.y ?? center.y + spreadY;
+                        card.container.position.set(startX, startY);
                         card.container.rotation = baseRotation;
                         container.addChild(card.container);
                         return {
                             card,
                             index,
-                            startX: center.x + spreadX,
-                            startY: center.y + spreadY,
+                            startX,
+                            startY,
                             baseRotation,
                         };
                     });
@@ -933,23 +980,43 @@ export default function SkullKingScene({
 
                 /* -------------------------------- Ambiance ------------------------------- */
 
-                const ambientParticlesSpec: readonly AmbientParticle[] = ambient.enabled
-                    ? ambientParticles(0x5c011, ambient.count)
-                    : [];
-                const ambientDots = ambientParticlesSpec.map((particle) => {
-                    const dot = new PIXI.Graphics();
-                    const tone =
-                        particle.tone === 0
-                            ? palette.amber
-                            : particle.tone === 1
-                              ? palette.acc2
-                              : palette.foam;
-                    dot.circle(0, 0, particle.radius).fill({ color: tone, alpha: 0.6 });
-                    if (particle.tone === 0) dot.position.set(0, 0);
-                    ambientLayer.addChild(dot);
-                    return dot;
-                });
-                if (!ambient.enabled) ambientLayer.visible = false;
+                // Ambiance sobre v4 : lueur de lanterne chaude et vignette très douce,
+                // sans aucune particule visible (les bulles ont été retirées).
+                const drawAmbient = () => {
+                    ambientLayer.removeChildren();
+                    ambientLayer.visible = ambient.enabled;
+                    if (!ambient.enabled) return;
+                    const glow = new PIXI.Graphics();
+                    const wide = Math.max(stageWidth, stageHeight);
+                    glow.circle(stageWidth * 0.5, -stageHeight * 0.04, wide * 0.6).fill({
+                        color: palette.amber,
+                        alpha: 0.05,
+                    });
+                    glow.circle(stageWidth * 0.5, stageHeight * 0.2, Math.min(stageWidth, stageHeight) * 0.42).fill({
+                        color: palette.amber,
+                        alpha: 0.035,
+                    });
+                    const edgeX = Math.max(8, stageWidth * 0.07);
+                    const edgeY = Math.max(8, stageHeight * 0.09);
+                    glow.rect(0, 0, stageWidth, edgeY).fill({
+                        color: palette.outline,
+                        alpha: 0.14,
+                    });
+                    glow.rect(0, stageHeight - edgeY, stageWidth, edgeY).fill({
+                        color: palette.outline,
+                        alpha: 0.16,
+                    });
+                    glow.rect(0, 0, edgeX, stageHeight).fill({
+                        color: palette.outline,
+                        alpha: 0.12,
+                    });
+                    glow.rect(stageWidth - edgeX, 0, edgeX, stageHeight).fill({
+                        color: palette.outline,
+                        alpha: 0.12,
+                    });
+                    ambientLayer.addChild(glow);
+                };
+                drawAmbient();
 
                 /* ---------------------------------- Halo --------------------------------- */
 
@@ -1024,18 +1091,6 @@ export default function SkullKingScene({
                     const state = advanceTimeline(timelineRef.current, delta);
                     timelineRef.current = state;
                     syncViews(state);
-
-                    if (ambient.enabled) {
-                        for (let index = 0; index < ambientDots.length; index += 1) {
-                            const particle = ambientParticlesSpec[index];
-                            const position = ambientParticlePosition(particle, timeSec);
-                            const dot = ambientDots[index];
-                            dot.x = position.x * stageWidth;
-                            dot.y = position.y * stageHeight;
-                            dot.alpha =
-                                0.2 + 0.18 * (0.5 + 0.5 * Math.sin(timeSec * 0.9 + particle.phase));
-                        }
-                    }
                 };
                 app.ticker.add(tick);
 
@@ -1045,6 +1100,7 @@ export default function SkullKingScene({
                     stageWidth = Math.max(1, host.clientWidth);
                     stageHeight = Math.max(1, host.clientHeight);
                     if (app) app.renderer.resize(stageWidth, stageHeight);
+                    drawAmbient();
                     invalidateLayout();
                     haloPoint = null;
                     for (const view of views.values()) view.destroy();

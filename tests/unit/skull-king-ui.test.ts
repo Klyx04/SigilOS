@@ -28,6 +28,10 @@ const COMPONENTS = [
     "src/components/games/skull-king/SkullKingScore.tsx",
     "src/components/games/skull-king/SkullKingAbilityPrompt.tsx",
     "src/components/games/skull-king/SkullKingCard.tsx",
+    "src/components/games/skull-king/SkullKingBiddingModal.tsx",
+    "src/components/games/skull-king/SkullKingHandOverlay.tsx",
+    "src/components/games/skull-king/SkullKingCardMemo.tsx",
+    "src/components/games/skull-king/SkullKingCardZoom.tsx",
     "src/components/games/skull-king/SkullKingLeaveDialog.tsx",
     "src/components/games/skull-king/useSkullKingSound.ts",
 ] as const;
@@ -470,7 +474,8 @@ describe("Le Roi des Crânes — page, socket et sécurité client", () => {
         expect(game).toContain("selectedCard && isMyTurn && !selfAbsent");
         expect(game).toContain("selfAbsent");
         expect(game).toContain("view.pendingAbility.playerId === view.self.seat &&");
-        expect(game).toContain("Absence en cours : un bot mise à ta place");
+        // Bandeau unique v4 : le texte d'absence générique remplace l'ancien encart de mise.
+        expect(game).toContain("Tu es absent : un bot joue à ta place jusqu'à ton retour.");
         expect(game).toContain("Absence : un bot choisit ton pouvoir");
     });
 });

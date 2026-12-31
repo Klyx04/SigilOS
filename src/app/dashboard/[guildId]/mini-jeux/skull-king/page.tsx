@@ -30,7 +30,7 @@ export default async function SkullKingPage({ params, searchParams }: Props) {
 
     return (
         <MiniGamesImmersive>
-            <MiniGamePageShell id="skull-king-page" block="emeraude">
+            <MiniGamePageShell id="skull-king-page" block="emeraude" className="da-sk-page">
                 <SkullKingGame
                     guildId={guildId}
                     userId={session.user.id}

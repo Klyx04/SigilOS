@@ -21373,13 +21373,14 @@ body:has([data-pwa-install]) .support-orb {
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: .3rem;
-  padding: .2rem .55rem;
+  gap: .35rem .45rem;
+  max-width: 100%;
+  padding: .25rem .6rem;
   border: 1.5px solid var(--da-line);
   border-radius: 8px 4px 8px 4px;
   background: var(--da-field);
   color: var(--da-ink);
-  font: 700 11.5px/1.35 var(--da-font-text);
+  font: 700 13px/1.3 var(--da-font-text);
 }
 
 [data-da="wakfu"] .da-sk-timer[data-urgent="true"] {
@@ -21389,21 +21390,65 @@ body:has([data-pwa-install]) .support-orb {
 }
 
 [data-da="wakfu"] .da-sk-timer-kind {
+  min-width: 0;
   color: var(--da-muted);
-  font: 600 11px/1.35 var(--da-font-text);
+  font: 600 14px/1.3 var(--da-font-text);
+  overflow-wrap: anywhere;
 }
 
 [data-da="wakfu"] .da-sk-timer[data-urgent="true"] .da-sk-timer-kind {
   color: inherit;
 }
 
+[data-da="wakfu"] .da-sk-timer-clock {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .35rem;
+  min-width: 0;
+}
+
+[data-da="wakfu"] .da-sk-timer-gauge {
+  display: inline-block;
+  width: 3.25rem;
+  height: 7px;
+  overflow: hidden;
+  border: 1px solid var(--da-line);
+  border-radius: 4px;
+  background: var(--da-card);
+}
+
+[data-da="wakfu"] .da-sk-timer-gauge-fill {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--da-acc);
+  transition: width .25s linear;
+}
+
+[data-da="wakfu"] .da-sk-timer[data-urgent="true"] .da-sk-timer-gauge-fill {
+  background: var(--da-warn);
+}
+
 [data-da="wakfu"] .da-sk-timer-value {
-  font: 700 13px/1.2 var(--da-font-mono);
+  font: 700 18px/1.1 var(--da-font-mono);
+  letter-spacing: .02em;
+}
+
+[data-da="wakfu"] .da-sk-timer-total {
+  color: var(--da-muted);
+  font: 600 11.5px/1.3 var(--da-font-text);
+  white-space: nowrap;
+}
+
+[data-da="wakfu"] .da-sk-timer[data-urgent="true"] .da-sk-timer-total {
+  color: inherit;
 }
 
 [data-da="wakfu"] .da-sk-timer-reserve {
   color: var(--da-muted);
-  font: 600 10.5px/1.35 var(--da-font-text);
+  font: 600 11px/1.35 var(--da-font-text);
+  white-space: nowrap;
 }
 
 [data-da="wakfu"] .da-sk-hud-code {
@@ -21516,6 +21561,372 @@ body:has([data-pwa-install]) .support-orb {
 
   [data-da="wakfu"] .da-sk-center {
     padding: .45rem;
+  }
+}
+
+/* ── Table lisible : cadre, plein écran, HUD, tiroirs ─────────────────────── */
+[data-da="wakfu"] #skull-king-page.da-sk-page {
+  height: calc(100dvh - 6rem);
+  min-height: 0;
+}
+
+@media (min-width: 640px) {
+  [data-da="wakfu"] #skull-king-page.da-sk-page {
+    height: calc(100dvh - 7rem);
+  }
+}
+
+@media (min-width: 1024px) {
+  [data-da="wakfu"] #skull-king-page.da-sk-page {
+    height: calc(100dvh - 8rem);
+  }
+}
+
+[data-da="wakfu"] #skull-king-page.da-sk-page > .da-sk-root {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+[data-da="wakfu"] .da-sk-root[data-mode="game"] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto auto auto minmax(0, 1fr);
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+
+[data-da="wakfu"] .da-sk-root[data-mode="game"] > .da-mg-header {
+  grid-row: 1;
+  gap: .35rem;
+}
+
+[data-da="wakfu"] .da-sk-root[data-mode="game"] > .da-sk-hud {
+  grid-row: 2;
+}
+
+[data-da="wakfu"] .da-sk-root[data-mode="game"] > .da-sk-status-row {
+  grid-row: 3;
+}
+
+[data-da="wakfu"] .da-sk-root[data-mode="game"] > .da-sk-absent-banner {
+  grid-row: 4;
+}
+
+[data-da="wakfu"] .da-sk-root[data-mode="game"] > .da-sk-content {
+  grid-row: 5;
+  max-width: none;
+  min-height: 0;
+  padding: .4rem .75rem .75rem;
+  overflow: hidden;
+}
+
+[data-da="wakfu"] .da-sk-root[data-mode="game"] .da-mg-header[data-compact="true"] .da-mg-header-icon {
+  width: 2.25rem;
+  height: 2.25rem;
+}
+
+[data-da="wakfu"] .da-sk-root[data-mode="game"] .da-mg-header[data-compact="true"] .da-mg-header-title {
+  font-size: clamp(1.2rem, 2.2vw, 1.6rem);
+}
+
+[data-da="wakfu"] .da-sk-root[data-mode="game"] .da-mg-header[data-compact="true"] .da-mg-header-kicker,
+[data-da="wakfu"] .da-sk-root[data-mode="game"] .da-mg-header[data-compact="true"] .da-mg-header-sub {
+  display: none;
+}
+
+[data-da="wakfu"] .da-sk-hud {
+  justify-content: space-between;
+  gap: .4rem .75rem;
+}
+
+[data-da="wakfu"] .da-sk-hud-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .35rem;
+  min-width: 0;
+}
+
+[data-da="wakfu"] .da-sk-hud-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: .4rem .55rem;
+  min-width: 0;
+  margin-left: auto;
+}
+
+[data-da="wakfu"] .da-sk-hud-room {
+  display: inline-flex;
+  align-items: center;
+  gap: .3rem;
+  min-width: 0;
+}
+
+[data-da="wakfu"] .da-sk-hud-room-label {
+  color: var(--da-muted);
+  font: 700 10px/1.2 var(--da-font-text);
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+
+[data-da="wakfu"] .da-sk-hud-actions .da-sk-hud-config {
+  width: auto;
+  max-width: 30ch;
+  margin-left: 0;
+  color: var(--da-muted);
+  font: 600 10.5px/1.3 var(--da-font-text);
+  text-align: right;
+}
+
+[data-da="wakfu"] .da-sk-hud-code {
+  min-width: 0;
+  max-width: 100%;
+  padding: .2rem .5rem;
+  border-color: var(--da-line);
+  font-family: var(--da-font-mono);
+  font-size: 11.5px;
+  letter-spacing: .04em;
+  white-space: nowrap;
+}
+
+[data-da="wakfu"] .da-sk-playfield {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: .5rem;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+[data-da="wakfu"] .da-sk-playfield > .da-sk-note {
+  flex: none;
+  padding: .35rem .55rem;
+  font-size: 11.5px;
+}
+
+[data-da="wakfu"] .da-sk-playfield > .da-sk-action-panel {
+  flex: none;
+  max-height: min(42dvh, 22rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+[data-da="wakfu"] .da-sk-playfield .da-sk-stage {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+[data-da="wakfu"] .da-sk-stage.da-sk-stage-fit {
+  flex: 1 1 auto;
+  justify-content: center;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+[data-da="wakfu"] .da-sk-playfield .da-sk-center {
+  width: min(44rem, 100%);
+}
+
+[data-da="wakfu"] .da-sk-stage-fit .da-sk-center {
+  width: min(44rem, 100%);
+}
+
+[data-da="wakfu"] .da-sk-hand-dock {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  max-height: min(42dvh, 19rem);
+  overflow: hidden;
+  border: 1.5px solid var(--da-line);
+  border-radius: 10px 5px 10px 5px;
+  background: color-mix(in srgb, var(--da-card) 94%, var(--da-field));
+}
+
+[data-da="wakfu"] .da-sk-hand-dock .da-sk-hand-panel {
+  min-height: 0;
+  gap: .35rem;
+  padding: .5rem .65rem;
+  overflow-y: auto;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+[data-da="wakfu"] .da-sk-hand-dock .da-sk-hand-head {
+  gap: .25rem;
+}
+
+[data-da="wakfu"] .da-sk-hand-dock .da-sk-hand-head .da-sk-section-title {
+  font-size: clamp(1rem, 2vw, 1.2rem);
+}
+
+[data-da="wakfu"] .da-sk-hand-dock .da-sk-hand-head .da-sk-muted {
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+
+[data-da="wakfu"] .da-sk-hand-dock .da-sk-hand {
+  flex-wrap: nowrap;
+  align-items: flex-end;
+  justify-content: flex-start;
+  gap: .45rem;
+  padding: .4rem .15rem .5rem;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x proximity;
+  scroll-padding-inline: .15rem;
+  overscroll-behavior-x: contain;
+}
+
+[data-da="wakfu"] .da-sk-hand-dock .da-sk-hand-card {
+  flex: 0 0 auto;
+  width: clamp(3.8rem, 11vw, 5.2rem);
+  min-width: 44px;
+  min-height: 44px;
+  scroll-snap-align: start;
+}
+
+[data-da="wakfu"] .da-sk-sheet {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 6;
+  max-height: min(72dvh, 36rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1.5px solid var(--da-outline);
+  border-radius: 12px 6px 0 0;
+  background: var(--da-card);
+  box-shadow: 0 -3px 0 color-mix(in srgb, var(--da-outline) 45%, transparent);
+}
+
+[data-da="wakfu"] .da-sk-sheet[data-sheet="score"] {
+  border-top: 3px solid var(--da-acc);
+}
+
+[data-da="wakfu"] .da-sk-sheet[data-sheet="end"] {
+  border-top: 3px solid var(--da-amber);
+}
+
+[data-da="wakfu"] .da-sk-sheet[data-sheet="ability"] {
+  border-top: 3px solid var(--da-acc2);
+}
+
+@media (max-width: 480px) {
+  [data-da="wakfu"] .da-sk-sheet {
+    max-height: 60dvh;
+  }
+}
+
+@media (max-width: 390px) {
+  [data-da="wakfu"] .da-sk-sheet {
+    max-height: 60dvh;
+  }
+}
+
+[data-da="wakfu"] #skull-king-page:fullscreen {
+  display: flex;
+  flex-direction: column;
+  width: 100vw;
+  height: 100dvh;
+  border: 0;
+  border-radius: 0;
+  background: var(--da-bg);
+}
+
+[data-da="wakfu"] #skull-king-page:fullscreen .da-sk-root {
+  flex: 1 1 auto;
+  height: 100%;
+  min-height: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-da="wakfu"] .da-sk-timer-gauge-fill {
+    transition: none;
+  }
+}
+
+@media (max-height: 560px) {
+  [data-da="wakfu"] .da-sk-root[data-mode="game"] .da-mg-header {
+    gap: .2rem;
+  }
+
+  [data-da="wakfu"] .da-sk-root[data-mode="game"] .da-mg-header .da-mg-header-icon {
+    width: 2rem;
+    height: 2rem;
+  }
+
+  [data-da="wakfu"] .da-sk-root[data-mode="game"] .da-mg-header-kicker,
+  [data-da="wakfu"] .da-sk-root[data-mode="game"] .da-mg-header-sub {
+    display: none;
+  }
+
+  [data-da="wakfu"] .da-sk-root[data-mode="game"] .da-mg-header-title {
+    font-size: 1.05rem;
+  }
+
+  [data-da="wakfu"] .da-sk-root[data-mode="game"] .da-sk-content {
+    padding: .2rem .5rem .4rem;
+  }
+
+  [data-da="wakfu"] .da-sk-hud {
+    padding: .2rem .5rem;
+  }
+
+  [data-da="wakfu"] .da-sk-hud-actions .da-sk-hud-config {
+    display: none;
+  }
+
+  [data-da="wakfu"] .da-sk-status-row {
+    padding: .15rem .5rem 0;
+  }
+
+  [data-da="wakfu"] .da-sk-timer {
+    padding: .15rem .45rem;
+  }
+
+  [data-da="wakfu"] .da-sk-timer-value {
+    font-size: 16px;
+  }
+
+  [data-da="wakfu"] .da-sk-stage {
+    gap: .3rem;
+    padding: .35rem;
+  }
+
+  [data-da="wakfu"] .da-sk-hand-dock {
+    max-height: 34dvh;
+  }
+
+  [data-da="wakfu"] .da-sk-hand-dock .da-sk-hand {
+    padding: .2rem .1rem .3rem;
+  }
+
+  [data-da="wakfu"] .da-sk-hand-dock .da-sk-hand-card {
+    width: clamp(2.9rem, 9vw, 3.8rem);
+  }
+
+  [data-da="wakfu"] .da-sk-hand-dock .da-sk-hand-head .da-sk-muted,
+  [data-da="wakfu"] .da-sk-hand-dock .da-sk-hand-head .da-sk-kicker {
+    display: none;
+  }
+
+  [data-da="wakfu"] .da-sk-playfield > .da-sk-action-panel {
+    max-height: 38dvh;
   }
 }
 

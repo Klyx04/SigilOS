@@ -188,9 +188,11 @@ function SeatCard({
                     </span>
                     <span className="da-sk-seat-meta">
                         {player.isBot
-                            ? lobbyPlayer?.botLevel === "capitaine"
-                                ? "Bot · Capitaine"
-                                : "Bot · Mousse"
+                            ? lobbyPlayer?.botLevel === "amiral"
+                                ? "Bot · Amiral"
+                                : lobbyPlayer?.botLevel === "capitaine"
+                                  ? "Bot · Capitaine"
+                                  : "Bot · Mousse"
                             : hasLeft
                               ? "A quitté · bot"
                               : isAbsent
@@ -411,7 +413,7 @@ export function SkullKingTable({
     }
 
     return (
-        <div className="da-sk-stage da-sk-stage-fit" data-round={view.round}>
+        <div className="da-sk-stage da-sk-stage-fit" data-round={view.round} data-phase={view.phase}>
             <picture className="da-sk-board-bg">
                 <source media="(max-width: 767px)" srcSet={SKULL_KING_BOARD_MOBILE} />
                 <img
@@ -522,17 +524,14 @@ export function SkullKingTable({
                 ) : (
                     <div className="da-sk-trick-empty">
                         {activeTrick ? (
-                            <>
-                                <SkullKingCardFace cardId="X_SKULL_KING" size={280} />
-                                <p>Aucune carte posée sur ce pli.</p>
-                            </>
+                            <p>Aucune carte posée sur ce pli.</p>
                         ) : (
                             <p>Les cartes posées apparaîtront ici.</p>
                         )}
                     </div>
                 )}
 
-                {trickOutcome ? (
+                {trickOutcome && (plays.length > 0 || !activeTrick) ? (
                     <p className="da-sk-trick-outcome" data-winner={winnerSeat !== null ? "true" : undefined}>
                         {trickOutcome}
                     </p>

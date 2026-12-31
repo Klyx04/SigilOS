@@ -21760,6 +21760,12 @@ body:has([data-pwa-install]) .support-orb {
   width: min(44rem, 100%);
 }
 
+/* En mise, le panneau d'action occupe la zone : le centre du pli n'a rien à montrer. */
+[data-da="wakfu"] .da-sk-playfield .da-sk-stage-fit[data-phase="BIDDING"] > .da-sk-center,
+[data-da="wakfu"] .da-sk-playfield .da-sk-stage-fit[data-phase="BID_REVEAL"] > .da-sk-center {
+  display: none;
+}
+
 [data-da="wakfu"] .da-sk-playfield .da-sk-stage-fit > .da-sk-center {
   align-self: center;
   justify-self: center;
@@ -21774,6 +21780,25 @@ body:has([data-pwa-install]) .support-orb {
 
 [data-da="wakfu"] .da-sk-playfield .da-sk-center[data-display="empty"] .da-sk-trick-empty {
   min-height: 0;
+}
+
+/* Les enfants du centre ne se compriment jamais : en hauteur réduite le centre
+   défile proprement au lieu de superposer les textes d'issue et de couleur. */
+[data-da="wakfu"] .da-sk-playfield .da-sk-stage-fit > .da-sk-center > * {
+  flex: 0 0 auto;
+}
+
+[data-da="wakfu"] .da-sk-playfield .da-sk-center .da-sk-trick-empty {
+  gap: .2rem;
+}
+
+[data-da="wakfu"] .da-sk-playfield .da-sk-center .da-sk-piles {
+  gap: .3rem;
+}
+
+[data-da="wakfu"] .da-sk-playfield .da-sk-center .da-sk-pile .da-sk-stat {
+  padding: .08rem .3rem;
+  font-size: 10px;
 }
 
 [data-da="wakfu"] .da-sk-playfield .da-sk-trick-card {

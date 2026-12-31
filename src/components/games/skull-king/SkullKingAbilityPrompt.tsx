@@ -47,7 +47,7 @@ export function SkullKingAbilityPrompt({
 
     if (prompt.kind === "offer") {
         return (
-            <MiniGamePanel strong className="da-sk-ability">
+            <MiniGamePanel strong className="da-sk-ability da-sk-sheet" data-sheet="ability">
                 <div className="da-sk-ability-head">
                     <MiniGameChip tone="acc">Pouvoir de pirate</MiniGameChip>
                     <h2>Un pouvoir se déclenche</h2>
@@ -78,7 +78,7 @@ export function SkullKingAbilityPrompt({
 
     if (prompt.kind === "firstMate") {
         return (
-            <MiniGamePanel strong className="da-sk-ability">
+            <MiniGamePanel strong className="da-sk-ability da-sk-sheet" data-sheet="ability">
                 <div className="da-sk-ability-head">
                     <MiniGameChip tone="acc">Second du Roi</MiniGameChip>
                     <h2>Copie un pouvoir capturé</h2>
@@ -112,7 +112,7 @@ export function SkullKingAbilityPrompt({
 
     if (prompt.kind === "rosieLeader") {
         return (
-            <MiniGamePanel strong className="da-sk-ability">
+            <MiniGamePanel strong className="da-sk-ability da-sk-sheet" data-sheet="ability">
                 <div className="da-sk-ability-head">
                     <MiniGameChip tone="acc">La Marmitaine</MiniGameChip>
                     <h2>Qui entame le prochain pli ?</h2>
@@ -145,7 +145,7 @@ export function SkullKingAbilityPrompt({
             });
         };
         return (
-            <MiniGamePanel strong className="da-sk-ability">
+            <MiniGamePanel strong className="da-sk-ability da-sk-sheet" data-sheet="ability">
                 <div className="da-sk-ability-head">
                     <MiniGameChip tone="acc">Le Contrebandier</MiniGameChip>
                     <h2>Défausse {prompt.mustDiscard} cartes</h2>
@@ -195,7 +195,7 @@ export function SkullKingAbilityPrompt({
 
     if (prompt.kind === "rascalBet") {
         return (
-            <MiniGamePanel strong className="da-sk-ability">
+            <MiniGamePanel strong className="da-sk-ability da-sk-sheet" data-sheet="ability">
                 <div className="da-sk-ability-head">
                     <MiniGameChip tone="acc">Le Parieur</MiniGameChip>
                     <h2>Pari de Rascal</h2>
@@ -222,7 +222,7 @@ export function SkullKingAbilityPrompt({
 
     if (prompt.kind === "juanitaPeek") {
         return (
-            <MiniGamePanel strong className="da-sk-ability">
+            <MiniGamePanel strong className="da-sk-ability da-sk-sheet" data-sheet="ability">
                 <div className="da-sk-ability-head">
                     <MiniGameChip tone="acc">L'Oracle</MiniGameChip>
                     <h2>Regarder la pioche non distribuée</h2>
@@ -248,7 +248,7 @@ export function SkullKingAbilityPrompt({
         const currentBid = view.self?.bid ?? 0;
         const deltas: Array<-1 | 0 | 1> = [-1, 0, 1];
         return (
-            <MiniGamePanel strong className="da-sk-ability">
+            <MiniGamePanel strong className="da-sk-ability da-sk-sheet" data-sheet="ability">
                 <div className="da-sk-ability-head">
                     <MiniGameChip tone="acc">Le Colosse</MiniGameChip>
                     <h2>Ajuster la mise de {ownerName}</h2>
@@ -283,7 +283,7 @@ export function SkullKingAbilityPrompt({
 
     if (prompt.kind === "maryTarget") {
         return (
-            <MiniGamePanel strong className="da-sk-ability">
+            <MiniGamePanel strong className="da-sk-ability da-sk-sheet" data-sheet="ability">
                 <div className="da-sk-ability-head">
                     <MiniGameChip tone="acc">La Tisseuse</MiniGameChip>
                     <h2>Forcer une carte au prochain pli</h2>
@@ -310,7 +310,7 @@ export function SkullKingAbilityPrompt({
 
     if (prompt.kind === "walkPlankTarget") {
         return (
-            <MiniGamePanel strong className="da-sk-ability">
+            <MiniGamePanel strong className="da-sk-ability da-sk-sheet" data-sheet="ability">
                 <div className="da-sk-ability-head">
                     <MiniGameChip tone="acc">La Planche</MiniGameChip>
                     <h2>Retirer le Pirate du pli</h2>

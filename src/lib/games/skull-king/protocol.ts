@@ -42,7 +42,7 @@ export const SKULL_KING_PRESETS: readonly SkullKingPreset[] = [
         id: "legende",
         label: "Légende",
         cards: "93 cartes + pouvoirs",
-        description: "Cartes avancées + Extension Pack 2025 complète, jusqu'à 9 joueurs.",
+        description: "Cartes avancées + cartes légendaires, jusqu'à 9 joueurs (93 cartes).",
         config: {
             includeAdvanced: true,
             includeExtension: true,

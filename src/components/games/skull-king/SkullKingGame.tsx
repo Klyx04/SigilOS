@@ -163,7 +163,7 @@ function ActionTimer({
     const phaseText = phaseNominalLabel(view.phase);
     const seatName = timer.seat !== null ? seatPlayerName(view, timer.seat) : null;
     const reserveSeconds =
-        timer.kind === "card" && timer.reserveMs !== undefined
+        timer.kind === "card" && timer.reserveMs !== undefined && timer.reserveMs > 0
             ? Math.ceil(timer.reserveMs / 1000)
             : null;
     const ringFraction = timerRingFraction(remainingMs, timer.durationMs);

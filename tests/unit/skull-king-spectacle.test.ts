@@ -177,7 +177,7 @@ describe("Le Roi des Crânes — jouabilité et raisons des cartes", () => {
         const locked = getCardPlayability(view, "Y02");
         expect(locked).toEqual({ playable: false, selectable: false, reason: "follow-suit" });
         expect(cardBlockReasonLabel(locked.reason, view)).toBe(
-            "Suit la couleur : Feuille de Vieux Grokoko",
+            "Suit la couleur : Vert (Feuille de Vieux Grokoko)",
         );
     });
 
@@ -290,7 +290,7 @@ describe("Le Roi des Crânes — gestes, distribution et chrono", () => {
         suitView.trick = { ...suitView.trick!, demandedSuit: "G" };
         const suitHtml = renderTable(suitView);
         expect(suitHtml).toContain("lucide-feather");
-        expect(suitHtml).toContain("Couleur demandée : Feuille de Vieux Grokoko");
+        expect(suitHtml).toContain("Couleur demandée : Vert (Feuille de Vieux Grokoko)");
     });
 
     it("déclenche un effet dédié pour le Kraken, la Baleine et le Roi des Crânes", () => {

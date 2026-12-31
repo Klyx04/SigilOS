@@ -336,14 +336,14 @@ describe("Le Roi des Crânes — fiche lisible des cartes", () => {
     it("décrit un échantillon de cartes couleur, les 7/8 de saison, le 0/14 et un id inconnu", () => {
         const g1 = getCardDetail("G01");
         expect(g1.name).toBe("Feuille de Vieux Grokoko 1");
-        expect(g1.familyLabel).toBe("Carte couleur");
+        expect(g1.familyLabel).toBe("Carte couleur — Vert (Feuille de Vieux Grokoko)");
         expect(g1.valueLabel).toContain("Feuille de Vieux Grokoko");
         expect(g1.valueLabel).toContain("rang 1");
         expect(g1.description).toContain("couleur demandée");
 
         const k14 = getCardDetail("K14");
         expect(k14.name).toBe("Pavillon du Chouque 14");
-        expect(k14.familyLabel).toBe("Atout — Pavillon du Chouque");
+        expect(k14.familyLabel).toBe("Atout — Noir/atout (Pavillon du Chouque)");
         expect(k14.valueLabel).toContain("atout");
         expect(k14.description).toContain("+20");
 
@@ -450,7 +450,7 @@ describe("Le Roi des Crânes — zoom de carte accessible", () => {
         expect(document.activeElement).toBe(trigger);
         click(trigger);
 
-        const dialog = container.querySelector('[role="dialog"]');
+        const dialog = document.querySelector('[role="dialog"]');
         expect(dialog).not.toBeNull();
         expect(dialog?.getAttribute("aria-modal")).toBe("true");
         expect(dialog?.textContent).toContain("Le Chouque");
@@ -468,22 +468,22 @@ describe("Le Roi des Crânes — zoom de carte accessible", () => {
             (button) => button.getAttribute("aria-label") === "Carte précédente",
         )!;
         click(previous);
-        expect(container.querySelector('[role="dialog"]')?.textContent).toContain(
+        expect(document.querySelector('[role="dialog"]')?.textContent).toContain(
             "Feuille de Vieux Grokoko 1",
         );
 
         pressEscape();
-        expect(container.querySelector('[role="dialog"]')).toBeNull();
+        expect(document.querySelector('[role="dialog"]')).toBeNull();
         expect(document.activeElement).toBe(trigger);
 
         trigger.focus();
         click(trigger);
         const closeButton = Array.from(
-            container.querySelectorAll<HTMLButtonElement>('[role="dialog"] button'),
+            document.querySelectorAll<HTMLButtonElement>('[role="dialog"] button'),
         ).find((button) => button.getAttribute("aria-label") === "Fermer");
         expect(closeButton).toBeTruthy();
         click(closeButton!);
-        expect(container.querySelector('[role="dialog"]')).toBeNull();
+        expect(document.querySelector('[role="dialog"]')).toBeNull();
         expect(document.activeElement).toBe(trigger);
     });
 });

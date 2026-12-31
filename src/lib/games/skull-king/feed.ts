@@ -8,7 +8,7 @@
 
 import {
     getCard,
-    suitNameFr,
+    suitLabelFr,
     type CardId,
     type PiratePower,
     type StandardSuit,
@@ -140,7 +140,7 @@ function cardPlayText(event: GameEvent, seatLabel: string): string {
         details.push(String(event.zeroFourteen));
     }
     if (event.wildSuit === "G" || event.wildSuit === "Y" || event.wildSuit === "B") {
-        details.push(`couleur ${suitNameFr(event.wildSuit as StandardSuit)}`);
+        details.push(`couleur ${suitLabelFr(event.wildSuit as StandardSuit)}`);
     }
     if (event.isExtraVolley) details.push("Dernière Salve");
     const suffix = details.length > 0 ? ` (${details.join(", ")})` : "";

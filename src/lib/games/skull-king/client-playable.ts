@@ -3,7 +3,7 @@
  * Le serveur revalide toujours avec `legal-moves` sur l'état complet.
  */
 
-import { getCard, suitNameFr, type CardId } from "./catalog";
+import { getCard, suitLabelFr, type CardId } from "./catalog";
 import { filterFollowSuit } from "./legal-moves";
 import type { PlayerView } from "./view";
 
@@ -83,7 +83,7 @@ export function cardBlockReasonLabel(
     switch (reason) {
         case "follow-suit": {
             const suit = view?.trick?.demandedSuit ?? null;
-            return suit ? `Suit la couleur : ${suitNameFr(suit)}` : "Suit la couleur demandée";
+            return suit ? `Suit la couleur : ${suitLabelFr(suit)}` : "Suit la couleur demandée";
         }
         case "forced": {
             const forced = view?.self?.forcedCard ?? null;

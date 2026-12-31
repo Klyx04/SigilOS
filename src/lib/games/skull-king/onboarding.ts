@@ -6,7 +6,7 @@
  * storage et tolèrent son absence ou ses erreurs.
  */
 
-import { suitNameFr } from "./catalog";
+import { suitLabelFr } from "./catalog";
 import {
     SKULL_KING_CANNONBALL_NOTE,
     SKULL_KING_OPTION_COPY,
@@ -34,8 +34,8 @@ export interface SkullKingOnboardingConcept {
     details: readonly string[];
 }
 
-const SUIT_G = suitNameFr("G");
-const SUIT_K = suitNameFr("K");
+const SUIT_G = suitLabelFr("G");
+const SUIT_K = suitLabelFr("K");
 
 export const SKULL_KING_ONBOARDING_CONCEPTS: readonly SkullKingOnboardingConcept[] = [
     {

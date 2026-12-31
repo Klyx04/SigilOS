@@ -1,6 +1,7 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { cn } from "@/lib/utils";
 import { useModalFocus } from "./useModalFocus";
 
@@ -30,10 +31,47 @@ export function MiniGameDialog({
     closeOnBackdrop = true,
 }: MiniGameDialogProps) {
     const dialogRef = useModalFocus<HTMLDivElement>({ open, onEscape: onClose });
+    // Rendu inline au SSR / premier rendu, puis portail dans un hôte
+    // `data-da="wakfu"` monté dans document.body : la modale échappe aux
+    // contextes d'empilement du shell (en-tête compris) tout en gardant la DA.
+    const [portalReady, setPortalReady] = useState(false);
+    const [portalHost, setPortalHost] = useState<HTMLDivElement | null>(null);
+    const portalHostRef = useRef<HTMLDivElement | null>(null);
+    useEffect(() => {
+        setPortalReady(true);
+        return () => {
+            portalHostRef.current?.remove();
+            portalHostRef.current = null;
+        };
+    }, []);
+    useEffect(() => {
+        if (!open || !portalReady || typeof document === "undefined") return;
+        let host = portalHostRef.current;
+        if (!host) {
+            host = document.createElement("div");
+            host.className = "da-minijeux-dialog-portal";
+            host.setAttribute("data-da", "wakfu");
+            const source = dialogRef.current?.closest<HTMLElement>('[data-da="wakfu"]');
+            for (const attribute of ["data-block", "data-theme"] as const) {
+                const value = source?.getAttribute(attribute);
+                if (value) host.setAttribute(attribute, value);
+            }
+            document.body.appendChild(host);
+            portalHostRef.current = host;
+        }
+        setPortalHost(host);
+    }, [open, portalReady, dialogRef]);
+    useEffect(() => {
+        if (!open || !portalHost) return;
+        const node = dialogRef.current;
+        if (node && !node.contains(document.activeElement)) {
+            node.focus();
+        }
+    }, [open, portalHost, dialogRef]);
 
     if (!open) return null;
 
-    return (
+    const content = (
         <div
             className="da-minijeux-dialog-backdrop"
             onMouseDown={(event) => {
@@ -56,4 +94,9 @@ export function MiniGameDialog({
             </div>
         </div>
     );
+
+    if (portalHost && typeof document !== "undefined") {
+        return createPortal(content, portalHost);
+    }
+    return content;
 }

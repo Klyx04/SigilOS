@@ -1,12 +1,13 @@
 /* Fiche d'aide et de référence du Chouque — jetons --da-* uniquement,
    sans hex, dégradé ni flou, rayons ≤ 12 px. */
 
-:global([data-da="wakfu"]) :global(.da-sk-root) .dialog:global(.da-minijeux-dialog) {
+:global([data-da="wakfu"]) .dialog:global(.da-minijeux-dialog) {
     display: flex;
     flex-direction: column;
     gap: 0;
     width: min(100%, 62rem);
-    max-height: min(92dvh, 60rem);
+    max-height: calc(100dvh - 2rem);
+    margin-block: 0;
     padding: 0;
     overflow: hidden;
     border: 1.8px solid color-mix(in srgb, var(--da-amber) 42%, var(--da-outline));
@@ -19,7 +20,9 @@
 }
 
 .hero {
-    position: relative;
+    position: sticky;
+    top: 0;
+    z-index: 2;
     display: flex;
     flex: none;
     flex-direction: column;
@@ -162,6 +165,9 @@
 }
 
 .nav {
+    position: sticky;
+    top: 0;
+    z-index: 1;
     flex: none;
     min-width: 0;
     padding: 0.45rem 0.75rem;

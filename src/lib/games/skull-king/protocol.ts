@@ -135,6 +135,44 @@ export interface SkullKingNoticeMessage {
 export const SKULL_KING_CHAT_MAX_LENGTH = 180;
 export const SKULL_KING_CHAT_MAX_MESSAGES = 60;
 export const SKULL_KING_CHAT_MIN_INTERVAL_MS = 800;
+export const SKULL_KING_CHAT_AVATAR_MAX_LENGTH = 512;
+
+const DISCORD_AVATAR_HOSTS = [
+    "discordapp.com",
+    "discordapp.net",
+    "discord.com",
+    "discord.gg",
+] as const;
+
+/**
+ * Normalise l'avatar d'un expéditeur de chat : URL http(s) Discord ou chemin
+ * local `/...`, borné en longueur. Tout le reste est ignoré (repli initiales).
+ */
+export function normalizeSkullKingChatAvatar(value: unknown): string | null {
+    if (typeof value !== "string") return null;
+    const trimmed = value.trim();
+    if (
+        trimmed.length === 0 ||
+        trimmed.length > SKULL_KING_CHAT_AVATAR_MAX_LENGTH ||
+        /[\u0000-\u001F\u007F-\u009F\s]/u.test(trimmed)
+    ) {
+        return null;
+    }
+    if (trimmed.startsWith("/")) {
+        return trimmed.startsWith("//") ? null : trimmed;
+    }
+    try {
+        const url = new URL(trimmed);
+        if (url.protocol !== "https:" && url.protocol !== "http:") return null;
+        const host = url.hostname.toLowerCase();
+        const allowed = DISCORD_AVATAR_HOSTS.some(
+            (domain) => host === domain || host.endsWith(`.${domain}`),
+        );
+        return allowed ? trimmed : null;
+    } catch {
+        return null;
+    }
+}
 
 /** Message de chat éphémère d'un salon (jamais persisté, jamais journalisé). */
 export interface SkullKingChatMessage {
@@ -144,6 +182,8 @@ export interface SkullKingChatMessage {
     senderId: string | null;
     /** Pseudonyme borné de l'expéditeur. */
     name: string;
+    /** Avatar borné (URL http(s) Discord ou chemin local), sinon null/absent. */
+    avatar?: string | null;
     /** Texte borné (React échappe au rendu, aucune confiance côté client). */
     text: string;
     /** Horodatage serveur (ms). */

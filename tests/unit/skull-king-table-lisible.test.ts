@@ -255,7 +255,7 @@ describe("Le Roi des Crânes — table lisible et panneaux en surcouche", () => 
         expect(html).toContain("da-sk-seats");
         expect(html).toContain("da-sk-center");
         expect(html).toContain("Pli 2");
-        expect(html).toContain("Couleur demandée : Feuille de Vieux Grokoko");
+        expect(html).toContain("Couleur demandée : Vert (Feuille de Vieux Grokoko)");
         expect(html).toContain("Pioche 60");
         expect(html).toContain("Défausse 4");
         expect(html).toContain("Alice");

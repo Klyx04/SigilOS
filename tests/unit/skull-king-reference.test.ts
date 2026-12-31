@@ -329,7 +329,8 @@ describe("Le Roi des Crânes — composant Aide & référence", () => {
         expect(dialog?.getAttribute("aria-modal")).toBe("true");
         expect(dialog?.getAttribute("aria-labelledby")).toBe("skull-king-reference-title");
         expect(dialog?.getAttribute("aria-describedby")).toBe("skull-king-reference-desc");
-        expect(dialog?.querySelector("h2")?.textContent).toBe("Aide & référence");
+        expect(dialog?.querySelector("h2")?.textContent).toBe(SKULL_KING_REFERENCE.title);
+        expect(dialog?.querySelector("h2")?.textContent).toContain("Le Chouque");
         expect(dialog?.textContent).toContain(SKULL_KING_REFERENCE.lead);
 
         const nav = dialog?.querySelector('nav[aria-label="Sommaire de l\'aide et de la référence"]');
@@ -464,7 +465,7 @@ describe("Le Roi des Crânes — bouton Règles dans la partie", () => {
         click(rulesButton);
         const dialog = container.querySelector('[role="dialog"]');
         expect(dialog).not.toBeNull();
-        expect(dialog?.querySelector("h2")?.textContent).toBe("Aide & référence");
+        expect(dialog?.querySelector("h2")?.textContent).toBe(SKULL_KING_REFERENCE.title);
         expect(dialog?.textContent).toContain("Barèmes de score et bonus");
         expect(dialog?.textContent).toContain("Chronos et réserve");
 

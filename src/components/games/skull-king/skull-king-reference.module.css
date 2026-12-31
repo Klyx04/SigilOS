@@ -1,0 +1,597 @@
+/* Fiche d'aide et de référence du Chouque — jetons --da-* uniquement,
+   sans hex, dégradé ni flou, rayons ≤ 12 px. */
+
+:global([data-da="wakfu"]) :global(.da-sk-root) .dialog:global(.da-minijeux-dialog) {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    width: min(100%, 62rem);
+    max-height: min(92dvh, 60rem);
+    padding: 0;
+    overflow: hidden;
+    border: 1.8px solid color-mix(in srgb, var(--da-amber) 42%, var(--da-outline));
+    border-radius: 12px 6px 12px 6px;
+    background-color: color-mix(in srgb, var(--da-card) 94%, var(--da-field));
+    background-image: url("/assets/games/skull-king/ui/texture-parchment.svg");
+    background-size: 220px 220px;
+    color: var(--da-ink);
+    font-family: var(--da-font-text);
+}
+
+.hero {
+    position: relative;
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    gap: 0.55rem;
+    min-width: 0;
+    padding: 0.9rem 1rem 0.8rem;
+    border-bottom: 1.5px solid color-mix(in srgb, var(--da-amber) 34%, var(--da-line));
+    background-color: color-mix(in srgb, var(--da-tint) 18%, var(--da-card));
+    background-image: url("/assets/games/skull-king/ui/texture-sail.svg");
+    background-size: 240px 240px;
+}
+
+.heroMain {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.6rem;
+    min-width: 0;
+}
+
+.heroCopy {
+    display: flex;
+    flex: 1 1 15rem;
+    flex-direction: column;
+    gap: 0.3rem;
+    min-width: 0;
+}
+
+.kicker {
+    margin: 0;
+    color: var(--da-amber-ink);
+    font: 700 10px/1.4 var(--da-font-text);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+}
+
+.title {
+    margin: 0;
+    color: var(--da-ink);
+    font: 700 clamp(1.25rem, 2.4vw, 1.7rem)/1.05 var(--da-font-title);
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    overflow-wrap: anywhere;
+}
+
+.lead {
+    margin: 0;
+    color: var(--da-muted);
+    font: 500 12.5px/1.5 var(--da-font-text);
+    overflow-wrap: anywhere;
+}
+
+.heroSide {
+    display: flex;
+    flex: none;
+    align-items: flex-start;
+    gap: 0.4rem;
+}
+
+.art {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.3rem 0.4rem;
+    border: 1.5px solid color-mix(in srgb, var(--da-amber) 44%, var(--da-line));
+    border-radius: 12px 6px 12px 6px;
+    background-color: color-mix(in srgb, var(--da-field) 66%, var(--da-card));
+    background-image: url("/assets/games/skull-king/ui/compass-rose.svg");
+    background-position: center;
+    background-repeat: no-repeat;
+    background-size: 118%;
+    box-shadow: 0 2px 0 color-mix(in srgb, var(--da-outline) 42%, transparent);
+}
+
+.portrait {
+    flex: none;
+    width: 3.9rem;
+    height: 3.9rem;
+    object-fit: contain;
+}
+
+.heroCard {
+    flex: none;
+    width: 3.1rem;
+    height: auto;
+    aspect-ratio: 280 / 435;
+    object-fit: cover;
+    border: 1.5px solid color-mix(in srgb, var(--da-amber) 48%, var(--da-outline));
+    border-radius: 8px 3px 8px 3px;
+    box-shadow: 0 2px 0 color-mix(in srgb, var(--da-outline) 50%, transparent);
+    transform: rotate(3deg);
+}
+
+.close {
+    flex: none;
+}
+
+.stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.stat {
+    display: flex;
+    flex-direction: column;
+    gap: 0.05rem;
+    min-width: 0;
+    padding: 0.3rem 0.5rem;
+    border: 1.5px solid color-mix(in srgb, var(--da-amber) 34%, var(--da-line));
+    border-radius: 8px 4px 8px 4px;
+    background: color-mix(in srgb, var(--da-field) 72%, var(--da-card));
+}
+
+.statLabel {
+    color: var(--da-muted);
+    font: 700 9.5px/1.25 var(--da-font-text);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    overflow-wrap: anywhere;
+}
+
+.statValue {
+    color: var(--da-amber-ink);
+    font: 700 13px/1.2 var(--da-font-title);
+    letter-spacing: 0.02em;
+    overflow-wrap: anywhere;
+}
+
+.statValue[data-tone="good"] {
+    color: var(--da-ok);
+}
+
+.statValue[data-tone="bad"] {
+    color: var(--da-warn);
+}
+
+.nav {
+    flex: none;
+    min-width: 0;
+    padding: 0.45rem 0.75rem;
+    border-bottom: 1.5px solid color-mix(in srgb, var(--da-amber) 24%, var(--da-line));
+    background-color: color-mix(in srgb, var(--da-card) 86%, var(--da-field));
+    background-image: url("/assets/games/skull-king/ui/rope-rail.svg");
+    background-position: center;
+    background-repeat: no-repeat;
+    background-size: auto 100%;
+}
+
+.navScroll {
+    display: flex;
+    gap: 0.35rem;
+    padding-bottom: 0.15rem;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+    scrollbar-width: thin;
+}
+
+.navLink {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 0.3rem;
+    min-height: 36px;
+    padding: 0.3rem 0.55rem;
+    border: 1.5px solid var(--da-line);
+    border-radius: 9px 4px 9px 4px;
+    background: var(--da-field);
+    color: var(--da-muted);
+    font: 700 11px/1.2 var(--da-font-text);
+    letter-spacing: 0.02em;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    scroll-snap-align: start;
+    transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+}
+
+.navLink:hover,
+.navLink:focus-visible {
+    border-color: var(--da-acc);
+    color: var(--da-ink);
+}
+
+.navLink:focus-visible {
+    outline: 2px solid var(--da-acc);
+    outline-offset: 1px;
+}
+
+.navLink[data-active="true"] {
+    border-color: var(--da-amber);
+    background: color-mix(in srgb, var(--da-amber) 16%, var(--da-field));
+    color: var(--da-amber-ink);
+}
+
+.scroll {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: 0.9rem;
+    min-width: 0;
+    min-height: 0;
+    padding: 0.8rem 0.9rem 1rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.section {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    min-width: 0;
+    padding: 0.8rem;
+    border: 1.5px solid color-mix(in srgb, var(--da-amber) 26%, var(--da-line));
+    border-radius: 11px 5px 11px 5px;
+    background-color: color-mix(in srgb, var(--da-card) 88%, var(--da-field));
+    background-image: url("/assets/games/skull-king/ui/texture-parchment.svg");
+    background-size: 220px 220px;
+    scroll-margin-top: 0.5rem;
+}
+
+.section:target {
+    border-color: var(--da-amber);
+}
+
+.sectionHead {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.55rem;
+    min-width: 0;
+    padding-bottom: 0.45rem;
+    border-bottom: 1.5px dashed color-mix(in srgb, var(--da-amber) 32%, var(--da-line));
+}
+
+.sectionIcon {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 2.2rem;
+    height: 2.2rem;
+    border: 1.5px solid color-mix(in srgb, var(--da-amber) 42%, var(--da-line));
+    border-radius: 9px 4px 9px 4px;
+    background: color-mix(in srgb, var(--da-amber) 14%, var(--da-field));
+    color: var(--da-amber-ink);
+}
+
+.sectionHeadText {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: 0.15rem;
+    min-width: 0;
+}
+
+.sectionIndex {
+    color: var(--da-muted);
+    font: 700 10px/1.2 var(--da-font-mono);
+    letter-spacing: 0.06em;
+}
+
+.sectionTitle {
+    margin: 0;
+    color: var(--da-ink);
+    font: 700 clamp(1.05rem, 2vw, 1.28rem)/1.1 var(--da-font-title);
+    letter-spacing: 0.03em;
+    overflow-wrap: anywhere;
+}
+
+.sectionLead {
+    margin: 0;
+    color: var(--da-muted);
+    font: 500 12px/1.5 var(--da-font-text);
+    overflow-wrap: anywhere;
+}
+
+.block {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    min-width: 0;
+}
+
+.blockHeading {
+    margin: 0;
+    color: var(--da-amber-ink);
+    font: 700 11px/1.3 var(--da-font-title);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.paragraph {
+    margin: 0;
+    color: var(--da-muted);
+    font: 500 12px/1.5 var(--da-font-text);
+    overflow-wrap: anywhere;
+}
+
+.rowGrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 15.5rem), 1fr));
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0;
+}
+
+.rowCard {
+    display: flex;
+    flex-direction: column;
+    gap: 0.22rem;
+    min-width: 0;
+    padding: 0.5rem 0.55rem;
+    border: 1.5px solid color-mix(in srgb, var(--da-line) 82%, var(--da-amber));
+    border-radius: 9px 4px 9px 4px;
+    background: color-mix(in srgb, var(--da-field) 64%, var(--da-card));
+}
+
+.rowCard[data-card="true"] {
+    border-left: 3px solid color-mix(in srgb, var(--da-amber) 70%, var(--da-line));
+}
+
+.rowTerm {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0;
+    min-width: 0;
+}
+
+.rowThumb {
+    flex: none;
+    width: 2.9rem;
+    height: auto;
+    aspect-ratio: 280 / 435;
+    object-fit: cover;
+    border: 1.5px solid color-mix(in srgb, var(--da-amber) 40%, var(--da-line));
+    border-radius: 7px 3px 7px 3px;
+    background: var(--da-field);
+    box-shadow: 0 1px 0 color-mix(in srgb, var(--da-outline) 40%, transparent);
+}
+
+.rowLabel {
+    min-width: 0;
+    color: var(--da-amber-ink);
+    font: 700 12px/1.3 var(--da-font-title);
+    letter-spacing: 0.03em;
+    overflow-wrap: anywhere;
+}
+
+.rowText {
+    margin: 0;
+    color: var(--da-muted);
+    font: 500 12px/1.45 var(--da-font-text);
+    overflow-wrap: anywhere;
+}
+
+.pointList {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 15.5rem), 1fr));
+    gap: 0.45rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.pointCard {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.4rem;
+    min-width: 0;
+    padding: 0.5rem 0.55rem;
+    border: 1.5px solid color-mix(in srgb, var(--da-line) 82%, var(--da-amber));
+    border-left: 3px solid var(--da-amber);
+    border-radius: 8px 4px 8px 4px;
+    background: color-mix(in srgb, var(--da-field) 64%, var(--da-card));
+    color: var(--da-muted);
+    font: 500 12px/1.45 var(--da-font-text);
+}
+
+.pointIcon {
+    flex: none;
+    margin-top: 0.12rem;
+    color: var(--da-amber-ink);
+}
+
+.pointText {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.callout {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+    min-width: 0;
+    padding: 0.55rem 0.65rem;
+    border: 1.5px solid color-mix(in srgb, var(--da-amber) 42%, var(--da-line));
+    border-left: 3.5px solid var(--da-amber);
+    border-radius: 8px 4px 8px 4px;
+    background: color-mix(in srgb, var(--da-amber) 10%, var(--da-card));
+}
+
+.calloutIcon {
+    flex: none;
+    margin-top: 0.1rem;
+    color: var(--da-amber-ink);
+}
+
+.calloutBody {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    min-width: 0;
+}
+
+.calloutTitle {
+    margin: 0;
+    color: var(--da-amber-ink);
+    font: 700 10px/1.3 var(--da-font-text);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+.calloutText {
+    margin: 0;
+    color: var(--da-ink);
+    font: 500 12px/1.45 var(--da-font-text);
+    overflow-wrap: anywhere;
+}
+
+.cardGroups {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.55rem;
+    min-width: 0;
+}
+
+.cardGroup {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    min-width: 0;
+    padding: 0.5rem 0.55rem;
+    border: 1.5px dashed color-mix(in srgb, var(--da-amber) 36%, var(--da-line));
+    border-radius: 9px 4px 9px 4px;
+    background: color-mix(in srgb, var(--da-field) 54%, var(--da-card));
+}
+
+.groupTitle {
+    margin: 0;
+    color: var(--da-ink);
+    font: 700 11px/1.3 var(--da-font-title);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    overflow-wrap: anywhere;
+}
+
+.cardGrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(4.15rem, 1fr));
+    gap: 0.4rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.cardItem {
+    min-width: 0;
+}
+
+.cardFigure {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    margin: 0;
+    min-width: 0;
+}
+
+.cardImg {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 280 / 435;
+    object-fit: cover;
+    border: 1.5px solid color-mix(in srgb, var(--da-amber) 40%, var(--da-line));
+    border-radius: 8px 3px 8px 3px;
+    background: var(--da-field);
+    box-shadow: 0 1px 0 color-mix(in srgb, var(--da-outline) 42%, transparent);
+}
+
+.cardCaption {
+    color: var(--da-muted);
+    font: 600 9.5px/1.25 var(--da-font-text);
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+
+.foot {
+    flex: none;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.55rem 0.9rem 0.7rem;
+    border-top: 1.5px solid color-mix(in srgb, var(--da-amber) 24%, var(--da-line));
+    background-color: color-mix(in srgb, var(--da-card) 88%, var(--da-field));
+    background-image: url("/assets/games/skull-king/ui/divider-flourish.svg");
+    background-position: left top;
+    background-repeat: no-repeat;
+    background-size: 7rem auto;
+}
+
+.footNote {
+    margin: 0;
+    color: var(--da-muted);
+    font: 600 10.5px/1.4 var(--da-font-text);
+    letter-spacing: 0.03em;
+}
+
+@media (min-width: 760px) {
+    .cardGroups {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 639px) {
+    .hero {
+        padding: 0.75rem 0.75rem 0.65rem;
+    }
+
+    .portrait {
+        width: 3.1rem;
+        height: 3.1rem;
+    }
+
+    .heroCard {
+        width: 2.5rem;
+    }
+
+    .nav {
+        padding: 0.4rem 0.55rem;
+    }
+
+    .scroll {
+        padding: 0.65rem 0.6rem 0.85rem;
+    }
+
+    .section {
+        padding: 0.65rem;
+    }
+
+    .cardGrid {
+        grid-template-columns: repeat(auto-fill, minmax(3.9rem, 1fr));
+    }
+
+    .foot {
+        padding: 0.5rem 0.65rem 0.6rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .navLink {
+        transition: none;
+    }
+
+    .heroCard {
+        transform: none;
+    }
+}

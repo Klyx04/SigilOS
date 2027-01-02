@@ -19,6 +19,7 @@ import {
     timerRingFraction,
     type SkullKingResolutionEffect,
 } from "@/lib/games/skull-king/ui";
+import type { SkullKingAudioCue } from "@/lib/games/skull-king/audio-cues";
 import { SkullKingCardBack, SkullKingCardFace, safeCardName } from "./SkullKingCard";
 import { SkullKingPortraitFace } from "./SkullKingPortrait";
 import SkullKingScene from "./SkullKingScene";
@@ -390,6 +391,7 @@ export function SkullKingTable({
     serverTime = 0,
     serverOffset = 0,
     sceneEnabled = false,
+    onSceneCues,
     onCardClick,
 }: {
     view: PlayerView;
@@ -402,6 +404,8 @@ export function SkullKingTable({
     serverOffset?: number;
     /** Couche décorative PixiJS (qualité haute, sans reduced-motion, WebGL2). */
     sceneEnabled?: boolean;
+    /** Cues audio planifiés par la timeline v5 de la scène. */
+    onSceneCues?: (cues: readonly SkullKingAudioCue[]) => void;
     /** Ouvre la fiche/zoom d'une carte posée sur le pli. */
     onCardClick?: (cardId: string) => void;
 }) {
@@ -536,7 +540,7 @@ export function SkullKingTable({
             </picture>
             <div className="da-sk-board-veil" aria-hidden="true" />
 
-            {sceneEnabled ? <SkullKingScene view={view} /> : null}
+            {sceneEnabled ? <SkullKingScene view={view} onCues={onSceneCues} /> : null}
 
             <div
                 className="da-sk-seats"

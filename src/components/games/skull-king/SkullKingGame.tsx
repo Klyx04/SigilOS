@@ -455,10 +455,12 @@ export default function SkullKingGame({
         play: playSound,
         playCard,
         playEvent,
+        playCues,
     } = useSkullKingSound({
         active: Boolean(state),
         mode: ambienceMode,
         reducedMotion,
+        quality: reducedMotion ? "low" : "high",
     });
 
     useEffect(() => {
@@ -492,6 +494,10 @@ export default function SkullKingGame({
         reducedMotion,
         webgl2: webgl2Available,
     });
+    const sceneEnabledRef = useRef(false);
+    useEffect(() => {
+        sceneEnabledRef.current = sceneEnabled;
+    }, [sceneEnabled]);
 
     useEffect(() => {
         if (typeof document === "undefined") return;
@@ -643,11 +649,11 @@ export default function SkullKingGame({
                         playerCount,
                         isBot: isBotSeat(event.seat),
                     });
-                } else {
+                } else if (!sceneEnabledRef.current) {
                     playSound("land");
                 }
             } else if (event.type === "BIDS_REVEALED") {
-                playEvent("bid-reveal");
+                if (!sceneEnabledRef.current) playEvent("bid-reveal");
             } else if (event.type === "POWER_USED") {
                 playEvent("power", {
                     seat: event.seat ?? null,
@@ -670,7 +676,9 @@ export default function SkullKingGame({
             } else if (event.type === "GAME_ENDED") {
                 const selfWon =
                     selfSeat !== null && (event.winnerSeats ?? []).includes(selfSeat);
-                playEvent(selfWon ? "game-win" : "game-lose");
+                if (!sceneEnabledRef.current) {
+                    playEvent(selfWon ? "game-win" : "game-lose");
+                }
             }
         });
         s.on("skullking:chat-message", (payload: unknown) => {
@@ -891,7 +899,7 @@ export default function SkullKingGame({
             dealSoundKeyRef.current = key;
         } else if (dealSoundKeyRef.current !== key) {
             dealSoundKeyRef.current = key;
-            playSound("deal");
+            if (!sceneEnabledRef.current) playSound("deal");
         }
         setDealing(true);
         const timeout = setTimeout(() => setDealing(false), dealAnimationMs(dealHandCount));
@@ -994,7 +1002,7 @@ export default function SkullKingGame({
         const wasMyTurn = previousTurnRef.current;
         previousTurnRef.current = myTurnActive;
         if (!myTurnActive || wasMyTurn) return;
-        playSound("turn");
+        if (!sceneEnabledRef.current) playSound("turn");
         if (muted) return;
         if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
             try {
@@ -1142,7 +1150,7 @@ export default function SkullKingGame({
         resolutionSoundKeyRef.current = key;
         const effect = resolutionEffectKind(resolution.plays, resolution.activeCreature);
         if (effect) {
-            playSound(effect);
+            if (!sceneEnabledRef.current) playSound(effect);
             return;
         }
         const selfSeat = view.self?.seat ?? null;
@@ -1150,23 +1158,27 @@ export default function SkullKingGame({
         const winnerIsSelf =
             winnerSeat !== null && selfSeat !== null && winnerSeat === selfSeat;
         if (winnerIsSelf) {
-            playSound("collect", { delayMs: 40 });
-            playSound("win", { delayMs: 170 });
+            if (!sceneEnabledRef.current) {
+                playSound("collect", { delayMs: 40 });
+                playSound("win", { delayMs: 170 });
+            }
             return;
         }
         if (winnerSeat !== null) {
-            playEvent("collect-other", {
-                delayMs: 40,
-                seat: winnerSeat,
-                selfSeat,
-                playerCount: view.players.length + (view.ghost ? 1 : 0),
-                isBot: view.players.some(
-                    (player) => player.seat === winnerSeat && player.isBot,
-                ),
-            });
+            if (!sceneEnabledRef.current) {
+                playEvent("collect-other", {
+                    delayMs: 40,
+                    seat: winnerSeat,
+                    selfSeat,
+                    playerCount: view.players.length + (view.ghost ? 1 : 0),
+                    isBot: view.players.some(
+                        (player) => player.seat === winnerSeat && player.isBot,
+                    ),
+                });
+            }
             return;
         }
-        playEvent("collect-other", { delayMs: 40 });
+        if (!sceneEnabledRef.current) playEvent("collect-other", { delayMs: 40 });
     }, [view, playEvent, playSound]);
 
     useEffect(() => {
@@ -1189,6 +1201,7 @@ export default function SkullKingGame({
         if (scoreSoundKeyRef.current === key) return;
         scoreSoundKeyRef.current = key;
         if (!score || !view.self) return;
+        if (sceneEnabledRef.current) return;
         const seat = view.self.seat;
         const mine = score.find((entry) => entry.seat === seat);
         if (!mine) return;
@@ -2234,6 +2247,7 @@ export default function SkullKingGame({
                             serverTime={state.serverTime}
                             serverOffset={serverOffset}
                             sceneEnabled={sceneEnabled}
+                            onSceneCues={playCues}
                             onCardClick={(cardId) =>
                                 openZoomCard(cardId, "Carte posée sur le pli")
                             }

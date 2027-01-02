@@ -11,6 +11,7 @@
 import { describe, expect, it } from "vitest";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
+import sharp from "sharp";
 
 import { readPreviewSources } from "./preview-sources";
 
@@ -183,5 +184,57 @@ describe("sprites de classe — 20 classes entières animées", () => {
         expect(block).toContain('url("/images/da/aplat.png")');
         // Couleur gérée par la DA : aucune valeur hexadécimale en dur dans le sol.
         expect(block).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+    });
+
+    it("les 80 rendus sont réétalonnés : luminance opaque lisible et contraste conservé", async () => {
+        // Garde de non-régression sur la normalisation (`scripts/normalize-class-renders.mjs`,
+        // cible 108/255 sur les pixels opaques). Sharp sans `animated` lit la 1re frame des
+        // WebP animés : les 80 fichiers sont vérifiés sans décoder 40 animations complètes.
+        for (const slug of CLASS_SLUGS) {
+            for (const suffix of ["", "-f", "-static", "-f-static"]) {
+                const file = `${RENDERS}/${slug}${suffix}.webp`;
+                const { data, info } = await sharp(path.join(ROOT, file))
+                    .ensureAlpha()
+                    .raw()
+                    .toBuffer({ resolveWithObject: true });
+                expect(info.channels, file).toBe(4);
+                let count = 0;
+                let sum = 0;
+                let sumSq = 0;
+                for (let i = 0; i < data.length; i += 4) {
+                    if (data[i + 3] < 250) continue;
+                    const y = 0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2];
+                    sum += y;
+                    sumSq += y * y;
+                    count++;
+                }
+                expect(count, `${file} sans pixel opaque`).toBeGreaterThan(1000);
+                const mean = sum / count;
+                const std = Math.sqrt(Math.max(0, sumSq / count - mean * mean));
+                // Cible 108/255 (plage 100–130) : marges larges pour rester déterministe.
+                expect(mean, `${file} trop sombre`).toBeGreaterThanOrEqual(95);
+                expect(mean, `${file} trop clair / délavé`).toBeLessThanOrEqual(145);
+                expect(std, `${file} contraste écrasé`).toBeGreaterThanOrEqual(20);
+            }
+        }
+    }, 30_000);
+
+    it("la galerie peint un portrait clair derrière les sprites (jetons --da-*, clair et sombre)", () => {
+        const css = read("src/app/da-wakfu.css");
+        const start = css.indexOf("/* ── Figure sprite + sol isométrique peint");
+        const end = css.indexOf("[data-da=\"wakfu\"].da-galerie-page .da-galerie-stat");
+        expect(start).toBeGreaterThan(-1);
+        expect(end).toBeGreaterThan(start);
+        const block = css.slice(start, end);
+        expect(block).toContain("[data-da=\"wakfu\"] .da-sprite-figure::before");
+        expect(block).toContain("var(--da-plank)");
+        expect(block).toContain("url(\"/images/da/lavis.webp\")");
+        // Sprite légèrement agrandi dans la carte build (carte + sol, règle hors du bloc sol).
+        const stageRule = css.slice(css.indexOf("[data-da=\"wakfu\"].da-galerie-page .da-galerie-paperdoll-stage .da-sprite-figure"), end);
+        expect(stageRule).toContain("height: 92%;");
+        expect(stageRule).toContain("max-height: 136px;");
+        expect(block).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+        // Repli sprite de la carte skin : même portrait peint derrière l'image.
+        expect(css).toContain(".da-galerie-skin-frame:has(> img[src*=\"/classes/renders/\"])::before");
     });
 });

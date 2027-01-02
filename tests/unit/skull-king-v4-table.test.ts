@@ -439,9 +439,23 @@ describe("Le Chouque v4 — table ovale, sièges en arc et pastille de plis", ()
         }
         expect(block).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
         expect(block).not.toMatch(/linear-gradient|radial-gradient|backdrop-filter|blur\(/);
-        // Exception actée : seul le tapis ovale (::before/::after) utilise 50 %.
-        const percentRadii = [...block.matchAll(/border-radius:\s*([^;]+%);/g)];
-        expect(percentRadii).toHaveLength(2);
+        // Exceptions documentées : le tapis ovale (::before/::after) et les
+        // médaillons circulaires (portrait et initiales) utilisent 50 %.
+        const percentRules = [...block.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(
+            (match) => /border-radius:\s*[^;]*%/.test(match[2]),
+        );
+        expect(percentRules.length).toBe(4);
+        for (const match of percentRules) {
+            const selector = match[1].trim().replace(/\s+/g, " ");
+            const radii = [...match[2].matchAll(/border-radius:\s*([^;]+);/g)];
+            for (const radius of radii) {
+                if (!radius[1].includes("%")) continue;
+                expect(radius[1].trim(), selector).toBe("50%");
+            }
+            expect(selector).toMatch(
+                /\.da-sk-stage::(?:before|after)\b|\.da-sk-portrait-(?:img|initials)\b/,
+            );
+        }
         for (const pseudo of ["::before", "::after"]) {
             const rule = block.match(
                 new RegExp(`\\.da-sk-stage${pseudo}\\s*\\{([^}]*)\\}`),
@@ -780,7 +794,14 @@ describe("Le Chouque v4 — aide-mémoire et cartes du pli cliquables", () => {
         expect(html).toContain('class="da-sk-memo-card"');
         expect(html).toContain("/cards/v1/G01-280.webp");
         expect(html).toContain(getCardDetail("G01").name);
-        expect(html).toContain(getCardDetail("G01").description.slice(0, 24));
+        expect(html).toContain(
+            "Suit la couleur demandée ; la plus haute carte (ou le plus haut atout) remporte le pli.",
+        );
+        expect(html).toContain("da-sk-memo-card-effect");
+        const css = read("src/app/da-wakfu.css");
+        const effectRule = css.match(/\.da-sk-memo-card-effect\s*\{([^}]*)\}/g)?.at(-1) ?? "";
+        expect(effectRule).toContain("-webkit-line-clamp: 2");
+        expect(effectRule).toContain("white-space: normal");
     });
 
     it("ouvre l'aide-mémoire depuis le HUD, filtre le pli et ouvre la fiche d'une carte", () => {
@@ -798,6 +819,11 @@ describe("Le Chouque v4 — aide-mémoire et cartes du pli cliquables", () => {
                 }),
             }),
         );
+        const helpButton = container.querySelector<HTMLButtonElement>(
+            'button[aria-label="Aide"]',
+        );
+        expect(helpButton).not.toBeNull();
+        click(helpButton!);
         const memoButton = container.querySelector<HTMLButtonElement>(
             'button[aria-label="Aide-mémoire des cartes"]',
         );
@@ -853,6 +879,7 @@ describe("Le Chouque v4 — aide-mémoire et cartes du pli cliquables", () => {
     it("ouvre une carte de la main depuis l'aide-mémoire sans navigation de main", () => {
         const { container } = mountGame();
         emitServerEvent("skullking:state", sampleState());
+        click(container.querySelector<HTMLButtonElement>('button[aria-label="Aide"]')!);
         click(
             container.querySelector<HTMLButtonElement>(
                 'button[aria-label="Aide-mémoire des cartes"]',

@@ -463,14 +463,35 @@ describe("Le Roi des Crânes — bouton Règles dans la partie", () => {
         gameContainer = null;
     });
 
-    it("ouvre la référence depuis l'en-tête sans remplacer le tutoriel", () => {
+    it("regroupe tutoriel, référence, aide-mémoire et raccourcis dans un seul menu Aide", () => {
         const container = gameContainer!;
-        expect(buttonByText(container, "Comment jouer ?")).toBeTruthy();
-        const rulesButton = buttonByText(container, "Règles");
-        expect(rulesButton.getAttribute("aria-label")).toBe("Aide et référence du jeu");
+        // Plus de boutons séparés RÈGLES / COMMENT JOUER ? dans l'en-tête.
+        expect(
+            Array.from(container.querySelectorAll("button")).some(
+                (button) => button.textContent?.trim() === "Règles",
+            ),
+        ).toBe(false);
+        expect(
+            Array.from(container.querySelectorAll("button")).some(
+                (button) => button.textContent?.trim() === "Comment jouer ?",
+            ),
+        ).toBe(false);
+        const helpButton = container.querySelector<HTMLButtonElement>(
+            'button[aria-label="Aide"]',
+        );
+        expect(helpButton).toBeTruthy();
+        expect(helpButton?.getAttribute("aria-haspopup")).toBe("menu");
         expect(document.querySelector('[role="dialog"]')).toBeNull();
 
-        click(rulesButton);
+        click(helpButton!);
+        const menu = document.querySelector('[role="menu"][aria-label="Aide"]');
+        expect(menu).not.toBeNull();
+        for (const label of ["Tutoriel", "Règles & référence", "Aide-mémoire", "Raccourcis"]) {
+            expect(menu?.textContent).toContain(label);
+        }
+        const rulesItem = buttonByLabel(container, "Aide et référence du jeu");
+        expect(rulesItem.getAttribute("aria-label")).toBe("Aide et référence du jeu");
+        click(rulesItem);
         const dialog = document.querySelector('[role="dialog"]');
         expect(dialog).not.toBeNull();
         expect(dialog?.querySelector("h2")?.textContent).toBe(SKULL_KING_REFERENCE.title);
@@ -480,7 +501,8 @@ describe("Le Roi des Crânes — bouton Règles dans la partie", () => {
         click(buttonByLabel(container, "Fermer l'aide et la référence"));
         expect(document.querySelector('[role="dialog"]')).toBeNull();
 
-        click(buttonByText(container, "Règles"));
+        click(helpButton!);
+        click(buttonByLabel(container, "Aide et référence du jeu"));
         expect(document.querySelector('[role="dialog"]')).not.toBeNull();
         act(() => {
             document.dispatchEvent(
@@ -488,6 +510,7 @@ describe("Le Roi des Crânes — bouton Règles dans la partie", () => {
             );
         });
         expect(document.querySelector('[role="dialog"]')).toBeNull();
-        expect(buttonByText(container, "Comment jouer ?")).toBeTruthy();
+        click(helpButton!);
+        expect(buttonByLabel(container, "Aide et tutoriel")).toBeTruthy();
     });
 });

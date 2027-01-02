@@ -86,6 +86,10 @@ export function SkullKingScoreboard({
                 Dans chaque case : mise, plis remportés, puis score de la manche signé
                 (bonus et pari annexes précisés dessous).
             </p>
+            <p className="da-sk-sb-scroll-hint" data-sk-scroll-hint="true">
+                Les {board.rounds.length} manches se lisent en ligne ; la colonne Joueur reste fixe
+                pendant le défilement.
+            </p>
             {board.hasHiddenBids ? (
                 <p className="da-sk-sb-legend">
                     Les mises adverses restent masquées (« ? ») jusqu&apos;à leur révélation.

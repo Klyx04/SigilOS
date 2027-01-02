@@ -8,6 +8,7 @@ import type { PlayerView } from "@/lib/games/skull-king/view";
 import { MiniGameDialog } from "@/components/games/shell/MiniGameDialog";
 import { MiniGameButton } from "@/components/games/shell/MiniGamePrimitives";
 import { SkullKingCardFace } from "./SkullKingCard";
+import { cardMemoSummary } from "./skull-king-card-copy";
 
 export type SkullKingMemoFilterId =
     | "all"
@@ -199,6 +200,7 @@ export function SkullKingCardMemo({
                     <ul className="da-sk-memo-list" aria-label="Liste des cartes">
                         {cards.map((card) => {
                             const detail = getCardDetail(card.id);
+                            const summary = cardMemoSummary(card, detail);
                             return (
                                 <li
                                     key={card.id}
@@ -225,7 +227,7 @@ export function SkullKingCardMemo({
                                         className="da-sk-memo-card-effect"
                                         title={detail.description}
                                     >
-                                        {detail.description}
+                                        {summary}
                                     </span>
                                 </li>
                             );

@@ -31,7 +31,6 @@ import {
     skullKingDeckSize,
 } from "@/lib/games/skull-king/lobby-copy";
 import {
-    classAvatarUrl,
     SKULL_KING_PRESETS,
     SKULL_KING_TEMPO_LABELS,
     type BotLevel,
@@ -52,6 +51,7 @@ import {
     SkullKingOnboardingDialog,
     useSkullKingOnboarding,
 } from "./SkullKingOnboarding";
+import { SkullKingPortraitFace } from "./SkullKingPortrait";
 
 function sameConfig(a: SkullKingConfig, b: SkullKingConfig): boolean {
     return (
@@ -116,12 +116,15 @@ function ConfigControls({
                         </MiniGameButton>
                     </div>
                 </div>
-                <p className="da-sk-config-help">
-                    {`${scoring.classic.label} : ${scoring.classic.help}`}
-                </p>
-                <p className="da-sk-config-help">
-                    {`${scoring.rascal.label} : ${scoring.rascal.help}`}
-                </p>
+                <details className="da-sk-config-more">
+                    <summary>Explication des barèmes</summary>
+                    <p className="da-sk-config-help">
+                        {`${scoring.classic.label} : ${scoring.classic.help}`}
+                    </p>
+                    <p className="da-sk-config-help">
+                        {`${scoring.rascal.label} : ${scoring.rascal.help}`}
+                    </p>
+                </details>
             </div>
             <div className="da-sk-config-group" role="group" aria-label={advanced.label}>
                 <div className="da-sk-config-head">
@@ -136,7 +139,10 @@ function ConfigControls({
                         {config.includeAdvanced ? advanced.onLabel : advanced.offLabel}
                     </MiniGameButton>
                 </div>
-                <p className="da-sk-config-help">{advanced.help}</p>
+                <details className="da-sk-config-more">
+                    <summary>Explication</summary>
+                    <p className="da-sk-config-help">{advanced.help}</p>
+                </details>
             </div>
             <div className="da-sk-config-group" role="group" aria-label={extension.label}>
                 <div className="da-sk-config-head">
@@ -151,7 +157,10 @@ function ConfigControls({
                         {config.includeExtension ? extension.onLabel : extension.offLabel}
                     </MiniGameButton>
                 </div>
-                <p className="da-sk-config-help">{extension.help}</p>
+                <details className="da-sk-config-more">
+                    <summary>Explication</summary>
+                    <p className="da-sk-config-help">{extension.help}</p>
+                </details>
             </div>
             <div className="da-sk-config-group" role="group" aria-label={powers.label}>
                 <div className="da-sk-config-head">
@@ -166,7 +175,10 @@ function ConfigControls({
                         {config.piratePowers ? powers.onLabel : powers.offLabel}
                     </MiniGameButton>
                 </div>
-                <p className="da-sk-config-help">{powers.help}</p>
+                <details className="da-sk-config-more">
+                    <summary>Explication</summary>
+                    <p className="da-sk-config-help">{powers.help}</p>
+                </details>
             </div>
             <div className="da-sk-config-group" role="group" aria-label={cannonball.label}>
                 <div className="da-sk-config-head">
@@ -181,7 +193,10 @@ function ConfigControls({
                         {config.cannonball ? cannonball.onLabel : cannonball.offLabel}
                     </MiniGameButton>
                 </div>
-                <p className="da-sk-config-help">{cannonball.help}</p>
+                <details className="da-sk-config-more">
+                    <summary>Explication</summary>
+                    <p className="da-sk-config-help">{cannonball.help}</p>
+                </details>
                 {!cannonballAvailable ? (
                     <p className="da-sk-config-note">{SKULL_KING_CANNONBALL_NOTE}</p>
                 ) : null}
@@ -493,18 +508,7 @@ export function SkullKingRoomBrowser({
                         </MiniGameChip>
                     </div>
                     <PresetPicker activeId={presetId} onSelect={onPresetSelect} disabled={busy} />
-                    <ConfigControls
-                        config={draftConfig}
-                        onChange={onDraftConfigChange}
-                        disabled={busy}
-                    />
-                    <SkullKingAdvancedReminder
-                        config={draftConfig}
-                        seen={onboarding.seen}
-                        onOpen={onboarding.openOnboarding}
-                        onAcknowledge={onboarding.markSeen}
-                    />
-                    <div className="da-sk-config-actions">
+                    <div className="da-sk-config-actions da-sk-config-cta">
                         <p className="da-sk-config-help" aria-live="polite">
                             {`Ta partie : ${configSummary(draftConfig)}`}
                         </p>
@@ -524,6 +528,17 @@ export function SkullKingRoomBrowser({
                             Créer le salon
                         </MiniGameButton>
                     </div>
+                    <ConfigControls
+                        config={draftConfig}
+                        onChange={onDraftConfigChange}
+                        disabled={busy}
+                    />
+                    <SkullKingAdvancedReminder
+                        config={draftConfig}
+                        seen={onboarding.seen}
+                        onOpen={onboarding.openOnboarding}
+                        onAcknowledge={onboarding.markSeen}
+                    />
                 </MiniGamePanel>
 
                 <MiniGamePanel className="da-sk-panel-pad">
@@ -717,25 +732,19 @@ export function SkullKingLobbyRoom({
                     </p>
 
                     <div className="da-sk-seat-list" aria-label="Joueurs du salon">
-                        {lobby.players.map((player, index) => (
+                        {lobby.players.map((player) => (
                             <div
                                 key={player.id}
                                 className="da-sk-lobby-player"
                                 data-self={you?.playerId === player.id ? "true" : undefined}
                             >
                                 <span className="da-sk-avatar">
-                                    {player.isBot ? (
-                                        <span className="da-sk-avatar-bot" aria-hidden="true">
-                                            <Bot size={18} />
-                                        </span>
-                                    ) : (
-                                        <img
-                                            src={player.avatar || classAvatarUrl(index)}
-                                            alt=""
-                                            loading="lazy"
-                                            decoding="async"
-                                        />
-                                    )}
+                                    <SkullKingPortraitFace
+                                        name={player.name}
+                                        avatar={player.avatar}
+                                        isBot={player.isBot}
+                                        botLevel={player.botLevel}
+                                    />
                                 </span>
                                 <span className="da-sk-lobby-player-copy">
                                     <span className="da-sk-lobby-player-name">

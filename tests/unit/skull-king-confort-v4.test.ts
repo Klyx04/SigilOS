@@ -228,7 +228,8 @@ describe("Le Chouque v4 — bannière de manche et de tour", () => {
         const myTurn = resolveTurnBanner({ view: sampleView(), selfSeat: 0 });
         expect(myTurn).toMatchObject({
             kind: "turn",
-            title: "C'EST À TOI !",
+            title: "C'EST À TOI",
+            subtitle: "Clique une carte puis valide.",
             ownTurn: true,
             durationMs: SKULL_KING_TURN_BANNER_MS,
         });

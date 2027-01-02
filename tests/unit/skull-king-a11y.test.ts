@@ -767,6 +767,11 @@ describe("Le Roi des Crânes — clavier et lecteur d'écran dans le jeu monté"
     it("ferme le dialogue de sortie avec Échap", () => {
         const { container } = mountGame();
         emitServerEvent("skullking:state", sampleState());
+        const more = container.querySelector<HTMLButtonElement>(
+            'button[aria-label="Plus d\'options"]',
+        );
+        expect(more).not.toBeNull();
+        click(more!);
         const quit = Array.from(container.querySelectorAll("button")).find(
             (button) => button.textContent?.trim() === "Quitter",
         );

@@ -322,7 +322,7 @@ describe("harmonisation — source guards et intégration", () => {
         expect(skullKing).toContain("useMiniGameTutorial");
         expect(skullKing).toContain("MiniGameTutorial");
         expect(skullKing).toContain('gameId="skullking"');
-        expect(skullKing).toContain("Comment jouer ?");
+        expect(skullKing).toContain("Tutoriel");
         expect(skullKing).toContain('state.status === "LOBBY"');
         expect(skullKing).toContain("canAutoOpen");
         expect(skullKing).not.toContain("localStorage");

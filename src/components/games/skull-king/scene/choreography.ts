@@ -351,6 +351,8 @@ export interface CollectCue extends CueBase {
     readonly destination: CollectDestination;
     readonly highlightMs: number;
     readonly plays: readonly ScenePlay[];
+    /** Créature active de la résolution (effets v5 : Tortue, Baleine, etc.). */
+    readonly activeCreature?: string | null;
 }
 
 export interface EffectCue extends CueBase {
@@ -560,6 +562,7 @@ export function deriveSceneCues(
             destination,
             highlightMs: SCENE_COLLECT_HIGHLIGHT_MS,
             plays: newResolution.plays,
+            activeCreature: newResolution.activeCreature,
             delayMs: 0,
             durationMs: SCENE_COLLECT_MS,
         });

@@ -11,14 +11,39 @@ import type {
 } from "pixi.js";
 import type { PlayerView } from "@/lib/games/skull-king/view";
 import type { CardId } from "@/lib/games/skull-king/catalog";
+import type { SkullKingAudioCue } from "@/lib/games/skull-king/audio-cues";
 import { cardAssetUrl, cardBackUrl } from "@/lib/games/skull-king/protocol";
+import {
+    FX_SEAT_VICTORY_MS,
+    advanceFxElapsed,
+    clampFxDelta,
+    pirateCaptureFreeze,
+    seatVictoryFrame,
+} from "./scene/v4-fx";
+import {
+    V5_BID_FLIP_MS,
+    V5_EFFECT_DURATION_MS,
+    V5_TURN_TRANSITION_MS,
+    buildV5Timeline,
+    v5BidRevealFrame,
+    v5BidStaggerMs,
+    v5CollectFrame,
+    v5DealFrame,
+    v5EffectFrame,
+    v5PlayFrame,
+    v5ScoreFrame,
+    v5ShakeAt,
+    v5SpecialsForPlays,
+    v5TurnFrame,
+    type V5EffectFrame,
+    type V5EffectKind,
+} from "./scene/v5-choreography";
 import {
     EMPTY_TIMELINE,
     activeTurnSeat,
     advanceTimeline,
     ambientSpec,
     buildSceneSnapshot,
-    clampDeltaMs,
     cueLocalElapsedMs,
     cueProgress,
     deriveSceneCues,
@@ -80,6 +105,7 @@ interface CueView {
 interface CardHandle {
     container: PixiContainer;
     setShowFace: (show: boolean) => void;
+    setShadow: (opacity: number, offsetY: number) => void;
     destroy: () => void;
 }
 
@@ -96,10 +122,6 @@ function easeOutCubic(t: number): number {
 function easeInOutQuad(t: number): number {
     const p = clamp01(t);
     return p < 0.5 ? 2 * p * p : 1 - (-2 * p + 2) ** 2 / 2;
-}
-
-function lerp(a: number, b: number, t: number): number {
-    return a + (b - a) * t;
 }
 
 function readPalette(
@@ -138,6 +160,18 @@ export interface SkullKingSceneProps {
     view: PlayerView;
     quality?: "low" | "high";
     reducedMotion?: boolean;
+    /**
+     * Callback des cues audio planifiés de la timeline v5. Appelé une fois par
+     * cue au moment où la transition démarre, avec `atMs` relatif à l'instant
+     * courant : le directeur audio les planifie sur `AudioContext.currentTime`
+     * (latence compensée), pas dans un minuteur React.
+     */
+    onCue?: (cue: SkullKingAudioCue) => void;
+    /**
+     * Variante par lot (recommandée) : reçoit tous les cues d'une transition
+     * avec un seul `currentTime` de référence pour une planification exacte.
+     */
+    onCues?: (cues: readonly SkullKingAudioCue[]) => void;
 }
 
 /**
@@ -151,6 +185,8 @@ export default function SkullKingScene({
     view,
     quality = "high",
     reducedMotion = false,
+    onCue,
+    onCues,
 }: SkullKingSceneProps) {
     const hostRef = useRef<HTMLDivElement>(null);
     const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -159,6 +195,16 @@ export default function SkullKingScene({
     const seatsRef = useRef<readonly number[]>([]);
     const selfSeatRef = useRef<number | null>(null);
     const trickPlayCountRef = useRef(1);
+    const onCueRef = useRef<SkullKingSceneProps["onCue"]>(onCue);
+    const onCuesRef = useRef<SkullKingSceneProps["onCues"]>(onCues);
+
+    useEffect(() => {
+        onCueRef.current = onCue;
+    }, [onCue]);
+
+    useEffect(() => {
+        onCuesRef.current = onCues;
+    }, [onCues]);
 
     // Ingestion des changements de vue : la chorégraphie pure décide des cues.
     useEffect(() => {
@@ -176,10 +222,35 @@ export default function SkullKingScene({
         if (prev === null && next.turnSeat !== null) {
             cues.push(turnCue(next.turnSeat));
         }
+        const plan = buildV5Timeline({
+            cues,
+            snapshot: next,
+            prev,
+            reducedMotion,
+            quality,
+        });
+        const emitBatch = onCuesRef.current;
+        const emitOne = onCueRef.current;
+        if (
+            (emitBatch || emitOne) &&
+            plan.audio.length > 0 &&
+            prev !== null &&
+            !(typeof document !== "undefined" && document.hidden)
+        ) {
+            try {
+                if (emitBatch) {
+                    emitBatch(plan.audio);
+                } else if (emitOne) {
+                    for (const audioCue of plan.audio) emitOne(audioCue);
+                }
+            } catch {
+                // Le son reste optionnel : une erreur de callback ne casse pas la scène.
+            }
+        }
         if (cues.length > 0) {
             timelineRef.current = pushCues(timelineRef.current, cues);
         }
-    }, [view]);
+    }, [view, reducedMotion, quality]);
 
     const ambient = ambientSpec({
         sceneEnabled: true,
@@ -237,12 +308,15 @@ export default function SkullKingScene({
                 let stageWidth = Math.max(1, host.clientWidth);
                 let stageHeight = Math.max(1, host.clientHeight);
                 let timeSec = 0;
+                let fxElapsedMs = 0;
 
+                const world = new PIXI.Container();
                 const ambientLayer = new PIXI.Container();
                 const effectLayer = new PIXI.Container();
                 const cardLayer = new PIXI.Container();
                 const haloLayer = new PIXI.Container();
-                app.stage.addChild(ambientLayer, effectLayer, cardLayer, haloLayer);
+                world.addChild(ambientLayer, effectLayer, cardLayer, haloLayer);
+                app.stage.addChild(world);
 
                 /* ----------------------------- Mesures DOM ----------------------------- */
 
@@ -427,6 +501,11 @@ export default function SkullKingScene({
                             showFace = value;
                             apply();
                         },
+                        setShadow(opacity: number, offsetY: number) {
+                            if (destroyed) return;
+                            shadow.alpha = clamp01(opacity);
+                            shadow.y = Number.isFinite(offsetY) ? offsetY : 0;
+                        },
                         destroy() {
                             destroyed = true;
                             container.destroy({ children: true });
@@ -493,33 +572,31 @@ export default function SkullKingScene({
                     container.addChild(card.container);
                     const start = pilePoint();
                     const end = seatPoint(cue.seat);
-                    const arc = Math.min(42, Math.max(16, stageHeight * 0.09));
-                    const direction = cue.seat % 2 === 0 ? 1 : -1;
                     let lastFace: boolean | null = null;
                     return {
                         container,
-                        update(elapsed, local, progress) {
+                        update(elapsed, local) {
                             container.visible = elapsed >= cue.delayMs;
-                            const p = easeOutCubic(clamp01(progress));
-                            const offset = Math.sin(Math.PI * p) * arc;
-                            card.container.x =
-                                lerp(start.x, end.x, p) + direction * 10 * Math.sin(Math.PI * p);
-                            card.container.y = lerp(start.y, end.y, p) - offset;
-                            card.container.rotation =
-                                direction * 0.16 * Math.sin(Math.PI * p);
-                            const flipStart = Math.max(0, cue.durationMs - cue.flipMs);
-                            const flipT = clamp01((local - flipStart) / Math.max(1, cue.flipMs));
-                            const face = cue.faceUp && flipT >= 0.5;
-                            if (lastFace !== face) {
-                                lastFace = face;
-                                card.setShowFace(face);
+                            const frame = v5DealFrame({
+                                start,
+                                end,
+                                elapsedMs: local,
+                                durationMs: cue.durationMs,
+                                flipMs: cue.flipMs,
+                                faceUp: cue.faceUp,
+                                seat: cue.seat,
+                                reducedMotion,
+                            });
+                            if (lastFace !== frame.faceUp) {
+                                lastFace = frame.faceUp;
+                                card.setShowFace(frame.faceUp);
                             }
-                            const flipScale = cue.faceUp
-                                ? Math.max(0.08, Math.abs(Math.cos(Math.PI * flipT)))
-                                : 1 - 0.12 * Math.sin(Math.PI * flipT);
-                            const entry = 0.86 + 0.14 * easeOutCubic(clamp01(local / 70));
-                            card.container.scale.set(entry * flipScale, entry);
-                            container.alpha = p >= 0.96 ? (1 - p) / 0.04 : 1;
+                            card.container.x = frame.x;
+                            card.container.y = frame.y;
+                            card.container.rotation = frame.rotation;
+                            card.container.scale.set(frame.scaleX, frame.scaleY);
+                            card.setShadow(frame.shadowOpacity, frame.shadowOffset);
+                            container.alpha = frame.alpha;
                         },
                         destroy() {
                             card.destroy();
@@ -557,7 +634,7 @@ export default function SkullKingScene({
 
                 const createBidRevealView = (cue: BidRevealCue): CueView => {
                     const container = new PIXI.Container();
-                    const entries = cue.entries.map((entry) => {
+                    const entries = cue.entries.map((entry, index) => {
                         const seat = seatPoint(entry.seat);
                         const wrapper = new PIXI.Container();
                         wrapper.position.set(seat.x, seat.y - 18);
@@ -573,26 +650,36 @@ export default function SkullKingScene({
                             .stroke({ width: 1.5, color: palette.amber, alpha: 0.95 });
                         wrapper.addChild(back, badge, value);
                         container.addChild(wrapper);
-                        return { wrapper, value, badge };
+                        return { wrapper, value, badge, index, baseY: seat.y - 18 };
                     });
                     return {
                         container,
-                        update(elapsed, local, progress) {
+                        update(elapsed, local) {
                             container.visible = elapsed >= cue.delayMs;
-                            const flipDuration = cue.durationMs * 0.6;
-                            const flipT = clamp01(local / Math.max(1, flipDuration));
-                            const scaleX = Math.max(0.08, Math.abs(Math.cos(Math.PI * flipT)));
-                            const revealed = flipT >= 0.5;
-                            const settle = clamp01(
-                                (local - flipDuration) / Math.max(1, cue.durationMs - flipDuration),
-                            );
-                            const pop = revealed ? 1 + 0.14 * Math.sin(Math.PI * settle) : 1;
                             for (const entry of entries) {
-                                entry.wrapper.scale.set(scaleX * pop, pop);
-                                entry.value.visible = revealed;
-                                entry.badge.visible = revealed;
+                                const frame = v5BidRevealFrame({
+                                    index: entry.index,
+                                    elapsedMs: local,
+                                    durationMs: cue.durationMs,
+                                    staggerMs: v5BidStaggerMs(
+                                        entries.length,
+                                        cue.durationMs,
+                                    ),
+                                    flipMs: V5_BID_FLIP_MS,
+                                    reducedMotion,
+                                });
+                                entry.wrapper.visible = frame.visible;
+                                entry.wrapper.position.y = entry.baseY - frame.lift;
+                                entry.wrapper.rotation = frame.rotation;
+                                entry.wrapper.scale.set(
+                                    frame.scaleX * frame.pop,
+                                    frame.scaleY * frame.pop,
+                                );
+                                entry.wrapper.alpha = frame.alpha;
+                                entry.value.visible = frame.revealed;
+                                entry.badge.visible = frame.revealed;
                             }
-                            container.alpha = Math.min(1, progress * 8);
+                            container.alpha = 1;
                         },
                         destroy() {
                             container.destroy({ children: true });
@@ -614,29 +701,25 @@ export default function SkullKingScene({
                         y: center.y + (cue.isExtraVolley ? layout.height * 0.35 : 0),
                     };
                     const end: Point = trickCardPoint(cue.seat, cue.isExtraVolley ? 1 : 0) ?? fallbackEnd;
-                    const liftMs = Math.max(1, cue.liftMs);
-                    const moveMs = 180;
-                    const settleMs = Math.max(1, cue.durationMs - liftMs - moveMs);
-                    const tilt = (cue.tiltDeg * Math.PI) / 180;
                     return {
                         container,
                         update(elapsed, local) {
                             container.visible = elapsed >= cue.delayMs;
-                            const lift = easeOutCubic(clamp01(local / liftMs));
-                            const move = easeOutCubic(clamp01((local - liftMs) / moveMs));
-                            const settle = clamp01((local - liftMs - moveMs) / settleMs);
-                            const startY = start.y - 12 * lift;
-                            card.container.x = lerp(start.x, end.x, move);
-                            card.container.y =
-                                lerp(startY, end.y, move) -
-                                16 * Math.sin(Math.PI * clamp01((local - liftMs) / moveMs)) *
-                                    (1 - settle);
-                            card.container.rotation =
-                                tilt * move + tilt * 0.35 * Math.sin(Math.PI * settle);
-                            const scale =
-                                1 + 0.06 * lift - 0.04 * Math.sin(Math.PI * settle);
-                            card.container.scale.set(scale, scale);
-                            container.alpha = 1;
+                            const frame = v5PlayFrame({
+                                start,
+                                end,
+                                elapsedMs: local,
+                                durationMs: cue.durationMs,
+                                liftMs: cue.liftMs,
+                                tiltDeg: cue.tiltDeg,
+                                reducedMotion,
+                            });
+                            card.container.x = frame.x;
+                            card.container.y = frame.y;
+                            card.container.rotation = frame.rotation;
+                            card.container.scale.set(frame.scale, frame.scale);
+                            card.setShadow(frame.shadowOpacity, frame.shadowOffset);
+                            container.alpha = frame.alpha;
                         },
                         destroy() {
                             card.destroy();
@@ -645,93 +728,262 @@ export default function SkullKingScene({
                     };
                 };
 
+                const drawV5SpecialOverlay = (
+                    graphics: PixiGraphics,
+                    effect: V5EffectKind,
+                    center: Point,
+                    frame: V5EffectFrame,
+                    localMs: number,
+                ) => {
+                    const p = clamp01(frame.progress);
+                    const alpha = Math.max(0, frame.glow);
+                    if (alpha <= 0.001) return;
+                    const span = Math.max(120, Math.min(stageWidth * 0.7, 520));
+                    if (effect === "cannon") {
+                        if (frame.flash > 0) {
+                            graphics
+                                .circle(center.x, center.y, 26 + 54 * (1 - p))
+                                .fill({ color: palette.amber, alpha: frame.flash * 0.55 });
+                        }
+                        for (let ray = 0; ray < 6; ray += 1) {
+                            const angle = (ray / 6) * Math.PI * 2 + 0.3;
+                            const reach = 28 + 52 * easeOutCubic(p);
+                            graphics
+                                .moveTo(center.x, center.y)
+                                .lineTo(
+                                    center.x + Math.cos(angle) * reach,
+                                    center.y + Math.sin(angle) * reach,
+                                )
+                                .stroke({
+                                    width: 2.5,
+                                    color: ray % 2 === 0 ? palette.amber : palette.warn,
+                                    alpha: alpha * 0.8,
+                                });
+                        }
+                        return;
+                    }
+                    if (effect === "capture") {
+                        for (const dir of [-1, 1]) {
+                            graphics
+                                .moveTo(
+                                    center.x - span * 0.32,
+                                    center.y + dir * 30 * (1 - p * 0.4),
+                                )
+                                .quadraticCurveTo(
+                                    center.x,
+                                    center.y - dir * 18,
+                                    center.x + span * 0.32,
+                                    center.y - dir * 26 * (1 - p * 0.4),
+                                )
+                                .stroke({
+                                    width: 3 - p,
+                                    color: dir < 0 ? palette.foam : palette.acc2,
+                                    alpha: alpha * 0.8,
+                                });
+                        }
+                        graphics
+                            .circle(center.x, center.y, 18 + 28 * p)
+                            .stroke({
+                                width: 2,
+                                color: palette.amber,
+                                alpha: alpha * 0.7,
+                            });
+                        return;
+                    }
+                    if (effect === "mermaid") {
+                        for (let ring = 0; ring < 3; ring += 1) {
+                            const t = clamp01(p + ring * 0.18);
+                            graphics
+                                .circle(center.x, center.y, 18 + 44 * easeOutCubic(t))
+                                .stroke({
+                                    width: 2,
+                                    color: ring % 2 === 0 ? palette.foam : palette.acc2,
+                                    alpha: alpha * (1 - t) * 0.7,
+                                });
+                        }
+                        return;
+                    }
+                    if (effect === "tigress") {
+                        for (let ring = 0; ring < 3; ring += 1) {
+                            const t = clamp01(p + ring * 0.22);
+                            graphics
+                                .circle(center.x, center.y, 22 + 52 * easeOutCubic(t))
+                                .stroke({
+                                    width: 3 - ring * 0.4,
+                                    color: ring === 0 ? palette.warn : palette.amber,
+                                    alpha: alpha * (1 - t) * 0.65,
+                                });
+                        }
+                        return;
+                    }
+                    if (effect === "loot") {
+                        for (let dot = 0; dot < 6; dot += 1) {
+                            const angle = (dot / 6) * Math.PI * 2 + localMs / 900;
+                            const dist = 20 + 38 * easeOutCubic(p);
+                            graphics
+                                .circle(
+                                    center.x + Math.cos(angle) * dist,
+                                    center.y + Math.sin(angle) * dist,
+                                    2.4,
+                                )
+                                .fill({
+                                    color: dot % 2 === 0 ? palette.amber : palette.foam,
+                                    alpha: alpha * (1 - p * 0.5),
+                                });
+                        }
+                        return;
+                    }
+                    if (effect === "wild15") {
+                        for (let ray = 0; ray < 8; ray += 1) {
+                            const angle = (ray / 8) * Math.PI * 2 + p * 0.4;
+                            const inner = 16 + 22 * p;
+                            const outer = inner + 22 * alpha;
+                            graphics
+                                .moveTo(
+                                    center.x + Math.cos(angle) * inner,
+                                    center.y + Math.sin(angle) * inner,
+                                )
+                                .lineTo(
+                                    center.x + Math.cos(angle) * outer,
+                                    center.y + Math.sin(angle) * outer,
+                                )
+                                .stroke({
+                                    width: 2,
+                                    color: ray % 2 === 0 ? palette.amber : palette.ink,
+                                    alpha: alpha * 0.75,
+                                });
+                        }
+                    }
+                };
+
                 const createCollectView = (cue: CollectCue): CueView => {
                     const container = new PIXI.Container();
                     const center = centerPoint();
                     const count = cue.plays.length;
-                    const { width: cardW } = cardSize(count);
+                    const layout = cardSize(Math.max(1, count));
+                    const specials = v5SpecialsForPlays(cue.plays, cue.activeCreature ?? null);
+                    const primaryEffect = specials[0] ?? null;
                     const seenSeats = new Map<number, number>();
                     const cards = cue.plays.map((play: ScenePlay, index: number) => {
-                        const card = createCard(play.cardId, cardSize(count));
+                        const card = createCard(play.cardId, layout);
                         card.setShowFace(true);
                         const occurrence = seenSeats.get(play.seat) ?? 0;
                         seenSeats.set(play.seat, occurrence + 1);
-                        const spreadX = (index - (count - 1) / 2) * cardW * 0.6;
+                        const spreadX = (index - (count - 1) / 2) * layout.width * 0.6;
                         const spreadY = (index % 2 === 0 ? -1 : 1) * 4;
-                        const baseRotation = ((index % 5) - 2) * 0.04;
                         const measured = trickCardPoint(play.seat, occurrence);
                         const startX = measured?.x ?? center.x + spreadX;
                         const startY = measured?.y ?? center.y + spreadY;
                         card.container.position.set(startX, startY);
-                        card.container.rotation = baseRotation;
                         container.addChild(card.container);
-                        return {
-                            card,
-                            index,
-                            startX,
-                            startY,
-                            baseRotation,
-                        };
+                        return { card, index, seat: play.seat, startX, startY };
                     });
                     const targetSeat = cue.winnerSeat;
                     const dest = targetSeat !== null ? seatPoint(targetSeat) : center;
-                    const moveMs = Math.max(1, cue.durationMs - cue.highlightMs);
+                    const overlay = new PIXI.Graphics();
+                    container.addChild(overlay);
                     return {
                         container,
                         update(elapsed, local, progress) {
                             container.visible = elapsed >= cue.delayMs;
-                            const highlightT = clamp01(local / Math.max(1, cue.highlightMs));
-                            const moveT = clamp01((local - cue.highlightMs) / moveMs);
-                            const ease = easeOutCubic(moveT);
+                            overlay.clear();
+                            const freeze = pirateCaptureFreeze(local, { reducedMotion });
+                            let haloDrawn = false;
+
                             for (const entry of cards) {
-                                const isWinner =
-                                    cue.winnerPlayIndex !== null && entry.index === cue.winnerPlayIndex;
-                                const pulse =
-                                    moveT <= 0 && isWinner
-                                        ? 1 + 0.12 * Math.sin(Math.PI * highlightT)
-                                        : 1;
-                                if (cue.destination === "destroyed") {
-                                    const sink = easeInOutQuad(moveT);
-                                    entry.card.container.x = entry.startX + Math.sin(moveT * 8 + entry.index) * 8;
-                                    entry.card.container.y = entry.startY + 64 * sink;
-                                    entry.card.container.rotation = entry.baseRotation + 0.04 * sink;
-                                    entry.card.container.scale.set(
-                                        pulse * (1 - 0.8 * sink),
-                                        pulse * (1 - 0.8 * sink),
-                                    );
-                                    container.alpha = 1 - moveT;
-                                } else if (cue.destination === "discarded") {
-                                    const dir = entry.index % 2 === 0 ? -1 : 1;
-                                    const scatter = easeInOutQuad(moveT);
-                                    entry.card.container.x = entry.startX + dir * 84 * scatter;
-                                    entry.card.container.y =
-                                        entry.startY + 18 * Math.sin(Math.PI * scatter);
-                                    entry.card.container.rotation = entry.baseRotation + dir * 0.5 * scatter;
-                                    entry.card.container.scale.set(
-                                        pulse * (1 - 0.15 * scatter),
-                                        pulse * (1 - 0.15 * scatter),
-                                    );
-                                    container.alpha = 1 - scatter * 0.9;
-                                } else if (cue.destination === "none") {
-                                    entry.card.container.scale.set(
-                                        pulse * (1 - 0.2 * ease),
-                                        pulse * (1 - 0.2 * ease),
-                                    );
-                                    container.alpha = 1 - moveT;
-                                } else {
-                                    const targetX = dest.x + (entry.index - (count - 1) / 2) * 4;
-                                    const targetY = dest.y;
-                                    entry.card.container.x = lerp(entry.startX, targetX, ease);
-                                    entry.card.container.y =
-                                        lerp(entry.startY, targetY, ease) -
-                                        14 * Math.sin(Math.PI * ease);
-                                    entry.card.container.rotation =
-                                        entry.baseRotation +
-                                        ((entry.index % 3) - 1) * 0.25 * ease;
-                                    const scale = pulse * lerp(1, 0.55, ease);
-                                    entry.card.container.scale.set(scale, scale);
-                                    container.alpha = 1 - clamp01((moveT - 0.72) / 0.28);
+                                const frame = v5CollectFrame({
+                                    index: entry.index,
+                                    count: Math.max(1, count),
+                                    start: { x: entry.startX, y: entry.startY },
+                                    end: dest,
+                                    winnerSeat: cue.winnerSeat,
+                                    seat: entry.seat,
+                                    elapsedMs: local,
+                                    highlightMs: cue.highlightMs,
+                                    durationMs: cue.durationMs,
+                                    destination: cue.destination,
+                                    effect: primaryEffect,
+                                    reducedMotion,
+                                });
+                                const scale = frame.scale * frame.winnerScale;
+                                entry.card.container.x = frame.x;
+                                entry.card.container.y = frame.y + frame.winnerElevation;
+                                entry.card.container.rotation = frame.rotation;
+                                entry.card.container.scale.set(scale, scale);
+                                entry.card.container.alpha = frame.alpha;
+                                entry.card.setShadow(0.22, 4);
+                                if (frame.haloOpacity > 0 && !haloDrawn) {
+                                    haloDrawn = true;
+                                    overlay
+                                        .circle(dest.x, dest.y, Math.max(1, frame.haloRadius))
+                                        .stroke({
+                                            width: 2.5,
+                                            color: palette.amber,
+                                            alpha: frame.haloOpacity,
+                                        });
+                                    overlay
+                                        .circle(dest.x, dest.y, Math.max(1, frame.haloRadius * 0.62))
+                                        .stroke({
+                                            width: 1.5,
+                                            color: palette.foam,
+                                            alpha: frame.haloOpacity * 0.55,
+                                        });
                                 }
+                            }
+
+                            if (targetSeat !== null) {
+                                const victory = seatVictoryFrame(
+                                    targetSeat,
+                                    targetSeat,
+                                    local / FX_SEAT_VICTORY_MS,
+                                    { reducedMotion },
+                                );
+                                if (victory.active) {
+                                    const seat = seatPoint(targetSeat);
+                                    const y = seat.y + victory.lift - victory.bounce * 0.5;
+                                    overlay
+                                        .circle(seat.x, y, 24 + 12 * victory.glow)
+                                        .stroke({
+                                            width: 2.5,
+                                            color: palette.amber,
+                                            alpha: 0.85 * victory.glow,
+                                        });
+                                    overlay
+                                        .circle(seat.x, y, 32 + 9 * victory.glow)
+                                        .stroke({
+                                            width: 1.5,
+                                            color: palette.foam,
+                                            alpha: 0.45 * victory.glow,
+                                        });
+                                }
+                            }
+
+                            if (freeze.active && freeze.flashOpacity > 0) {
+                                overlay
+                                    .rect(0, 0, stageWidth, stageHeight)
+                                    .fill({ color: palette.foam, alpha: freeze.flashOpacity * 0.32 });
+                            }
+
+                            for (const special of specials) {
+                                if (
+                                    special === "kraken" ||
+                                    special === "whale" ||
+                                    special === "skull"
+                                ) {
+                                    continue;
+                                }
+                                const frame = v5EffectFrame(special, local, {
+                                    durationMs: V5_EFFECT_DURATION_MS[special],
+                                    reducedMotion,
+                                });
+                                if (!frame.active) continue;
+                                drawV5SpecialOverlay(
+                                    overlay,
+                                    special,
+                                    center,
+                                    frame,
+                                    local,
+                                );
                             }
                             void progress;
                         },
@@ -752,11 +1004,26 @@ export default function SkullKingScene({
                     return {
                         container,
                         update(elapsed, local, progress) {
-                            container.visible = elapsed >= cue.delayMs;
+                            const frame = v5EffectFrame(cue.kind, local, {
+                                durationMs: cue.durationMs,
+                                reducedMotion,
+                            });
+                            container.visible = elapsed >= cue.delayMs && (frame.active || local <= 0);
                             const p = clamp01(progress);
                             const fade = Math.min(1, p * 6) * Math.min(1, (1 - p) * 6);
-                            container.alpha = Math.max(0, fade);
+                            container.alpha = reducedMotion ? Math.max(0, fade) : Math.max(0, fade);
+                            container.scale.set(frame.scale, frame.scale);
                             graphics.clear();
+                            if (reducedMotion) {
+                                graphics
+                                    .circle(0, 0, 26 + 22 * easeOutCubic(p))
+                                    .stroke({
+                                        width: 2.5,
+                                        color: palette.amber,
+                                        alpha: 0.6 * Math.max(0, 1 - p),
+                                    });
+                                return;
+                            }
                             if (cue.kind === "kraken") {
                                 const sway = local / 1000;
                                 graphics
@@ -884,23 +1151,25 @@ export default function SkullKingScene({
                         }
                         wrapper.addChild(badge, label, ...bonusDots);
                         container.addChild(wrapper);
-                        return { wrapper, baseY };
+                        return { wrapper, baseY, label, total: entry.total, lastText: "" };
                     });
                     return {
                         container,
-                        update(elapsed, _local, progress) {
+                        update(elapsed, local) {
                             container.visible = elapsed >= cue.delayMs;
-                            const p = clamp01(progress);
-                            const pop =
-                                p < 0.4
-                                    ? 0.7 + 0.42 * easeOutCubic(p / 0.4)
-                                    : 1.12 - 0.12 * ((p - 0.4) / 0.6);
-                            const rise = -10 * easeOutCubic(p);
-                            const alpha = 1 - clamp01((p - 0.7) / 0.3);
                             for (const entry of entries) {
-                                entry.wrapper.scale.set(pop, pop);
-                                entry.wrapper.alpha = alpha;
-                                entry.wrapper.y = entry.baseY + rise;
+                                const frame = v5ScoreFrame(local, entry.total, {
+                                    durationMs: cue.durationMs,
+                                    reducedMotion,
+                                });
+                                const text = `${frame.displayedValue > 0 ? "+" : ""}${frame.displayedValue}`;
+                                if (entry.lastText !== text) {
+                                    entry.lastText = text;
+                                    entry.label.text = text;
+                                }
+                                entry.wrapper.scale.set(frame.pop, frame.pop);
+                                entry.wrapper.alpha = frame.alpha;
+                                entry.wrapper.y = entry.baseY - 10 * frame.progress;
                             }
                         },
                         destroy() {
@@ -1037,6 +1306,8 @@ export default function SkullKingScene({
                 /* ------------------------------ Boucle de rendu ---------------------------- */
 
                 const views = new Map<SceneCue, CueView>();
+                let lastTurnSeat: number | null | undefined = undefined;
+                let turnChangedAtMs = 0;
                 const syncViews = (state: SceneTimelineState) => {
                     const activeAnimated = state.cues.filter((cue) => !isPersistentCue(cue));
                     const activeSet = new Set<SceneCue>(activeAnimated);
@@ -1067,6 +1338,10 @@ export default function SkullKingScene({
                         view.update(state.elapsedMs, local, progress);
                     }
                     const turnSeat = activeTurnSeat(state);
+                    if (turnSeat !== lastTurnSeat) {
+                        lastTurnSeat = turnSeat;
+                        turnChangedAtMs = fxElapsedMs;
+                    }
                     haloFrames += 1;
                     if (turnSeat !== haloSeat || haloFrames % 30 === 0) {
                         haloSeat = turnSeat;
@@ -1082,14 +1357,61 @@ export default function SkullKingScene({
                         turnHalo
                             .circle(haloPoint.x, haloPoint.y, pulse + 7)
                             .stroke({ width: 1.5, color: palette.amber, alpha: 0.2 });
+                        const transition = v5TurnFrame(fxElapsedMs - turnChangedAtMs, {
+                            seat: turnSeat,
+                            selfSeat: selfSeatRef.current,
+                            durationMs: V5_TURN_TRANSITION_MS,
+                            reducedMotion,
+                        });
+                        if (transition.active) {
+                            turnHalo
+                                .circle(
+                                    haloPoint.x,
+                                    haloPoint.y,
+                                    pulse * transition.pulseScale + transition.ringRadius * 0.35,
+                                )
+                                .stroke({
+                                    width: 3,
+                                    color: palette.foam,
+                                    alpha: transition.ringOpacity * 0.75,
+                                });
+                            if (transition.focusAlpha > 0 && transition.isSelf) {
+                                const hand =
+                                    pointForSelector("hand", ".da-sk-hand") ??
+                                    pointForSelector("hand-dock", ".da-sk-hand-dock");
+                                if (hand) {
+                                    turnHalo
+                                        .roundRect(
+                                            hand.x - 92,
+                                            hand.y - 34,
+                                            184,
+                                            68,
+                                            10,
+                                        )
+                                        .stroke({
+                                            width: 2.5,
+                                            color: palette.amber,
+                                            alpha: transition.focusAlpha,
+                                        });
+                                }
+                            }
+                        }
                     }
                 };
 
                 const tick = (ticker: PixiTicker) => {
-                    const delta = clampDeltaMs(ticker.deltaMS);
-                    timeSec += delta / 1000;
+                    const delta = clampFxDelta(ticker.deltaMS);
+                    fxElapsedMs = advanceFxElapsed(fxElapsedMs, delta);
+                    timeSec = fxElapsedMs / 1000;
                     const state = advanceTimeline(timelineRef.current, delta);
                     timelineRef.current = state;
+                    const shake = v5ShakeAt(state.cues, state.elapsedMs, { reducedMotion });
+                    world.position.set(shake.x, shake.y);
+                    if (ambient.enabled && ambientLayer) {
+                        ambientLayer.alpha = reducedMotion
+                            ? 1
+                            : 0.94 + 0.06 * Math.sin(timeSec * 1.7);
+                    }
                     syncViews(state);
                 };
                 app.ticker.add(tick);
@@ -1182,7 +1504,7 @@ export default function SkullKingScene({
             }
             if (releaseAssets) releaseAssets();
         };
-    }, [ambient.enabled, ambient.count]);
+    }, [ambient.enabled, ambient.count, reducedMotion, quality]);
 
     return (
         <div ref={hostRef} className="da-sk-scene" aria-hidden="true" data-scene="skull-king">

@@ -15,6 +15,23 @@
 
 import type { SkullKingSoundId, SkullKingSoundPlaybackOptions } from "./sound";
 import {
+    SKULL_KING_CUE_SEEN_LIMIT,
+    SKULL_KING_CUE_VOICE_SECONDS,
+    SKULL_KING_CRITICAL_CUE_CEILING,
+    SKULL_KING_MAX_CONCURRENT_CUES,
+    SKULL_KING_MAX_CONCURRENT_CUES_LOW,
+    SKULL_KING_MAX_PENDING_CUES,
+    cuePriorityFor,
+    normalizeAudioCue,
+    priorityRank,
+    resolveCueStartTime,
+    resolveSkullKingLatencyMs,
+    shouldDuckAmbience,
+    type SkullKingAudioCue,
+    type SkullKingCueOptions,
+    type SkullKingCueStats,
+} from "./audio-cues";
+import {
     resolveCardSoundProfile,
     seatMixForCard,
     type CardSeatMixInput,
@@ -48,6 +65,8 @@ export type SkullKingSampleLoader = (
     def: SkullKingSampleDef,
 ) => Promise<AudioBuffer | null>;
 
+export type SkullKingAudioQuality = "low" | "high";
+
 export interface SkullKingAudioDirectorOptions {
     reducedMotion?: boolean;
     muted?: boolean;
@@ -56,6 +75,10 @@ export interface SkullKingAudioDirectorOptions {
     samples?: boolean | SkullKingSampleMode;
     /** Chargeur d'échantillons injectable (tests / cache externe). */
     sampleLoader?: SkullKingSampleLoader;
+    /** Qualité basse : moins de polyphonie, pas de couches secondaires. */
+    quality?: SkullKingAudioQuality;
+    /** Compensation de latence injectable (ms), sinon lue sur le contexte. */
+    latencyCompensationMs?: number;
 }
 
 export interface CardPlayOptions extends CardSeatMixInput {
@@ -75,6 +98,12 @@ export interface SkullKingAudioDirector {
     playLegacy(id: SkullKingSoundId, options?: SkullKingSoundPlaybackOptions): boolean;
     playCard(cardId: string, options?: CardPlayOptions): boolean;
     playEvent(event: SkullKingAudioEventId, options?: EventPlayOptions): boolean;
+    /** Planifie un cue de la timeline au timestamp Web Audio exact. */
+    playCue(cue: SkullKingAudioCue, options?: SkullKingCueOptions): boolean;
+    /** Planifie un lot ordonné de cues (timeline v5) ; retourne le nombre accepté. */
+    scheduleCues(cues: readonly SkullKingAudioCue[], options?: SkullKingCueOptions): number;
+    getCueStats(): SkullKingCueStats;
+    setQuality(quality: SkullKingAudioQuality): void;
     startAmbience(mode: SkullKingAmbienceMode): void;
     stopAmbience(): void;
     pauseAmbience(): void;
@@ -101,7 +130,7 @@ type ParamLike = {
 
 type NoiseKind = "white" | "pink" | "brown";
 
-const MASTER_LEVEL = 0.8;
+const MASTER_LEVEL = 0.72;
 const DEFAULT_SAMPLE_RATE = 48_000;
 
 function clamp(value: number, min: number, max: number): number {
@@ -293,15 +322,28 @@ class SkullKingAudioDirectorImpl implements SkullKingAudioDirector {
     private preloadStarted = false;
     private muted: boolean;
     private reducedMotion: boolean;
+    private quality: SkullKingAudioQuality;
+    private latencyOverrideMs: number | undefined;
     private disposed = false;
     private ambienceRunning = false;
     private ambienceMode: SkullKingAmbienceMode | null = null;
+    private readonly cueSeen = new Set<string>();
+    private readonly cueSeenOrder: string[] = [];
+    private scheduledCueWindows: Array<{
+        start: number;
+        end: number;
+        priority: number;
+        id: string;
+    }> = [];
+    private cueStats = { accepted: 0, dropped: 0, duplicates: 0 };
 
     constructor(ctx: AudioContext, options: SkullKingAudioDirectorOptions = {}) {
         this.ctx = ctx;
         this.rng = createRng(options.seed ?? 0x5c011);
         this.muted = Boolean(options.muted);
         this.reducedMotion = Boolean(options.reducedMotion);
+        this.quality = options.quality === "low" ? "low" : "high";
+        this.latencyOverrideMs = options.latencyCompensationMs;
         this.sampleMode =
             options.samples === undefined
                 ? SKULL_KING_SAMPLE_MODE_DEFAULT
@@ -314,11 +356,11 @@ class SkullKingAudioDirectorImpl implements SkullKingAudioDirector {
         if (typeof ctx.createDynamicsCompressor === "function") {
             try {
                 const compressor = ctx.createDynamicsCompressor();
-                setParam(compressor.threshold, -18);
-                setParam(compressor.knee, 18);
-                setParam(compressor.ratio, 6);
-                setParam(compressor.attack, 0.004);
-                setParam(compressor.release, 0.22);
+                setParam(compressor.threshold, -14);
+                setParam(compressor.knee, 12);
+                setParam(compressor.ratio, 3);
+                setParam(compressor.attack, 0.003);
+                setParam(compressor.release, 0.18);
                 connectNodes(this.master, compressor);
                 connectNodes(compressor, ctx.destination);
             } catch {
@@ -1107,16 +1149,6 @@ class SkullKingAudioDirectorImpl implements SkullKingAudioDirector {
                     this.addLfo(swell.gainNode.gain, 0.045, game ? 0.028 : 0.016, start);
                 }
 
-                if (!game) {
-                    // Rumeur basse du quai / de la taverne.
-                    this.createAmbientLayer("pink", {
-                        gain: 0.05,
-                        bus: this.ambienceBus,
-                        filter: { type: "lowpass", freq: 320, q: 0.4 },
-                        start,
-                    });
-                }
-
                 if (samplesAllowedForAmbience(this.sampleMode)) {
                     const plan = SKULL_KING_AMBIENCE_SAMPLE_PLANS[mode];
                     for (const entry of plan.bed) {
@@ -1132,7 +1164,6 @@ class SkullKingAudioDirectorImpl implements SkullKingAudioDirector {
         }
 
         this.scheduleAmbientAccent(mode);
-        this.scheduleShanty(mode);
     }
 
     stopAmbience(): void {
@@ -1259,26 +1290,6 @@ class SkullKingAudioDirectorImpl implements SkullKingAudioDirector {
             });
             return;
         }
-        if (mode === "lobby" && roll >= 0.6 && roll < 0.85) {
-            // Tintement de chope au comptoir.
-            this.vTone(c, {
-                type: "sine",
-                freq: 1568,
-                duration: 0.18,
-                gain: 0.02,
-                attack: 0.004,
-                reverb: 0.3,
-            });
-            this.vTone(c, {
-                type: "sine",
-                freq: 2093,
-                duration: 0.12,
-                delay: 0.02,
-                gain: 0.01,
-                reverb: 0.3,
-            });
-            return;
-        }
         if (roll >= 0.85) {
             // Cloche de navire lointaine.
             this.vTone(c, {
@@ -1319,118 +1330,6 @@ class SkullKingAudioDirectorImpl implements SkullKingAudioDirector {
         });
     }
 
-    private scheduleShanty(mode: SkullKingAmbienceMode): void {
-        if (!this.ambienceRunning || this.disposed) return;
-        const min = mode === "game" ? 4200 : 6200;
-        const max = mode === "game" ? 7200 : 9800;
-        const first = mode === "game" ? 1600 : 2800;
-        const scheduleNext = (delay: number) => {
-            const handle = setTimeout(() => {
-                this.ambientTimers.delete(handle);
-                if (!this.ambienceRunning || this.disposed || this.muted || this.reducedMotion) {
-                    return;
-                }
-                try {
-                    this.playShantyPhrase(mode);
-                } catch {
-                    // Phrase musicale optionnelle.
-                }
-                scheduleNext(min + this.rng() * (max - min));
-            }, delay);
-            this.ambientTimers.add(handle);
-        };
-        scheduleNext(first);
-    }
-
-    private playShantyPhrase(mode: SkullKingAmbienceMode): void {
-        const start = this.baseStart(0);
-        // Gamme mineure douce (ré mineur) : notes de l'accordéon et du sifflet.
-        const scale = [293.66, 329.63, 349.23, 392, 440, 466.16, 523.25, 587.33];
-        const templates: readonly (readonly number[])[] = [
-            [0, 2, 4, 3, 2],
-            [4, 3, 2, 0, 2],
-            [0, 4, 5, 4, 2],
-            [2, 3, 4, 2, 0],
-            [4, 5, 7, 5, 4],
-        ];
-        const template = templates[Math.floor(this.rng() * templates.length)] ?? templates[0];
-        const transpose = this.rng() < 0.3 ? -2 : 0;
-        const maxNotes = mode === "game" ? template.length : Math.min(3, template.length);
-        const phraseGain = mode === "game" ? 1 : 0.7;
-        const music: VoiceCtx = {
-            start,
-            gain: phraseGain,
-            pan: (this.rng() - 0.5) * 0.3,
-            bus: this.musicBus,
-        };
-
-        // Bourdon / basse discrète.
-        const bassFreq = transpose === 0 ? 146.83 : 130.81;
-        this.vTone(music, {
-            type: "sine",
-            freq: bassFreq,
-            duration: 1.9,
-            gain: 0.032,
-            attack: 0.12,
-            release: 0.5,
-            reverb: 0.25,
-        });
-
-        // Accordéon-concertina : accord doux (tonique + quinte) très filtré.
-        const root = (scale[0] ?? 293.66) + transpose;
-        const fifth = (scale[4] ?? 440) + transpose;
-        for (const [freq, gain, detune] of [
-            [root, 0.03, -6],
-            [root, 0.022, 7],
-            [fifth, 0.022, -5],
-        ] as const) {
-            this.vTone(music, {
-                type: "sawtooth",
-                freq,
-                duration: 1.5,
-                gain: gain * phraseGain,
-                attack: 0.16,
-                release: 0.45,
-                detune,
-                filter: { type: "lowpass", freq: 820, q: 1.1 },
-                reverb: 0.4,
-            });
-        }
-
-        // Sifflet / tin whistle : quelques notes espacées, jamais mécaniques.
-        let cursor = 0.18 + this.rng() * 0.08;
-        for (let index = 0; index < maxNotes; index += 1) {
-            const degree = template[index] ?? 0;
-            const base = scale[clamp(degree, 0, scale.length - 1)] ?? 293.66;
-            const freq = base + transpose;
-            const duration = 0.24 + this.rng() * 0.2;
-            this.vTone(music, {
-                type: "triangle",
-                freq,
-                duration,
-                delay: cursor,
-                gain: 0.038 * phraseGain,
-                attack: 0.04,
-                release: 0.06,
-                vibrato: { rate: 5.2, depth: 7 },
-                filter: { type: "lowpass", freq: 2100, q: 0.7 },
-                reverb: 0.5,
-            });
-            this.vTone(music, {
-                type: "sine",
-                freq: freq * 2,
-                duration,
-                delay: cursor,
-                gain: 0.01 * phraseGain,
-                attack: 0.05,
-                release: 0.06,
-                reverb: 0.45,
-            });
-            cursor += duration * (0.82 + this.rng() * 0.35);
-            if (this.rng() < 0.18) cursor += 0.18 + this.rng() * 0.22;
-        }
-    }
-
     setMuted(muted: boolean): void {
         this.muted = Boolean(muted);
         try {
@@ -1460,7 +1359,715 @@ class SkullKingAudioDirectorImpl implements SkullKingAudioDirector {
         this.noiseCache.clear();
         this.sampleCache.clear();
         this.sampleLoading.clear();
+        this.cueSeen.clear();
+        this.cueSeenOrder.length = 0;
+        this.scheduledCueWindows.length = 0;
         this.samplesAmbienceActive = false;
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* Cues planifiés (timeline v5 → Web Audio)                            */
+    /* ------------------------------------------------------------------ */
+
+    setQuality(quality: SkullKingAudioQuality): void {
+        this.quality = quality === "low" ? "low" : "high";
+    }
+
+    private currentTimeSec(): number {
+        try {
+            const now = this.ctx.currentTime;
+            return Number.isFinite(now) && now >= 0 ? now : 0;
+        } catch {
+            return 0;
+        }
+    }
+
+    private pruneCueWindows(now: number): void {
+        if (this.scheduledCueWindows.length === 0) return;
+        this.scheduledCueWindows = this.scheduledCueWindows.filter((w) => w.end > now - 0.05);
+    }
+
+    private rememberCueId(id: string): void {
+        if (this.cueSeen.has(id)) return;
+        this.cueSeen.add(id);
+        this.cueSeenOrder.push(id);
+        while (this.cueSeenOrder.length > SKULL_KING_CUE_SEEN_LIMIT) {
+            const oldest = this.cueSeenOrder.shift();
+            if (oldest !== undefined) this.cueSeen.delete(oldest);
+        }
+    }
+
+    getCueStats(): SkullKingCueStats {
+        this.pruneCueWindows(this.currentTimeSec());
+        return {
+            accepted: this.cueStats.accepted,
+            dropped: this.cueStats.dropped,
+            duplicates: this.cueStats.duplicates,
+            active: this.scheduledCueWindows.length,
+        };
+    }
+
+    private cueLatencyMs(options?: SkullKingCueOptions): number {
+        return resolveSkullKingLatencyMs(
+            this.ctx as unknown as { outputLatency?: number; baseLatency?: number },
+            options?.latencyMs ?? this.latencyOverrideMs,
+        );
+    }
+
+    private duckAmbience(start: number, priority: number, durationMs = 240): void {
+        if (!this.ambienceRunning || this.disposed) return;
+        if (this.quality === "low" && priority < 3) return;
+        const game = this.ambienceMode === "game";
+        const ambienceTarget = game ? 0.52 : 0.32;
+        const musicTarget = game ? 0.26 : 0.16;
+        const depth = priority >= 3 ? 0.42 : 0.68;
+        const span = Math.max(0.08, durationMs / 1000);
+        try {
+            setParam(this.ambienceBus.gain, ambienceTarget, start);
+            rampParam(
+                this.ambienceBus.gain,
+                Math.max(0.0001, ambienceTarget * depth),
+                start + 0.02,
+                "linear",
+            );
+            rampParam(this.ambienceBus.gain, ambienceTarget, start + span, "linear");
+            setParam(this.musicBus.gain, musicTarget, start);
+            rampParam(
+                this.musicBus.gain,
+                Math.max(0.0001, musicTarget * Math.min(1, depth + 0.15)),
+                start + 0.02,
+                "linear",
+            );
+            rampParam(this.musicBus.gain, musicTarget, start + span, "linear");
+        } catch {
+            // Ducking optionnel : le mix reste audible sans.
+        }
+    }
+
+    scheduleCues(cues: readonly SkullKingAudioCue[], options: SkullKingCueOptions = {}): number {
+        if (!this.canPlay() || !Array.isArray(cues) || cues.length === 0) return 0;
+        const normalized: Array<{ cue: NonNullable<ReturnType<typeof normalizeAudioCue>>; index: number }> = [];
+        cues.forEach((raw, index) => {
+            const cue = normalizeAudioCue(raw);
+            if (cue) normalized.push({ cue, index });
+        });
+        if (normalized.length === 0) return 0;
+        normalized.sort((a, b) => {
+            const delta = (a.cue.atMs ?? 0) - (b.cue.atMs ?? 0);
+            if (delta !== 0) return delta;
+            const pa = priorityRank(a.cue.priority ?? cuePriorityFor(a.cue.type));
+            const pb = priorityRank(b.cue.priority ?? cuePriorityFor(b.cue.type));
+            if (pa !== pb) return pb - pa;
+            return a.index - b.index;
+        });
+        const now = this.currentTimeSec();
+        this.pruneCueWindows(now);
+        const latency = this.cueLatencyMs(options);
+        const offset = options.offsetMs ?? 0;
+        const limit =
+            this.quality === "low"
+                ? SKULL_KING_MAX_CONCURRENT_CUES_LOW
+                : SKULL_KING_MAX_CONCURRENT_CUES;
+        let accepted = 0;
+
+        for (const entry of normalized) {
+            const cue = entry.cue;
+            if (this.cueSeen.has(cue.id)) {
+                this.cueStats.duplicates += 1;
+                continue;
+            }
+            const priority = priorityRank(cue.priority ?? cuePriorityFor(cue.type));
+            const start = resolveCueStartTime(now, cue.atMs ?? 0, latency, offset);
+            const duration = SKULL_KING_CUE_VOICE_SECONDS[cue.type] ?? 0.4;
+            const end = start + duration;
+            const overlapping = this.scheduledCueWindows.filter(
+                (window) => window.start < end && window.end > start,
+            ).length;
+            if (this.scheduledCueWindows.length >= SKULL_KING_MAX_PENDING_CUES && priority < 3) {
+                this.cueStats.dropped += 1;
+                continue;
+            }
+            if (overlapping >= limit) {
+                const criticalBypass = priority >= 3 && overlapping < SKULL_KING_CRITICAL_CUE_CEILING;
+                if (!criticalBypass) {
+                    this.cueStats.dropped += 1;
+                    continue;
+                }
+            }
+            const played = this.playCueAt(cue, start, latency);
+            if (!played) {
+                this.cueStats.dropped += 1;
+                continue;
+            }
+            this.rememberCueId(cue.id);
+            this.scheduledCueWindows.push({ start, end, priority, id: cue.id });
+            this.cueStats.accepted += 1;
+            accepted += 1;
+            if (shouldDuckAmbience(cue.type)) {
+                const duckMs =
+                    cue.type === "effect-cannon" || cue.type === "game-win" || cue.type === "game-lose"
+                        ? 360
+                        : 240;
+                this.duckAmbience(start, priority, duckMs);
+            }
+        }
+        return accepted;
+    }
+
+    playCue(cue: SkullKingAudioCue, options: SkullKingCueOptions = {}): boolean {
+        return this.scheduleCues([cue], options) > 0;
+    }
+
+    private playCueSample(
+        c: VoiceCtx,
+        key: SkullKingSampleKey,
+        gain = 1,
+        reverb = 0.16,
+    ): boolean {
+        if (!samplesAllowedForSfx(this.sampleMode)) return false;
+        this.ensurePreload();
+        if (!this.peekSample(key)) {
+            void this.loadSample(key);
+            return false;
+        }
+        return this.playSample(key, {
+            start: c.start,
+            gain: Math.max(0.0001, c.gain * gain),
+            pan: c.pan,
+            lowpassHz: c.lowpassHz,
+            bus: this.sfxBus,
+            reverb,
+        });
+    }
+
+    private playCueAt(cue: SkullKingAudioCue, start: number, _latencyMs: number): boolean {
+        if (!this.canPlay()) return false;
+        if (this.reducedMotion && (cue.type === "tick" || cue.type === "think")) return false;
+        if (
+            this.quality === "low" &&
+            (cue.type === "think" || cue.type === "round-end" || cue.type === "leader-marker")
+        ) {
+            return false;
+        }
+        if (cue.type === "tick") {
+            if (
+                typeof cue.seconds !== "number" ||
+                !Number.isFinite(cue.seconds) ||
+                cue.seconds <= 0 ||
+                cue.seconds > 5
+            ) {
+                return false;
+            }
+        }
+        try {
+            const mix = seatMixForCard({
+                seat: cue.seat,
+                selfSeat: cue.selfSeat,
+                playerCount: cue.playerCount,
+                isBot: cue.isBot,
+            });
+            const volume = clamp(cue.volume ?? 1, 0, 2) * clamp(cue.intensity ?? 1, 0, 1);
+            const pitch = 1 + (this.rng() - 0.5) * 0.05;
+            const gainVar = 1 + (this.rng() - 0.5) * 0.1;
+            const isTurnSelf = cue.type === "turn-self";
+            const gain = Math.min(
+                1.35,
+                Math.max(0.0001, mix.volume * volume * gainVar * (isTurnSelf ? 1.22 : 1)),
+            );
+            const c: VoiceCtx = {
+                start,
+                gain,
+                pan: isTurnSelf ? 0 : mix.pan,
+                lowpassHz: mix.filterHz,
+            };
+            switch (cue.type) {
+                case "deal-whoosh":
+                    if (this.playCueSample(c, "card-slide", 0.5, 0.1)) return true;
+                    return this.playDealWhoosh(c, pitch);
+                case "deal-land":
+                    if (this.playCueSample(c, "card-place", 0.5, 0.1)) return true;
+                    return this.playDealLand(c, pitch);
+                case "bet-flip":
+                    if (this.playCueSample(c, "card-slide", 0.55, 0.12)) return true;
+                    return this.playBetFlip(c, pitch);
+                case "bet-reveal":
+                    return this.playBetReveal(c);
+                case "turn":
+                    return this.playTurn(c);
+                case "turn-self":
+                    return this.playTurnSelf(c);
+                case "play-whoosh":
+                    if (this.playCueSample(c, "card-slide", 0.7, 0.12)) return true;
+                    return this.playPlayWhoosh(c, pitch);
+                case "play-land":
+                    if (this.playCueSample(c, "card-place", 0.85, 0.14)) return true;
+                    return this.playCardLandingCue(c, pitch);
+                case "collect-self":
+                    if (this.playCueSample(c, "coins", 0.9, 0.18)) return true;
+                    return this.playCollectSelf(c);
+                case "collect-other":
+                    if (this.playCueSample(c, "coins-small", 0.8, 0.18)) return true;
+                    return this.playCollectOther(c);
+                case "collect-destroyed":
+                    return this.playCollectDestroyed(c);
+                case "collect-discarded":
+                    return this.playCollectDiscarded(c);
+                case "score":
+                    if (this.playCueSample(c, "coins-small", 0.7, 0.14)) return true;
+                    return this.playScore(c, false);
+                case "score-big":
+                    if (this.playCueSample(c, "coins", 0.9, 0.18)) return true;
+                    return this.playScore(c, true);
+                case "round-clear":
+                    return this.playRoundClear(c);
+                case "round-end":
+                    return this.playRoundEnd(c);
+                case "leader-marker":
+                    return this.playLeaderMarker(c);
+                case "effect-kraken":
+                    if (this.playCueSample(c, "ship-creak-1", 0.85, 0.3)) return true;
+                    return this.playKraken(c);
+                case "effect-whale":
+                    return this.playWhale(c);
+                case "effect-skull":
+                    if (this.playCueSample(c, "chouque-laugh", 0.9, 0.3)) return true;
+                    return this.playSkullKing(c);
+                case "effect-cannon":
+                    if (this.playCueSample(c, "cannon", 0.9, 0.28)) return true;
+                    return this.playLastVolley(c);
+                case "effect-mermaid":
+                    if (this.playCueSample(c, "seagull", 0.55, 0.3)) return true;
+                    return this.playMermaid(c);
+                case "effect-tigress":
+                    return this.playTigress(c);
+                case "effect-capture":
+                    return this.playCaptureSting(c);
+                case "effect-loot":
+                    if (this.playCueSample(c, "coins", 0.8, 0.22)) return true;
+                    return this.playLoot(c);
+                case "effect-wild15":
+                    return this.playWild15(c);
+                case "ability":
+                    return this.playAbility(c);
+                case "power":
+                    return this.playPower(c);
+                case "tick":
+                    return this.playTick(c, cue.seconds);
+                case "think":
+                    return this.playThink(c);
+                case "game-win":
+                    return this.playGameWin(c);
+                case "game-lose":
+                    return this.playGameLose(c);
+                default:
+                    return false;
+            }
+        } catch {
+            return false;
+        }
+    }
+
+    private playDealWhoosh(c: VoiceCtx, pitch: number): boolean {
+        let ok = false;
+        ok =
+            this.vNoise(c, {
+                kind: "white",
+                duration: 0.16,
+                gain: 0.075,
+                attack: 0.012,
+                release: 0.08,
+                filter: { type: "bandpass", freq: 1500 * pitch, endFreq: 2600 * pitch, q: 1.2 },
+                reverb: 0.12,
+            }) || ok;
+        ok =
+            this.vTone(c, {
+                type: "triangle",
+                freq: 420 * pitch,
+                endFreq: 520 * pitch,
+                duration: 0.12,
+                gain: 0.035,
+                attack: 0.01,
+                reverb: 0.12,
+            }) || ok;
+        return ok;
+    }
+
+    private playDealLand(c: VoiceCtx, pitch: number): boolean {
+        // Transitoire clair + corps court + queue très discrète.
+        let ok = false;
+        ok =
+            this.vNoise(c, {
+                kind: "white",
+                duration: 0.025,
+                gain: 0.09,
+                attack: 0.001,
+                filter: { type: "highpass", freq: 1900 * pitch, q: 0.8 },
+                reverb: 0.08,
+            }) || ok;
+        ok =
+            this.vTone(c, {
+                type: "sine",
+                freq: 185 * pitch,
+                endFreq: 130 * pitch,
+                duration: 0.075,
+                gain: 0.12,
+                attack: 0.002,
+                reverb: 0.1,
+            }) || ok;
+        ok =
+            this.vNoise(c, {
+                kind: "pink",
+                duration: 0.055,
+                gain: 0.035,
+                attack: 0.004,
+                filter: { type: "lowpass", freq: 780, q: 0.6 },
+                reverb: 0.12,
+            }) || ok;
+        return ok;
+    }
+
+    private playBetFlip(c: VoiceCtx, pitch: number): boolean {
+        let ok = false;
+        ok =
+            this.vNoise(c, {
+                kind: "white",
+                duration: 0.13,
+                gain: 0.065,
+                attack: 0.01,
+                filter: { type: "bandpass", freq: 1300 * pitch, endFreq: 3000 * pitch, q: 1.1 },
+                reverb: 0.14,
+            }) || ok;
+        ok =
+            this.vTone(c, {
+                type: "sine",
+                freq: 980 * pitch,
+                duration: 0.07,
+                delay: 0.07,
+                gain: 0.05,
+                attack: 0.003,
+                reverb: 0.18,
+            }) || ok;
+        return ok;
+    }
+
+    private playBetReveal(c: VoiceCtx): boolean {
+        let ok = this.playFlip(c);
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        for (let index = 0; index < notes.length; index += 1) {
+            ok =
+                this.vTone(c, {
+                    type: "triangle",
+                    freq: notes[index] ?? 523.25,
+                    duration: 0.18,
+                    delay: 0.02 + index * 0.045,
+                    gain: 0.075 - index * 0.008,
+                    attack: 0.008,
+                    filter: { type: "lowpass", freq: 2200, q: 0.6 },
+                    reverb: 0.32,
+                }) || ok;
+        }
+        ok =
+            this.vTone(c, {
+                type: "sine",
+                freq: 116,
+                endFreq: 82,
+                duration: 0.12,
+                delay: 0.16,
+                gain: 0.22,
+                attack: 0.003,
+                reverb: 0.2,
+            }) || ok;
+        ok =
+            this.vNoise(c, {
+                kind: "brown",
+                duration: 0.07,
+                delay: 0.16,
+                gain: 0.11,
+                filter: { type: "lowpass", freq: 520, q: 0.7 },
+                reverb: 0.18,
+            }) || ok;
+        return ok;
+    }
+
+    private playTurnSelf(c: VoiceCtx): boolean {
+        let ok = this.playTurn(c);
+        const notes = [659.25, 987.77, 1318.51];
+        for (let index = 0; index < notes.length; index += 1) {
+            ok =
+                this.vTone(c, {
+                    type: "sine",
+                    freq: notes[index] ?? 659.25,
+                    duration: index === notes.length - 1 ? 0.36 : 0.18,
+                    delay: index * 0.06,
+                    gain: 0.12 - index * 0.015,
+                    attack: 0.004,
+                    reverb: 0.42,
+                }) || ok;
+        }
+        ok =
+            this.vTone(c, {
+                type: "triangle",
+                freq: 392,
+                endFreq: 440,
+                duration: 0.28,
+                delay: 0.12,
+                gain: 0.06,
+                attack: 0.02,
+                release: 0.08,
+                filter: { type: "lowpass", freq: 1400, q: 0.7 },
+                reverb: 0.35,
+            }) || ok;
+        return ok;
+    }
+
+    private playPlayWhoosh(c: VoiceCtx, pitch: number): boolean {
+        let ok = false;
+        ok =
+            this.vNoise(c, {
+                kind: "white",
+                duration: 0.18,
+                gain: 0.085,
+                attack: 0.018,
+                release: 0.07,
+                filter: { type: "bandpass", freq: 900 * pitch, endFreq: 2700 * pitch, q: 1.3 },
+                reverb: 0.14,
+            }) || ok;
+        ok =
+            this.vTone(c, {
+                type: "triangle",
+                freq: 320 * pitch,
+                endFreq: 460 * pitch,
+                duration: 0.13,
+                gain: 0.03,
+                attack: 0.01,
+                reverb: 0.14,
+            }) || ok;
+        return ok;
+    }
+
+    private playCardLandingCue(c: VoiceCtx, pitch: number): boolean {
+        let ok = false;
+        ok =
+            this.vNoise(c, {
+                kind: "white",
+                duration: 0.04,
+                gain: 0.12,
+                attack: 0.001,
+                filter: { type: "bandpass", freq: 1050 * pitch, q: 1 },
+                reverb: 0.12,
+            }) || ok;
+        ok =
+            this.vTone(c, {
+                type: "sine",
+                freq: 215 * pitch,
+                endFreq: 130 * pitch,
+                duration: 0.1,
+                gain: 0.17,
+                attack: 0.002,
+                reverb: 0.13,
+            }) || ok;
+        ok =
+            this.vNoise(c, {
+                kind: "pink",
+                duration: 0.07,
+                gain: 0.045,
+                attack: 0.004,
+                filter: { type: "lowpass", freq: 900, q: 0.6 },
+                reverb: 0.14,
+              }) || ok;
+        return ok;
+    }
+
+    private playCollectDestroyed(c: VoiceCtx): boolean {
+        let ok = false;
+        ok =
+            this.vNoise(c, {
+                kind: "brown",
+                duration: 0.42,
+                gain: 0.18,
+                attack: 0.03,
+                release: 0.18,
+                filter: { type: "lowpass", freq: 420, endFreq: 170, q: 0.8 },
+                reverb: 0.28,
+            }) || ok;
+        ok =
+            this.vTone(c, {
+                type: "sine",
+                freq: 120,
+                endFreq: 48,
+                duration: 0.4,
+                gain: 0.22,
+                attack: 0.01,
+                release: 0.16,
+                reverb: 0.26,
+            }) || ok;
+        return ok;
+    }
+
+    private playCollectDiscarded(c: VoiceCtx): boolean {
+        let ok = false;
+        ok =
+            this.vNoise(c, {
+                kind: "pink",
+                duration: 0.3,
+                gain: 0.09,
+                attack: 0.05,
+                release: 0.14,
+                filter: { type: "bandpass", freq: 700, endFreq: 1900, q: 0.9 },
+                reverb: 0.22,
+            }) || ok;
+        ok =
+            this.vTone(c, {
+                type: "sine",
+                freq: 520,
+                endFreq: 300,
+                duration: 0.22,
+                gain: 0.05,
+                attack: 0.02,
+                reverb: 0.24,
+            }) || ok;
+        return ok;
+    }
+
+    private playRoundClear(c: VoiceCtx): boolean {
+        let ok = false;
+        ok =
+            this.vNoise(c, {
+                kind: "pink",
+                duration: 0.32,
+                gain: 0.08,
+                attack: 0.04,
+                release: 0.14,
+                filter: { type: "bandpass", freq: 1100, endFreq: 420, q: 0.8 },
+                reverb: 0.24,
+            }) || ok;
+        ok =
+            this.vTone(c, {
+                type: "sine",
+                freq: 196,
+                endFreq: 146.83,
+                duration: 0.36,
+                gain: 0.09,
+                attack: 0.02,
+                release: 0.16,
+                reverb: 0.3,
+            }) || ok;
+        return ok;
+    }
+
+    private playRoundEnd(c: VoiceCtx): boolean {
+        const notes = [392, 493.88, 587.33];
+        let ok = false;
+        for (let index = 0; index < notes.length; index += 1) {
+            ok =
+                this.vTone(c, {
+                    type: "triangle",
+                    freq: notes[index] ?? 392,
+                    duration: 0.28,
+                    delay: index * 0.075,
+                    gain: 0.085 - index * 0.008,
+                    attack: 0.012,
+                    release: 0.1,
+                    filter: { type: "lowpass", freq: 1900, q: 0.6 },
+                    reverb: 0.38,
+                }) || ok;
+        }
+        ok =
+            this.vNoise(c, {
+                kind: "white",
+                duration: 0.18,
+                delay: 0.05,
+                gain: 0.025,
+                attack: 0.06,
+                filter: { type: "highpass", freq: 3800, q: 0.7 },
+                reverb: 0.35,
+            }) || ok;
+        return ok;
+    }
+
+    private playLeaderMarker(c: VoiceCtx): boolean {
+        let ok = false;
+        ok =
+            this.vTone(c, {
+                type: "sine",
+                freq: 587.33,
+                duration: 0.22,
+                gain: 0.09,
+                attack: 0.004,
+                reverb: 0.36,
+            }) || ok;
+        ok =
+            this.vTone(c, {
+                type: "sine",
+                freq: 880,
+                duration: 0.14,
+                delay: 0.02,
+                gain: 0.04,
+                attack: 0.004,
+                reverb: 0.34,
+            }) || ok;
+        return ok;
+    }
+
+    private playCaptureSting(c: VoiceCtx): boolean {
+        let ok = false;
+        ok =
+            this.vNoise(c, {
+                kind: "white",
+                duration: 0.12,
+                gain: 0.12,
+                attack: 0.002,
+                filter: { type: "bandpass", freq: 3200, endFreq: 1500, q: 1.4 },
+                reverb: 0.24,
+            }) || ok;
+        ok =
+            this.vTone(c, {
+                type: "sine",
+                freq: 140,
+                endFreq: 58,
+                duration: 0.3,
+                gain: 0.28,
+                attack: 0.003,
+                reverb: 0.26,
+            }) || ok;
+        ok =
+            this.vTone(c, {
+                type: "triangle",
+                freq: 740,
+                endFreq: 520,
+                duration: 0.14,
+                delay: 0.04,
+                gain: 0.09,
+                attack: 0.005,
+                reverb: 0.3,
+            }) || ok;
+        ok =
+            this.vTone(c, {
+                type: "sine",
+                freq: 392,
+                endFreq: 293.66,
+                duration: 0.26,
+                delay: 0.1,
+                gain: 0.075,
+                attack: 0.02,
+                reverb: 0.32,
+            }) || ok;
+        return ok;
+    }
+
+    private playThink(c: VoiceCtx): boolean {
+        let ok = false;
+        ok =
+            this.vTone(c, {
+                type: "sine",
+                freq: 440,
+                endFreq: 392,
+                duration: 0.08,
+                gain: 0.075,
+                attack: 0.015,
+                reverb: 0.2,
+            }) || ok;
+        return ok;
     }
 
     /* ------------------------------------------------------------------ */
@@ -3529,6 +4136,7 @@ export function getSkullKingAudioDirector(
         if (options.muted !== undefined) existing.setMuted(options.muted);
         if (options.reducedMotion !== undefined) existing.setReducedMotion(options.reducedMotion);
         if (options.samples !== undefined) existing.setSampleMode(options.samples);
+        if (options.quality !== undefined) existing.setQuality(options.quality);
         return existing;
     }
     try {

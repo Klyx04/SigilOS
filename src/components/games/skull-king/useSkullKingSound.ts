@@ -15,8 +15,10 @@ import {
     releaseSkullKingAudioDirector,
     type SkullKingAmbienceMode,
     type SkullKingAudioDirector,
+    type SkullKingAudioQuality,
 } from "@/lib/games/skull-king/audio-director";
 import type { SkullKingAudioEventId } from "@/lib/games/skull-king/sound-profiles";
+import type { SkullKingAudioCue } from "@/lib/games/skull-king/audio-cues";
 
 export interface SkullKingSoundPlayOptions {
     /** Retarde le départ du son (ms) pour enchaîner deux effets sans les superposer. */
@@ -50,6 +52,8 @@ export interface UseSkullKingSoundOptions {
     mode?: SkullKingAmbienceMode | "browser" | null;
     /** Animations réduites : pas d'ambiance, pas de tick, sons adoucis. */
     reducedMotion?: boolean;
+    /** Qualité basse : polyphonie réduite et couches secondaires coupées. */
+    quality?: SkullKingAudioQuality;
 }
 
 function resolveAmbienceMode(
@@ -69,13 +73,14 @@ function resolveAmbienceMode(
  * bloqué par le navigateur, le jeu reste entièrement jouable.
  */
 export function useSkullKingSound(options: UseSkullKingSoundOptions = {}) {
-    const { active = false, mode = null, reducedMotion = false } = options;
+    const { active = false, mode = null, reducedMotion = false, quality = "high" } = options;
     const [muted, setMuted] = useState(false);
     const mutedRef = useRef(false);
     const unlockedRef = useRef(false);
     const ctxRef = useRef<AudioContext | null>(null);
     const directorRef = useRef<SkullKingAudioDirector | null>(null);
     const reducedRef = useRef(reducedMotion);
+    const qualityRef = useRef<SkullKingAudioQuality>(quality === "low" ? "low" : "high");
     const hiddenRef = useRef(
         typeof document !== "undefined" ? Boolean(document.hidden) : false,
     );
@@ -108,6 +113,7 @@ export function useSkullKingSound(options: UseSkullKingSoundOptions = {}) {
                 reducedMotion: reducedRef.current,
                 muted: mutedRef.current,
                 samples: "all",
+                quality: qualityRef.current,
             });
             directorRef.current = director;
             return director;
@@ -162,10 +168,12 @@ export function useSkullKingSound(options: UseSkullKingSoundOptions = {}) {
         activeRef.current = active;
         modeRef.current = resolveAmbienceMode(mode, active);
         reducedRef.current = reducedMotion;
+        qualityRef.current = quality === "low" ? "low" : "high";
         const director = directorRef.current;
         if (director) {
             try {
                 director.setReducedMotion(reducedMotion);
+                director.setQuality(qualityRef.current);
             } catch {
                 // Réglage optionnel.
             }
@@ -179,7 +187,7 @@ export function useSkullKingSound(options: UseSkullKingSoundOptions = {}) {
             return;
         }
         syncAmbience();
-    }, [active, mode, reducedMotion, syncAmbience]);
+    }, [active, mode, reducedMotion, quality, syncAmbience]);
 
     useEffect(() => {
         if (typeof window === "undefined") return;
@@ -333,6 +341,40 @@ export function useSkullKingSound(options: UseSkullKingSoundOptions = {}) {
         [ensureDirector],
     );
 
+    /** Planifie un cue de la timeline du Chouque au timestamp Web Audio exact. */
+    const playCue = useCallback(
+        (cue: SkullKingAudioCue) => {
+            if (mutedRef.current || !unlockedRef.current) return false;
+            if (typeof document !== "undefined" && document.hidden) return false;
+            if (!cue || typeof cue !== "object") return false;
+            try {
+                const director = ensureDirector();
+                if (!director) return false;
+                return director.playCue(cue);
+            } catch {
+                return false;
+            }
+        },
+        [ensureDirector],
+    );
+
+    /** Planifie un lot ordonné de cues (une transition = un lot). */
+    const playCues = useCallback(
+        (cues: readonly SkullKingAudioCue[]) => {
+            if (mutedRef.current || !unlockedRef.current) return 0;
+            if (typeof document !== "undefined" && document.hidden) return 0;
+            if (!Array.isArray(cues) || cues.length === 0) return 0;
+            try {
+                const director = ensureDirector();
+                if (!director) return 0;
+                return director.scheduleCues(cues);
+            } catch {
+                return 0;
+            }
+        },
+        [ensureDirector],
+    );
+
     const toggleMuted = useCallback(() => {
         const next = !mutedRef.current;
         mutedRef.current = next;
@@ -365,5 +407,14 @@ export function useSkullKingSound(options: UseSkullKingSoundOptions = {}) {
         [syncAmbience],
     );
 
-    return { muted, toggleMuted, play, playCard, playEvent, setAmbience };
+    return {
+        muted,
+        toggleMuted,
+        play,
+        playCard,
+        playEvent,
+        playCue,
+        playCues,
+        setAmbience,
+    };
 }

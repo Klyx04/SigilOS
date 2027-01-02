@@ -6,6 +6,7 @@ import { getCardDetail } from "@/lib/games/skull-king/card-detail";
 import { MiniGameButton } from "@/components/games/shell/MiniGamePrimitives";
 import { useModalFocus } from "@/components/games/shell/useModalFocus";
 import { SkullKingCardFace, safeCardLabel, safeCardName } from "./SkullKingCard";
+import { cardValueSummary } from "./skull-king-card-copy";
 
 /** Durée d'affichage automatique de la main en grand au début d'une manche. */
 export const SKULL_KING_HAND_OVERLAY_MS = 3_000;
@@ -102,7 +103,7 @@ export function SkullKingHandOverlay({
                                     type="button"
                                     className="da-sk-hand-overlay-card"
                                     aria-label={`${safeCardLabel(cardId)} — ouvrir la fiche`}
-                                    title={`${safeCardName(cardId)} · ${detail.valueLabel}`}
+                                    title={`${safeCardName(cardId)} · ${cardValueSummary(detail)}`}
                                     onClick={() => onZoomCard?.(cardId)}
                                 >
                                     <SkullKingCardFace
@@ -114,7 +115,7 @@ export function SkullKingHandOverlay({
                                         {safeCardName(cardId)}
                                     </span>
                                     <span className="da-sk-hand-overlay-value">
-                                        {detail.valueLabel}
+                                        {cardValueSummary(detail)}
                                     </span>
                                 </button>
                             </li>

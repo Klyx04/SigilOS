@@ -1,10 +1,9 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Bot, Coins, Crown, Feather, Flag, Lock, Map } from "lucide-react";
+import { Coins, Crown, Feather, Flag, Lock, Map } from "lucide-react";
 import type { PlayerView, TrickPlayView } from "@/lib/games/skull-king/view";
 import {
-    classAvatarUrl,
     SKULL_KING_BOARD_DESKTOP,
     SKULL_KING_BOARD_MOBILE,
     type SkullKingLobbyPlayerMessage,
@@ -20,7 +19,9 @@ import {
     timerRingFraction,
     type SkullKingResolutionEffect,
 } from "@/lib/games/skull-king/ui";
+import type { SkullKingAudioCue } from "@/lib/games/skull-king/audio-cues";
 import { SkullKingCardBack, SkullKingCardFace, safeCardName } from "./SkullKingCard";
+import { SkullKingPortraitFace } from "./SkullKingPortrait";
 import SkullKingScene from "./SkullKingScene";
 
 /** Source unique des libellés de phase : délègue à `ui.ts`, jamais d'identifiant brut. */
@@ -156,6 +157,9 @@ function SeatCard({
     serverTime,
     serverOffset,
     arcStyle,
+    winnerSeat,
+    nextLeaderSeat,
+    stakeLeader,
 }: {
     view: PlayerView;
     player: PlayerView["players"][number];
@@ -166,6 +170,11 @@ function SeatCard({
     serverTime?: number;
     serverOffset?: number;
     arcStyle?: React.CSSProperties;
+    /** Siège gagnant du dernier pli résolu (pulse). */
+    winnerSeat?: number | null;
+    /** Entameur du pli affiché / du pli suivant. */
+    nextLeaderSeat?: number | null;
+    stakeLeader?: boolean;
 }) {
     const isSelf = selfSeat !== null && player.seat === selfSeat;
     const isActive = activeSeat !== null && player.seat === activeSeat;
@@ -174,7 +183,12 @@ function SeatCard({
     const isDisconnected = !player.isBot && lobbyPlayer?.connected === false && !isAbsent;
     const botActive = isActive && (player.isBot || isAbsent || hasLeft);
     const selfAbsent = isSelf && isAbsent && !hasLeft;
-    const avatar = lobbyPlayer?.avatar || classAvatarUrl(player.seat);
+    const isWinner = winnerSeat !== null && winnerSeat !== undefined && winnerSeat === player.seat;
+    const isLeader =
+        stakeLeader !== false &&
+        nextLeaderSeat !== null &&
+        nextLeaderSeat !== undefined &&
+        nextLeaderSeat === player.seat;
     const cardsLabel = `${player.handCount} carte${player.handCount > 1 ? "s" : ""}`;
     const contract = contractFor(view, player, selfSeat);
     const contractLabel = contract === null ? "?" : String(contract);
@@ -187,6 +201,9 @@ function SeatCard({
                 ? "over"
                 : "under";
     const tricksLabel = `${player.tricksWon} pli${player.tricksWon > 1 ? "s" : ""}`;
+    const turnHint = isActive
+        ? `À jouer${isSelf ? " — À toi" : botActive ? " · réfléchit…" : ""}`
+        : null;
     return (
         <div
             className="da-sk-seat"
@@ -199,16 +216,19 @@ function SeatCard({
             style={arcStyle}
             data-my-turn={isSelf && isActive ? "true" : undefined}
             data-thinking={botActive ? "true" : undefined}
+            data-winner={isWinner ? "true" : undefined}
+            data-leader={isLeader ? "true" : undefined}
+            role="group"
+            aria-label={`${player.name}${isSelf ? " (toi)" : ""} : ${player.score} points, ${bidLabel(view, player, selfSeat)}, plis ${player.tricksWon} sur ${contractLabel}${isWinner ? ", gagnant du dernier pli" : ""}${isLeader ? ", entame le pli" : ""}`}
         >
             <div className="da-sk-seat-head">
                 <span className="da-sk-avatar">
-                    {player.isBot ? (
-                        <span className="da-sk-avatar-bot" aria-hidden="true">
-                            <Bot size={18} />
-                        </span>
-                    ) : (
-                        <img src={avatar} alt="" loading="lazy" decoding="async" />
-                    )}
+                    <SkullKingPortraitFace
+                        name={player.name}
+                        avatar={lobbyPlayer?.avatar ?? null}
+                        isBot={player.isBot}
+                        botLevel={lobbyPlayer?.botLevel}
+                    />
                     {isActive &&
                     timer &&
                     timer.seat === player.seat &&
@@ -221,6 +241,7 @@ function SeatCard({
                             serverOffset={serverOffset}
                         />
                     ) : null}
+                    {isActive ? <span className="da-sk-seat-chevron" aria-hidden="true" /> : null}
                 </span>
                 <span className="da-sk-seat-identity">
                     <span className="da-sk-seat-name">
@@ -276,12 +297,8 @@ function SeatCard({
                 </span>
             </div>
             <div className="da-sk-seat-flags">
-                {isActive ? <span className="da-sk-turn-tag">À jouer</span> : null}
-                {isActive && isSelf ? (
-                    <span className="da-sk-turn-self">À toi</span>
-                ) : null}
-                {botActive ? (
-                    <span className="da-sk-turn-think">réfléchit…</span>
+                {isLeader ? (
+                    <span className="da-sk-leader-tag">Entame</span>
                 ) : null}
                 {selfAbsent ? (
                     <span className="da-sk-seat-absent-tag">Bot actif · Je reviens</span>
@@ -302,6 +319,7 @@ function SeatCard({
                     </span>
                 ) : null}
             </div>
+            {turnHint ? <span className="sr-only da-sk-seat-turn-hint">{turnHint}</span> : null}
         </div>
     );
 }
@@ -373,6 +391,7 @@ export function SkullKingTable({
     serverTime = 0,
     serverOffset = 0,
     sceneEnabled = false,
+    onSceneCues,
     onCardClick,
 }: {
     view: PlayerView;
@@ -385,16 +404,29 @@ export function SkullKingTable({
     serverOffset?: number;
     /** Couche décorative PixiJS (qualité haute, sans reduced-motion, WebGL2). */
     sceneEnabled?: boolean;
+    /** Cues audio planifiés par la timeline v5 de la scène. */
+    onSceneCues?: (cues: readonly SkullKingAudioCue[]) => void;
     /** Ouvre la fiche/zoom d'une carte posée sur le pli. */
     onCardClick?: (cardId: string) => void;
 }) {
     const selfSeat = view.self?.seat ?? null;
     const trick = view.trick;
     const lastResolution = view.lastResolution;
-    // Tant que le nouveau pli est vide, on garde le pli résolu à l'écran :
-    // la dernière carte jouée reste visible avec son gagnant et son issue.
+    // Le dernier pli résolu reste à l'écran pendant la résolution, au score et
+    // en fin de partie. En revanche, dès qu'un nouveau pli est vide en TRICK_PLAY
+    // et que le joueur doit l'entamer, on montre le pli courant (et non
+    // l'ancien) : sinon le centre reste bloqué sur « Dernier pli » pendant que
+    // le chrono tourne.
+    const staleResolution =
+        lastResolution !== null &&
+        view.phase === "TRICK_PLAY" &&
+        trick !== null &&
+        trick.plays.length === 0 &&
+        trick.index > lastResolution.trickIndex;
     const resolved =
-        lastResolution !== null && (trick === null || trick.plays.length === 0)
+        lastResolution !== null &&
+        !staleResolution &&
+        (trick === null || trick.plays.length === 0)
             ? lastResolution
             : null;
     const showingResolution = resolved !== null;
@@ -405,6 +437,11 @@ export function SkullKingTable({
     const winningPlayIndex = resolved ? resolved.winningPlayIndex : null;
     const winnerSeat = resolved ? resolved.winnerSeat : null;
     const leaderSeat = resolved ? resolved.leaderSeat : (activeTrick?.leaderSeat ?? null);
+    const nextLeaderSeat = resolved
+        ? resolved.nextLeaderSeat
+        : activeTrick && activeTrick.plays.length === 0
+          ? activeTrick.leaderSeat
+          : null;
     const trickIndex = resolved ? resolved.trickIndex : (activeTrick?.index ?? null);
     const demandedSuit = resolved ? null : (activeTrick?.demandedSuit ?? null);
     const suitOpen = resolved ? false : (activeTrick?.suitOpen ?? false);
@@ -503,7 +540,7 @@ export function SkullKingTable({
             </picture>
             <div className="da-sk-board-veil" aria-hidden="true" />
 
-            {sceneEnabled ? <SkullKingScene view={view} /> : null}
+            {sceneEnabled ? <SkullKingScene view={view} onCues={onSceneCues} /> : null}
 
             <div
                 className="da-sk-seats"
@@ -525,6 +562,8 @@ export function SkullKingTable({
                         serverTime={serverTime}
                         serverOffset={serverOffset}
                         arcStyle={seatArcStyle(index, enemyCount, seatColumns)}
+                        winnerSeat={winnerSeat}
+                        nextLeaderSeat={nextLeaderSeat}
                     />
                 ))}
                 {view.ghost ? (
@@ -536,9 +575,11 @@ export function SkullKingTable({
                     >
                         <div className="da-sk-seat-head">
                             <span className="da-sk-avatar">
-                                <span className="da-sk-avatar-bot" aria-hidden="true">
-                                    <Bot size={18} />
-                                </span>
+                                <SkullKingPortraitFace
+                                    name="Fantôme de Barbe-Grise"
+                                    isBot
+                                    botLevel="mousse"
+                                />
                             </span>
                             <span className="da-sk-seat-identity">
                                 <span className="da-sk-seat-name">Fantôme de Barbe-Grise</span>
@@ -611,7 +652,14 @@ export function SkullKingTable({
                 ) : (
                     <div className="da-sk-trick-empty">
                         {activeTrick ? (
-                            <p>Aucune carte posée sur ce pli.</p>
+                            <>
+                                <p>Aucune carte posée sur ce pli.</p>
+                                {leaderSeat !== null && leaderSeat === selfSeat ? (
+                                    <p className="da-sk-trick-empty-self" role="status">
+                                        À toi d&apos;entamer le pli.
+                                    </p>
+                                ) : null}
+                            </>
                         ) : (
                             <p>Les cartes posées apparaîtront ici.</p>
                         )}
@@ -683,6 +731,9 @@ export function SkullKingTable({
                         timer={timer}
                         serverTime={serverTime}
                         serverOffset={serverOffset}
+                        winnerSeat={winnerSeat}
+                        nextLeaderSeat={nextLeaderSeat}
+                        stakeLeader={true}
                     />
                 </div>
             ) : null}

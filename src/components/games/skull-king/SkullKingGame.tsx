@@ -10,8 +10,9 @@ import {
     Clock,
     Copy,
     Crown,
+    Ellipsis,
     Eye,
-    HelpCircle,
+    Keyboard,
     LogOut,
     Maximize2,
     Minimize2,
@@ -125,6 +126,7 @@ import {
 import { SkullKingLiveAssist, nextTimerMilestone } from "./SkullKingLiveAssist";
 import { SkullKingFeed } from "./SkullKingFeed";
 import { SkullKingTurnBanner } from "./SkullKingTurnBanner";
+import { SkullKingShortcutsDialog } from "./SkullKingShortcutsDialog";
 import { parseChatHistoryPayload, parseChatMessagePayload } from "./SkullKingChat";
 import { useSkullKingSound } from "./useSkullKingSound";
 
@@ -311,11 +313,14 @@ function statusLine(view: PlayerView | null, isSpectator: boolean): string {
             return "Les mises sont révélées.";
         case "TRICK_PLAY":
             if (view.self && view.turnSeat === view.self.seat) {
-                return "C'est à toi de jouer une carte.";
+                return "C'est à toi — clique une carte puis valide.";
             }
-            return view.turnSeat !== null
-                ? `C'est au tour de ${seatPlayerName(view, view.turnSeat)}.`
-                : "Pli en cours.";
+            if (view.turnSeat !== null) {
+                const turnPlayer = view.players.find((player) => player.seat === view.turnSeat);
+                const thinking = turnPlayer?.isBot ? " · réfléchit…" : "";
+                return `Au tour de ${seatPlayerName(view, view.turnSeat)}${thinking}`;
+            }
+            return "Pli en cours.";
         case "TRICK_RESOLVE":
             return "Résolution du pli...";
         case "ABILITY_PENDING":
@@ -354,6 +359,9 @@ export default function SkullKingGame({
     const [bidValue, setBidValue] = useState<number | null>(null);
     const [leaveConfirmOpen, setLeaveConfirmOpen] = useState(false);
     const [referenceOpen, setReferenceOpen] = useState(false);
+    const [helpMenuOpen, setHelpMenuOpen] = useState(false);
+    const [moreMenuOpen, setMoreMenuOpen] = useState(false);
+    const [shortcutsOpen, setShortcutsOpen] = useState(false);
     const [zoomCardId, setZoomCardId] = useState<string | null>(null);
     const [zoomContext, setZoomContext] = useState<string | undefined>(undefined);
     const [bidModalDismissed, setBidModalDismissed] = useState(false);
@@ -447,10 +455,12 @@ export default function SkullKingGame({
         play: playSound,
         playCard,
         playEvent,
+        playCues,
     } = useSkullKingSound({
         active: Boolean(state),
         mode: ambienceMode,
         reducedMotion,
+        quality: reducedMotion ? "low" : "high",
     });
 
     useEffect(() => {
@@ -484,6 +494,10 @@ export default function SkullKingGame({
         reducedMotion,
         webgl2: webgl2Available,
     });
+    const sceneEnabledRef = useRef(false);
+    useEffect(() => {
+        sceneEnabledRef.current = sceneEnabled;
+    }, [sceneEnabled]);
 
     useEffect(() => {
         if (typeof document === "undefined") return;
@@ -502,6 +516,28 @@ export default function SkullKingGame({
         // Jamais pendant une partie : uniquement dans le navigateur de salons ou le lobby.
         canAutoOpen: !initialRoomId && (!state || state.status === "LOBBY"),
     });
+
+    useEffect(() => {
+        if (!helpMenuOpen && !moreMenuOpen) return;
+        const closeMenus = () => {
+            setHelpMenuOpen(false);
+            setMoreMenuOpen(false);
+        };
+        const onPointerDown = (event: PointerEvent) => {
+            const target = event.target;
+            if (target instanceof Element && target.closest(".da-sk-menu-wrap")) return;
+            closeMenus();
+        };
+        const onKeyDown = (event: KeyboardEvent) => {
+            if (event.key === "Escape") closeMenus();
+        };
+        document.addEventListener("pointerdown", onPointerDown);
+        document.addEventListener("keydown", onKeyDown);
+        return () => {
+            document.removeEventListener("pointerdown", onPointerDown);
+            document.removeEventListener("keydown", onKeyDown);
+        };
+    }, [helpMenuOpen, moreMenuOpen]);
 
     useEffect(() => {
         const s = io(buildWsUrl(), {
@@ -613,11 +649,11 @@ export default function SkullKingGame({
                         playerCount,
                         isBot: isBotSeat(event.seat),
                     });
-                } else {
+                } else if (!sceneEnabledRef.current) {
                     playSound("land");
                 }
             } else if (event.type === "BIDS_REVEALED") {
-                playEvent("bid-reveal");
+                if (!sceneEnabledRef.current) playEvent("bid-reveal");
             } else if (event.type === "POWER_USED") {
                 playEvent("power", {
                     seat: event.seat ?? null,
@@ -640,7 +676,9 @@ export default function SkullKingGame({
             } else if (event.type === "GAME_ENDED") {
                 const selfWon =
                     selfSeat !== null && (event.winnerSeats ?? []).includes(selfSeat);
-                playEvent(selfWon ? "game-win" : "game-lose");
+                if (!sceneEnabledRef.current) {
+                    playEvent(selfWon ? "game-win" : "game-lose");
+                }
             }
         });
         s.on("skullking:chat-message", (payload: unknown) => {
@@ -861,7 +899,7 @@ export default function SkullKingGame({
             dealSoundKeyRef.current = key;
         } else if (dealSoundKeyRef.current !== key) {
             dealSoundKeyRef.current = key;
-            playSound("deal");
+            if (!sceneEnabledRef.current) playSound("deal");
         }
         setDealing(true);
         const timeout = setTimeout(() => setDealing(false), dealAnimationMs(dealHandCount));
@@ -964,7 +1002,7 @@ export default function SkullKingGame({
         const wasMyTurn = previousTurnRef.current;
         previousTurnRef.current = myTurnActive;
         if (!myTurnActive || wasMyTurn) return;
-        playSound("turn");
+        if (!sceneEnabledRef.current) playSound("turn");
         if (muted) return;
         if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
             try {
@@ -1112,7 +1150,7 @@ export default function SkullKingGame({
         resolutionSoundKeyRef.current = key;
         const effect = resolutionEffectKind(resolution.plays, resolution.activeCreature);
         if (effect) {
-            playSound(effect);
+            if (!sceneEnabledRef.current) playSound(effect);
             return;
         }
         const selfSeat = view.self?.seat ?? null;
@@ -1120,23 +1158,27 @@ export default function SkullKingGame({
         const winnerIsSelf =
             winnerSeat !== null && selfSeat !== null && winnerSeat === selfSeat;
         if (winnerIsSelf) {
-            playSound("collect", { delayMs: 40 });
-            playSound("win", { delayMs: 170 });
+            if (!sceneEnabledRef.current) {
+                playSound("collect", { delayMs: 40 });
+                playSound("win", { delayMs: 170 });
+            }
             return;
         }
         if (winnerSeat !== null) {
-            playEvent("collect-other", {
-                delayMs: 40,
-                seat: winnerSeat,
-                selfSeat,
-                playerCount: view.players.length + (view.ghost ? 1 : 0),
-                isBot: view.players.some(
-                    (player) => player.seat === winnerSeat && player.isBot,
-                ),
-            });
+            if (!sceneEnabledRef.current) {
+                playEvent("collect-other", {
+                    delayMs: 40,
+                    seat: winnerSeat,
+                    selfSeat,
+                    playerCount: view.players.length + (view.ghost ? 1 : 0),
+                    isBot: view.players.some(
+                        (player) => player.seat === winnerSeat && player.isBot,
+                    ),
+                });
+            }
             return;
         }
-        playEvent("collect-other", { delayMs: 40 });
+        if (!sceneEnabledRef.current) playEvent("collect-other", { delayMs: 40 });
     }, [view, playEvent, playSound]);
 
     useEffect(() => {
@@ -1159,6 +1201,7 @@ export default function SkullKingGame({
         if (scoreSoundKeyRef.current === key) return;
         scoreSoundKeyRef.current = key;
         if (!score || !view.self) return;
+        if (sceneEnabledRef.current) return;
         const seat = view.self.seat;
         const mine = score.find((entry) => entry.seat === seat);
         if (!mine) return;
@@ -1806,87 +1849,194 @@ export default function SkullKingGame({
         >
             <MiniGameHeader
                 icon={<Crown className="h-5 w-5" aria-hidden="true" />}
-                kicker="L'Arène des Sigils · Skull King × SigilOS"
+                kicker="L'Arène des Sigils · Le Chouque"
                 title="Le Chouque"
                 subtitle="Le jeu de plis à contrat exact du Bateau du Chouque : mise juste, lecture de la mer et coups de sabre maudit."
                 compact={isGameMode}
                 actions={
                     <>
-                        {fullscreenSupported ? (
+                        <div className="da-sk-menu-wrap">
                             <MiniGameButton
-                                variant="ghost"
+                                variant={helpMenuOpen ? "main" : "ghost"}
                                 size="sm"
                                 className="da-sk-hdr-btn"
-                                onClick={toggleFullscreen}
-                                aria-pressed={isFullscreen}
-                                aria-label={isFullscreen ? "Quitter le plein écran" : "Plein écran"}
+                                aria-haspopup="menu"
+                                aria-expanded={helpMenuOpen}
+                                aria-controls="da-sk-help-menu"
+                                aria-label="Aide"
+                                onClick={() => {
+                                    setHelpMenuOpen((open) => !open);
+                                    setMoreMenuOpen(false);
+                                }}
                             >
-                                {isFullscreen ? (
-                                    <Minimize2 size={15} aria-hidden="true" />
-                                ) : (
-                                    <Maximize2 size={15} aria-hidden="true" />
-                                )}
-                                <span className="da-sk-btn-label">
-                                    {isFullscreen ? "Quitter le plein écran" : "Plein écran"}
-                                </span>
+                                <BookOpen size={15} aria-hidden="true" />
+                                <span className="da-sk-btn-label">Aide</span>
                             </MiniGameButton>
-                        ) : null}
-                        <MiniGameButton
-                            variant="ghost"
-                            size="sm"
-                            className="da-sk-hdr-btn"
-                            onClick={toggleMuted}
-                            aria-pressed={muted}
-                            aria-label={muted ? "Réactiver les sons" : "Couper les sons"}
-                        >
-                            {muted ? (
-                                <VolumeX size={15} aria-hidden="true" />
-                            ) : (
-                                <Volume2 size={15} aria-hidden="true" />
-                            )}
-                            <span className="da-sk-btn-label">
-                                {muted ? "Sons coupés" : "Sons"}
-                            </span>
-                        </MiniGameButton>
-                        <MiniGameButton
-                            variant="ghost"
-                            className="da-sk-hdr-btn"
-                            onClick={() => setReferenceOpen(true)}
-                            aria-label="Aide et référence du jeu"
-                        >
-                            <BookOpen size={15} aria-hidden="true" />
-                            <span className="da-sk-btn-label">Règles</span>
-                        </MiniGameButton>
-                        <MiniGameButton
-                            variant="ghost"
-                            className="da-sk-hdr-btn"
-                            onClick={tutorial.openTutorial}
-                            aria-label="Aide et tutoriel"
-                        >
-                            <HelpCircle size={15} aria-hidden="true" />
-                            <span className="da-sk-btn-label">Comment jouer ?</span>
-                        </MiniGameButton>
-                        {state ? (
+                            {helpMenuOpen ? (
+                                <div
+                                    id="da-sk-help-menu"
+                                    className="da-sk-menu da-sk-help-menu"
+                                    role="menu"
+                                    aria-label="Aide"
+                                >
+                                    <button
+                                        type="button"
+                                        role="menuitem"
+                                        className="da-sk-menu-item"
+                                        aria-label="Aide et tutoriel"
+                                        onClick={() => {
+                                            setHelpMenuOpen(false);
+                                            tutorial.openTutorial();
+                                        }}
+                                    >
+                                        <BookOpen size={15} aria-hidden="true" />
+                                        <span>Tutoriel</span>
+                                    </button>
+                                    <button
+                                        type="button"
+                                        role="menuitem"
+                                        className="da-sk-menu-item"
+                                        aria-label="Aide et référence du jeu"
+                                        onClick={() => {
+                                            setHelpMenuOpen(false);
+                                            setReferenceOpen(true);
+                                        }}
+                                    >
+                                        <BookOpen size={15} aria-hidden="true" />
+                                        <span>Règles &amp; référence</span>
+                                    </button>
+                                    <button
+                                        type="button"
+                                        role="menuitem"
+                                        className="da-sk-menu-item"
+                                        aria-label="Aide-mémoire des cartes"
+                                        disabled={!view}
+                                        onClick={() => {
+                                            setHelpMenuOpen(false);
+                                            setMemoOpen(true);
+                                        }}
+                                    >
+                                        <BookMarked size={15} aria-hidden="true" />
+                                        <span>Aide-mémoire</span>
+                                    </button>
+                                    <button
+                                        type="button"
+                                        role="menuitem"
+                                        className="da-sk-menu-item"
+                                        aria-label="Raccourcis clavier"
+                                        onClick={() => {
+                                            setHelpMenuOpen(false);
+                                            setShortcutsOpen(true);
+                                        }}
+                                    >
+                                        <Keyboard size={15} aria-hidden="true" />
+                                        <span>Raccourcis</span>
+                                    </button>
+                                </div>
+                            ) : null}
+                        </div>
+                        <div className="da-sk-menu-wrap">
                             <MiniGameButton
-                                variant="ghost"
+                                variant={moreMenuOpen ? "main" : "ghost"}
+                                size="sm"
                                 className="da-sk-hdr-btn"
-                                onClick={requestLeave}
-                                aria-label="Quitter la partie"
+                                aria-haspopup="menu"
+                                aria-expanded={moreMenuOpen}
+                                aria-controls="da-sk-more-menu"
+                                aria-label="Plus d'options"
+                                onClick={() => {
+                                    setMoreMenuOpen((open) => !open);
+                                    setHelpMenuOpen(false);
+                                }}
                             >
-                                <LogOut size={15} aria-hidden="true" />
-                                <span className="da-sk-btn-label">Quitter</span>
+                                <Ellipsis size={16} aria-hidden="true" />
+                                <span className="da-sk-btn-label">Plus</span>
                             </MiniGameButton>
-                        ) : (
-                            <Link
-                                href={`/dashboard/${guildId}/mini-jeux`}
-                                className="da-minijeux-btn da-sk-hdr-btn"
-                                data-variant="ghost"
-                                aria-label="Retour à l'Arène"
-                            >
-                                <LogOut size={15} aria-hidden="true" />
-                                <span className="da-sk-btn-label">Retour à l&apos;Arène</span>
-                            </Link>
-                        )}
+                            {moreMenuOpen ? (
+                                <div
+                                    id="da-sk-more-menu"
+                                    className="da-sk-menu da-sk-more-menu"
+                                    role="menu"
+                                    aria-label="Plus d'options"
+                                >
+                                    <button
+                                        type="button"
+                                        role="menuitemcheckbox"
+                                        className="da-sk-menu-item"
+                                        aria-label={
+                                            muted ? "Réactiver les sons" : "Couper les sons"
+                                        }
+                                        aria-checked={muted}
+                                        onClick={() => {
+                                            setMoreMenuOpen(false);
+                                            toggleMuted();
+                                        }}
+                                    >
+                                        {muted ? (
+                                            <VolumeX size={15} aria-hidden="true" />
+                                        ) : (
+                                            <Volume2 size={15} aria-hidden="true" />
+                                        )}
+                                        <span>
+                                            {muted ? "Réactiver les sons" : "Couper les sons"}
+                                        </span>
+                                    </button>
+                                    {fullscreenSupported ? (
+                                        <button
+                                            type="button"
+                                            role="menuitemcheckbox"
+                                            className="da-sk-menu-item"
+                                            aria-checked={isFullscreen}
+                                            aria-label={
+                                                isFullscreen
+                                                    ? "Quitter le plein écran"
+                                                    : "Plein écran"
+                                            }
+                                            onClick={() => {
+                                                setMoreMenuOpen(false);
+                                                toggleFullscreen();
+                                            }}
+                                        >
+                                            {isFullscreen ? (
+                                                <Minimize2 size={15} aria-hidden="true" />
+                                            ) : (
+                                                <Maximize2 size={15} aria-hidden="true" />
+                                            )}
+                                            <span>
+                                                {isFullscreen
+                                                    ? "Quitter le plein écran"
+                                                    : "Plein écran"}
+                                            </span>
+                                        </button>
+                                    ) : null}
+                                    {state ? (
+                                        <button
+                                            type="button"
+                                            role="menuitem"
+                                            className="da-sk-menu-item"
+                                            aria-label="Quitter la partie"
+                                            onClick={() => {
+                                                setMoreMenuOpen(false);
+                                                requestLeave();
+                                            }}
+                                        >
+                                            <LogOut size={15} aria-hidden="true" />
+                                            <span>Quitter</span>
+                                        </button>
+                                    ) : (
+                                        <Link
+                                            href={`/dashboard/${guildId}/mini-jeux`}
+                                            className="da-sk-menu-item"
+                                            role="menuitem"
+                                            aria-label="Retour à l'Arène"
+                                        >
+                                            <LogOut size={15} aria-hidden="true" />
+                                            <span>Retour à l&apos;Arène</span>
+                                        </Link>
+                                    )}
+                                </div>
+                            ) : null}
+                        </div>
                     </>
                 }
             />
@@ -1970,19 +2120,6 @@ export default function SkullKingGame({
                             </span>{" "}
                             ({feedEntries.length})
                         </MiniGameButton>
-                        <MiniGameButton
-                            variant={memoOpen ? "main" : "ghost"}
-                            size="sm"
-                            className="da-sk-hud-memo"
-                            aria-expanded={memoOpen}
-                            aria-label="Aide-mémoire des cartes"
-                            onClick={() => setMemoOpen((open) => !open)}
-                        >
-                            <BookMarked size={15} aria-hidden="true" />
-                            <span className="da-sk-hud-memo-label">
-                                Aide<span className="da-sk-hud-memo-rest">-mémoire</span>
-                            </span>
-                        </MiniGameButton>
                         <div className="da-sk-hud-room">
                             <span className="da-sk-hud-room-label">Salon</span>
                             <MiniGameButton
@@ -2013,6 +2150,11 @@ export default function SkullKingGame({
                     <p className="da-sk-status" role="status">
                         {statusText}
                     </p>
+                    <SkullKingTurnBanner
+                        view={view}
+                        status={state?.status ?? null}
+                        selfSeat={mySeat}
+                    />
                     {selfAbsent ? (
                         <MiniGameButton
                             variant="main"
@@ -2081,13 +2223,9 @@ export default function SkullKingGame({
                     <div
                         className="da-sk-playfield"
                         data-my-turn={myTurnActive ? "true" : "false"}
+                        data-phase={view.phase}
                         data-self-absent={selfAbsent ? "true" : undefined}
                     >
-                        <SkullKingTurnBanner
-                            view={view}
-                            status={state?.status ?? null}
-                            selfSeat={mySeat}
-                        />
                         {isSpectator ? (
                             <p className="da-sk-note" role="status">
                                 Tu observes cette table en spectateur : les mains restent cachées et
@@ -2109,6 +2247,7 @@ export default function SkullKingGame({
                             serverTime={state.serverTime}
                             serverOffset={serverOffset}
                             sceneEnabled={sceneEnabled}
+                            onSceneCues={playCues}
                             onCardClick={(cardId) =>
                                 openZoomCard(cardId, "Carte posée sur le pli")
                             }
@@ -2263,7 +2402,15 @@ export default function SkullKingGame({
                             />
                         ) : null}
 
-                        {showHand && view.self ? (
+                        {showHand && view.self && view.self.hand.length === 0 ? (
+                            <div className="da-sk-hand-dock da-sk-hand-dock-empty" data-empty="true">
+                                <MiniGamePanel className="da-sk-hand-panel da-sk-hand-panel-empty">
+                                    <p className="da-sk-hand-empty">
+                                        Main vide — le pli se termine.
+                                    </p>
+                                </MiniGamePanel>
+                            </div>
+                        ) : showHand && view.self ? (
                             <div
                                 className="da-sk-hand-dock"
                                 data-my-turn={myTurnActive ? "true" : "false"}
@@ -2278,9 +2425,6 @@ export default function SkullKingGame({
                                                 {view.self.hand.length > 1 ? "s" : ""}
                                             </h2>
                                         </div>
-                                        {isMyTurn && !selfAbsent ? (
-                                            <span className="da-sk-my-turn-tag">À toi</span>
-                                        ) : null}
                                     </div>
                                     <div className="da-sk-hand-tools">
                                         <MiniGameButton
@@ -2296,13 +2440,17 @@ export default function SkullKingGame({
                                             Voir ma main
                                         </MiniGameButton>
                                     </div>
-                                    <p className="da-sk-muted">
-                                        {isMyTurn
-                                            ? "Sélectionne une carte jouable puis valide ta pose (déclaration si besoin). Double-clic ou glisser vers le haut pour poser directement."
-                                            : view.phase === "BIDDING"
-                                              ? "Observe ta main pour choisir une mise réaliste."
-                                              : "Les cartes jouables s'activent à ton tour — tu peux déjà en pré-sélectionner une."}
-                                    </p>
+                                    {isMyTurn && !selfAbsent ? (
+                                        <p className="da-sk-hand-hint" role="status">
+                                            {selectedCard && isSelectedPlayable
+                                                ? "Valide ta carte ci-dessous."
+                                                : "Clique une carte puis valide."}
+                                        </p>
+                                    ) : view.phase === "BIDDING" ? (
+                                        <p className="da-sk-hand-hint">
+                                            Choisis ta mise pour lancer la manche.
+                                        </p>
+                                    ) : null}
                                     {dealing ? (
                                         <div className="da-sk-action-row">
                                             <MiniGameButton
@@ -2678,8 +2826,22 @@ export default function SkullKingGame({
                 cardId={zoomCardId}
                 hand={zoomContext ? [] : (view?.self?.hand ?? [])}
                 contextLabel={zoomContext}
+                timerSlot={
+                    state?.timer && view ? (
+                        <ActionTimer
+                            timer={state.timer}
+                            serverTime={state.serverTime}
+                            serverOffset={serverOffset}
+                            view={view}
+                        />
+                    ) : null
+                }
                 onNavigate={zoomContext ? undefined : setZoomCardId}
                 onClose={closeZoomCard}
+            />
+            <SkullKingShortcutsDialog
+                open={shortcutsOpen}
+                onClose={() => setShortcutsOpen(false)}
             />
         </MiniGameShell>
     );

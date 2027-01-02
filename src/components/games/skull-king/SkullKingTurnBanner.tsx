@@ -77,9 +77,9 @@ export function resolveTurnBanner({
         return {
             key,
             kind: "turn",
-            title: own ? "C'EST À TOI !" : `Au tour de ${nameOf(seat)}`,
+            title: own ? "C'EST À TOI" : `Au tour de ${nameOf(seat)}`,
             subtitle: own
-                ? "Choisis ta carte et pose-la."
+                ? "Clique une carte puis valide."
                 : bot
                   ? "réfléchit…"
                   : "Prépare ta carte.",

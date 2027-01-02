@@ -266,12 +266,22 @@ function click(element: Element) {
 }
 
 function findFullscreenButton(container: ParentNode): HTMLButtonElement | null {
-    return (
+    const find = () =>
         Array.from(container.querySelectorAll("button")).find((button) => {
             const text = button.textContent?.trim() ?? "";
             return text === "Plein écran" || text === "Quitter le plein écran";
-        }) ?? null
+        }) ?? null;
+    const existing = find();
+    if (existing) return existing;
+    const more = container.querySelector<HTMLButtonElement>(
+        'button[aria-label="Plus d\'options"]',
     );
+    if (more && more.getAttribute("aria-expanded") !== "true") {
+        act(() => {
+            more.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+        });
+    }
+    return find();
 }
 
 beforeEach(() => {
@@ -383,19 +393,19 @@ describe("Le Roi des Crânes — cadre plein écran, HUD et structure de jeu", (
 
         const button = findFullscreenButton(container);
         expect(button).not.toBeNull();
-        expect(button?.getAttribute("aria-pressed")).toBe("false");
+        expect(button?.getAttribute("aria-checked")).toBe("false");
         expect(button?.textContent).toContain("Plein écran");
 
         click(button!);
         expect(requestFullscreen).toHaveBeenCalledTimes(1);
         const active = findFullscreenButton(container);
-        expect(active?.getAttribute("aria-pressed")).toBe("true");
+        expect(active?.getAttribute("aria-checked")).toBe("true");
         expect(active?.textContent).toContain("Quitter le plein écran");
 
         click(active!);
         expect(exitFullscreen).toHaveBeenCalledTimes(1);
         const idle = findFullscreenButton(container);
-        expect(idle?.getAttribute("aria-pressed")).toBe("false");
+        expect(idle?.getAttribute("aria-checked")).toBe("false");
         expect(idle?.textContent).toContain("Plein écran");
     });
 
@@ -412,7 +422,7 @@ describe("Le Roi des Crânes — cadre plein écran, HUD et structure de jeu", (
             await Promise.resolve();
         });
         expect(requestFullscreen).toHaveBeenCalledTimes(1);
-        expect(findFullscreenButton(container)?.getAttribute("aria-pressed")).toBe("false");
+        expect(findFullscreenButton(container)?.getAttribute("aria-checked")).toBe("false");
     });
 
     it("suit un changement plein écran externe (Échap)", () => {
@@ -422,13 +432,13 @@ describe("Le Roi des Crânes — cadre plein écran, HUD et structure de jeu", (
             fullscreenElement = page;
             document.dispatchEvent(new Event("fullscreenchange"));
         });
-        expect(findFullscreenButton(container)?.getAttribute("aria-pressed")).toBe("true");
+        expect(findFullscreenButton(container)?.getAttribute("aria-checked")).toBe("true");
         expect(findFullscreenButton(container)?.textContent).toContain("Quitter le plein écran");
         act(() => {
             fullscreenElement = null;
             document.dispatchEvent(new Event("fullscreenchange"));
         });
-        expect(findFullscreenButton(container)?.getAttribute("aria-pressed")).toBe("false");
+        expect(findFullscreenButton(container)?.getAttribute("aria-checked")).toBe("false");
     });
 
     it("retire l'écouteur fullscreenchange au démontage", () => {

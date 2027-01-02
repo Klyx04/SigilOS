@@ -7,6 +7,7 @@ import { getCardDetail } from "@/lib/games/skull-king/card-detail";
 import { cardAssetUrl } from "@/lib/games/skull-king/protocol";
 import { MiniGameDialog } from "@/components/games/shell/MiniGameDialog";
 import { MiniGameButton, MiniGameIconButton } from "@/components/games/shell/MiniGamePrimitives";
+import { cardValueSummary } from "./skull-king-card-copy";
 
 export const SKULL_KING_CARD_ZOOM_SIZE = 560;
 
@@ -20,6 +21,7 @@ export function SkullKingCardZoom({
     cardId,
     hand,
     contextLabel,
+    timerSlot,
     onNavigate,
     onClose,
 }: {
@@ -28,6 +30,8 @@ export function SkullKingCardZoom({
     hand?: readonly CardId[];
     /** Contexte affiché au-dessus de la fiche (ex. « Carte posée sur le pli »). */
     contextLabel?: string;
+    /** Chrono de la partie rendu dans la fiche pour rester visible pendant le zoom. */
+    timerSlot?: React.ReactNode;
     onNavigate?: (cardId: CardId) => void;
     onClose: () => void;
 }) {
@@ -53,14 +57,17 @@ export function SkullKingCardZoom({
                 <h2 id="da-sk-zoom-title" className="da-minijeux-dialog-title">
                     {detail.name}
                 </h2>
-                <MiniGameIconButton
-                    type="button"
-                    aria-label="Fermer"
-                    title="Fermer"
-                    onClick={onClose}
-                >
-                    <X size={20} aria-hidden="true" />
-                </MiniGameIconButton>
+                <div className="da-sk-zoom-head-tools">
+                    {timerSlot ? <div className="da-sk-zoom-timer">{timerSlot}</div> : null}
+                    <MiniGameIconButton
+                        type="button"
+                        aria-label="Fermer"
+                        title="Fermer"
+                        onClick={onClose}
+                    >
+                        <X size={20} aria-hidden="true" />
+                    </MiniGameIconButton>
+                </div>
             </div>
             <div
                 className="da-minijeux-dialog-body"
@@ -84,7 +91,7 @@ export function SkullKingCardZoom({
                             <p className="da-sk-zoom-context">{resolvedContext}</p>
                         ) : null}
                         <p className="da-sk-zoom-family">{detail.familyLabel}</p>
-                        <p className="da-sk-zoom-value">{detail.valueLabel}</p>
+                        <p className="da-sk-zoom-value">{cardValueSummary(detail)}</p>
                         <p id="da-sk-zoom-desc" className="da-sk-zoom-desc">
                             {detail.description}
                         </p>

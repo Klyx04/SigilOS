@@ -12,9 +12,23 @@ export type MiniGameDialogProps = {
     descriptionId?: string;
     size?: "default" | "wide";
     className?: string;
-    children: React.ReactNode;
+    children?: React.ReactNode;
     closeOnBackdrop?: boolean;
 };
+
+/**
+ * Hôte du portail : dans l'élément plein écran quand la page passe en
+ * `requestFullscreen()` (sinon la modale serait dans `document.body`, hors de
+ * l'élément affiché). Repli sur `document.body` hors plein écran.
+ */
+function resolvePortalParent(): HTMLElement | null {
+    if (typeof document === "undefined") return null;
+    const fullscreen = document.fullscreenElement;
+    if (fullscreen && fullscreen.nodeType === 1) {
+        return fullscreen as HTMLElement;
+    }
+    return document.body;
+}
 
 /**
  * Dialogue modal commun des mini-jeux (DA Gouache) :
@@ -32,8 +46,9 @@ export function MiniGameDialog({
 }: MiniGameDialogProps) {
     const dialogRef = useModalFocus<HTMLDivElement>({ open, onEscape: onClose });
     // Rendu inline au SSR / premier rendu, puis portail dans un hôte
-    // `data-da="wakfu"` monté dans document.body : la modale échappe aux
-    // contextes d'empilement du shell (en-tête compris) tout en gardant la DA.
+    // `data-da="wakfu"` monté dans document.body ou l'élément plein écran : la
+    // modale échappe aux contextes d'empilement du shell (en-tête compris) tout
+    // en restant visible en plein écran et en gardant la DA.
     const [portalReady, setPortalReady] = useState(false);
     const [portalHost, setPortalHost] = useState<HTMLDivElement | null>(null);
     const portalHostRef = useRef<HTMLDivElement | null>(null);
@@ -61,11 +76,33 @@ export function MiniGameDialog({
             if (dialogRef.current?.closest(".da-sk-root")) {
                 host.setAttribute("data-sk-dialog", "true");
             }
-            document.body.appendChild(host);
             portalHostRef.current = host;
+        }
+        const parent = resolvePortalParent();
+        if (parent && host.parentElement !== parent) {
+            parent.appendChild(host);
         }
         setPortalHost(host);
     }, [open, portalReady, dialogRef]);
+    useEffect(() => {
+        if (!portalReady || typeof document === "undefined") return;
+        // Entrée ET sortie du plein écran (y compris si la modale était déjà
+        // ouverte avant le passage plein écran) : on déplace l'hôte dans le
+        // nouvel élément affiché, ou dans body.
+        const onFullscreenChange = () => {
+            const host = portalHostRef.current;
+            if (!host) return;
+            const parent = resolvePortalParent();
+            if (parent && host.parentElement !== parent) {
+                parent.appendChild(host);
+                setPortalHost(host);
+            }
+        };
+        document.addEventListener("fullscreenchange", onFullscreenChange);
+        return () => {
+            document.removeEventListener("fullscreenchange", onFullscreenChange);
+        };
+    }, [portalReady]);
     useEffect(() => {
         if (!open || !portalHost) return;
         const node = dialogRef.current;

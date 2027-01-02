@@ -183,7 +183,8 @@ describe("Le Roi des Crânes — page, socket et sécurité client", () => {
             '"skullking:error"',
             "MiniGameTutorial",
             "useMiniGameTutorial",
-            "Comment jouer ?",
+            "Tutoriel",
+            "Règles &amp; référence",
             "Quitter",
             "useReducedMotion",
             "data-reduced",
@@ -257,7 +258,8 @@ describe("Le Roi des Crânes — page, socket et sécurité client", () => {
             "Lancer la partie",
             "Mousse",
             "Capitaine",
-            "Comment jouer ?",
+            "Tutoriel",
+            "Raccourcis",
         ]) {
             expect(allUi, needle).toContain(needle);
         }

@@ -169,7 +169,7 @@ describe("Le Roi des Crânes — noms des couleurs", () => {
 });
 
 describe("Le Roi des Crânes — dernier pli résolu affiché", () => {
-    it("garde le pli résolu visible tant que le nouveau pli n'a reçu aucune carte", () => {
+    it("affiche le nouveau pli vide avec son entameur au lieu de rester bloqué sur le dernier pli", () => {
         const view = sampleView();
         view.trick = {
             index: 1,
@@ -185,14 +185,36 @@ describe("Le Roi des Crânes — dernier pli résolu affiché", () => {
         view.lastResolution = resolution();
 
         const html = renderTable(view);
-        expect(html).toContain("Dernier pli (Pli 1)");
-        expect(html).toContain("Pli remporté par Alice");
-        expect(html).toContain("/assets/games/skull-king/cards/v1/K14-420.webp");
-        expect(html).toContain("/assets/games/skull-king/cards/v1/G02-420.webp");
-        expect(html).toContain('data-resolved="true"');
-        expect(html).toContain('data-winner="true"');
-        expect(html).not.toContain("Aucune carte posée sur ce pli.");
-        expect(html).not.toContain("Mousse entame le pli");
+        expect(html).toContain("Pli 2");
+        expect(html).toContain("Mousse entame le pli");
+        expect(html).toContain("Aucune carte posée sur ce pli.");
+        expect(html).not.toContain("Dernier pli (Pli 1)");
+        expect(html).not.toContain("Pli remporté par Alice");
+        expect(html).not.toContain("/assets/games/skull-king/cards/v1/K14-420.webp");
+        expect(html).not.toContain('data-resolved="true"');
+    });
+
+    it("quand le joueur mène le nouveau pli vide, affiche « À toi d'entamer le pli. »", () => {
+        const view = sampleView();
+        view.trick = {
+            index: 1,
+            leaderSeat: 0,
+            plays: [],
+            demandedSuit: null,
+            suitOpen: false,
+            suitLockedFree: false,
+            extraVolleySeat: null,
+            extraVolleyDone: false,
+            skippedSeats: [],
+        };
+        view.lastResolution = resolution();
+
+        const html = renderTable(view);
+        expect(html).toContain("Pli 2");
+        expect(html).toContain("Alice entame le pli");
+        expect(html).toMatch(/À toi d(?:&#x27;|')entamer le pli\./);
+        expect(html).toContain("Aucune carte posée sur ce pli.");
+        expect(html).not.toContain("Dernier pli (Pli 1)");
     });
 
     it("bascule sur le pli courant dès qu'une carte y est posée", () => {
